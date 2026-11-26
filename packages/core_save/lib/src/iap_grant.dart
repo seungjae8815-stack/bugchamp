@@ -4,7 +4,9 @@ import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 
 import 'fairy_progress.dart';
+import 'offers.dart';
 import 'save_game.dart';
+import 'tier_progress.dart';
 
 /// 인앱결제 지급 규칙 — **한 곳**(CLAUDE.md §4, 로직 복제 금지).
 ///
@@ -35,6 +37,9 @@ enum IapBlock {
 
   /// 곤충 알을 주는 상품인데 채집함에 빈칸이 없다(2026-10-08 — 산 알이 정리에서 잘리지 않게 사기 전에 막는다).
   storageFull,
+
+  /// 지금은 살 수 없다(2026-11-18) — 저금통이 아직 덜 찼거나 출석 패스 시즌 밖.
+  notYet,
 }
 
 /// [p] 를 지금 살 수 있는가 — **앱이 결제창을 열기 전에** 본다.
@@ -45,6 +50,7 @@ IapBlock iapPurchaseBlock(
   IapProduct p, {
   required BattleConfig battle,
   required DateTime now,
+  IapConfig? iap,
 }) {
   final eggs = p.grant.bugEggs.length;
   if (eggs > 0 && s.storageUsed + eggs > s.storageCapacity) {
@@ -53,8 +59,16 @@ IapBlock iapPurchaseBlock(
   switch (p.type) {
     case IapType.starter:
       return s.starterBought ? IapBlock.owned : IapBlock.none;
-    case IapType.oncePack:
+    case IapType.oncePack || IapType.fund:
       return s.boughtOnce.contains(p.id) ? IapBlock.owned : IapBlock.none;
+    case IapType.piggy:
+      return iap != null && piggyJelly(s, iap, now) >= iap.piggyMin
+          ? IapBlock.none
+          : IapBlock.notYet;
+    case IapType.seasonPass:
+      final id = iap == null ? null : seasonPassId(s, iap, now);
+      if (id == null) return IapBlock.notYet;
+      return seasonPaidOn(s, id) ? IapBlock.owned : IapBlock.none;
     case IapType.weekly:
       return s.weeklyBought[p.id] == iapWeekId(now, battle)
           ? IapBlock.thisWeek
@@ -68,13 +82,48 @@ IapBlock iapPurchaseBlock(
 bool iapFirstBonusAvailable(SaveGame s, IapProduct p) =>
     p.firstBonusJelly > 0 && !s.boughtOnce.contains(p.id);
 
+/// 첫 결제 선물을 받았다는 표식 — 서버 소유 `boughtOnce` 에 상품 id 와 함께 적는다(새 필드 없이).
+const kFirstGiftMark = '_firstGift';
+
+/// 다음 결제에 첫 결제 선물([IapConfig.firstGift])이 얹히는가 — 홈 아이콘·상점 표시와 지급이 같은 판정.
+bool iapFirstGiftAvailable(SaveGame s, IapConfig iap) =>
+    !iap.firstGift.isEmpty && !s.boughtOnce.contains(kFirstGiftMark);
+
+/// 난이도 진입 기념 보너스가 끝나는 시각(UTC). 꺼져 있거나 쉬움이거나 기록이 없으면 null.
+/// `topTierAt` 은 서버가 적는 값(`tTA`)이라 진짜 기한이다.
+DateTime? iapTierBonusEndsAt(SaveGame s, IapConfig iap) {
+  final at = s.topTierAt;
+  if (iap.tierBonusHours <= 0 || iap.tierBonusJellyPct <= 0) return null;
+  if (at == null || s.topTier < 1) return null;
+  return at.add(Duration(hours: iap.tierBonusHours));
+}
+
+/// [p] 를 [now] 에 사면 난이도 진입 기념으로 더 받는 젤리(없으면 0). 첫 구매 2배가 남은 팩은 2배만(큰 쪽 하나).
+/// [grace] = 결제창을 연 뒤 지급까지 걸리는 시간 여유(지급 쪽만 준다 — 화면은 0).
+int iapTierBonusJelly(
+  SaveGame s,
+  IapProduct p,
+  IapConfig iap,
+  DateTime now, {
+  Duration grace = Duration.zero,
+}) {
+  if (p.type != IapType.jelly || iapFirstBonusAvailable(s, p)) return 0;
+  final end = iapTierBonusEndsAt(s, iap);
+  if (end == null || now.toUtc().isAfter(end.add(grace))) return 0;
+  return p.grant.jelly * iap.tierBonusJellyPct ~/ 100;
+}
+
 /// 계정당 1회 상품인가(두 번째 영수증을 거절하는 대상).
 bool iapIsOncePerAccount(IapProduct p) =>
-    p.type == IapType.starter || p.type == IapType.oncePack;
+    p.type == IapType.starter ||
+    p.type == IapType.oncePack ||
+    p.type == IapType.fund;
 
 /// [p] 의 지급 내용에 요정 설정이 필요한데 없는가 — 호출부는 지급을 **보류**한다(실패가 아니라 재시도).
 /// 알은 요정함 상한·넘침 가루를 설정에서 읽는다.
-bool iapNeedsFairyConfig(IapProduct p) => p.grant.hasFairy;
+/// 출석 패스 유료 줄은 밀린 보상에 요정 물건이 들 수 있어 늘 필요한 것으로 본다.
+bool iapNeedsFairyConfig(IapProduct p) =>
+    p.grant.hasFairy || p.type == IapType.seasonPass;
 
 /// 구매 1건을 세이브에 반영한 사본. [purchaseId] 가 있으면 지급 기록에 더한다.
 ///
@@ -100,9 +149,10 @@ SaveGame applyIapGrant(
   String? purchaseId,
   Species? Function(String speciesId)? speciesOf,
   bool newGen = false,
+  int bosses = 0,
 }) {
   final t = now.toUtc();
-  var out = _applyGrantGoods(s, p.grant, fairy);
+  var out = applyGrantGoods(s, p.grant, fairy);
   out = _grantBugEggs(out, p.grant, t, purchaseId, speciesOf, newGen);
   // 첫 구매 보너스(2026-11-09) — 이 계정이 이 상품을 처음 사면 한 번 더 준다. 판정은 지급 **전** 세이브로.
   // 운영 지급(`admin:상품:사유`, 서버 /admin/grant)은 결제가 아니라 뺀다 — 붙이면 보상 팩이 2배로 나가고
@@ -110,29 +160,45 @@ SaveGame applyIapGrant(
   final firstBonus =
       !(purchaseId?.startsWith('admin:') ?? false) &&
       iapFirstBonusAvailable(s, p);
-  if (firstBonus) {
+  final real = !(purchaseId?.startsWith('admin:') ?? false);
+  // 난이도 진입 기념(2026-11-18) — 결제창을 연 뒤 지급까지의 시간은 10분 봐준다. 판정은 지급 전 세이브로.
+  final extraJelly =
+      (firstBonus ? p.firstBonusJelly : 0) +
+      (real
+          ? iapTierBonusJelly(s, p, iap, t, grace: const Duration(minutes: 10))
+          : 0);
+  if (extraJelly > 0) {
     out = out.copyWith(
       materials: {
         ...out.materials,
         MaterialKind.jelly:
-            (out.materials[MaterialKind.jelly] ?? 0) + p.firstBonusJelly,
+            (out.materials[MaterialKind.jelly] ?? 0) + extraJelly,
       },
     );
   }
+  // 첫 결제 선물(2026-11-18) — 어떤 상품이든 계정의 첫 결제에 한 번. 요정 설정이 없으면 다음 결제로 미룬다(알을 잃지 않게).
+  final gift =
+      real &&
+      iapFirstGiftAvailable(s, iap) &&
+      !(iap.firstGift.hasFairy && fairy == null);
+  if (gift) out = applyGrantGoods(out, iap.firstGift, fairy);
 
   DateTime? extend(DateTime? cur, int days) {
     final base = (cur != null && cur.isAfter(t)) ? cur : t;
     return base.add(Duration(days: days));
   }
 
-  return out.copyWith(
+  final done = out.copyWith(
     adsRemoved: out.adsRemoved || p.type == IapType.removeAds,
     starterBought: out.starterBought || p.type == IapType.starter,
     // 첫 구매 보너스를 받은 상품도 적는다 — 이 집합은 1회 상품(oncePack)만 구매를 막으므로
     // 젤리 팩 재구매에는 영향이 없다([iapPurchaseBlock]).
-    boughtOnce: p.type == IapType.oncePack || firstBonus
-        ? {...out.boughtOnce, p.id}
-        : out.boughtOnce,
+    boughtOnce: {
+      ...out.boughtOnce,
+      if (p.type == IapType.oncePack || p.type == IapType.fund || firstBonus)
+        p.id,
+      if (gift) kFirstGiftMark,
+    },
     weeklyBought: p.type == IapType.weekly
         ? {...out.weeklyBought, p.id: iapWeekId(t, battle)}
         : out.weeklyBought,
@@ -157,6 +223,14 @@ SaveGame applyIapGrant(
         ? out.redeemedPurchases
         : {...out.redeemedPurchases, purchaseId},
   );
+  // 결제 유도 상품 3종(2026-11-18, `offers.dart`) — 기금은 이미 닿은 마일스톤([bosses] = 모은 보스 수)을 사는 즉시,
+  // 저금통은 든 만큼, 출석 패스는 이번 시즌에 이미 출석한 날의 유료 보상을 한꺼번에.
+  return switch (p.type) {
+    IapType.fund => claimFund(done, iap, bosses) ?? done,
+    IapType.piggy => breakPiggy(done, iap, t),
+    IapType.seasonPass => buySeasonPass(done, iap, battle, t, fairy: fairy),
+    _ => done,
+  };
 }
 
 /// 성장 패스 매일 지급 기록 키(`dailyClaims` 재사용 — 곤충학자 패스 매일 젤리 `_iapDaily` 와 같은 방식).
@@ -179,9 +253,29 @@ SaveGame? claimGrowthPassDaily(
   final g = iap.growthPassDaily;
   if (g.isEmpty) return null;
   if (g.hasFairy && fairy == null) return null;
-  final out = _applyGrantGoods(s, g, fairy);
+  final out = applyGrantGoods(s, g, fairy);
   return out.copyWith(
     dailyClaims: {...out.dailyClaims, kGrowthPassDailyKey: today},
+  );
+}
+
+/// 상점 매일 무료 기록 키(`dailyClaims` — 성장 패스 하루 몫과 같은 방식).
+const kShopFreeDailyKey = '_shopFree';
+
+/// 상점 **오늘의 무료 선물**([IapConfig.shopDailyFree])을 준다. 없거나 오늘([today], 기기 날짜 키) 이미 받았으면 null.
+/// 기기에서 처리한다 — 서버는 업로드 검사 여유 안에서 통과시킨다(하루 지급량이 그보다 한참 작아야 한다).
+SaveGame? claimShopDailyFree(
+  SaveGame s,
+  IapConfig iap, {
+  required String today,
+  FairyConfig? fairy,
+}) {
+  final g = iap.shopDailyFree;
+  if (g.isEmpty || s.dailyClaims[kShopFreeDailyKey] == today) return null;
+  if (g.hasFairy && fairy == null) return null;
+  final out = applyGrantGoods(s, g, fairy);
+  return out.copyWith(
+    dailyClaims: {...out.dailyClaims, kShopFreeDailyKey: today},
   );
 }
 
@@ -229,7 +323,7 @@ SaveGame _grantBugEggs(
 }
 
 /// 묶음의 **물건**만 넣는다(재화·재료·슬롯·요정·스킬 조각). 상품 표식·기간은 [applyIapGrant] 몫.
-SaveGame _applyGrantGoods(SaveGame s, IapGrant g, FairyConfig? fairy) {
+SaveGame applyGrantGoods(SaveGame s, IapGrant g, FairyConfig? fairy) {
   final mats = Map<MaterialKind, int>.from(s.materials);
   void add(MaterialKind k, int n) {
     if (n > 0) mats[k] = (mats[k] ?? 0) + n;

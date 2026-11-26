@@ -23,7 +23,9 @@ import '../../ui/jelly_confirm.dart';
 import '../../ui/jelly_short.dart';
 import '../../ui/toast.dart';
 import '../../ui/colors.dart';
+import '../../ui/red_dot.dart';
 import '../../ui/tour.dart';
+import 'attendance_sheet.dart';
 
 /// 상점 탭 — 인앱결제 카탈로그(iap.json).
 ///
@@ -85,64 +87,90 @@ class _StoreSection extends ConsumerWidget {
         .where((p) => p.type == IapType.allPass)
         .firstOrNull;
     final top = [?starter, ?allPass];
-    final products = [
+    // 이미 산 1회 패키지는 숨긴다(성장 기금은 받기 버튼이 카드에 있어 남긴다).
+    final battle = data.battleConfig ?? const BattleConfig();
+    bool owned(IapProduct p) =>
+        (p.type == IapType.starter || p.type == IapType.oncePack) &&
+        iapPurchaseBlock(save, p, battle: battle, now: now) == IapBlock.owned;
+    final rest = [
       for (final p in cfg.sorted)
-        if (!top.contains(p)) p,
+        if (!top.contains(p) && !owned(p)) p,
+    ];
+    // 묶음(2026-11-26 사장님 — 제목 없는 한 줄 23개라 무엇이 무엇인지 안 보였다).
+    List<IapProduct> of(Set<IapType> t) => [
+      for (final p in rest)
+        if (t.contains(p.type)) p,
+    ];
+    final jelly = of({IapType.jelly, IapType.piggy, IapType.fund});
+    final passes = of({
+      IapType.pass,
+      IapType.buffPass,
+      IapType.growthPass,
+      IapType.researchPass,
+      IapType.seasonPass,
+      IapType.allPass,
+    });
+    final looks = of({IapType.skin});
+    final packs = [
+      for (final p in rest)
+        if (!jelly.contains(p) && !passes.contains(p) && !looks.contains(p)) p,
     ];
     // 스토어가 붙어 있으면 현지 통화 가격으로 덮어쓴다(없으면 원화 참고값).
     final prices = ref.watch(storePricesProvider).value ?? const {};
     final devMode = !ref.watch(iapServiceProvider).isStore;
+    Widget card(IapProduct p) => StoreProductCard(
+      product: p,
+      save: save,
+      now: now,
+      locale: locale,
+      storePrice: prices[p.id],
+    );
+    final rows = <Widget>[
+      if (devMode) _devBanner(l),
+      _sectionTitle(l.shopSecToday),
+      const _OffersCard(),
+      if (top.isNotEmpty) ...[
+        _sectionTitle(l.shopSecPick),
+        for (final (i, p) in top.indexed)
+          tourMark(i == 0 ? 'shop.top' : null, card(p)),
+      ],
+      // 젤리 소비처(뽑기·교환소)를 상품보다 **위**에 둔다 — 젤리를 이미
+      // 가진 사람이 쓸 곳을 먼저 봐야, 젤리가 남아서 안 사는 상태가 끊긴다.
+      _sectionTitle(l.shopSecSpend),
+      tourMark('shop.gacha', const _GachaCard()),
+      // 개체 등급이 켜지면 성장물약(등급 올리기 재료)을 뽑기 바로 아래에.
+      if (individualGradeOn(data)) const _PotionCard(),
+      tourMark('shop.exchange', const _ExchangeCard()),
+      for (final (title, list) in [
+        (l.shopSecJelly, jelly),
+        (l.shopSecPass, passes),
+        (l.shopSecPack, packs),
+        (l.shopSecLook, looks),
+      ])
+        if (list.isNotEmpty) ...[_sectionTitle(title), ...list.map(card)],
+      _restoreRow(context, ref, l),
+    ];
 
     return ListView.separated(
       padding: const EdgeInsets.all(12),
-      // +1 = 알 뽑기, +1 = 교환소, +1 = 복원 줄, 개발자 모드면 배너까지.
-      itemCount: products.length + 3 + (devMode ? 1 : 0) + top.length,
+      itemCount: rows.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, i) {
-        if (devMode && i == 0) return _devBanner(l);
-        var j = devMode ? i - 1 : i;
-        if (j < top.length) {
-          final p = top[j];
-          return tourMark(
-            j == 0 ? 'shop.top' : null,
-            StoreProductCard(
-              product: p,
-              save: save,
-              now: now,
-              locale: locale,
-              storePrice: prices[p.id],
-            ),
-          );
-        }
-        j -= top.length;
-        // 젤리 소비처(뽑기·교환소)를 상품보다 **위**에 둔다 — 젤리를 이미
-        // 가진 사람이 쓸 곳을 먼저 봐야, 젤리가 남아서 안 사는 상태가 끊긴다.
-        if (j == 0) {
-          // 개체 등급이 켜지면 성장물약(등급 올리기 재료)을 뽑기 바로 아래에.
-          if (!individualGradeOn(data)) {
-            return tourMark('shop.gacha', const _GachaCard());
-          }
-          return Column(
-            children: [
-              tourMark('shop.gacha', const _GachaCard()),
-              const SizedBox(height: 8),
-              const _PotionCard(),
-            ],
-          );
-        }
-        if (j == 1) return tourMark('shop.exchange', const _ExchangeCard());
-        final idx = j - 2;
-        if (idx == products.length) return _restoreRow(context, ref, l);
-        return StoreProductCard(
-          product: products[idx],
-          save: save,
-          now: now,
-          locale: locale,
-          storePrice: prices[products[idx].id],
-        );
-      },
+      itemBuilder: (_, i) => rows[i],
     );
   }
+
+  /// 묶음 제목 한 줄.
+  Widget _sectionTitle(String text) => Padding(
+    padding: const EdgeInsets.only(top: 8, left: 4),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: Color(0xFFFFD977),
+        fontSize: 16,
+        fontWeight: FontWeight.w900,
+      ),
+    ),
+  );
 
   /// 개발용 로컬 결제일 때만 보이는 경고 — 실제 결제가 아님을 숨기지 않는다.
   Widget _devBanner(AppLocalizations l) => Container(
@@ -230,9 +258,13 @@ class StoreProductCard extends ConsumerWidget {
     battle:
         ref.read(gameDataProvider).value?.battleConfig ?? const BattleConfig(),
     now: now,
+    iap: ref.read(gameDataProvider).value?.iapConfig,
   );
 
   (IconData, Color) get _style => switch (product.type) {
+    IapType.fund => (Icons.trending_up_rounded, kHoney),
+    IapType.piggy => (Icons.savings_rounded, const Color(0xFFF48FB1)),
+    IapType.seasonPass => (Icons.event_available_rounded, kHoney),
     IapType.removeAds => (Icons.block_rounded, const Color(0xFF5FD3C8)),
     IapType.buffPass => (Icons.auto_awesome_rounded, kHoney),
     IapType.starter => (Icons.card_giftcard_rounded, kHoney),
@@ -259,7 +291,7 @@ class StoreProductCard extends ConsumerWidget {
     final ownedLabel = switch (block) {
       IapBlock.owned => l.storePurchased,
       IapBlock.thisWeek => l.storeWeeklyDone,
-      IapBlock.none || IapBlock.storageFull => l.storeOwned,
+      IapBlock.none || IapBlock.storageFull || IapBlock.notYet => l.storeOwned,
     };
     // 패스는 남은 기간을 보여준다.
     //
@@ -414,6 +446,21 @@ class StoreProductCard extends ConsumerWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
+                ] else if (ref.watch(gameDataProvider).value?.iapConfig
+                    case final iap?
+                    when iapTierBonusJelly(save, product, iap, now) > 0) ...[
+                  // 난이도 진입 기념(2026-11-18) — 지급과 같은 판정(core_save `iapTierBonusJelly`).
+                  const SizedBox(height: 3),
+                  Text(
+                    AppLocalizations.of(context).tierBonusLine(
+                      '${iapTierBonusJelly(save, product, iap, now)}',
+                    ),
+                    style: const TextStyle(
+                      color: kHoney,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ],
                 if (product.grant.jelly > 0 || product.grant.gold > 0) ...[
                   const SizedBox(height: 3),
@@ -436,6 +483,7 @@ class StoreProductCard extends ConsumerWidget {
                     ],
                   ),
                 ],
+                _OfferInfo(product: product, save: save, now: now),
                 if (block == IapBlock.thisWeek) ...[
                   const SizedBox(height: 3),
                   Text(
@@ -468,7 +516,10 @@ class StoreProductCard extends ConsumerWidget {
             child: FilledButton(
               onPressed: owned ? null : () => _buy(context, ref, l, name),
               style: FilledButton.styleFrom(
-                backgroundColor: color,
+                // 아직 살 수 없으면(저금통이 덜 참 등) 흐리게 — 누르면 이유를 알려 준다.
+                backgroundColor: block == IapBlock.notYet
+                    ? color.withValues(alpha: 0.35)
+                    : color,
                 foregroundColor: kHoneyInk,
                 disabledBackgroundColor: const Color(0x33FFFFFF),
                 padding: EdgeInsets.zero,
@@ -503,42 +554,435 @@ class StoreProductCard extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l,
     String name,
-  ) async {
-    // 화면이 낡았을 수 있다(다른 기기에서 샀다) — 결제창을 열기 직전에 최신 세이브로 한 번 더 본다.
-    final latest = ref.read(saveControllerProvider).value ?? save;
-    final block = iapPurchaseBlock(
-      latest,
-      product,
-      battle:
-          ref.read(gameDataProvider).value?.battleConfig ??
-          const BattleConfig(),
-      now: ref.read(clockProvider).now().toUtc(),
-    );
-    if (block != IapBlock.none) {
-      showCenterToast(ctx, switch (block) {
-        IapBlock.thisWeek => l.storeWeeklyNext,
-        IapBlock.storageFull => l.storeStorageFull,
-        _ => l.storePurchased,
-      });
-      return;
+  ) => buyIapProduct(ctx, ref, product, name);
+}
+
+/// 상점 맨 위 — 오늘의 무료 선물 + 지금 걸려 있는 혜택(첫 결제 선물 · 난이도 진입 기념). 2026-11-18 사장님.
+///
+/// 무료를 맨 위에 두는 이유: 무과금 유저가 상점을 매일 열 이유가 없어 상품을 못 봤다(탭 빨간 점과 한 세트).
+class _OffersCard extends ConsumerWidget {
+  const _OffersCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final save = ref.watch(saveControllerProvider).requireValue;
+    final iap = ref.watch(gameDataProvider).requireValue.iapConfig;
+    if (iap == null) return const SizedBox.shrink();
+    final locale = Localizations.localeOf(context).languageCode;
+    final clock = ref.read(clockProvider);
+    final nowUtc = clock.now().toUtc();
+    final freeOn = !iap.shopDailyFree.isEmpty;
+    final freeTaken =
+        save.dailyClaims[kShopFreeDailyKey] == dailyDateKey(clock.now());
+    final freeDesc = iap.shopDailyFreeDesc?.resolve(locale) ?? '';
+    final gift = iapFirstGiftAvailable(save, iap);
+    final tierEnd = iapTierBonusEndsAt(save, iap);
+    final tierOn = tierEnd != null && nowUtc.isBefore(tierEnd);
+    // 출석 패스(2026-11-18) — 하루 한 번 서버에 출석. 무료 줄은 누구나, 유료 줄은 산 사람만.
+    final battle =
+        ref.watch(gameDataProvider).requireValue.battleConfig ??
+        const BattleConfig();
+    final seasonId = seasonPassId(save, iap, nowUtc);
+    if (!freeOn && !gift && !tierOn && seasonId == null) {
+      return const SizedBox.shrink();
     }
-    final outcome = await ref.read(iapServiceProvider).buy(product);
-    if (!ctx.mounted) return;
-    // 결과마다 다른 안내를 준다 — 취소를 "실패"라고 하면 사용자가 불안해한다.
-    final msg = switch (outcome) {
-      PurchaseOutcome.success => l.storeBought(name),
-      PurchaseOutcome.canceled => l.storeCanceled,
-      PurchaseOutcome.pending => l.storePending,
-      PurchaseOutcome.unavailable => l.storeUnavailable,
-      PurchaseOutcome.notInStore => l.storeNotRegistered,
-      PurchaseOutcome.failed => l.storeFailed,
-    };
-    showCenterToast(ctx, msg);
-    // 게스트가 결제했으면 바로 계정 연동을 권한다 — 앱을 지우면 산 물건까지 잃는다(2026-10-09).
-    if (outcome == PurchaseOutcome.success && ctx.mounted) {
-      await maybeWarnGuest(ctx, ref, 0, afterPurchase: true);
+
+    // 줄 그림 = `assets/images/ui/icon/<art>.webp`(2026-11-24 사장님 — 다른 상품처럼 그림으로).
+    Widget line(
+      String art,
+      IconData icon,
+      String title,
+      String sub, {
+      Widget? trailing,
+    }) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          gameIcon(art, size: 40, fallback: icon),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13.5,
+                  ),
+                ),
+                if (sub.isNotEmpty)
+                  Text(
+                    sub,
+                    style: const TextStyle(
+                      color: Color(0xCCFFFFFF),
+                      fontSize: 11.5,
+                      height: 1.3,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing],
+        ],
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      decoration: BoxDecoration(
+        color: const Color(0x33EBA52F),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: kHoney),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (freeOn)
+            line(
+              'shop_free',
+              Icons.card_giftcard_rounded,
+              l.shopFreeTitle,
+              freeTaken ? l.shopFreeTomorrow : freeDesc,
+              trailing: FilledButton(
+                onPressed: freeTaken
+                    ? null
+                    : () async {
+                        final ok = await ref
+                            .read(saveControllerProvider.notifier)
+                            .claimShopFree();
+                        if (ok && context.mounted) {
+                          showCenterToast(context, l.shopFreeGot(freeDesc));
+                        }
+                      },
+                child: Text(freeTaken ? l.todayDone : l.giftClaim),
+              ),
+            ),
+          if (gift)
+            line(
+              'first_gift',
+              Icons.redeem_rounded,
+              l.firstGiftTitle,
+              l.firstGiftBody(iap.firstGiftDesc?.resolve(locale) ?? ''),
+            ),
+          if (tierOn)
+            line(
+              'tier_bonus',
+              Icons.timer_rounded,
+              l.tierBonusTitle('${iap.tierBonusJellyPct}'),
+              l.tierBonusLeft(
+                formatShortDuration(tierEnd.difference(nowUtc), locale),
+              ),
+            ),
+          if (seasonId != null)
+            () {
+              final days = seasonDays(save, seasonId);
+              final can = seasonCanCheckIn(save, iap, battle, nowUtc);
+              return line(
+                'attendance',
+                Icons.event_available_rounded,
+                l.seasonTitle('$days', '${seasonLength(iap)}'),
+                can ? l.attendanceShopCan : l.attendanceShopDone,
+                trailing: RedDotBadge(
+                  show: can,
+                  child: FilledButton(
+                    onPressed: () => showAttendanceSheet(context),
+                    child: Text(l.attendanceTitle),
+                  ),
+                ),
+              );
+            }(),
+        ],
+      ),
+    );
+  }
+}
+
+/// 성장 기금 · 젤리 저금통 · 출석 패스 유료 줄 카드의 "지금 얼마" 줄(2026-11-18, core_save `offers.dart` 과 같은 판정).
+/// 다른 상품에는 아무것도 그리지 않는다.
+class _OfferInfo extends ConsumerWidget {
+  const _OfferInfo({
+    required this.product,
+    required this.save,
+    required this.now,
+  });
+
+  final IapProduct product;
+  final SaveGame save;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final data = ref.watch(gameDataProvider).requireValue;
+    final iap = data.iapConfig;
+    if (iap == null) return const SizedBox.shrink();
+    Widget text(String s) => Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Text(
+        s,
+        style: const TextStyle(
+          color: kHoney,
+          fontSize: 11.5,
+          height: 1.3,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+    );
+    switch (product.type) {
+      case IapType.fund:
+        final bosses = ref
+            .read(saveControllerProvider.notifier)
+            .collectedBossCount;
+        final c = fundClaimable(save, iap, bosses);
+        final owned = fundOwned(save, iap);
+        final claimed = int.tryParse(save.offers[kOfferFundClaimed] ?? '') ?? 0;
+        // 보상 표(2026-11-24 사장님 — 설명만으로는 언제 얼마를 받는지 알 수 없었다).
+        final table = InkWell(
+          onTap: () => _showFundTable(context, iap, bosses, claimed, owned),
+          // 누르는 범위를 넓힌다(글자만이면 높이 19 — 기금 구매 판단의 유일한 상세인데 누르기 어려웠다).
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Text(
+              l.fundDetail,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+                decoration: TextDecoration.underline,
+                decorationColor: Colors.white,
+              ),
+            ),
+          ),
+        );
+        Widget withTable(Widget w) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [w, table],
+        );
+        if (!owned) {
+          return withTable(
+            c.jelly > 0
+                ? text(l.fundBuyNow('${c.jelly}'))
+                : const SizedBox.shrink(),
+          );
+        }
+        if (c.count <= 0) {
+          final ms = iap.fundMilestones;
+          return withTable(
+            text(
+              claimed >= ms.length
+                  ? l.fundAllDone
+                  : l.fundNext(
+                      '$bosses',
+                      '${ms[claimed].bosses}',
+                      '${ms[claimed].jelly}',
+                    ),
+            ),
+          );
+        }
+        return withTable(
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: FilledButton(
+              onPressed: () async {
+                final err = await ref
+                    .read(saveControllerProvider.notifier)
+                    .claimOffer('fund');
+                if (!context.mounted) return;
+                showCenterToast(
+                  context,
+                  err == null
+                      ? l.fundClaimed('${c.jelly}')
+                      : err == 'nothing_to_claim'
+                      ? l.todayNothing
+                      : l.fairyRerollNetwork,
+                );
+              },
+              child: Text(l.fundClaim('${c.jelly}')),
+            ),
+          ),
+        );
+      case IapType.piggy:
+        final n = piggyJelly(save, iap, now);
+        return text(
+          n >= iap.piggyCap
+              ? l.piggyFull('$n')
+              : n < iap.piggyMin
+              ? l.piggyLow('$n', '${iap.piggyCap}', '${iap.piggyMin}')
+              : l.piggyNow('$n', '${iap.piggyCap}'),
+        );
+      case IapType.seasonPass:
+        final id = seasonPassId(save, iap, now);
+        if (id == null) return text(l.seasonNotOpen);
+        final backlog = seasonPaidBacklog(save, iap, id);
+        if (backlog.isEmpty) return const SizedBox.shrink();
+        final jelly = backlog.fold(0, (a, g) => a + g.jelly);
+        return text(l.seasonBacklog('${backlog.length}', '$jelly'));
+      default:
+        return const SizedBox.shrink();
     }
   }
+}
+
+/// 성장 기금 보상 표 — 마일스톤마다 모을 보스 수 · 젤리 · 지금 상태.
+void _showFundTable(
+  BuildContext context,
+  IapConfig iap,
+  int bosses,
+  int claimed,
+  bool owned,
+) {
+  final l = AppLocalizations.of(context);
+  final ms = iap.fundMilestones;
+  showGameDialog<void>(
+    context,
+    title: l.fundDetailTitle,
+    iconWidget: gameImage(
+      'assets/images/shop/growth_fund.webp',
+      width: 34,
+      height: 34,
+      fallback: jellyIcon(size: 30),
+    ),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l.fundDetailNote('$bosses', '${ms.isEmpty ? 0 : ms.last.bosses}'),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12.5,
+            height: 1.35,
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (var i = 0; i < ms.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.fundRowBoss('${ms[i].bosses}'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                jellyIcon(size: 18),
+                const SizedBox(width: 3),
+                SizedBox(
+                  width: 38,
+                  child: Text(
+                    '${ms[i].jelly}',
+                    style: const TextStyle(
+                      color: kHoney,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 92,
+                  child: Text(
+                    owned && i < claimed
+                        ? l.fundGot
+                        : bosses < ms[i].bosses
+                        ? ''
+                        : owned
+                        ? l.fundReady
+                        : l.fundInstant,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(
+                      color: owned && i < claimed
+                          ? Colors.white54
+                          : const Color(0xFF9CE57A),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+    actions: [
+      gameDialogButton(
+        l.actionClose,
+        () => Navigator.of(context, rootNavigator: true).pop(),
+        primary: false,
+      ),
+    ],
+  );
+}
+
+/// 상품 하나를 산다 — 상점 카드와 젤리 부족 창(2026-11-18)이 같은 길을 쓴다. 지급까지 끝났으면 true.
+Future<bool> buyIapProduct(
+  BuildContext ctx,
+  WidgetRef ref,
+  IapProduct product,
+  String name,
+) async {
+  final l = AppLocalizations.of(ctx);
+  // 화면이 낡았을 수 있다(다른 기기에서 샀다) — 결제창을 열기 직전에 최신 세이브로 한 번 더 본다.
+  final latest = ref.read(saveControllerProvider).value;
+  if (latest == null) return false;
+  final block = iapPurchaseBlock(
+    latest,
+    product,
+    battle:
+        ref.read(gameDataProvider).value?.battleConfig ?? const BattleConfig(),
+    now: ref.read(clockProvider).now().toUtc(),
+    iap: ref.read(gameDataProvider).value?.iapConfig,
+  );
+  if (block != IapBlock.none) {
+    showCenterToast(ctx, switch (block) {
+      IapBlock.thisWeek => l.storeWeeklyNext,
+      IapBlock.storageFull => l.storeStorageFull,
+      IapBlock.notYet => switch (ref.read(gameDataProvider).value?.iapConfig) {
+        // 저금통은 이유를 말한다(얼마 쌓였고 얼마부터 살 수 있는지).
+        final c? when product.type == IapType.piggy => l.piggyLow(
+          '${piggyJelly(latest, c, ref.read(clockProvider).now().toUtc())}',
+          '${c.piggyCap}',
+          '${c.piggyMin}',
+        ),
+        _ => l.storeNotYet,
+      },
+      _ => l.storePurchased,
+    });
+    return false;
+  }
+  final iapCfg = ref.read(gameDataProvider).value?.iapConfig;
+  final giftBefore = iapCfg != null && iapFirstGiftAvailable(latest, iapCfg);
+  final outcome = await ref.read(iapServiceProvider).buy(product);
+  if (!ctx.mounted) return outcome == PurchaseOutcome.success;
+  // 첫 결제 선물이 이번 결제에 얹혔으면 함께 알린다(표식이 생겼는지로 본다 — 지급과 같은 기록).
+  final after = ref.read(saveControllerProvider).value;
+  final giftGot =
+      giftBefore && after != null && !iapFirstGiftAvailable(after, iapCfg);
+  // 결과마다 다른 안내를 준다 — 취소를 "실패"라고 하면 사용자가 불안해한다.
+  final msg = switch (outcome) {
+    PurchaseOutcome.success when giftGot =>
+      '${l.storeBought(name)}\n${l.firstGiftGot(iapCfg.firstGiftDesc?.resolve(Localizations.localeOf(ctx).languageCode) ?? '')}',
+    PurchaseOutcome.success => l.storeBought(name),
+    PurchaseOutcome.canceled => l.storeCanceled,
+    PurchaseOutcome.pending => l.storePending,
+    PurchaseOutcome.unavailable => l.storeUnavailable,
+    PurchaseOutcome.notInStore => l.storeNotRegistered,
+    PurchaseOutcome.failed => l.storeFailed,
+  };
+  showCenterToast(ctx, msg);
+  // 게스트가 결제했으면 바로 계정 연동을 권한다 — 앱을 지우면 산 물건까지 잃는다(2026-10-09).
+  if (outcome == PurchaseOutcome.success && ctx.mounted) {
+    await maybeWarnGuest(ctx, ref, 0, afterPurchase: true);
+  }
+  return outcome == PurchaseOutcome.success;
 }
 
 /// 곤충 알 뽑기(가챠) — 젤리의 제1 소비처(§2.6 각주, 2026-08-31 확정).
@@ -1673,7 +2117,7 @@ void _showEggOdds(
   showGameDialog<void>(
     context,
     title: l.eggOddsTitle,
-    icon: Icons.percent_rounded,
+    iconWidget: dialogIcon('egg', size: 40),
     content: ConstrainedBox(
       constraints: const BoxConstraints(maxHeight: 380),
       child: SingleChildScrollView(
@@ -1773,4 +2217,118 @@ Grade _gachaFloorGrade(IndividualGradeConfig ig) {
     if (w[i] > 0) return gradeOfPotential(i + 1);
   }
   return Grade.common;
+}
+
+/// 탭 안 상품 한 줄(2026-11-26 사장님 — 요정·스킬 입문이 한 달 넘게 0건: 상점 맨 아래라 필요한 곳에서 안 보였다).
+/// 안 산 사람에게만 · 팝업이 아니라 줄 · 누르면 그 자리에서 결제(젤리 부족 창과 같은 [buyIapProduct]).
+/// 글은 상품 설명 첫 줄(효과 한 줄)을 쓴다 — 새 문구를 두 벌로 두지 않으려고.
+class StoreHintLine extends ConsumerStatefulWidget {
+  const StoreHintLine({super.key, required this.productId});
+
+  final String productId;
+
+  @override
+  ConsumerState<StoreHintLine> createState() => _StoreHintLineState();
+}
+
+class _StoreHintLineState extends ConsumerState<StoreHintLine> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = ref.watch(gameDataProvider).value;
+    final save = ref.watch(saveControllerProvider).value;
+    final p = data?.iapConfig?.byId(widget.productId);
+    if (data == null || save == null || p == null) {
+      return const SizedBox.shrink();
+    }
+    final now = ref.read(clockProvider).now().toUtc();
+    final battle = data.battleConfig ?? const BattleConfig();
+    if (iapPurchaseBlock(save, p, battle: battle, now: now) == IapBlock.owned) {
+      return const SizedBox.shrink();
+    }
+    final locale = Localizations.localeOf(context).languageCode;
+    final name = p.name?.resolve(locale) ?? p.id;
+    final hook = (p.desc?.resolve(locale) ?? name).split('\n').first;
+    final price =
+        ref.watch(storePricesProvider).value?[p.id] ??
+        '₩${formatThousands(p.priceKrw)}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Opacity(
+        opacity: _busy ? 0.5 : 1,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
+          decoration: BoxDecoration(
+            color: const Color(0x33EBA52F),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0x88EBA52F)),
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: gameImage(
+                  'assets/images/shop/${p.image ?? p.id}.webp',
+                  width: 34,
+                  height: 34,
+                  fit: BoxFit.cover,
+                  fallback: jellyIcon(size: 26),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: kHoney,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      hook,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: kHoney,
+                  foregroundColor: kHoneyInk,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  minimumSize: const Size(0, 40),
+                ),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        setState(() => _busy = true);
+                        await buyIapProduct(context, ref, p, name);
+                        if (mounted) setState(() => _busy = false);
+                      },
+                child: Text(
+                  price,
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

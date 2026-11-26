@@ -54,6 +54,9 @@ ResearchPrice? researchPriceOf(
       return (gold: r.gold, materialsEach: r.materialsEach);
     },
     pass: s.researchPassActive(now),
+    weekId: data.battleConfig == null
+        ? null
+        : abyssWeekId(now, data.battleConfig!),
   );
 }
 
@@ -72,6 +75,7 @@ bool anyResearchStartable(
     return false;
   }
   CharacterStats? stats;
+  final fx = researchFxOf(s, cfg);
   for (final def in cfg.defs) {
     final lv = s.researchLevels[def.id] ?? 0;
     if (lv >= def.maxLevel) continue;
@@ -80,8 +84,9 @@ bool anyResearchStartable(
     if (s.researchSlots.any((r) => r.id == def.id)) continue;
     // 사냥 분치가 필요 없는 표본·화석부터 본다 — 모자라면 능력치 계산 없이 넘긴다.
     final cost = cfg.costAt(def, lv + 1);
-    if (s.researchSamples < cost.samples ||
-        s.materialCount(MaterialKind.fossil) < cost.fossil) {
+    if (s.researchSamples < cfg.samplesAt(def, lv + 1, fx) ||
+        s.materialCount(MaterialKind.fossil) <
+            (cost.fossil * (1 - fx.of(ResearchEffect.fossilCost))).round()) {
       continue;
     }
     stats ??= huntStatsOf(s, data, now, guildBonus: guildBonus);

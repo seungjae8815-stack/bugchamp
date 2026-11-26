@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/element_wheel.dart';
 import '../../ui/labels.dart';
 import '../../ui/colors.dart';
+import '../../ui/format.dart' show formatShortDuration;
 import '../battle/training_screen.dart' show duelRoleLabel, trainSlotLabel;
 
 const _honey = kHoney;
@@ -560,7 +561,9 @@ class GuideScreen extends ConsumerWidget {
     final fairy = data.fairyConfig;
     String hours(int sec) => _num(sec / 3600);
     // "30m ~ 16h" — 시간이 딱 떨어지면 h, 아니면 m.
-    String dur(Duration d) => d.inMinutes % 60 == 0 && d.inHours > 0
+    String dur(Duration d) => l.localeName == 'ko'
+        ? formatShortDuration(d, 'ko')
+        : d.inMinutes % 60 == 0 && d.inHours > 0
         ? '${d.inHours}h'
         : '${d.inMinutes}m';
     return [

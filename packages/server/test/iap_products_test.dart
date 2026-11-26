@@ -59,9 +59,11 @@ void main() {
   var clock = t0;
   final cfg = _Cfg();
   final actions = GameActions(config: cfg, now: () => clock);
-  final base = SaveGame.initial(
+  // 첫 결제 선물(2026-11-18)은 이미 받은 계정으로 둔다 — 아래는 상품 내용만 잰다(선물은 맨 아래 그룹).
+  final fresh = SaveGame.initial(
     createdAt: t0,
   ).copyWith(lastSeen: t0, zoneEpoch: kZoneEpoch);
+  final base = fresh.copyWith(boughtOnce: {kFirstGiftMark});
 
   setUp(() => clock = t0);
 
@@ -134,7 +136,7 @@ void main() {
         purchaseId: 'GPA-S1',
       );
       expect(r.save!.skillGradeShards, {'rare': 100, 'epic': 30});
-      expect(r.save!.boughtOnce, {'skill_starter'});
+      expect(r.save!.boughtOnce, {'skill_starter', kFirstGiftMark});
       final second = actions.grantPurchase(
         r.save!,
         productId: 'skill_starter',
@@ -148,7 +150,11 @@ void main() {
         purchaseId: 'GPA-F1',
       );
       expect(fairy.isOk, isTrue);
-      expect(fairy.save!.boughtOnce, {'skill_starter', 'fairy_starter'});
+      expect(fairy.save!.boughtOnce, {
+        'skill_starter',
+        'fairy_starter',
+        kFirstGiftMark,
+      });
     });
   });
 
@@ -309,7 +315,7 @@ void main() {
         ..remove('growthPassExpiresAt')
         ..remove('weeklyBought');
       final r = actions.mergeSave(stored, oldApp);
-      expect(r.save!.boughtOnce, {'skill_starter'});
+      expect(r.save!.boughtOnce, {'skill_starter', kFirstGiftMark});
       expect(r.save!.growthPassExpiresAt, stored.growthPassExpiresAt);
       expect(r.save!.weeklyBought, stored.weeklyBought);
 
@@ -380,6 +386,121 @@ void main() {
       expect(a.save!.buffPassExpiresAt, end);
       expect(a.save!.growthPassExpiresAt, end);
       expect(a.save!.researchPassExpiresAt, end);
+    });
+  });
+
+  group('첫 결제 선물 · 난이도 진입 기념(2026-11-18)', () {
+    test('서버 지급 — 첫 결제에 선물이 한 번 얹히고 표식은 업로드로 못 지운다', () {
+      final r = actions.grantPurchase(
+        fresh,
+        productId: 'jelly_s',
+        purchaseId: 'GPA-J1',
+      );
+      expect(r.isOk, isTrue);
+      expect(r.save!.boughtOnce, containsAll(['jelly_s', kFirstGiftMark]));
+      for (final e in cfg.iap.firstGift.fairyAccelerators.entries) {
+        expect(r.save!.fairy.accelerators[e.key], e.value);
+      }
+      // 표식을 지워 올려도 저장본이 남는다(서버 소유) — 다음 결제에 선물이 또 나가지 않는다.
+      final wiped = r.save!.toJson()..remove('boughtOnce');
+      final merged = actions.mergeSave(r.save!, wiped).save!;
+      expect(merged.boughtOnce, contains(kFirstGiftMark));
+      final again = actions.grantPurchase(
+        merged,
+        productId: 'jelly_s',
+        purchaseId: 'GPA-J2',
+      );
+      expect(again.save!.fairy.accelerators, merged.fairy.accelerators);
+    });
+
+    test('난이도 진입 기념 — 들어선 시각을 앱이 적어 올려도 서버 값이 남는다(가짜 기한 차단)', () {
+      // 저장본: 보통에 10일 전에 들어섰다(기한 지남).
+      final stored = base.copyWith(
+        maxTierReached: 1,
+        difficultyTier: 1,
+        topTierAt: t0.subtract(const Duration(days: 10)),
+      );
+      final forged = stored.toJson()..['tTA'] = t0.toIso8601String();
+      final merged = actions.mergeSave(stored, forged).save!;
+      expect(merged.topTierAt, stored.topTierAt);
+      final m = cfg.iap.byId('jelly_m')!;
+      final bought = actions
+          .grantPurchase(merged, productId: 'jelly_m', purchaseId: 'M1')
+          .save!;
+      // 첫 구매 2배만 — 진입 기념은 기한이 지나 없다.
+      expect(
+        bought.materialCount(MaterialKind.jelly) -
+            merged.materialCount(MaterialKind.jelly),
+        m.grant.jelly * 2,
+      );
+    });
+  });
+
+  group('보안 점검(2026-11-18)', () {
+    test('극한 너머 난이도를 올려도 받지 않는다 — 들어선 시각(tTA)이 다시 찍히지 않는다', () {
+      final at = t0.subtract(const Duration(days: 30));
+      final finalId = cfg.run.bossArtId(3, cfg.run.zonesPerTier);
+      final stored = base.copyWith(
+        maxTierReached: 3,
+        difficultyTier: 3,
+        topTierAt: at,
+        bossDex: {finalId},
+      );
+      final up = stored.toJson()..['maxTierReached'] = 4;
+      final merged = actions.mergeSave(stored, up).save!;
+      expect(merged.topTier, 3);
+      expect(merged.topTierAt, at);
+    });
+
+    test('계정을 만든 시각은 업로드로 못 바꾼다 — 저금통을 바로 채우지 못한다', () {
+      final up = base.toJson()..['createdAt'] = '2020-01-01T00:00:00.000Z';
+      final merged = actions.mergeSave(base, up).save!;
+      expect(merged.createdAt, base.createdAt);
+      expect(piggyJelly(merged, cfg.iap, t0), 0);
+    });
+  });
+
+  group('성장 기금 · 저금통 · 출석 패스(2026-11-18)', () {
+    test('서버 행동 /offer/claim — 출석은 서버 날짜로 하루 한 번 · 저장 횟수를 올린다', () {
+      final anchor = DateTime.parse('${cfg.iap.seasonAnchor}T00:00:00Z');
+      clock = anchor.add(const Duration(days: 2, hours: 3));
+      final r = actions.offerClaim(base, kind: 'season');
+      expect(r.isOk, isTrue);
+      expect(seasonDays(r.save!, '1'), 1);
+      expect(r.save!.saveRev, base.saveRev + 1);
+      expect(
+        actions.offerClaim(r.save!, kind: 'season').error,
+        'nothing_to_claim',
+      );
+      expect(actions.offerClaim(base, kind: 'nope').error, 'nothing_to_claim');
+    });
+
+    test('기금은 산 사람만 · 기록(ofr)은 업로드로 만들거나 지울 수 없다', () {
+      expect(actions.offerClaim(base, kind: 'fund').error, 'nothing_to_claim');
+      final bought = actions
+          .grantPurchase(base, productId: 'growth_fund', purchaseId: 'GF1')
+          .save!;
+      expect(fundOwned(bought, cfg.iap), isTrue);
+      expect(
+        actions
+            .grantPurchase(bought, productId: 'growth_fund', purchaseId: 'GF2')
+            .error,
+        'already_owned',
+      );
+      // 위조 — 출석 27일 · 유료 줄 구매 · 저금통을 깬 적 없음으로 적어 올린다.
+      final piggy = actions
+          .grantPurchase(bought, productId: 'piggy_bank', purchaseId: 'PG1')
+          .save!;
+      final forged = piggy.toJson()
+        ..['ofr'] = {
+          kOfferSeasonId: cfg.iap.seasonAnchor,
+          kOfferSeasonDays: '27',
+          kOfferSeasonPaid: cfg.iap.seasonAnchor,
+        };
+      final merged = actions.mergeSave(piggy, forged).save!;
+      expect(merged.offers, piggy.offers);
+      final wiped = piggy.toJson()..remove('ofr');
+      expect(actions.mergeSave(piggy, wiped).save!.offers, piggy.offers);
     });
   });
 }

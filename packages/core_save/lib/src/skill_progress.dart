@@ -4,6 +4,7 @@ import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 
 import 'boss_dex.dart';
+import 'first_free.dart';
 import 'save_game.dart';
 import 'tier_progress.dart';
 
@@ -83,6 +84,35 @@ SaveGame _unlockReady(SaveGame s, SkillConfig cfg) {
     shards: fromOwn,
     gradeShards: short,
     enough: short <= s.gradeShards(def.grade),
+  );
+}
+
+/// 첫 스킬 무료(2026-11-26 사장님 A안) — 조각이 12개 스킬에 흩어져 들어와 무료 유저 첫 해금이 다 챙겨도 약 15일·
+/// 보스만 잡으면 약 58일이었다(결제자도 19명 중 5명만 스킬을 열었다). **일반** 스킬 하나를 조각 없이 연다 · 계정당 1회
+/// (`ffu` 의 [kFreeSkillPickKey] — 서버가 줄지 않게 합치고, 그 업로드의 해금 조각 100 을 한 번 봐준다).
+const kFreeSkillPickKey = 'skillPick';
+
+/// 무료로 고를 수 있는 일반 스킬이 남았나.
+bool freeSkillPickAvailable(SaveGame s, SkillConfig cfg) =>
+    firstFreeAvailable(s, kFreeSkillPickKey) &&
+    cfg.skills.any(
+      (d) => d.grade == Grade.common && (s.skillLevels[d.id] ?? 0) == 0,
+    );
+
+/// [id] 일반 스킬을 무료로 연다(레벨 1).
+SkillOp pickFreeSkill(SaveGame s, SkillConfig cfg, String id) {
+  final def = cfg.byId(id);
+  if (def == null) return const SkillOp.fail('unknown_skill');
+  if (def.grade != Grade.common) return const SkillOp.fail('not_common');
+  if ((s.skillLevels[id] ?? 0) > 0) return const SkillOp.fail('already_owned');
+  if (!firstFreeAvailable(s, kFreeSkillPickKey)) {
+    return const SkillOp.fail('free_used');
+  }
+  return SkillOp.ok(
+    markFirstFree(
+      s.copyWith(skillLevels: {...s.skillLevels, id: 1}),
+      kFreeSkillPickKey,
+    ),
   );
 }
 

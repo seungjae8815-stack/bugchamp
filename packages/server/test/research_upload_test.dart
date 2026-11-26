@@ -183,6 +183,45 @@ void main() {
     expect(up(s, json).researchSlots, isEmpty);
   });
 
+  // 주간 연구 주제 · 영감(2026-11-15) — 서버 시간 예산도 앱 시작 값과 같은 배율.
+  test('주간 주제 가지는 짧아진 시간만으로 인정 · 다른 가지는 같은 시간으로 되돌림', () {
+    final theme = rc.themeBranchOf(abyssWeekId(t0, cfg.battle))!;
+    ResearchDef pick(bool themed) => rc.defs.firstWhere(
+      (d) => d.requires == null && (d.branch == theme) == themed,
+    );
+    final s0 = stored();
+    final seed = researchSeedOf(s0);
+    Duration need(ResearchDef d) {
+      var ms = 0.0;
+      for (var lv = 1; lv <= 5; lv++) {
+        ms +=
+            rc.timeAt(d, lv).inMilliseconds *
+            rc.timeMultOf(
+              d,
+              lv,
+              seed: seed,
+              weekId: abyssWeekId(t0, cfg.battle),
+            );
+      }
+      return Duration(milliseconds: ms.ceil());
+    }
+
+    final on = pick(true);
+    final s = stored(elapsed: need(on));
+    final json = s.copyWith(researchLevels: {on.id: 5}).toJson();
+    expect(up(s, json).researchLevels[on.id], 5);
+    expect(reasons(s, json), isNot(contains('research')));
+    // 주제가 아닌 가지 — 주제 배율 없이 잰 시간보다 확실히 짧으면 되돌린다.
+    final off = pick(false);
+    var full = Duration.zero;
+    for (var lv = 1; lv <= 5; lv++) {
+      full += rc.timeAt(off, lv);
+    }
+    final short = stored(elapsed: full * (1 - rc.themeCut));
+    final out = up(short, short.copyWith(researchLevels: {off.id: 5}).toJson());
+    expect(out.researchLevels[off.id] ?? 0, 0);
+  });
+
   test('honest_progress_accepted — 경과 시간 안의 레벨업·새 진행 칸은 인정', () {
     final need = timeSum(0, 2);
     final s = stored(elapsed: need);

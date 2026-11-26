@@ -17,7 +17,7 @@ void main() {
     upgradeLevels: {UpgradeKind.attack: 200},
   );
 
-  test('연구·레벨·강화·골드가 크게 줄면 적는다', () {
+  test('연구·레벨·강화가 줄면 적는다', () {
     final regressed = base.copyWith(
       level: 40,
       gold: 100,
@@ -29,8 +29,15 @@ void main() {
     expect(note, contains('연구 합 13→0'));
     expect(note, contains('레벨 62→40'));
     expect(note, contains('강화 합 200→50'));
-    expect(note, contains('골드'));
+    expect(note, isNot(contains('골드')));
     expect(note, contains('rev 500→501'));
+  });
+
+  test('골드만 9할 넘게 써도 적지 않는다(2026-11-15 — 강화 꾹 누르기)', () {
+    expect(
+      GameActions.regressionNote(base, base.copyWith(gold: 100, saveRev: 501)),
+      isNull,
+    );
   });
 
   test('정상 진행·골드 쓰기는 적지 않는다', () {

@@ -389,6 +389,9 @@ void main() {
     // 같은 거래를 새 영수증으로 다시 내도 한 번만 받는다.
     test('iOS 같은 거래를 다른 영수증 문자열로 다시 내도 한 번만 지급된다', () async {
       final h = handler(purchaseKey: 'ios:T1');
+      final before = SaveGame.fromJson(
+        Map<String, dynamic>.from(fake.saves['user-1'] as Map),
+      );
       final r1 = await post(h, '/purchase', {
         'productId': 'jelly_m',
         'purchaseToken': 'receipt-A',
@@ -400,6 +403,8 @@ void main() {
       );
       expect(first.redeemedPurchases, contains('ios:T1'));
       expect(first.redeemedPurchases, isNot(contains('receipt-A')));
+      // 새 지급은 저장 횟수를 올린다(2026-11-25) — 응답이 끊겨도 낡은 업로드가 지급분을 덮지 못하게.
+      expect(first.saveRev, before.saveRev + 1);
       fake.saves['user-1'] = first.toJson();
       final r2 = await post(h, '/purchase', {
         'productId': 'jelly_m',
@@ -414,6 +419,7 @@ void main() {
         second.materialCount(MaterialKind.jelly),
         first.materialCount(MaterialKind.jelly),
       );
+      expect(second.saveRev, first.saveRev, reason: '이미 지급된 거래는 올리지 않는다');
     });
 
     test('없는 상품 id 로는 재화를 만들 수 없다', () async {

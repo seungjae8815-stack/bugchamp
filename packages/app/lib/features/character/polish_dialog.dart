@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
+import 'package:core_save/core_save.dart' show SaveGame;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -101,7 +102,7 @@ class _PolishBodyState extends ConsumerState<_PolishBody> {
       pickKind: _kind != null,
       done: cur.polish,
       research:
-          data?.researchFx(save?.researchLevels ?? const {}) ??
+          (save == null ? null : data?.researchFxOf(save)) ??
           ResearchEffects.none,
     );
     final fossils = save?.materialCount(MaterialKind.fossil) ?? 0;
@@ -548,15 +549,13 @@ class _StarUpPanelState extends ConsumerState<StarUpPanel> {
                     item.stars,
                     tier: item.tier,
                     research:
-                        data?.researchFx(
-                          ref
-                                  .watch(saveControllerProvider)
-                                  .value
-                                  ?.researchLevels ??
-                              const {},
-                        ) ??
+                        switch (ref.watch(saveControllerProvider).value) {
+                          final SaveGame sv => data?.researchFxOf(sv),
+                          _ => null,
+                        } ??
                         ResearchEffects.none,
                   ),
+                  l.localeName,
                 ),
               ),
             ),
@@ -582,7 +581,10 @@ class _StarUpPanelState extends ConsumerState<StarUpPanel> {
         children: [
           Expanded(
             child: Text(
-              l.starUpLeft('${item.stars + 1}', formatShortDuration(left)),
+              l.starUpLeft(
+                '${item.stars + 1}',
+                formatShortDuration(left, l.localeName),
+              ),
               style: const TextStyle(
                 color: kHoney,
                 fontSize: 12,

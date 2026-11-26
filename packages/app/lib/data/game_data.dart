@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
+import 'package:core_save/core_save.dart' show SaveGame;
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../ui/format.dart' show keepWords;
@@ -69,9 +70,16 @@ class GameData {
   final ResearchConfig? researchConfig;
 
   /// 연구소 효과(레벨 → 효과 합). 설정이 없으면 효과 없음.
-  ResearchEffects researchFx(Map<String, int> levels) => researchConfig == null
+  ResearchEffects researchFx(
+    Map<String, int> levels, [
+    Map<String, String> doctrines = const {},
+  ]) => researchConfig == null
       ? ResearchEffects.none
-      : researchEffects(researchConfig!, levels);
+      : researchEffects(researchConfig!, levels, doctrines: doctrines);
+
+  /// 이 세이브의 연구 효과 — 레벨 + 켜진 교리(`rsD`) + 공명(2026-11-16). 화면·컨트롤러는 이것을 쓴다.
+  ResearchEffects researchFxOf(SaveGame s) =>
+      researchFx(s.researchLevels, s.researchDoctrines);
 
   /// 미션 설정 (에셋 로드 시 채워짐. 일부 테스트에선 null).
   final MissionConfig? missionConfig;

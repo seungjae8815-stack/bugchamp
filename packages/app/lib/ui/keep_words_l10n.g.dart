@@ -4455,4 +4455,361 @@ class KeepWordsKo extends AppLocalizationsKo {
 
   @override
   String get tabTourResearchAbyss => keepWords(super.tabTourResearchAbyss);
+
+  @override
+  String nutGradeNeed(int need, int have) =>
+      keepWords(super.nutGradeNeed(need, have));
+
+  @override
+  String get nutGradeShort => keepWords(super.nutGradeShort);
+
+  @override
+  String nutRarityNeed(int need, int have) =>
+      keepWords(super.nutRarityNeed(need, have));
+
+  @override
+  String get nutRarityShort => keepWords(super.nutRarityShort);
+
+  @override
+  String nutPutToNext(int n, String name) =>
+      keepWords(super.nutPutToNext(n, name));
+
+  @override
+  String nutPutAll(int n) => keepWords(super.nutPutAll(n));
+
+  @override
+  String nutExtractFill(int n, String name) =>
+      keepWords(super.nutExtractFill(n, name));
+
+  @override
+  String nutPutDone(int n) => keepWords(super.nutPutDone(n));
+
+  @override
+  String extractBody(String name) => keepWords(super.extractBody(name));
+
+  @override
+  String extractGainNut(int n) => keepWords(super.extractGainNut(n));
+
+  @override
+  String extractGainEss(int n) => keepWords(super.extractGainEss(n));
+
+  @override
+  String get extractWarnHead => keepWords(super.extractWarnHead);
+
+  @override
+  String extractDone(int nut, int ess) =>
+      keepWords(super.extractDone(nut, ess));
+
+  @override
+  String get extractPinned => keepWords(super.extractPinned);
+
+  @override
+  String get extractEgg => keepWords(super.extractEgg);
+
+  @override
+  String get disassembleBody => keepWords(super.disassembleBody);
+
+  @override
+  String disassembleGainMat(int n) => keepWords(super.disassembleGainMat(n));
+
+  @override
+  String disassembleGainJelly(int n) =>
+      keepWords(super.disassembleGainJelly(n));
+
+  @override
+  String get disassembleNoEssence => keepWords(super.disassembleNoEssence);
+
+  @override
+  String bagSummary(int nut, int ess) => keepWords(super.bagSummary(nut, ess));
+
+  @override
+  String extractVariantAgain(String name) =>
+      keepWords(super.extractVariantAgain(name));
+
+  @override
+  String researchBranchBonus(String cur, int next, String nextPct, int low) =>
+      keepWords(super.researchBranchBonus(cur, next, nextPct, low));
+
+  @override
+  String researchBranchBonusMax(String cur) =>
+      keepWords(super.researchBranchBonusMax(cur));
+
+  @override
+  String get researchBranchBonusDuel =>
+      keepWords(super.researchBranchBonusDuel);
+
+  @override
+  String researchSheetBonus(String pct) =>
+      keepWords(super.researchSheetBonus(pct));
+
+  @override
+  String researchFxTough(String n) => keepWords(super.researchFxTough(n));
+
+  @override
+  String researchFxNow(String fx) => keepWords(super.researchFxNow(fx));
+
+  @override
+  String researchBranchStepUp(String branch, int lv, String pct) =>
+      keepWords(super.researchBranchStepUp(branch, lv, pct));
+
+  @override
+  String researchThemeBar(String branch, String pct) =>
+      keepWords(super.researchThemeBar(branch, pct));
+
+  @override
+  String researchThemeLine(String branch, String pct) =>
+      keepWords(super.researchThemeLine(branch, pct));
+
+  @override
+  String researchInspiredLine(String pct) =>
+      keepWords(super.researchInspiredLine(pct));
+
+  @override
+  String researchInspiredDone(int lv, String pct) =>
+      keepWords(super.researchInspiredDone(lv, pct));
+
+  @override
+  String get researchFxTraitDuelCrit =>
+      keepWords(super.researchFxTraitDuelCrit);
+
+  @override
+  String researchDoctrineHint(String hours) =>
+      keepWords(super.researchDoctrineHint(hours));
+
+  @override
+  String researchDoctrineLocked(String name, int level) =>
+      keepWords(super.researchDoctrineLocked(name, level));
+
+  @override
+  String researchDoctrineWaiting(String time) =>
+      keepWords(super.researchDoctrineWaiting(time));
+
+  @override
+  String researchDoctrineSwitchBody(String name, String hours) =>
+      keepWords(super.researchDoctrineSwitchBody(name, hours));
+
+  @override
+  String get researchDoctrineFailed => keepWords(super.researchDoctrineFailed);
+
+  @override
+  String researchResonanceNeeds(String a, String b, int level) =>
+      keepWords(super.researchResonanceNeeds(a, b, level));
+
+  @override
+  String researchKeystoneNeed(int level, int low) =>
+      keepWords(super.researchKeystoneNeed(level, low));
+
+  @override
+  String get researchKeyAutoUpgradeDesc =>
+      keepWords(super.researchKeyAutoUpgradeDesc);
+
+  @override
+  String get researchKeyBulkExtractDesc =>
+      keepWords(super.researchKeyBulkExtractDesc);
+
+  @override
+  String get researchKeyDuelPresetsDesc =>
+      keepWords(super.researchKeyDuelPresetsDesc);
+
+  @override
+  String get researchKeyAutoStarDesc =>
+      keepWords(super.researchKeyAutoStarDesc);
+
+  @override
+  String get researchKeyAutoDailyDesc =>
+      keepWords(super.researchKeyAutoDailyDesc);
+
+  @override
+  String get duelPresetHint => keepWords(super.duelPresetHint);
+
+  @override
+  String duelPresetSaved(int n) => keepWords(super.duelPresetSaved(n));
+
+  @override
+  String duelPresetLoaded(int n) => keepWords(super.duelPresetLoaded(n));
+
+  @override
+  String get duelPresetEmpty => keepWords(super.duelPresetEmpty);
+
+  @override
+  String extractAllSame(int n) => keepWords(super.extractAllSame(n));
+
+  @override
+  String extractAllBody(String name, int n) =>
+      keepWords(super.extractAllBody(name, n));
+
+  @override
+  String extractAllDone(int n) => keepWords(super.extractAllDone(n));
+
+  @override
+  String get whatsNew29Extract => keepWords(super.whatsNew29Extract);
+
+  @override
+  String get whatsNew29Lab => keepWords(super.whatsNew29Lab);
+
+  @override
+  String get whatsNew29Doctrine => keepWords(super.whatsNew29Doctrine);
+
+  @override
+  String get whatsNew29Keystone => keepWords(super.whatsNew29Keystone);
+
+  @override
+  String get whatsNew29Today => keepWords(super.whatsNew29Today);
+
+  @override
+  String get whatsNew29Abyss => keepWords(super.whatsNew29Abyss);
+
+  @override
+  String get rarityUpEgg => keepWords(super.rarityUpEgg);
+
+  @override
+  String researchDoctrinePickBody(String name, String hours) =>
+      keepWords(super.researchDoctrinePickBody(name, hours));
+
+  @override
+  String get todaySub => keepWords(super.todaySub);
+
+  @override
+  String todayOpensAt(String h) => keepWords(super.todayOpensAt(h));
+
+  @override
+  String get todaySweepNoBoss => keepWords(super.todaySweepNoBoss);
+
+  @override
+  String todayBuffsOff(String n) => keepWords(super.todayBuffsOff(n));
+
+  @override
+  String todayShards(String n) => keepWords(super.todayShards(n));
+
+  @override
+  String todayAutoGot(String n) => keepWords(super.todayAutoGot(n));
+
+  @override
+  String offlinePassMissed(String gold) =>
+      keepWords(super.offlinePassMissed(gold));
+
+  @override
+  String get shopFreeTomorrow => keepWords(super.shopFreeTomorrow);
+
+  @override
+  String shopFreeGot(String what) => keepWords(super.shopFreeGot(what));
+
+  @override
+  String firstGiftBody(String what) => keepWords(super.firstGiftBody(what));
+
+  @override
+  String firstGiftGot(String what) => keepWords(super.firstGiftGot(what));
+
+  @override
+  String tierBonusTitle(String pct) => keepWords(super.tierBonusTitle(pct));
+
+  @override
+  String tierBonusLeft(String time) => keepWords(super.tierBonusLeft(time));
+
+  @override
+  String tierBonusLine(String n) => keepWords(super.tierBonusLine(n));
+
+  @override
+  String tierBonusNote(String hours, String pct) =>
+      keepWords(super.tierBonusNote(hours, pct));
+
+  @override
+  String fundBuyNow(String n) => keepWords(super.fundBuyNow(n));
+
+  @override
+  String fundNext(String have, String next, String n) =>
+      keepWords(super.fundNext(have, next, n));
+
+  @override
+  String fundClaim(String n) => keepWords(super.fundClaim(n));
+
+  @override
+  String fundClaimed(String n) => keepWords(super.fundClaimed(n));
+
+  @override
+  String piggyNow(String n, String cap) => keepWords(super.piggyNow(n, cap));
+
+  @override
+  String piggyFull(String n) => keepWords(super.piggyFull(n));
+
+  @override
+  String piggyLow(String n, String cap, String min) =>
+      keepWords(super.piggyLow(n, cap, min));
+
+  @override
+  String seasonTitle(String day, String max) =>
+      keepWords(super.seasonTitle(day, max));
+
+  @override
+  String seasonChecked(String day) => keepWords(super.seasonChecked(day));
+
+  @override
+  String seasonBacklog(String days, String n) =>
+      keepWords(super.seasonBacklog(days, n));
+
+  @override
+  String get seasonNotOpen => keepWords(super.seasonNotOpen);
+
+  @override
+  String attendanceProgress(String day, String max) =>
+      keepWords(super.attendanceProgress(day, max));
+
+  @override
+  String attendanceDay(String n) => keepWords(super.attendanceDay(n));
+
+  @override
+  String get attendanceShopCan => keepWords(super.attendanceShopCan);
+
+  @override
+  String get attendanceShopDone => keepWords(super.attendanceShopDone);
+
+  @override
+  String fundDetailNote(String n, String max) =>
+      keepWords(super.fundDetailNote(n, max));
+
+  @override
+  String fundRowBoss(String n) => keepWords(super.fundRowBoss(n));
+
+  @override
+  String get kotkBracketHint => keepWords(super.kotkBracketHint);
+
+  @override
+  String attendanceRoundNote(String max) =>
+      keepWords(super.attendanceRoundNote(max));
+
+  @override
+  String get attendanceRoundDone => keepWords(super.attendanceRoundDone);
+
+  @override
+  String attendanceNewRoundBody(String n) =>
+      keepWords(super.attendanceNewRoundBody(n));
+
+  @override
+  String attendancePassStrip(String max) =>
+      keepWords(super.attendancePassStrip(max));
+
+  @override
+  String jellyShortBonus(String n) => keepWords(super.jellyShortBonus(n));
+
+  @override
+  String jellyShortTier(String n) => keepWords(super.jellyShortTier(n));
+
+  @override
+  String get whatsNew29Attendance => keepWords(super.whatsNew29Attendance);
+
+  @override
+  String get whatsNew29Shop => keepWords(super.whatsNew29Shop);
+
+  @override
+  String get whatsNew29Polish => keepWords(super.whatsNew29Polish);
+
+  @override
+  String get skillFreePickBanner => keepWords(super.skillFreePickBanner);
+
+  @override
+  String skillFreePickTitle(String name) =>
+      keepWords(super.skillFreePickTitle(name));
+
+  @override
+  String get skillFreePickBody => keepWords(super.skillFreePickBody);
 }

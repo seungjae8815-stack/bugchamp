@@ -1,0 +1,14 @@
+{
+ "title": "남은 코드 아이콘 바꾸기 (시트 1장 = 그림 4개)",
+ "saveDir": "C:\\Users\\김승재\\Downloads",
+ "intro": "2026-11-24 — 업데이트 내용 창·미션 칸·알림 설정·보상 창의 코드 아이콘을 그림으로. 나머지 자리는 이미 있는 그림으로 바꿨고, 새로 필요한 것만 이 한 장입니다. 위치가 순서와 달라도 괜찮습니다.",
+ "items": [
+  {
+   "title": "미션 · 즐길 거리 · 알림 · 방해 금지",
+   "ref": "../packages/app/assets/images/materials/jelly.webp",
+   "note": "자를 순서: top-left = 미션 (ui/icon/mission — 홈 왼쪽 위 '미션' 칸 제목, 15px로 아주 작다) · top-right = 즐길 거리 (ui/icon/event_fun — 업데이트 내용 창 '주말 이벤트·업적·칭호' 줄) · bottom-left = 알림 (ui/icon/notify_bell — 알림 설정 '알림 받기' 줄) · bottom-right = 방해 금지 시간 (ui/icon/notify_quiet — 알림 설정 '밤에는 알림 끄기' 줄)",
+   "prompt": "Use the attached image only as the art style reference. Do NOT copy its subject. Make a sprite sheet of 4 separate small game icons, four icons in a 2x2 grid (top row 2, bottom row 2). top-left: \"Quest\": a small rolled-open parchment quest scroll with wooden handles at both ends, a bold red wax seal on it and a tiny green leaf tucked under the seal, honey amber accent; top-right: \"Fun events\": a small festive party popper cone made of striped leaf-green and honey paper bursting with a few chunky confetti pieces and one tiny golden beetle-shaped medal ribbon attached to the cone, all pieces touching the cone, warm festive accent; bottom-left: \"Notifications\": a chunky polished brass bell with a small leaf on top of its handle and two short thick ring arcs attached to its side, honey gold accent; bottom-right: \"Quiet hours\": a pale-yellow crescent moon resting on a small soft cream cloud, with a sleepy closed-eye face on the moon and one tiny star attached to the moon tip, soft night-blue accent. Style for every icon: glossy stylized mobile game icon, cozy naturalist storybook palette (moss green, honey amber, warm bark brown, soft cream) with the accent colors named above, semi-realistic painterly shading, bold readable silhouettes that stay clear at very small size, thick warm brown outline around each icon, all icons the same size and the same style. Every icon must be ONE connected shape with no detached floating parts. Plain flat pale sage-green background everywhere. IMPORTANT: no glow, no aura, no halo, no light rays and no sparkles outside each outline - the flat pale sage-green background must touch each thick brown outline directly on every side (the background will be removed by color). Leave WIDE empty sage-green gaps between icons so each one can be cut out separately; icons must not touch or overlap. no text, no letters, no numbers, no labels, no watermark, no logo.",
+   "file": "sheet_icons_1124"
+  }
+ ]
+}

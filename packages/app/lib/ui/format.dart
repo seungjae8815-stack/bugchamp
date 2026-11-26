@@ -27,15 +27,23 @@ String formatClock(Duration d) {
 ///
 /// 두 단위인 이유: `11d`만 쓰면 하루 안쪽에서 정보가 사라지고, 세 단위를 쓰면
 /// 다시 길어진다.
-String formatShortDuration(Duration d) {
+///
+/// [lang] 이 `ko` 면 `3시간 59분`·`11일 12시간`(둘째 단위가 0 이면 뺀다 — 2026-11-16 사장님,
+/// 다른 언어는 예전 약자 그대로). 부르는 쪽은 `l.localeName` 을 넘긴다.
+String formatShortDuration(Duration d, [String lang = 'en']) {
   final s = d.inSeconds <= 0 ? 0 : d.inSeconds;
+  final ko = lang == 'ko';
+  String two(int a, String ua, int b, String ub) =>
+      ko ? (b == 0 ? '$a$ua' : '$a$ua $b$ub') : '$a$ua$b$ub';
   final days = s ~/ 86400;
-  if (days > 0) return '${days}d${(s % 86400) ~/ 3600}h';
+  if (days > 0) {
+    return two(days, ko ? '일' : 'd', (s % 86400) ~/ 3600, ko ? '시간' : 'h');
+  }
   final h = s ~/ 3600;
-  if (h > 0) return '${h}h${(s % 3600) ~/ 60}m';
+  if (h > 0) return two(h, ko ? '시간' : 'h', (s % 3600) ~/ 60, ko ? '분' : 'm');
   final m = s ~/ 60;
-  if (m > 0) return '${m}m${s % 60}s';
-  return '${s}s';
+  if (m > 0) return two(m, ko ? '분' : 'm', s % 60, ko ? '초' : 's');
+  return ko ? '$s초' : '${s}s';
 }
 
 /// 사이즈(mm) → 소수 1자리.

@@ -62,7 +62,18 @@ enum ResearchEffect {
   mutationTame('mutationTame'),
   crystalBonus('crystalBonus'),
   sporeBonus('sporeBonus'),
-  abyssIdleGold('abyssIdleGold');
+  abyssIdleGold('abyssIdleGold'),
+  // ── 갈림길 교리 · 공명(2026-11-16 사장님 확정, `research.json → doctrine·resonance`) — 연구 레벨이 아니라 고른 교리·두 연구 레벨로 붙는다 ──
+  onlineGold('onlineGold'),
+  inheritChance('inheritChance'),
+  fossilCost('fossilCost'),
+  researchCost('researchCost'),
+  duelLeadAtk('duelLeadAtk'),
+  duelAnchorHp('duelAnchorHp'),
+  traitDuelCrit('traitDuelCrit'),
+  idleMaterial('idleMaterial'),
+  // 시간 학파(2026-11-16 사장님 "시간 학파를 강하게") — 연구 표본 비용 −%. 표본이 병목이라 시간만 줄이면 완료가 안 당겨졌다.
+  sampleCost('sampleCost');
 
   const ResearchEffect(this.key);
   final String key;
@@ -76,7 +87,24 @@ enum ResearchEffect {
     injuryTime ||
     forgeTime ||
     starTime ||
-    polishCost => true,
+    polishCost ||
+    fossilCost ||
+    researchCost ||
+    sampleCost => true,
+    _ => false,
+  };
+
+  /// 결투·대회 능력치(2026-11-14) — 가지 구간 보너스([ResearchConfig.branchBonusMult])를 받지 않는다
+  /// (`duelCap` 은 JSON 설명뿐이라 곱하면 다 찍은 결투 승률이 바뀐다).
+  bool get isDuelStat => switch (this) {
+    duelAtk ||
+    duelDef ||
+    duelHp ||
+    duelCrit ||
+    duelGrit ||
+    duelLeadAtk ||
+    duelAnchorHp ||
+    traitDuelCrit => true,
     _ => false,
   };
 
@@ -223,6 +251,128 @@ class ResearchCost {
   final int fossil;
 }
 
+/// 효과 맵 JSON(`{"bossDmg": 0.15, ...}`) → 효과. 모르는 키는 로딩에서 터진다(오타가 조용히 사라지지 않게).
+Map<ResearchEffect, double> _fxMap(Object? raw) => {
+  for (final e in ((raw as Map?) ?? const {}).entries)
+    ResearchEffect.fromKey('${e.key}'): (e.value as num).toDouble(),
+};
+
+Map<String, String> _names(Object? raw) => {
+  for (final e in ((raw as Map?) ?? const {}).entries) '${e.key}': '${e.value}',
+};
+
+/// 갈림길 교리 하나(2026-11-16 사장님 확정, `research.json → doctrine.pairs[].a/b`) — 짝 중 하나만 켠다. 효과는 고정값.
+@immutable
+class DoctrineDef {
+  const DoctrineDef({
+    required this.id,
+    required this.effects,
+    this.name = const {},
+    this.image,
+  });
+
+  final String id;
+  final Map<ResearchEffect, double> effects;
+  final Map<String, String> name;
+  final String? image;
+
+  factory DoctrineDef.fromJson(Map<String, dynamic> j) => DoctrineDef(
+    id: j['id'] as String,
+    effects: _fxMap(j['effects']),
+    name: _names(j['name']),
+    image: j['image'] as String?,
+  );
+}
+
+/// 교리 짝 — [requires] 연구가 그 레벨에 닿으면 [a]·[b] 중 하나를 고를 수 있다.
+@immutable
+class DoctrinePair {
+  const DoctrinePair({
+    required this.id,
+    required this.branch,
+    required this.requires,
+    required this.a,
+    required this.b,
+  });
+
+  final String id;
+  final ResearchBranch branch;
+  final ({String id, int level}) requires;
+  final DoctrineDef a;
+  final DoctrineDef b;
+
+  DoctrineDef? side(String doctrineId) => doctrineId == a.id
+      ? a
+      : doctrineId == b.id
+      ? b
+      : null;
+
+  bool unlocked(Map<String, int> levels) =>
+      (levels[requires.id] ?? 0) >= requires.level;
+
+  factory DoctrinePair.fromJson(Map<String, dynamic> j) {
+    final req = (j['requires'] as Map).cast<String, dynamic>();
+    return DoctrinePair(
+      id: j['id'] as String,
+      branch: ResearchBranch.fromKey(j['branch'] as String),
+      requires: (id: req['id'] as String, level: (req['level'] as num).toInt()),
+      a: DoctrineDef.fromJson((j['a'] as Map).cast<String, dynamic>()),
+      b: DoctrineDef.fromJson((j['b'] as Map).cast<String, dynamic>()),
+    );
+  }
+}
+
+/// 공명(2026-11-16 사장님 확정, `research.json → resonance`) — 다른 가지 두 연구([needs])가 모두
+/// [ResearchConfig.resonanceLevel] 이상이면 저절로 켜진다(고르거나 연구하지 않는다 — 레벨만 보고 정해져 서버도 같다).
+@immutable
+class ResonanceDef {
+  const ResonanceDef({
+    required this.id,
+    required this.needs,
+    required this.effects,
+    this.name = const {},
+    this.image,
+  });
+
+  final String id;
+  final List<String> needs;
+  final Map<ResearchEffect, double> effects;
+  final Map<String, String> name;
+  final String? image;
+
+  factory ResonanceDef.fromJson(Map<String, dynamic> j) => ResonanceDef(
+    id: j['id'] as String,
+    needs: [for (final e in (j['needs'] as List)) '$e'],
+    effects: _fxMap(j['effects']),
+    name: _names(j['name']),
+    image: j['image'] as String?,
+  );
+}
+
+/// 키스톤(2026-11-16 사장님 확정 — 편의 기능만, `research.json → keystone`) — 가지 안 연구가 **모두**
+/// [ResearchConfig.keystoneLevel] 이상이면 열린다. 능력치가 아니라 할 수 있는 일(자동 강화 등)이라 효과 합에 없다.
+@immutable
+class KeystoneDef {
+  const KeystoneDef({
+    required this.id,
+    required this.branch,
+    this.name = const {},
+    this.image,
+  });
+
+  final String id;
+  final ResearchBranch branch;
+  final Map<String, String> name;
+  final String? image;
+
+  factory KeystoneDef.fromJson(Map<String, dynamic> j) => KeystoneDef(
+    id: j['id'] as String,
+    branch: ResearchBranch.fromKey(j['branch'] as String),
+    name: _names(j['name']),
+    image: j['image'] as String?,
+  );
+}
+
 /// 연구소 설정 (assets/data/research.json).
 @immutable
 class ResearchConfig {
@@ -241,7 +391,105 @@ class ResearchConfig {
     this.clockSkewSeconds = 300,
     this.passTimeCut = 0,
     this.abyssLab = const AbyssLabConfig(),
+    this.branchBonusLevels = const [],
+    this.branchBonusMult = const [],
+    this.themeCut = 0,
+    this.inspireChance = 0,
+    this.inspireCut = 0,
+    this.doctrines = const [],
+    this.doctrineRespecSeconds = 0,
+    this.resonances = const [],
+    this.resonanceLevel = 0,
+    this.keystones = const [],
+    this.keystoneLevel = 0,
   });
+
+  /// 갈림길 교리 짝(2026-11-16). 다시 고르기 = 무료 + [doctrineRespecSeconds] 대기(그동안 그 짝은 효과 없음, 젤리로 당김).
+  final List<DoctrinePair> doctrines;
+  final int doctrineRespecSeconds;
+
+  /// 공명 — 두 연구가 모두 [resonanceLevel] 이상이면 켜진다.
+  final List<ResonanceDef> resonances;
+  final int resonanceLevel;
+
+  /// 키스톤 — 가지 안 연구가 모두 [keystoneLevel] 이상이면 열린다.
+  final List<KeystoneDef> keystones;
+  final int keystoneLevel;
+
+  DoctrinePair? doctrinePair(String id) {
+    for (final p in doctrines) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  bool resonanceOn(ResonanceDef r, Map<String, int> levels) =>
+      resonanceLevel > 0 &&
+      r.needs.every((id) => (levels[id] ?? 0) >= resonanceLevel);
+
+  KeystoneDef? keystoneOf(ResearchBranch b) {
+    for (final k in keystones) {
+      if (k.branch == b) return k;
+    }
+    return null;
+  }
+
+  /// 키스톤 [id] 가 열렸나(설정에 없거나 레벨 0 이면 false).
+  bool keystoneOn(String id, Map<String, int> levels) {
+    if (keystoneLevel <= 0) return false;
+    for (final k in keystones) {
+      if (k.id == id) return branchMinLevel(k.branch, levels) >= keystoneLevel;
+    }
+    return false;
+  }
+
+  /// 주간 연구 주제(2026-11-15 사장님 확정, `research.json → weeklyTheme.cut`) — 결투 시즌 주마다 가지 하나([themeBranchOf])의
+  /// 연구 시간 −[themeCut]. 0 = 끔. 심연 변이처럼 모든 유저에게 같다(운영 손 없음).
+  final double themeCut;
+
+  /// 영감(2026-11-15 사장님 확정, `research.json → inspiration`) — 연구 한 레벨을 끝낼 때 [inspireChance] 확률로
+  /// **다음 레벨** 시간 −[inspireCut]. 계정·연구·레벨마다 정해진 값([inspiredAt] — 강화 대성공과 같다, 다시 굴릴 수 없다).
+  final double inspireChance;
+  final double inspireCut;
+
+  /// 주 [weekId](결투 시즌 시작 날짜 `yyyy-mm-dd`)의 주제 가지 — 꺼졌거나 날짜를 못 읽으면 null. 가지 순서대로 돈다.
+  ResearchBranch? themeBranchOf(String? weekId) {
+    final day = weekId == null
+        ? null
+        : DateTime.tryParse('${weekId}T00:00:00Z');
+    if (themeCut <= 0 || day == null) return null;
+    final week = day.millisecondsSinceEpoch ~/ (7 * 86400000);
+    const all = ResearchBranch.values;
+    return all[week % all.length];
+  }
+
+  /// 연구 [id] 의 Lv [level] 이 영감으로 짧아지나 — Lv2 부터(앞 레벨을 끝낼 때 터진 영감). [seed] 는 계정(세이브 생성 시각 초).
+  bool inspiredAt({required int seed, required String id, required int level}) {
+    if (inspireChance <= 0 || inspireCut <= 0 || level < 2) return false;
+    // String.hashCode 는 플랫폼마다 다를 수 있다 — 앱·서버가 같아야 해서 직접 섞는다.
+    var h = seed & 0x7fffffff;
+    for (final c in id.codeUnits) {
+      h = (h * 31 + c) & 0x7fffffff;
+    }
+    h = (h * 1000003 + level * 7919) & 0x7fffffff;
+    return math.Random(h).nextDouble() < inspireChance;
+  }
+
+  /// Lv [level] 시간 배율(주제 × 영감, 1 = 그대로). [weekId] 는 연구를 **시작하는** 주.
+  double timeMultOf(
+    ResearchDef d,
+    int level, {
+    required int seed,
+    String? weekId,
+  }) =>
+      (themeBranchOf(weekId) == d.branch ? 1 - themeCut : 1) *
+      (inspiredAt(seed: seed, id: d.id, level: level) ? 1 - inspireCut : 1);
+
+  /// 가지 구간 보너스(2026-11-14 사장님 확정, `research.json → branchBonus`) — 한 가지 안의 연구가 **모두**
+  /// [branchBonusLevels][i] 이상이면 그 가지 연구 효과 × (1 + [branchBonusMult][i])(가장 높은 구간 하나). 결투 능력치는 빼고
+  /// ([ResearchEffect.isDuelStat]) 상한 있는 효과는 그대로 잘린다. 가지를 고르게 키울 이유(설계 제안 3).
+  final List<int> branchBonusLevels;
+  final List<double> branchBonusMult;
 
   final List<ResearchDef> defs;
 
@@ -283,6 +531,32 @@ class ResearchConfig {
     return null;
   }
 
+  /// 가지 [b] 안 연구 중 가장 낮은 레벨(가지에 연구가 없으면 0).
+  int branchMinLevel(ResearchBranch b, Map<String, int> levels) {
+    int? low;
+    for (final d in defs) {
+      if (d.branch != b) continue;
+      final lv = levels[d.id] ?? 0;
+      if (low == null || lv < low) low = lv;
+    }
+    return low ?? 0;
+  }
+
+  /// 가지 [b] 가 닿은 구간 보너스 배율(0 = 없음) · 구간 번호(0 = 없음, 1부터).
+  ({double mult, int step}) branchBonusOf(
+    ResearchBranch b,
+    Map<String, int> levels,
+  ) {
+    final low = branchMinLevel(b, levels);
+    var out = (mult: 0.0, step: 0);
+    for (var i = 0; i < branchBonusLevels.length; i++) {
+      if (i < branchBonusMult.length && low >= branchBonusLevels[i]) {
+        out = (mult: branchBonusMult[i], step: i + 1);
+      }
+    }
+    return out;
+  }
+
   /// 레벨 [level] 까지의 누적 효과(0 레벨 = 0).
   double effectAt(ResearchDef d, int level) {
     final lv = math.min(level, d.maxLevel);
@@ -322,6 +596,16 @@ class ResearchConfig {
                 .round()
           : 0,
     );
+  }
+
+  /// Lv [level] 의 표본 값 — 표본 비용 효과([ResearchEffect.sampleCost], 시간 학파)를 뺀 값. 앱 시작·화면·서버 판정·시뮬 공용.
+  /// 1 이상이던 값은 1 아래로 내려가지 않는다(상한 0.5 · 반올림).
+  int samplesAt(ResearchDef d, int level, ResearchEffects fx) {
+    final n = costAt(d, level).samples;
+    final cut = fx
+        .of(ResearchEffect.sampleCost)
+        .clamp(0.0, kResearchTimeCutMax);
+    return n <= 0 ? 0 : math.max(1, (n * (1 - cut)).round());
   }
 
   /// 남은 [remaining] 을 젤리로 즉시 끝내는 값(5·10 단위).
@@ -382,6 +666,35 @@ class ResearchConfig {
               (j['abyssLab'] as Map).cast<String, dynamic>(),
             )
           : const AbyssLabConfig(),
+      branchBonusLevels: ints((j['branchBonus'] as Map?)?['levels'], const []),
+      branchBonusMult: [
+        for (final e
+            in ((j['branchBonus'] as Map?)?['mult'] as List?) ?? const [])
+          (e as num).toDouble(),
+      ],
+      themeCut: ((j['weeklyTheme'] as Map?)?['cut'] as num?)?.toDouble() ?? 0,
+      inspireChance:
+          ((j['inspiration'] as Map?)?['chance'] as num?)?.toDouble() ?? 0,
+      inspireCut: ((j['inspiration'] as Map?)?['cut'] as num?)?.toDouble() ?? 0,
+      doctrines: [
+        for (final e
+            in ((j['doctrine'] as Map?)?['pairs'] as List?) ?? const [])
+          DoctrinePair.fromJson((e as Map).cast<String, dynamic>()),
+      ],
+      doctrineRespecSeconds:
+          ((j['doctrine'] as Map?)?['respecSeconds'] as num?)?.toInt() ?? 0,
+      resonances: [
+        for (final e
+            in ((j['resonance'] as Map?)?['list'] as List?) ?? const [])
+          ResonanceDef.fromJson((e as Map).cast<String, dynamic>()),
+      ],
+      resonanceLevel:
+          ((j['resonance'] as Map?)?['level'] as num?)?.toInt() ?? 0,
+      keystones: [
+        for (final e in ((j['keystone'] as Map?)?['list'] as List?) ?? const [])
+          KeystoneDef.fromJson((e as Map).cast<String, dynamic>()),
+      ],
+      keystoneLevel: ((j['keystone'] as Map?)?['level'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -471,19 +784,50 @@ double researchTimeCut(
   ResearchConfig c,
   Map<String, int> levels, {
   bool pass = false,
+  Map<String, String> doctrines = const {},
 }) {
   final v =
-      researchEffects(c, levels).of(ResearchEffect.researchTime) +
+      researchEffects(
+        c,
+        levels,
+        doctrines: doctrines,
+      ).of(ResearchEffect.researchTime) +
       (pass ? c.passTimeCut : 0);
   return v.clamp(0.0, kResearchTimeCutMax).toDouble();
 }
 
-ResearchEffects researchEffects(ResearchConfig c, Map<String, int> levels) {
+///
+/// [doctrines] = 켜진 교리(짝 id → 교리 id, 세이브 `rsD`) — 짝이 아직 안 열렸거나 모르는 교리는 건너뛴다.
+/// 공명은 [levels] 만 보고 붙는다. 교리·공명 몫은 가지 구간 보너스를 받지 않는다.
+ResearchEffects researchEffects(
+  ResearchConfig c,
+  Map<String, int> levels, {
+  Map<String, String> doctrines = const {},
+}) {
   final sum = <ResearchEffect, double>{};
+  // 가지 구간 보너스(2026-11-14) — 가지마다 한 번 잰다.
+  final bonus = {
+    for (final b in ResearchBranch.values) b: c.branchBonusOf(b, levels).mult,
+  };
   for (final d in c.defs) {
     final lv = levels[d.id] ?? 0;
     if (lv <= 0) continue;
-    sum[d.effect] = (sum[d.effect] ?? 0) + c.effectAt(d, lv);
+    final m = d.effect.isDuelStat ? 0.0 : bonus[d.branch]!;
+    sum[d.effect] = (sum[d.effect] ?? 0) + c.effectAt(d, lv) * (1 + m);
+  }
+  void add(Map<ResearchEffect, double> fx) {
+    for (final e in fx.entries) {
+      sum[e.key] = (sum[e.key] ?? 0) + e.value;
+    }
+  }
+
+  for (final e in doctrines.entries) {
+    final p = c.doctrinePair(e.key);
+    final d = p?.side(e.value);
+    if (p != null && d != null && p.unlocked(levels)) add(d.effects);
+  }
+  for (final r in c.resonances) {
+    if (c.resonanceOn(r, levels)) add(r.effects);
   }
   for (final e in sum.keys.toList()) {
     final cap = e.cap;

@@ -142,7 +142,8 @@ void main() {
   });
 
   test('약초학 하루 한도 — 효과 10%(=10레벨)마다 +1, 최대 +3', () {
-    expect(v(ResearchEffect.potionChance), closeTo(0.3, 1e-6));
+    // 다 찍으면 육성 가지 구간 보너스(Lv30 ×1.15, 2026-11-14)까지 — 하루 한도는 그래도 +3 상한.
+    expect(v(ResearchEffect.potionChance), closeTo(0.3 * 1.15, 1e-6));
   });
 
   test('교환 협상 — 교환소 골드·재료 × (1 + v)', () {

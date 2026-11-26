@@ -5077,7 +5077,7 @@ abstract class AppLocalizations {
   /// No description provided for @igGradeUpFunds.
   ///
   /// In en, this message translates to:
-  /// **'Grade nutrients {have} / {need}'**
+  /// **'Essence {have} / {need}'**
   String igGradeUpFunds(String have, String need);
 
   /// No description provided for @igNeedMoreFunds.
@@ -12672,7 +12672,7 @@ abstract class AppLocalizations {
   /// No description provided for @igVaultTitle.
   ///
   /// In en, this message translates to:
-  /// **'Essence vault'**
+  /// **'Nutrient & essence bags'**
   String get igVaultTitle;
 
   /// No description provided for @igVaultButton.
@@ -12690,7 +12690,7 @@ abstract class AppLocalizations {
   /// No description provided for @igVaultHint.
   ///
   /// In en, this message translates to:
-  /// **'Essence grades up bugs of the same species'**
+  /// **'Nutrients raise rarity, essence raises grade (same species only)'**
   String get igVaultHint;
 
   /// No description provided for @igPotionOwned.
@@ -14515,7 +14515,7 @@ abstract class AppLocalizations {
   /// No description provided for @researchPassHint.
   ///
   /// In en, this message translates to:
-  /// **'Research Pass: samples while closed'**
+  /// **'All-in-One Pass: samples while closed'**
   String get researchPassHint;
 
   /// No description provided for @researchPassHintGo.
@@ -15951,6 +15951,1026 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Abyss — research that opens after clearing Extreme, paid with abyss spores.'**
   String get tabTourResearchAbyss;
+
+  /// No description provided for @bugUpChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Raise'**
+  String get bugUpChip;
+
+  /// No description provided for @nutGradeNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Essence needed {need} · You have {have}'**
+  String nutGradeNeed(int need, int have);
+
+  /// No description provided for @nutGradeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough essence. Extract bugs of the same species to get more.'**
+  String get nutGradeShort;
+
+  /// No description provided for @nutRarityNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrients to next rarity {need} · In the bag {have}'**
+  String nutRarityNeed(int need, int have);
+
+  /// No description provided for @nutRarityShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough nutrients. Extract bugs of the same species to get more.'**
+  String get nutRarityShort;
+
+  /// No description provided for @nutPutToNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {n} nutrients → {name}'**
+  String nutPutToNext(int n, String name);
+
+  /// No description provided for @nutPutAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Add all {n} nutrients'**
+  String nutPutAll(int n);
+
+  /// No description provided for @nutExtractFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract {n} of the same species → {name}'**
+  String nutExtractFill(int n, String name);
+
+  /// No description provided for @nutExtractFillHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Bugs to extract'**
+  String get nutExtractFillHead;
+
+  /// No description provided for @nutPutDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {n} nutrients'**
+  String nutPutDone(int n);
+
+  /// No description provided for @extractAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract'**
+  String get extractAction;
+
+  /// No description provided for @extractTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract'**
+  String get extractTitle;
+
+  /// No description provided for @extractBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This bug disappears and its value goes into the {name} bag. You can give it to another bug of the same species later.'**
+  String extractBody(String name);
+
+  /// No description provided for @extractGainNut.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrients +{n} · for raising rarity'**
+  String extractGainNut(int n);
+
+  /// No description provided for @extractGainEss.
+  ///
+  /// In en, this message translates to:
+  /// **'Essence +{n} · for raising grade'**
+  String extractGainEss(int n);
+
+  /// No description provided for @extractWarnHead.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve invested in this bug. Extracting it will lose:'**
+  String get extractWarnHead;
+
+  /// No description provided for @extractDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracted · Nutrients +{nut} · Essence +{ess}'**
+  String extractDone(int nut, int ess);
+
+  /// No description provided for @extractPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Equipped, hatching, training or locked bugs can\'t be extracted'**
+  String get extractPinned;
+
+  /// No description provided for @extractEgg.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs can be extracted after hatching'**
+  String get extractEgg;
+
+  /// No description provided for @disassembleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Disassembling removes this bug and gives:'**
+  String get disassembleBody;
+
+  /// No description provided for @disassembleGainMat.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} materials (chitin, mineral or sap)'**
+  String disassembleGainMat(int n);
+
+  /// No description provided for @disassembleGainJelly.
+  ///
+  /// In en, this message translates to:
+  /// **'Jelly +{n}'**
+  String disassembleGainJelly(int n);
+
+  /// No description provided for @disassembleNoEssence.
+  ///
+  /// In en, this message translates to:
+  /// **'Disassembling gives no nutrients or essence. Extract instead to raise the same species.'**
+  String get disassembleNoEssence;
+
+  /// No description provided for @bagSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Nutrients {nut} · Essence {ess}'**
+  String bagSummary(int nut, int ess);
+
+  /// No description provided for @extractVariantAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Really extract the variant {name}?\nVariants can\'t be recovered.'**
+  String extractVariantAgain(String name);
+
+  /// No description provided for @researchBranchBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch bonus +{cur}% · All at Lv{next} → +{nextPct}% (lowest now Lv{low})'**
+  String researchBranchBonus(String cur, int next, String nextPct, int low);
+
+  /// No description provided for @researchBranchBonusMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch bonus +{cur}% active · Branch complete'**
+  String researchBranchBonusMax(String cur);
+
+  /// No description provided for @researchBranchBonusDuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duel stats (attack, defense, HP, crit, grit) don\'t get the branch bonus'**
+  String get researchBranchBonusDuel;
+
+  /// No description provided for @researchSheetBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes branch bonus +{pct}%'**
+  String researchSheetBonus(String pct);
+
+  /// No description provided for @researchFxTough.
+  ///
+  /// In en, this message translates to:
+  /// **'Toughness +{n}%'**
+  String researchFxTough(String n);
+
+  /// No description provided for @researchFxNow.
+  ///
+  /// In en, this message translates to:
+  /// **'In your current zone: {fx}'**
+  String researchFxNow(String fx);
+
+  /// No description provided for @researchDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Research complete!'**
+  String get researchDoneTitle;
+
+  /// No description provided for @researchDoneLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} Lv{lv}'**
+  String researchDoneLevel(String name, int lv);
+
+  /// No description provided for @researchBranchStepUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {branch} research reached Lv{lv}! Branch effects +{pct}%'**
+  String researchBranchStepUp(String branch, int lv, String pct);
+
+  /// No description provided for @researchThemeBar.
+  ///
+  /// In en, this message translates to:
+  /// **'🔥 This week\'s theme: {branch} · research time −{pct}%'**
+  String researchThemeBar(String branch, String pct);
+
+  /// No description provided for @researchThemeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly theme ({branch}) — research time −{pct}%'**
+  String researchThemeLine(String branch, String pct);
+
+  /// No description provided for @researchInspiredLine.
+  ///
+  /// In en, this message translates to:
+  /// **'✨ Inspiration — this level\'s time −{pct}%'**
+  String researchInspiredLine(String pct);
+
+  /// No description provided for @researchInspiredDone.
+  ///
+  /// In en, this message translates to:
+  /// **'✨ Inspiration struck! Lv{lv} research time −{pct}%'**
+  String researchInspiredDone(int lv, String pct);
+
+  /// No description provided for @researchFxOnlineGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Active hunt gold'**
+  String get researchFxOnlineGold;
+
+  /// No description provided for @researchFxInheritChance.
+  ///
+  /// In en, this message translates to:
+  /// **'Element & temper inherit'**
+  String get researchFxInheritChance;
+
+  /// No description provided for @researchFxFossilCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Fossil cost'**
+  String get researchFxFossilCost;
+
+  /// No description provided for @researchFxResearchCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Research gold/material cost'**
+  String get researchFxResearchCost;
+
+  /// No description provided for @researchFxDuelLeadAtk.
+  ///
+  /// In en, this message translates to:
+  /// **'First fighter attack'**
+  String get researchFxDuelLeadAtk;
+
+  /// No description provided for @researchFxDuelAnchorHp.
+  ///
+  /// In en, this message translates to:
+  /// **'Last fighter HP'**
+  String get researchFxDuelAnchorHp;
+
+  /// No description provided for @researchFxTraitDuelCrit.
+  ///
+  /// In en, this message translates to:
+  /// **'Bloodline bug duel crit'**
+  String get researchFxTraitDuelCrit;
+
+  /// No description provided for @researchFxIdleMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Idle materials'**
+  String get researchFxIdleMaterial;
+
+  /// No description provided for @researchDoctrineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossroad Doctrines'**
+  String get researchDoctrineTitle;
+
+  /// No description provided for @researchDoctrineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one per pair. Your first pick turns on right away; switching turns the current one off and the new one turns on after {hours} h.'**
+  String researchDoctrineHint(String hours);
+
+  /// No description provided for @researchDoctrineLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocks at {name} Lv{level}'**
+  String researchDoctrineLocked(String name, int level);
+
+  /// No description provided for @researchDoctrineOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get researchDoctrineOn;
+
+  /// No description provided for @researchDoctrineWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'On in {time}'**
+  String researchDoctrineWaiting(String time);
+
+  /// No description provided for @researchDoctrinePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick'**
+  String get researchDoctrinePick;
+
+  /// No description provided for @researchDoctrineSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch doctrine'**
+  String get researchDoctrineSwitchTitle;
+
+  /// No description provided for @researchDoctrineSwitchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to {name}? The current doctrine turns off now and {name} turns on in {hours} h. This pair has no effect meanwhile.'**
+  String researchDoctrineSwitchBody(String name, String hours);
+
+  /// No description provided for @researchDoctrineSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get researchDoctrineSwitch;
+
+  /// No description provided for @researchDoctrineInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on now'**
+  String get researchDoctrineInstant;
+
+  /// No description provided for @researchDoctrineFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change the doctrine. Check your connection and try again.'**
+  String get researchDoctrineFailed;
+
+  /// No description provided for @researchResonanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Resonance'**
+  String get researchResonanceTitle;
+
+  /// No description provided for @researchResonanceNeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'{a} · {b} both Lv{level}'**
+  String researchResonanceNeeds(String a, String b, int level);
+
+  /// No description provided for @researchKeystoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keystone'**
+  String get researchKeystoneTitle;
+
+  /// No description provided for @researchKeystoneNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocks when every research in this branch is Lv{level}+ (lowest now Lv{low})'**
+  String researchKeystoneNeed(int level, int low);
+
+  /// No description provided for @researchKeystoneOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocked'**
+  String get researchKeystoneOpen;
+
+  /// No description provided for @researchKeyAutoUpgradeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When on, buys the recommended upgrade whenever you have enough gold.'**
+  String get researchKeyAutoUpgradeDesc;
+
+  /// No description provided for @researchKeyBulkExtractDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract every bug of the same species at once from the extract dialog (skips protected, invested, variant and higher-rarity bugs).'**
+  String get researchKeyBulkExtractDesc;
+
+  /// No description provided for @researchKeyDuelPresetsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Save up to 3 duel lineups and load them in one tap.'**
+  String get researchKeyDuelPresetsDesc;
+
+  /// No description provided for @researchKeyAutoStarDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When on, starts star-ups automatically once materials are full and collects them when done.'**
+  String get researchKeyAutoStarDesc;
+
+  /// No description provided for @researchKeyAutoDailyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When on, collects the lunch and dinner rewards (including \'once more\'), the free skill draw and free boss sweeps as soon as they open (while the app is open).'**
+  String get researchKeyAutoDailyDesc;
+
+  /// No description provided for @researchKeystoneOnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get researchKeystoneOnLabel;
+
+  /// No description provided for @duelPresetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lineup presets'**
+  String get duelPresetTitle;
+
+  /// No description provided for @duelPresetHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to load · long-press to save the current lineup'**
+  String get duelPresetHint;
+
+  /// No description provided for @duelPresetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to preset {n}'**
+  String duelPresetSaved(int n);
+
+  /// No description provided for @duelPresetLoaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Loaded preset {n}'**
+  String duelPresetLoaded(int n);
+
+  /// No description provided for @duelPresetEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty preset — long-press to save the current lineup'**
+  String get duelPresetEmpty;
+
+  /// No description provided for @extractAllSame.
+  ///
+  /// In en, this message translates to:
+  /// **'All {n} of this species'**
+  String extractAllSame(int n);
+
+  /// No description provided for @extractAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk extract'**
+  String get extractAllTitle;
+
+  /// No description provided for @extractAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract all {name} ({n}) at once? Protected, invested, variant and higher-rarity bugs are skipped.'**
+  String extractAllBody(String name, int n);
+
+  /// No description provided for @extractAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracted {n} bugs'**
+  String extractAllDone(int n);
+
+  /// No description provided for @researchFxSampleCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Research sample cost'**
+  String get researchFxSampleCost;
+
+  /// No description provided for @whatsNew29Extract.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract — extract bugs into that species\' nutrient and essence bags, then raise rarity or grade anytime with \'Raise\' on the bug\'s details'**
+  String get whatsNew29Extract;
+
+  /// No description provided for @whatsNew29Lab.
+  ///
+  /// In en, this message translates to:
+  /// **'Lab — branch bonus when a whole branch is leveled evenly · a weekly research theme (−20% time) · occasional inspiration (−50% time)'**
+  String get whatsNew29Lab;
+
+  /// No description provided for @whatsNew29Doctrine.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossroad Doctrines — pick one side of 10 pairs unlocked at research Lv10 (switching takes 4 h) · two researches from different branches at Lv20 resonate'**
+  String get whatsNew29Doctrine;
+
+  /// No description provided for @whatsNew29Keystone.
+  ///
+  /// In en, this message translates to:
+  /// **'Keystones — raise every research in a branch to Lv15 for auto upgrade, bulk extract, lineup presets, auto star-up or auto daily freebies'**
+  String get whatsNew29Keystone;
+
+  /// No description provided for @whatsNew29Today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s To-Do — the button under Missions collects lunch/dinner rewards, missions, the free skill draw and boss sweeps in one go'**
+  String get whatsNew29Today;
+
+  /// No description provided for @whatsNew29Abyss.
+  ///
+  /// In en, this message translates to:
+  /// **'Abyss research — can now be finished instantly with jelly · higher levels take longer than before'**
+  String get whatsNew29Abyss;
+
+  /// No description provided for @bugUpChipMax.
+  ///
+  /// In en, this message translates to:
+  /// **'MAX'**
+  String get bugUpChipMax;
+
+  /// No description provided for @rarityUpEgg.
+  ///
+  /// In en, this message translates to:
+  /// **'Rarity can be raised after the egg hatches'**
+  String get rarityUpEgg;
+
+  /// No description provided for @researchDoctrinePickBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on {name}? If you switch to the other side later, it turns on after {hours} h.'**
+  String researchDoctrinePickBody(String name, String hours);
+
+  /// No description provided for @todayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s To-Do'**
+  String get todayTitle;
+
+  /// No description provided for @todaySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you collect daily, in one place. Turn buffs on yourself.'**
+  String get todaySub;
+
+  /// No description provided for @todayOpensAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens at {h}:00'**
+  String todayOpensAt(String h);
+
+  /// No description provided for @todayDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get todayDone;
+
+  /// No description provided for @todayInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get todayInProgress;
+
+  /// No description provided for @todaySkillDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Free skill draw'**
+  String get todaySkillDraw;
+
+  /// No description provided for @todaySweep.
+  ///
+  /// In en, this message translates to:
+  /// **'Free boss sweep'**
+  String get todaySweep;
+
+  /// No description provided for @todaySweepNoBoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens after you defeat a boss'**
+  String get todaySweepNoBoss;
+
+  /// No description provided for @todayBuffsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} buffs off'**
+  String todayBuffsOff(String n);
+
+  /// No description provided for @todayBuffsGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get todayBuffsGo;
+
+  /// No description provided for @todayClaimedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All collected!'**
+  String get todayClaimedTitle;
+
+  /// No description provided for @todayShards.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} skill shards'**
+  String todayShards(String n);
+
+  /// No description provided for @todayNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to collect right now'**
+  String get todayNothing;
+
+  /// No description provided for @todayAutoGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-collected {n} daily freebies'**
+  String todayAutoGot(String n);
+
+  /// No description provided for @offlinePassMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'With the Entomologist Pass you\'d have earned +{gold} more gold · See pass'**
+  String offlinePassMissed(String gold);
+
+  /// No description provided for @shopFreeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s free gift'**
+  String get shopFreeTitle;
+
+  /// No description provided for @shopFreeTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Come back tomorrow'**
+  String get shopFreeTomorrow;
+
+  /// No description provided for @shopFreeGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Received: {what}'**
+  String shopFreeGot(String what);
+
+  /// No description provided for @firstGiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First purchase gift'**
+  String get firstGiftTitle;
+
+  /// No description provided for @firstGiftBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Comes with your first purchase of any item: {what}'**
+  String firstGiftBody(String what);
+
+  /// No description provided for @firstGiftGot.
+  ///
+  /// In en, this message translates to:
+  /// **'First purchase gift received: {what}'**
+  String firstGiftGot(String what);
+
+  /// No description provided for @tierBonusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New difficulty bonus! Jelly packs +{pct}%'**
+  String tierBonusTitle(String pct);
+
+  /// No description provided for @tierBonusLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String tierBonusLeft(String time);
+
+  /// No description provided for @tierBonusLine.
+  ///
+  /// In en, this message translates to:
+  /// **'New difficulty bonus! +{n} jelly'**
+  String tierBonusLine(String n);
+
+  /// No description provided for @todayShopGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get todayShopGo;
+
+  /// No description provided for @tierBonusNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New difficulty bonus! For the next {hours} hours, jelly packs give {pct}% more jelly.'**
+  String tierBonusNote(String hours, String pct);
+
+  /// No description provided for @storeNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available yet'**
+  String get storeNotYet;
+
+  /// No description provided for @fundBuyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy now and get {n} jelly right away!'**
+  String fundBuyNow(String n);
+
+  /// No description provided for @fundNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{have} bosses collected · at {next}: {n} jelly'**
+  String fundNext(String have, String next, String n);
+
+  /// No description provided for @fundClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim {n} jelly'**
+  String fundClaim(String n);
+
+  /// No description provided for @fundClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Growth Fund: {n} jelly received!'**
+  String fundClaimed(String n);
+
+  /// No description provided for @fundAllDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All fund rewards claimed'**
+  String get fundAllDone;
+
+  /// No description provided for @piggyNow.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} / {cap} jelly saved — buy to collect it all'**
+  String piggyNow(String n, String cap);
+
+  /// No description provided for @piggyFull.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} jelly — full! Buy now so it can start filling again'**
+  String piggyFull(String n);
+
+  /// No description provided for @piggyLow.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} / {cap} jelly saved · buyable from {min}'**
+  String piggyLow(String n, String cap, String min);
+
+  /// No description provided for @seasonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance · {day}/{max} check-ins'**
+  String seasonTitle(String day, String max);
+
+  /// No description provided for @seasonCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in'**
+  String get seasonCheckIn;
+
+  /// No description provided for @seasonChecked.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in #{day} reward received!'**
+  String seasonChecked(String day);
+
+  /// No description provided for @seasonBacklog.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy the Attendance Pass now to instantly get pass rewards for your {days} check-ins this round (incl. {n} jelly)'**
+  String seasonBacklog(String days, String n);
+
+  /// No description provided for @seasonNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Available once attendance opens'**
+  String get seasonNotOpen;
+
+  /// No description provided for @jellyShortHaveLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Jelly you have'**
+  String get jellyShortHaveLabel;
+
+  /// No description provided for @attendanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance'**
+  String get attendanceTitle;
+
+  /// No description provided for @attendanceProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} / {max} check-ins'**
+  String attendanceProgress(String day, String max);
+
+  /// No description provided for @attendanceFreeCol.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get attendanceFreeCol;
+
+  /// No description provided for @attendancePassCol.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass'**
+  String get attendancePassCol;
+
+  /// No description provided for @attendanceDay.
+  ///
+  /// In en, this message translates to:
+  /// **'#{n}'**
+  String attendanceDay(String n);
+
+  /// No description provided for @attendanceCheckIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in'**
+  String get attendanceCheckIn;
+
+  /// No description provided for @attendanceDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in today'**
+  String get attendanceDone;
+
+  /// No description provided for @attendanceShopCan.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in today for your reward'**
+  String get attendanceShopCan;
+
+  /// No description provided for @attendanceShopDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in today · see you tomorrow'**
+  String get attendanceShopDone;
+
+  /// No description provided for @fundDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'View reward table'**
+  String get fundDetail;
+
+  /// No description provided for @fundDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Growth Fund rewards'**
+  String get fundDetailTitle;
+
+  /// No description provided for @fundDetailNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} bosses collected so far. Each first-time zone boss kill adds one (counted per difficulty, {max} in all).'**
+  String fundDetailNote(String n, String max);
+
+  /// No description provided for @fundRowBoss.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} bosses'**
+  String fundRowBoss(String n);
+
+  /// No description provided for @fundGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed'**
+  String get fundGot;
+
+  /// No description provided for @fundReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get fundReady;
+
+  /// No description provided for @fundInstant.
+  ///
+  /// In en, this message translates to:
+  /// **'On purchase'**
+  String get fundInstant;
+
+  /// No description provided for @kotkBracketHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move, pinch to zoom'**
+  String get kotkBracketHint;
+
+  /// No description provided for @kotkBracketWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit all'**
+  String get kotkBracketWhole;
+
+  /// No description provided for @kotkBracketZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get kotkBracketZoom;
+
+  /// No description provided for @attendanceRoundNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in once a day · after {max} check-ins it starts over. There is no deadline, so missed days are fine. The Attendance Pass applies to the current round.'**
+  String attendanceRoundNote(String max);
+
+  /// No description provided for @todayClaimedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed!'**
+  String get todayClaimedOne;
+
+  /// No description provided for @attendanceRoundDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Round complete! Your next check-in starts a new round.'**
+  String get attendanceRoundDone;
+
+  /// No description provided for @attendanceNewRoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new round?'**
+  String get attendanceNewRoundTitle;
+
+  /// No description provided for @attendanceNewRoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Once you start a new round, the Attendance Pass rewards from the last round (incl. {n} jelly) can no longer be claimed. Buy the Attendance Pass first if you want them.'**
+  String attendanceNewRoundBody(String n);
+
+  /// No description provided for @attendanceNewRoundGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Start new round'**
+  String get attendanceNewRoundGo;
+
+  /// No description provided for @attendancePassStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Jelly + extras on every check-in · for one round ({max})'**
+  String attendancePassStrip(String max);
+
+  /// No description provided for @jellyShortBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'First buy +{n}'**
+  String jellyShortBonus(String n);
+
+  /// No description provided for @jellyShortTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry bonus +{n}'**
+  String jellyShortTier(String n);
+
+  /// No description provided for @whatsNew29Attendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Attendance — check in once a day for rewards · a round is 28 check-ins with no deadline, so missed days are fine'**
+  String get whatsNew29Attendance;
+
+  /// No description provided for @whatsNew29Shop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop — today\'s free gift · first purchase gift · +30% jelly packs for 48 h after reaching a new difficulty · Growth Fund, Jelly Piggy Bank, Attendance Pass'**
+  String get whatsNew29Shop;
+
+  /// No description provided for @whatsNew29Polish.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality of life — buy jelly right from the Not enough jelly window · King of Kings bracket drawn as a tree · refreshed icons and window art'**
+  String get whatsNew29Polish;
+
+  /// No description provided for @shopSecToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s perks'**
+  String get shopSecToday;
+
+  /// No description provided for @shopSecPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get shopSecPick;
+
+  /// No description provided for @shopSecSpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Spend jelly'**
+  String get shopSecSpend;
+
+  /// No description provided for @shopSecJelly.
+  ///
+  /// In en, this message translates to:
+  /// **'Jelly'**
+  String get shopSecJelly;
+
+  /// No description provided for @shopSecPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Passes'**
+  String get shopSecPass;
+
+  /// No description provided for @shopSecPack.
+  ///
+  /// In en, this message translates to:
+  /// **'Packs'**
+  String get shopSecPack;
+
+  /// No description provided for @shopSecLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks'**
+  String get shopSecLook;
+
+  /// No description provided for @skillFreePickBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'First skill free! Pick any Common skill to unlock now'**
+  String get skillFreePickBanner;
+
+  /// No description provided for @skillFreePickGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock free'**
+  String get skillFreePickGo;
+
+  /// No description provided for @skillFreePickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock {name} for free'**
+  String skillFreePickTitle(String name);
+
+  /// No description provided for @skillFreePickBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first skill can be any Common skill, free. You can only pick once.'**
+  String get skillFreePickBody;
 }
 
 class _AppLocalizationsDelegate

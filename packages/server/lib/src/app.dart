@@ -2056,6 +2056,71 @@ Handler buildHandler({
       }
     });
 
+    /// 갈림길 교리(2026-11-16) — `{pair, doctrine, instant}`. 교리는 서버 소유라 이 경로로만 바뀐다(앱은 먼저 세이브를 올린다).
+    authed.post('/research/doctrine', (Request req) async {
+      final user = userOf(req);
+      final Map<String, dynamic> body;
+      try {
+        body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
+      } catch (_) {
+        return _json({'error': 'bad_request'}, status: 400);
+      }
+      try {
+        final save = await loadSave(user.id);
+        if (save == null) return _json({'error': 'no_save'}, status: 409);
+        final r = actions.researchDoctrine(
+          save,
+          pair: '${body['pair']}',
+          doctrine: '${body['doctrine']}',
+          instant: body['instant'] == true,
+        );
+        if (!r.isOk) return _json({'error': r.error}, status: r.status);
+        await store.save(user.id, r.save!.toJson());
+        return _json({'save': r.save!.toJson(), ...r.extra});
+      } on StateStoreException catch (e) {
+        stderr.writeln('[research/doctrine] ${user.id}: $e');
+        return _json({'error': 'store_unavailable'}, status: 503);
+      }
+    });
+
+    /// 성장 기금 받기 · 출석 패스 출석(2026-11-18) — `{kind: fund|season}`. 기록이 서버 소유라 이 경로로만 바뀐다.
+    authed.post('/offer/claim', (Request req) async {
+      final user = userOf(req);
+      final Map<String, dynamic> body;
+      try {
+        body = jsonDecode(await req.readAsString()) as Map<String, dynamic>;
+      } catch (_) {
+        return _json({'error': 'bad_request'}, status: 400);
+      }
+      try {
+        final save = await loadSave(user.id);
+        if (save == null) return _json({'error': 'no_save'}, status: 409);
+        final r = actions.offerClaim(save, kind: '${body['kind']}');
+        if (!r.isOk) return _json({'error': r.error}, status: r.status);
+        await store.save(user.id, r.save!.toJson());
+        return _json({'save': r.save!.toJson(), ...r.extra});
+      } on StateStoreException catch (e) {
+        stderr.writeln('[offer/claim] ${user.id}: $e');
+        return _json({'error': 'store_unavailable'}, status: 503);
+      }
+    });
+
+    /// 심연 연구 젤리 즉시 완료(2026-11-14) — 심연 연구 칸은 서버가 시간을 잰다(업로드로 끝내면 되돌린다).
+    authed.post('/abyss/lab/finish', (Request req) async {
+      final user = userOf(req);
+      try {
+        final save = await loadSave(user.id);
+        if (save == null) return _json({'error': 'no_save'}, status: 409);
+        final r = actions.abyssLabFinish(save);
+        if (!r.isOk) return _json({'error': r.error}, status: r.status);
+        await store.save(user.id, r.save!.toJson());
+        return _json({'save': r.save!.toJson(), ...r.extra});
+      } on StateStoreException catch (e) {
+        stderr.writeln('[abyss/lab/finish] ${user.id}: $e');
+        return _json({'error': 'store_unavailable'}, status: 503);
+      }
+    });
+
     authed.post('/event/ad-ticket', (Request req) async {
       final user = userOf(req);
       try {
@@ -2245,7 +2310,11 @@ Handler buildHandler({
                 cfg.pet.injuryDuration(cfg.pet.rarityOf(bug!, sp)),
                 cfg.research == null
                     ? ResearchEffects.none
-                    : researchEffects(cfg.research!, startSave.researchLevels),
+                    : researchEffects(
+                        cfg.research!,
+                        startSave.researchLevels,
+                        doctrines: startSave.researchDoctrines,
+                      ),
                 ResearchEffect.injuryTime,
               ),
             ),
@@ -3464,8 +3533,15 @@ Handler buildHandler({
           purchaseId: outcome.purchaseKey ?? token,
         );
         if (!r.isOk) return _json({'error': r.error}, status: r.status);
-        await store.save(user.id, r.save!.toJson());
-        return _json({'save': r.save!.toJson(), ...r.extra});
+        // 새로 지급했으면 저장 횟수를 올린다(2026-11-25 출시 전 점검 — `/offer/claim`·교리와 같은 이유).
+        // 응답이 끊기면 기기의 다음 업로드가 지급한 젤리를 덮고 "받았다"는 표식만 남았다(돈을 내고 못 받음).
+        // 올려 두면 그 업로드가 `stale_save` 로 거절되고 앱이 저장본(지급분 포함)을 채택한다.
+        // 이미 지급된 거래(멱등)·운영 지급(`/admin/grant` — 접속 중인 유저의 최근 진행을 잃게 하지 않는다)은 올리지 않는다.
+        final granted = r.extra['alreadyGranted'] == true
+            ? r.save!
+            : r.save!.copyWith(saveRev: save.saveRev + 1);
+        await store.save(user.id, granted.toJson());
+        return _json({'save': granted.toJson(), ...r.extra});
       } on StateStoreException catch (e) {
         stderr.writeln('[purchase] ${user.id}: $e');
         return _json({'error': 'store_unavailable'}, status: 503);
@@ -4368,6 +4444,16 @@ Handler buildHandler({
           'error': 'unknown_product',
           'known': [for (final p in cfg.iap.products) p.id],
         }, status: 404);
+      }
+      // 성장 기금 · 젤리 저금통 · 출석 패스는 운영 지급으로 주지 않는다(2026-11-18 보안 점검) — 젤리가 `grant` 밖에서
+      // 나와 우편으로 가지 않고, 저장본에 쓴 젤리는 앱의 다음 업로드에 덮인다(표식만 남아 그 유저는 다시 사지도 못한다).
+      // 보상은 젤리 팩 지급(우편)으로 한다.
+      if (const {
+        IapType.fund,
+        IapType.piggy,
+        IapType.seasonPass,
+      }.contains(cfg.iap.byId(productId)!.type)) {
+        return _jsonTuple({'error': 'not_grantable'}, status: 400);
       }
       try {
         final raw = await store.load(userId);

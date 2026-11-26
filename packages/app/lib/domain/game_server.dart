@@ -299,6 +299,19 @@ abstract interface class GameServer {
   /// 대회 부상 젤리 즉시 회복 — 대회 부상은 서버 소유라 서버가 젤리를 깎고 지운다.
   Future<ServerResult> eventDuelHeal(String bugId);
 
+  /// 심연 연구 젤리 즉시 완료(2026-11-14) — 서버가 젤리를 깎고 레벨을 올린 세이브를 돌려준다.
+  Future<ServerResult> abyssLabFinish();
+
+  /// 성장 기금 받기(`fund`) · 출석 패스 출석(`season`) — 2026-11-18. 응답 `save` 를 채택한다.
+  Future<ServerResult> offerClaim(String kind);
+
+  /// 갈림길 교리 고르기·바꾸기·젤리로 바로 켜기(2026-11-16) — 교리는 서버 소유. 응답 `save` 를 채택한다.
+  Future<ServerResult> researchDoctrine(
+    String pair,
+    String doctrine, {
+    bool instant = false,
+  });
+
   /// 요정 재굴림(2026-10-04) — 서버가 굴려 대기 결과로 적는다. 응답 `save` 를 채택한다.
   Future<ServerResult> fairyReroll(String fairyId, {String? stoneSub});
 
@@ -495,6 +508,18 @@ class NoGameServer implements GameServer {
   @override
   Future<ServerResult> eventDuelHeal(String bugId) async =>
       const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> abyssLabFinish() async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> offerClaim(String kind) async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> researchDoctrine(
+    String pair,
+    String doctrine, {
+    bool instant = false,
+  }) async => const ServerResult.fail('unavailable', 0);
   @override
   Future<ServerResult> pvpLeagueBoard() async =>
       const ServerResult.fail('unavailable', 0);
@@ -1005,6 +1030,25 @@ class HttpGameServer implements GameServer {
   @override
   Future<ServerResult> eventDuelHeal(String bugId) =>
       _send('POST', '/event/duel/heal', {'bugId': bugId});
+
+  @override
+  Future<ServerResult> abyssLabFinish() =>
+      _send('POST', '/abyss/lab/finish', const {});
+
+  @override
+  Future<ServerResult> offerClaim(String kind) =>
+      _send('POST', '/offer/claim', {'kind': kind});
+
+  @override
+  Future<ServerResult> researchDoctrine(
+    String pair,
+    String doctrine, {
+    bool instant = false,
+  }) => _send('POST', '/research/doctrine', {
+    'pair': pair,
+    'doctrine': doctrine,
+    'instant': instant,
+  });
 
   @override
   Future<ServerResult> eventLeaderboard() => _send('GET', '/event/leaderboard');

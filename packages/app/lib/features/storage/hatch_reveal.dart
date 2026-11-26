@@ -120,7 +120,7 @@ Future<void> showHatchReveal(
         final sure = await showGameDialog<bool>(
           context,
           title: l.igToEssence,
-          icon: Icons.warning_amber_rounded,
+          icon: Icons.blur_on_rounded,
           content: Text(
             l.hatchRevealGreatEssenceWarn(
               '${_revealAvg(bug, sp, previewRolls)}',

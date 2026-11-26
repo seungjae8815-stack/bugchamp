@@ -4,6 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 /// 방치형은 숫자가 끝없이 커진다. **표기 길이가 자라면 옆 칸을 밀어낸다** —
 /// 버프 타이머가 `43193:14` 로 HUD 를 밀어낸 사고와 같은 종류다.
 void main() {
+  test('남은 시간 — 한국어는 시간·분, 다른 언어는 예전 약자', () {
+    const d = Duration(hours: 3, minutes: 59, seconds: 7);
+    expect(formatShortDuration(d), '3h59m');
+    expect(formatShortDuration(d, 'ja'), '3h59m');
+    expect(formatShortDuration(d, 'ko'), '3시간 59분');
+    expect(formatShortDuration(const Duration(hours: 4), 'ko'), '4시간');
+    expect(
+      formatShortDuration(const Duration(days: 1, hours: 2), 'ko'),
+      '1일 2시간',
+    );
+    expect(formatShortDuration(const Duration(seconds: 75), 'ko'), '1분 15초');
+    expect(formatShortDuration(const Duration(seconds: -5), 'ko'), '0초');
+  });
+
   group('큰 수 축약', () {
     test('1000 미만은 그대로', () {
       expect(formatCompact(0), '0');

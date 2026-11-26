@@ -35,7 +35,7 @@ import 'dart:math' as math;
 import 'package:core_battle/core_battle.dart';
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart'
-    show ResearchBranch, ResearchEffect, researchEffects;
+    show ResearchBranch, ResearchEffect, ResearchEffects, researchEffects;
 import 'package:core_save/core_save.dart';
 import 'package:server/src/actions.dart';
 import 'package:server/src/game_config.dart';
@@ -158,6 +158,7 @@ Future<void> main(List<String> args) async {
         a == '--rarity-fit' ||
         a == '--research-fit' ||
         a == '--research-max' ||
+        a == '--doctrine' ||
         a.startsWith('--research-a='),
   )) {
     _teamFit(actions, cfg, species, t0, args);
@@ -964,6 +965,10 @@ void _teamFit(
         fx.of(e),
     ];
   }
+  if (args.contains('--doctrine') && rc != null) {
+    _doctrineTables(actions, cfg, species, base: base, play: play, opt: opt);
+    return;
+  }
   if (resA != null || args.contains('--research-fit')) {
     _researchTables(
       actions,
@@ -1336,4 +1341,189 @@ void _researchTables(
     '  대회 평균 도달 웨이브(카드 없음 · 기질 5 × 회차 $evSeeds) ${w0.toStringAsFixed(1)} → ${w1.toStringAsFixed(1)} (+${(w1 - w0).toStringAsFixed(1)})',
   );
   stdout.writeln('  전투력 비(연구/없음) ×${powerRatio(m).toStringAsFixed(3)}');
+}
+
+/// 갈림길 교리 · 공명(2026-11-16) — `--doctrine`. 결투 연구를 다 찍은 양쪽이 교리만 다를 때(선봉↔후위 · 급소↔근성)와
+/// 다 찍음 + 교리 + 공명 대 연구 없음. 선봉·후위는 3마리 결투에만(서버 `_buildDuelTeam` 과 같은 자리 — 오라 앞).
+void _doctrineTables(
+  GameActions actions,
+  GameConfig cfg,
+  List<Species> species, {
+  required Map<String, Map<Temperament, DuelBug>> base,
+  required double Function(List<DuelBug>, List<DuelBug>, int) play,
+  required int Function(String, int) opt,
+}) {
+  final rc = cfg.research!;
+  final p = actions.duelParams;
+  final aura = cfg.battle.teamAura;
+  final temps = Temperament.values;
+  final games = opt('rm', 3000);
+  final n1 = opt('n1', 2000);
+  String pct(double v) => '${(v * 100).toStringAsFixed(1)}%';
+  final maxed = {
+    for (final d in rc.defs)
+      if (d.branch == ResearchBranch.duel) d.id: d.maxLevel,
+  };
+  // 결투 공명(근성 이론 · 피의 일격)이 켜지게 짝 연구도 문턱까지 — 다른 가지 효과는 결투에 안 실린다.
+  final withRes = {
+    ...maxed,
+    for (final r in rc.resonances)
+      for (final id in r.needs) id: math.max(maxed[id] ?? 0, rc.resonanceLevel),
+  };
+  final unlockAll = {
+    ...withRes,
+    for (final pr in rc.doctrines)
+      pr.requires.id: math.max(withRes[pr.requires.id] ?? 0, pr.requires.level),
+  };
+  ResearchEffects fxOf(
+    Map<String, int> lv, [
+    Map<String, String> d = const {},
+  ]) => researchEffects(rc, lv, doctrines: d);
+  DuelBug up(DuelBug d, ResearchEffects fx, {bool trait = false}) =>
+      d.withTraining(
+        atkMult: 1 + fx.of(ResearchEffect.duelAtk),
+        defMult: 1 + fx.of(ResearchEffect.duelDef),
+        hpMult: 1 + fx.of(ResearchEffect.duelHp),
+        crit:
+            fx.of(ResearchEffect.duelCrit) +
+            (trait ? fx.of(ResearchEffect.traitDuelCrit) : 0),
+        clutchEase: fx.of(ResearchEffect.duelGrit),
+      );
+  final rng0 = math.Random(2026);
+  (Species, Temperament) pick() => (
+    species[rng0.nextInt(species.length)],
+    temps[rng0.nextInt(temps.length)],
+  );
+  final picks = [
+    for (var i = 0; i < games; i++) [pick(), pick(), pick()],
+  ];
+  List<DuelBug> side(
+    List<(Species, Temperament)> pk,
+    ResearchEffects? fx, {
+    bool trait = false,
+  }) {
+    final raw = [
+      for (var k = 0; k < 3; k++)
+        fx == null
+            ? base[pk[k].$1.id]![pk[k].$2]!
+            : up(base[pk[k].$1.id]![pk[k].$2]!, fx, trait: trait),
+    ];
+    final lead = fx?.of(ResearchEffect.duelLeadAtk) ?? 0;
+    final anchor = fx?.of(ResearchEffect.duelAnchorHp) ?? 0;
+    final lined = [
+      for (var k = 0; k < 3; k++)
+        raw[k].withTraining(
+          atkMult: k == 0 ? 1 + lead : 1,
+          hpMult: k == 2 ? 1 + anchor : 1,
+        ),
+    ];
+    return aura.enabled
+        ? applyTeamAura(lined, capPerStat: aura.capPerStat)
+        : lined;
+  }
+
+  double vs3(ResearchEffects? a, ResearchEffects? b, {bool traitA = false}) {
+    var w = 0.0;
+    for (var i = 0; i < games; i++) {
+      w += play(side(picks[i], a, trait: traitA), side(picks[i], b), 7001 + i);
+    }
+    return w / games;
+  }
+
+  double vs1(ResearchEffects? a, ResearchEffects? b) {
+    final rng = math.Random(77);
+    var w = 0.0;
+    for (var g = 0; g < n1; g++) {
+      final sp = species[rng.nextInt(species.length)];
+      final t = temps[rng.nextInt(temps.length)];
+      final raw = base[sp.id]![t]!.withAura(null, 0);
+      final x = a == null ? raw : up(raw, a);
+      final y = b == null ? raw : up(raw, b);
+      final flip = g.isOdd;
+      final bout = simulateBout(
+        seed: 300000 + g,
+        a: flip ? y : x,
+        b: flip ? x : y,
+        params: p,
+        arena: p.arenaOn ? duelArenaOf(300000 + g) : null,
+      );
+      final aWon = flip ? !bout.aWon : bout.aWon;
+      w += bout.winner < 0 ? 0.5 : (aWon ? 1.0 : 0.0);
+    }
+    return w / n1;
+  }
+
+  final evSeeds = opt('ev', 4);
+  double waves(ResearchEffects? fx) {
+    final spec = actions.eventDuelSpec;
+    final ep = actions.eventDuelParams;
+    var sum = 0, cnt = 0;
+    for (final sp in species) {
+      for (final t in temps) {
+        final raw = base[sp.id]![t]!.withAura(null, 0);
+        final me = fx == null ? raw : up(raw, fx);
+        for (var rs = 1; rs <= evSeeds; rs++) {
+          final roundSeed = rs * 9973;
+          var run = const EventDuelRun();
+          while (!run.over) {
+            run = eventDuelFight(
+              seed: roundSeed * 31 + 7,
+              run: run,
+              bug: me,
+              enemy: actions.eventDuelEnemyOf(
+                roundSeed,
+                run.wave,
+                cfg.speciesById,
+              ),
+              params: ep,
+              spec: spec,
+              roundSeed: roundSeed,
+            ).run;
+          }
+          sum += run.cleared;
+          cnt++;
+        }
+      }
+    }
+    return sum / cnt;
+  }
+
+  final plain = fxOf(unlockAll);
+  stdout.writeln(
+    '── 갈림길 교리(결투) — 양쪽 결투 연구 다 찍음 · 교리만 다름 ($games경기 · 1마리 $n1판) ──',
+  );
+  for (final id in const ['lineup', 'edge']) {
+    final pr = rc.doctrinePair(id)!;
+    final a = fxOf(unlockAll, {id: pr.a.id});
+    final b = fxOf(unlockAll, {id: pr.b.id});
+    stdout.writeln(
+      '  ${pr.a.id} 대 ${pr.b.id}: 3마리 ${pct(vs3(a, b))} · 1마리 ${pct(vs1(a, b))}'
+      ' | ${pr.a.id} 대 교리 없음 ${pct(vs3(a, plain))} · ${pr.b.id} 대 교리 없음 ${pct(vs3(b, plain))}',
+    );
+  }
+  stdout.writeln('── 공명(결투) — 다 찍음 대 다 찍음 ──');
+  final resOn = fxOf(withRes);
+  final resOff = fxOf(maxed);
+  stdout.writeln(
+    '  근성 이론·피의 일격 켬 대 끔: 3마리 ${pct(vs3(resOn, resOff))}'
+    ' · 혈통 특성 곤충 팀이면 ${pct(vs3(resOn, resOff, traitA: true))} · 1마리 ${pct(vs1(resOn, resOff))}',
+  );
+  stdout.writeln('── 다 찍음 대 연구 없음(기존 기준 3마리 88.7% · 1마리 77.1%) ──');
+  stdout.writeln(
+    '  연구만: 3마리 ${pct(vs3(resOff, null))} · 1마리 ${pct(vs1(resOff, null))}',
+  );
+  for (final d in const [
+    {'lineup': 'vanguard', 'edge': 'precision'},
+    {'lineup': 'rearguard', 'edge': 'tenacity'},
+  ]) {
+    final fx = fxOf(unlockAll, d);
+    stdout.writeln(
+      '  연구 + 공명 + ${d.values.join('·')}: 3마리 ${pct(vs3(fx, null))}'
+      ' · 혈통 특성 팀 ${pct(vs3(fx, null, traitA: true))} · 1마리 ${pct(vs1(fx, null))}'
+      ' · 대회 ${waves(fx).toStringAsFixed(1)}웨이브',
+    );
+  }
+  stdout.writeln(
+    '  대회 도달 웨이브(카드 없음): 연구 없음 ${waves(null).toStringAsFixed(1)} · 연구만 ${waves(resOff).toStringAsFixed(1)}',
+  );
 }

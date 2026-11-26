@@ -28,7 +28,11 @@ enum IapType {
   weekly('weekly'), // 주 1회 묶음 — `SaveGame.weeklyBought`
   // ── 2026-10 연구소 ──
   researchPass('researchPass'), // 연구 패스(기간제 · 방치 중 표본 수집)
-  allPass('allPass'); // 올인원 패스 — 네 패스를 각자 기간만큼 한 번에
+  allPass('allPass'), // 올인원 패스 — 네 패스를 각자 기간만큼 한 번에
+  // ── 2026-11-18 결제 유도(M5·M7·M8) — 맨 뒤에만 더한다 ──
+  fund('fund'), // 성장 기금(계정당 1회 · 보스 수집 마일스톤마다 젤리)
+  piggy('piggy'), // 젤리 저금통(날마다 차오른 만큼)
+  seasonPass('seasonPass'); // 출석 패스 유료 줄(시즌마다)
 
   const IapType(this.key);
   final String key;
@@ -298,7 +302,58 @@ class IapConfig {
     this.growthPassDurationDays = 30,
     this.researchPassDurationDays = 30,
     this.growthPassDaily = const IapGrant(),
+    this.shopDailyFree = const IapGrant(),
+    this.shopDailyFreeDesc,
+    this.firstGift = const IapGrant(),
+    this.firstGiftDesc,
+    this.tierBonusHours = 0,
+    this.tierBonusJellyPct = 0,
+    this.fundMilestones = const [],
+    this.piggyPerDay = 0,
+    this.piggyCap = 0,
+    this.piggyMin = 0,
+    this.seasonAnchor = '',
+    this.seasonWeeks = 4,
+    this.seasonFree = const [],
+    this.seasonPaid = const [],
+    this.seasonFreeDesc = const [],
+    this.seasonPaidDesc = const [],
   });
+
+  /// 출석 보상 설명(목록과 같은 순서 · 화면 표시용).
+  final List<LocalizedText?> seasonFreeDesc;
+  final List<LocalizedText?> seasonPaidDesc;
+
+  /// 성장 기금(2026-11-18) — 모은 보스 수 [bosses] 에 닿을 때마다 [jelly]. 오름차순.
+  final List<({int bosses, int jelly})> fundMilestones;
+
+  /// 젤리 저금통 — 하루 [piggyPerDay] 씩 [piggyCap] 까지 차고, [piggyMin] 이상이어야 깰 수 있다(0 = 끔).
+  final int piggyPerDay;
+  final int piggyCap;
+  final int piggyMin;
+
+  /// 출석 패스 — 첫 시즌이 시작하는 주(`yyyy-MM-dd`, 결투 시즌 주 id) · 시즌 길이(주).
+  /// 출석 d일째 보상 = 목록의 (d−1) % 길이 번째(무료 줄 · 유료 줄). 비어 있으면 끔.
+  final String seasonAnchor;
+  final int seasonWeeks;
+  final List<IapGrant> seasonFree;
+  final List<IapGrant> seasonPaid;
+
+  /// 종류가 [type] 인 첫 상품(기금·저금통·출석 패스는 하나씩).
+  IapProduct? firstOfType(IapType type) =>
+      products.where((p) => p.type == type).firstOrNull;
+
+  /// 상점 **매일 무료 1개**(2026-11-18). ⚠️ 젤리를 넣지 않는다(매일 도는 통로) · 서버 업로드 검사 여유보다 한참 작게.
+  final IapGrant shopDailyFree;
+  final LocalizedText? shopDailyFreeDesc;
+
+  /// 계정의 **첫 결제**에 한 번 얹는 선물(2026-11-18) — 표식은 `boughtOnce` 의 `kFirstGiftMark`(core_save).
+  final IapGrant firstGift;
+  final LocalizedText? firstGiftDesc;
+
+  /// 새 최고 난이도에 들어선 뒤 [tierBonusHours] 시간 동안 젤리 팩 지급량 +[tierBonusJellyPct]%(0 = 끔).
+  final int tierBonusHours;
+  final int tierBonusJellyPct;
 
   final List<IapProduct> products;
 
@@ -440,5 +495,69 @@ class IapConfig {
     growthPassDaily: json['growthPassDaily'] is Map<String, dynamic>
         ? IapGrant.fromJson(json['growthPassDaily'] as Map<String, dynamic>)
         : const IapGrant(),
+    shopDailyFree: _offerGrant(json['shopDailyFree']),
+    shopDailyFreeDesc: _offerDesc(json['shopDailyFree']),
+    firstGift: _offerGrant(json['firstPurchaseGift']),
+    firstGiftDesc: _offerDesc(json['firstPurchaseGift']),
+    tierBonusHours: switch (json['tierEntryBonus']) {
+      {'hours': final num h} => h.toInt(),
+      _ => 0,
+    },
+    tierBonusJellyPct: switch (json['tierEntryBonus']) {
+      {'jellyPct': final num v} => v.toInt(),
+      _ => 0,
+    },
+    fundMilestones: [
+      if (json['growthFund'] case {'milestones': final List ms})
+        for (final m in ms)
+          if (m case {'bosses': final num b, 'jelly': final num j})
+            (bosses: b.toInt(), jelly: j.toInt()),
+    ]..sort((a, b) => a.bosses.compareTo(b.bosses)),
+    piggyPerDay: _int(json['piggyBank'], 'perDay'),
+    piggyCap: _int(json['piggyBank'], 'cap'),
+    piggyMin: _int(json['piggyBank'], 'min'),
+    seasonAnchor: switch (json['seasonPass']) {
+      {'anchor': final String a} => a,
+      _ => '',
+    },
+    seasonWeeks: switch (_int(json['seasonPass'], 'weeks')) {
+      final w when w > 0 => w,
+      _ => 4,
+    },
+    seasonFree: _grants(
+      json['seasonPass'] is Map ? (json['seasonPass'] as Map)['free'] : null,
+    ),
+    seasonPaid: _grants(
+      json['seasonPass'] is Map ? (json['seasonPass'] as Map)['paid'] : null,
+    ),
+    seasonFreeDesc: _descs(
+      json['seasonPass'] is Map ? (json['seasonPass'] as Map)['free'] : null,
+    ),
+    seasonPaidDesc: _descs(
+      json['seasonPass'] is Map ? (json['seasonPass'] as Map)['paid'] : null,
+    ),
   );
+
+  static int _int(Object? o, String k) =>
+      o is Map && o[k] is num ? (o[k] as num).toInt() : 0;
+
+  static List<IapGrant> _grants(Object? o) => [
+    if (o is List)
+      for (final g in o) _offerGrant(g),
+  ];
+
+  static List<LocalizedText?> _descs(Object? o) => [
+    if (o is List)
+      for (final g in o) _offerDesc(g),
+  ];
+
+  static IapGrant _offerGrant(Object? o) => switch (o) {
+    {'grant': final Map<String, dynamic> g} => IapGrant.fromJson(g),
+    _ => const IapGrant(),
+  };
+
+  static LocalizedText? _offerDesc(Object? o) => switch (o) {
+    {'desc': final Map<String, dynamic> d} => LocalizedText.fromJson(d),
+    _ => null,
+  };
 }

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/providers.dart';
+import '../shop/craft_screen.dart' show StoreHintLine;
 import '../../domain/save_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/art.dart';
@@ -76,6 +77,8 @@ class _FairyPanelState extends ConsumerState<FairyPanel> {
           _CompanionCard(fairy: f.companion, cfg: cfg),
         ),
         const SizedBox(height: 8),
+        // 요정 입문 패키지 — 안 산 사람에게만 한 줄(2026-11-26).
+        const StoreHintLine(productId: 'fairy_starter'),
         Row(
           children: [
             Text(
@@ -948,7 +951,7 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
           Text(
             ready
                 ? l.fairyNestReady
-                : l.fairyNestLeft(formatShortDuration(left)),
+                : l.fairyNestLeft(formatShortDuration(left, l.localeName)),
             style: TextStyle(
               color: ready ? _honey : Colors.white,
               fontWeight: FontWeight.w900,
@@ -1224,7 +1227,10 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
               children: [
                 Text(
                   l.fairyAccelMinutes(
-                    formatShortDuration(Duration(minutes: a.minutes)),
+                    formatShortDuration(
+                      Duration(minutes: a.minutes),
+                      l.localeName,
+                    ),
                   ),
                   style: const TextStyle(
                     color: Colors.white,
@@ -1262,7 +1268,10 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
                         context,
                         title: l.fairyAccel,
                         body: l.fairyAccelMinutes(
-                          formatShortDuration(Duration(minutes: a.minutes)),
+                          formatShortDuration(
+                            Duration(minutes: a.minutes),
+                            l.localeName,
+                          ),
                         ),
                         jelly: a.jelly,
                       );

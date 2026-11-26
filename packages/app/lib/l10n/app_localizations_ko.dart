@@ -2877,7 +2877,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String igGradeUpFunds(String have, String need) {
-    return '등급 양분 $have / $need';
+    return '정수 $have / $need';
   }
 
   @override
@@ -7532,7 +7532,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get igGradeFailed => '지금은 할 수 없어요 — 잠시 후 다시 해 주세요';
 
   @override
-  String get igVaultTitle => '정수 보관함';
+  String get igVaultTitle => '양분·정수 통';
 
   @override
   String get igVaultButton => '정수';
@@ -7541,7 +7541,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get igVaultEmpty => '아직 정수가 없어요. 곤충을 정수로 바꿔 모아요.';
 
   @override
-  String get igVaultHint => '정수는 같은 종 곤충의 등급을 올릴 때 써요';
+  String get igVaultHint => '양분은 희귀도, 정수는 등급을 올릴 때 써요(같은 종만)';
 
   @override
   String igPotionOwned(String n) {
@@ -8721,7 +8721,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get notifResearchBody => '연구가 끝났어요. 연구소에서 다음 연구를 시작해 보세요.';
 
   @override
-  String get researchPassHint => '연구 패스: 앱을 꺼도 샘플이 모여요';
+  String get researchPassHint => '올인원 패스: 앱을 꺼도 샘플이 모여요';
 
   @override
   String get researchPassHintGo => '상점';
@@ -9567,4 +9567,667 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tabTourResearchAbyss => '심연 — 극한을 깨면 열리는 심연 전용 연구예요. 심연 포자로 해요.';
+
+  @override
+  String get bugUpChip => '올리기';
+
+  @override
+  String nutGradeNeed(int need, int have) {
+    return '필요한 정수 $need · 가진 정수 $have';
+  }
+
+  @override
+  String get nutGradeShort => '정수가 모자라요. 같은 종 곤충을 추출하면 정수가 생겨요.';
+
+  @override
+  String nutRarityNeed(int need, int have) {
+    return '다음 희귀도까지 양분 $need · 통에 있는 양분 $have';
+  }
+
+  @override
+  String get nutRarityShort => '양분이 모자라요. 같은 종 곤충을 추출하면 양분이 생겨요.';
+
+  @override
+  String nutPutToNext(int n, String name) {
+    return '양분 $n 넣기 → $name';
+  }
+
+  @override
+  String nutPutAll(int n) {
+    return '가진 양분 $n 모두 넣기';
+  }
+
+  @override
+  String nutExtractFill(int n, String name) {
+    return '같은 종 $n마리 추출해 넣기 → $name';
+  }
+
+  @override
+  String get nutExtractFillHead => '함께 추출할 곤충';
+
+  @override
+  String nutPutDone(int n) {
+    return '양분 $n을 넣었어요';
+  }
+
+  @override
+  String get extractAction => '추출';
+
+  @override
+  String get extractTitle => '추출하기';
+
+  @override
+  String extractBody(String name) {
+    return '이 곤충은 사라지고, 그 가치가 $name 통에 들어가요. 나중에 같은 종 곤충에게 넣을 수 있어요.';
+  }
+
+  @override
+  String extractGainNut(int n) {
+    return '양분 +$n · 희귀도 올리기에 써요';
+  }
+
+  @override
+  String extractGainEss(int n) {
+    return '정수 +$n · 등급 올리기에 써요';
+  }
+
+  @override
+  String get extractWarnHead => '이 곤충은 키운 곤충이에요. 추출하면 아래가 사라져요.';
+
+  @override
+  String extractDone(int nut, int ess) {
+    return '추출했어요 · 양분 +$nut · 정수 +$ess';
+  }
+
+  @override
+  String get extractPinned => '장착·부화·훈련·잠금 중인 곤충은 추출할 수 없어요';
+
+  @override
+  String get extractEgg => '알은 부화한 뒤에 추출할 수 있어요';
+
+  @override
+  String get disassembleBody => '분해하면 이 곤충은 사라지고 아래를 받아요.';
+
+  @override
+  String disassembleGainMat(int n) {
+    return '재료 $n개 (키틴·미네랄·수액 중 하나)';
+  }
+
+  @override
+  String disassembleGainJelly(int n) {
+    return '젤리 +$n';
+  }
+
+  @override
+  String get disassembleNoEssence => '분해하면 양분·정수는 생기지 않아요. 같은 종을 키우려면 추출하세요.';
+
+  @override
+  String bagSummary(int nut, int ess) {
+    return '양분 $nut · 정수 $ess';
+  }
+
+  @override
+  String extractVariantAgain(String name) {
+    return '정말 이색 $name을(를) 추출할까요?\n이색은 되찾을 수 없어요.';
+  }
+
+  @override
+  String researchBranchBonus(String cur, int next, String nextPct, int low) {
+    return '가지 보너스 +$cur% · 모든 연구 Lv$next → +$nextPct% (지금 최저 Lv$low)';
+  }
+
+  @override
+  String researchBranchBonusMax(String cur) {
+    return '가지 보너스 +$cur% 적용 중 · 이 가지를 모두 완성했어요';
+  }
+
+  @override
+  String get researchBranchBonusDuel =>
+      '결투 능력치(공격·방어·체력·치명·근성)는 가지 보너스를 받지 않아요';
+
+  @override
+  String researchSheetBonus(String pct) {
+    return '가지 보너스 +$pct% 포함';
+  }
+
+  @override
+  String researchFxTough(String n) {
+    return '버티는 힘 +$n%';
+  }
+
+  @override
+  String researchFxNow(String fx) {
+    return '지금 사냥터에서: $fx';
+  }
+
+  @override
+  String get researchDoneTitle => '연구 완료!';
+
+  @override
+  String researchDoneLevel(String name, int lv) {
+    return '$name Lv$lv';
+  }
+
+  @override
+  String researchBranchStepUp(String branch, int lv, String pct) {
+    return '$branch 가지의 모든 연구가 Lv$lv에 닿았어요! 가지 효과 +$pct%';
+  }
+
+  @override
+  String researchThemeBar(String branch, String pct) {
+    return '🔥 이번 주 연구 주제: $branch · 연구 시간 −$pct%';
+  }
+
+  @override
+  String researchThemeLine(String branch, String pct) {
+    return '이번 주 주제($branch) — 연구 시간 −$pct%';
+  }
+
+  @override
+  String researchInspiredLine(String pct) {
+    return '✨ 영감 — 이번 레벨 연구 시간 −$pct%';
+  }
+
+  @override
+  String researchInspiredDone(int lv, String pct) {
+    return '✨ 영감이 떠올랐어요! Lv$lv 연구 시간 −$pct%';
+  }
+
+  @override
+  String get researchFxOnlineGold => '켜 둔 사냥 골드';
+
+  @override
+  String get researchFxInheritChance => '오행·기질 물려받기';
+
+  @override
+  String get researchFxFossilCost => '화석 비용';
+
+  @override
+  String get researchFxResearchCost => '연구 골드·재료 비용';
+
+  @override
+  String get researchFxDuelLeadAtk => '첫 출전 곤충 공격';
+
+  @override
+  String get researchFxDuelAnchorHp => '마지막 출전 곤충 체력';
+
+  @override
+  String get researchFxTraitDuelCrit => '혈통 특성 곤충 결투 치명';
+
+  @override
+  String get researchFxIdleMaterial => '방치 중 재료';
+
+  @override
+  String get researchDoctrineTitle => '갈림길 교리';
+
+  @override
+  String researchDoctrineHint(String hours) {
+    return '짝마다 하나만 켤 수 있어요. 처음 고르면 바로 켜지고, 바꾸면 지금 교리가 꺼지고 $hours시간 뒤에 새 교리가 켜져요.';
+  }
+
+  @override
+  String researchDoctrineLocked(String name, int level) {
+    return '$name Lv$level에 열려요';
+  }
+
+  @override
+  String get researchDoctrineOn => '켜짐';
+
+  @override
+  String researchDoctrineWaiting(String time) {
+    return '$time 뒤 켜짐';
+  }
+
+  @override
+  String get researchDoctrinePick => '고르기';
+
+  @override
+  String get researchDoctrineSwitchTitle => '교리 바꾸기';
+
+  @override
+  String researchDoctrineSwitchBody(String name, String hours) {
+    return '$name(으)로 바꿀까요? 지금 교리는 바로 꺼지고 $hours시간 뒤에 $name이(가) 켜져요. 그동안 이 짝은 효과가 없어요.';
+  }
+
+  @override
+  String get researchDoctrineSwitch => '바꾸기';
+
+  @override
+  String get researchDoctrineInstant => '바로 켜기';
+
+  @override
+  String get researchDoctrineFailed => '교리를 바꾸지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.';
+
+  @override
+  String get researchResonanceTitle => '공명';
+
+  @override
+  String researchResonanceNeeds(String a, String b, int level) {
+    return '$a · $b 모두 Lv$level';
+  }
+
+  @override
+  String get researchKeystoneTitle => '키스톤';
+
+  @override
+  String researchKeystoneNeed(int level, int low) {
+    return '이 가지 연구를 모두 Lv$level 이상으로 올리면 열려요 (지금 가장 낮은 연구 Lv$low)';
+  }
+
+  @override
+  String get researchKeystoneOpen => '열림';
+
+  @override
+  String get researchKeyAutoUpgradeDesc =>
+      '켜 두면 골드가 모일 때마다 강화 패널의 추천 줄을 알아서 사요.';
+
+  @override
+  String get researchKeyBulkExtractDesc =>
+      '추출 창에서 같은 종 곤충을 한 번에 추출할 수 있어요(보호·키운·이색·더 높은 희귀도는 빼요).';
+
+  @override
+  String get researchKeyDuelPresetsDesc => '결투 출정 편성을 3벌까지 저장해 두고 한 번에 불러와요.';
+
+  @override
+  String get researchKeyAutoStarDesc =>
+      '켜 두면 별 재료가 다 모인 장비의 별 강화를 알아서 시작하고, 끝나면 받아요.';
+
+  @override
+  String get researchKeyAutoDailyDesc =>
+      '켜 두면 점심·저녁 보상(한 번 더 받기까지)과 스킬 무료 뽑기·무료 보스 소탕을 열리는 대로 알아서 받아요(앱이 켜져 있을 때).';
+
+  @override
+  String get researchKeystoneOnLabel => '켜기';
+
+  @override
+  String get duelPresetTitle => '출정 프리셋';
+
+  @override
+  String get duelPresetHint => '누르면 불러오고, 길게 누르면 지금 편성을 저장해요';
+
+  @override
+  String duelPresetSaved(int n) {
+    return '프리셋 $n에 저장했어요';
+  }
+
+  @override
+  String duelPresetLoaded(int n) {
+    return '프리셋 $n을 불러왔어요';
+  }
+
+  @override
+  String get duelPresetEmpty => '빈 프리셋이에요 — 길게 눌러 지금 편성을 저장하세요';
+
+  @override
+  String extractAllSame(int n) {
+    return '같은 종 $n마리 모두';
+  }
+
+  @override
+  String get extractAllTitle => '일괄 추출';
+
+  @override
+  String extractAllBody(String name, int n) {
+    return '$name $n마리를 한 번에 추출할까요? 보호·키운·이색 곤충과 이 곤충보다 희귀도가 높은 곤충은 빼요.';
+  }
+
+  @override
+  String extractAllDone(int n) {
+    return '$n마리를 추출했어요';
+  }
+
+  @override
+  String get researchFxSampleCost => '연구 표본 비용';
+
+  @override
+  String get whatsNew29Extract =>
+      '추출 — 곤충을 추출해 그 종의 양분 통·정수 통에 모아 두고, 곤충 상세의 \'올리기\'로 원할 때 희귀도·등급을 올려요';
+
+  @override
+  String get whatsNew29Lab =>
+      '연구소 — 한 가지 연구를 고르게 올리면 가지 보너스 · 매주 바뀌는 연구 주제(시간 −20%) · 가끔 떠오르는 영감(시간 −50%)';
+
+  @override
+  String get whatsNew29Doctrine =>
+      '갈림길 교리 — 연구 Lv10 에 열리는 10짝 중 하나씩 골라요(바꾸면 4시간 뒤 켜짐) · 다른 가지 두 연구가 Lv20 이면 공명';
+
+  @override
+  String get whatsNew29Keystone =>
+      '키스톤 — 한 가지 연구를 모두 Lv15 로 올리면 자동 강화·일괄 추출·출정 프리셋·별 강화 자동 시작·매일 무료 자동 받기';
+
+  @override
+  String get whatsNew29Today =>
+      '오늘 할 일 — 미션 칸 아래 버튼에서 점심·저녁 보상·미션·스킬 무료 뽑기·보스 소탕을 한 번에 받아요';
+
+  @override
+  String get whatsNew29Abyss =>
+      '심연 연구 — 젤리로 바로 끝낼 수 있어요 · 대신 높은 레벨일수록 연구 시간이 더 길어졌어요';
+
+  @override
+  String get bugUpChipMax => '최고';
+
+  @override
+  String get rarityUpEgg => '알은 부화한 뒤에 희귀도를 올릴 수 있어요';
+
+  @override
+  String researchDoctrinePickBody(String name, String hours) {
+    return '$name을(를) 켤까요? 나중에 다른 쪽으로 바꾸면 $hours시간 뒤에 켜져요.';
+  }
+
+  @override
+  String get todayTitle => '오늘 할 일';
+
+  @override
+  String get todaySub => '매일 받는 것을 한곳에 모았어요. 버프는 직접 켜요.';
+
+  @override
+  String todayOpensAt(String h) {
+    return '$h시에 열려요';
+  }
+
+  @override
+  String get todayDone => '완료';
+
+  @override
+  String get todayInProgress => '진행 중';
+
+  @override
+  String get todaySkillDraw => '스킬 무료 뽑기';
+
+  @override
+  String get todaySweep => '무료 보스 소탕';
+
+  @override
+  String get todaySweepNoBoss => '보스를 한 번 잡으면 열려요';
+
+  @override
+  String todayBuffsOff(String n) {
+    return '꺼진 버프 $n개';
+  }
+
+  @override
+  String get todayBuffsGo => '켜러 가기';
+
+  @override
+  String get todayClaimedTitle => '모두 받았어요!';
+
+  @override
+  String todayShards(String n) {
+    return '스킬 조각 $n개';
+  }
+
+  @override
+  String get todayNothing => '지금 받을 것이 없어요';
+
+  @override
+  String todayAutoGot(String n) {
+    return '매일 무료 $n개를 알아서 받았어요';
+  }
+
+  @override
+  String offlinePassMissed(String gold) {
+    return '곤충학자 패스였다면 골드 +$gold 더 받았어요 · 패스 보기';
+  }
+
+  @override
+  String get shopFreeTitle => '오늘의 무료 선물';
+
+  @override
+  String get shopFreeTomorrow => '내일 다시 받을 수 있어요';
+
+  @override
+  String shopFreeGot(String what) {
+    return '$what 받았어요!';
+  }
+
+  @override
+  String get firstGiftTitle => '첫 결제 선물';
+
+  @override
+  String firstGiftBody(String what) {
+    return '어떤 상품이든 처음 사면 함께 드려요: $what';
+  }
+
+  @override
+  String firstGiftGot(String what) {
+    return '첫 결제 선물도 함께 받았어요: $what';
+  }
+
+  @override
+  String tierBonusTitle(String pct) {
+    return '난이도 진입 기념! 젤리 팩 +$pct%';
+  }
+
+  @override
+  String tierBonusLeft(String time) {
+    return '남은 시간 $time';
+  }
+
+  @override
+  String tierBonusLine(String n) {
+    return '난이도 진입 기념! 젤리 +$n 더';
+  }
+
+  @override
+  String get todayShopGo => '받으러 가기';
+
+  @override
+  String tierBonusNote(String hours, String pct) {
+    return '난이도 진입 기념! 지금부터 $hours시간 동안 젤리 팩을 사면 젤리를 $pct% 더 받아요.';
+  }
+
+  @override
+  String get storeNotYet => '아직 살 수 없어요';
+
+  @override
+  String fundBuyNow(String n) {
+    return '지금 사면 바로 젤리 $n!';
+  }
+
+  @override
+  String fundNext(String have, String next, String n) {
+    return '모은 보스 $have마리 · $next마리에 젤리 $n';
+  }
+
+  @override
+  String fundClaim(String n) {
+    return '젤리 $n 받기';
+  }
+
+  @override
+  String fundClaimed(String n) {
+    return '성장 기금 젤리 $n을 받았어요!';
+  }
+
+  @override
+  String get fundAllDone => '기금을 모두 받았어요';
+
+  @override
+  String piggyNow(String n, String cap) {
+    return '지금 쌓인 젤리 $n / $cap개 — 사면 모두 받아요';
+  }
+
+  @override
+  String piggyFull(String n) {
+    return '젤리 $n개 — 가득 찼어요! 지금 사야 다시 쌓여요';
+  }
+
+  @override
+  String piggyLow(String n, String cap, String min) {
+    return '지금 쌓인 젤리 $n / $cap개 · $min개부터 살 수 있어요';
+  }
+
+  @override
+  String seasonTitle(String day, String max) {
+    return '출석부 · $day/$max번 출석';
+  }
+
+  @override
+  String get seasonCheckIn => '출석';
+
+  @override
+  String seasonChecked(String day) {
+    return '$day번째 출석 보상을 받았어요!';
+  }
+
+  @override
+  String seasonBacklog(String days, String n) {
+    return '지금 출석 패스를 사면 이번 바퀴에 출석한 $days번 치 패스 보상(젤리 $n 포함)을 바로 받아요';
+  }
+
+  @override
+  String get seasonNotOpen => '출석부가 열리면 살 수 있어요';
+
+  @override
+  String get jellyShortHaveLabel => '현재 보유 젤리';
+
+  @override
+  String get attendanceTitle => '출석부';
+
+  @override
+  String attendanceProgress(String day, String max) {
+    return '출석 $day / $max번';
+  }
+
+  @override
+  String get attendanceFreeCol => '무료 보상';
+
+  @override
+  String get attendancePassCol => '출석 패스 보상';
+
+  @override
+  String attendanceDay(String n) {
+    return '$n번째';
+  }
+
+  @override
+  String get attendanceCheckIn => '출석하기';
+
+  @override
+  String get attendanceDone => '오늘 출석 완료';
+
+  @override
+  String get attendanceShopCan => '오늘 출석하고 보상을 받으세요';
+
+  @override
+  String get attendanceShopDone => '오늘 출석 완료 · 내일 또 만나요';
+
+  @override
+  String get fundDetail => '보상 표 보기';
+
+  @override
+  String get fundDetailTitle => '성장 기금 보상 표';
+
+  @override
+  String fundDetailNote(String n, String max) {
+    return '지금 모은 보스 $n마리. 사냥터 보스를 처음 잡을 때마다 한 마리씩 늘어요(난이도마다 따로, 모두 $max마리).';
+  }
+
+  @override
+  String fundRowBoss(String n) {
+    return '보스 $n마리';
+  }
+
+  @override
+  String get fundGot => '받음';
+
+  @override
+  String get fundReady => '받을 수 있어요';
+
+  @override
+  String get fundInstant => '사면 바로';
+
+  @override
+  String get kotkBracketHint => '밀어서 옮기고, 두 손가락으로 크게·작게 볼 수 있어요';
+
+  @override
+  String get kotkBracketWhole => '전체 보기';
+
+  @override
+  String get kotkBracketZoom => '크게 보기';
+
+  @override
+  String attendanceRoundNote(String max) {
+    return '하루 한 번 출석 · $max번을 채우면 처음부터 다시 돌아요. 마감이 없어서 빠진 날이 있어도 괜찮아요. 출석 패스는 지금 도는 한 바퀴에 적용돼요.';
+  }
+
+  @override
+  String get todayClaimedOne => '받았어요!';
+
+  @override
+  String get attendanceRoundDone => '한 바퀴 완주! 다음 출석부터 새 바퀴가 시작돼요.';
+
+  @override
+  String get attendanceNewRoundTitle => '새 바퀴를 시작할까요?';
+
+  @override
+  String attendanceNewRoundBody(String n) {
+    return '새 바퀴를 시작하면 지난 바퀴의 출석 패스 보상(젤리 $n 포함)은 더 받을 수 없어요. 받으려면 먼저 출석 패스를 사 주세요.';
+  }
+
+  @override
+  String get attendanceNewRoundGo => '새 바퀴 시작';
+
+  @override
+  String attendancePassStrip(String max) {
+    return '출석마다 젤리 + 추가 보상 · 한 바퀴($max번) 동안';
+  }
+
+  @override
+  String jellyShortBonus(String n) {
+    return '첫 구매 +$n';
+  }
+
+  @override
+  String jellyShortTier(String n) {
+    return '진입 기념 +$n';
+  }
+
+  @override
+  String get whatsNew29Attendance =>
+      '출석부 — 하루 한 번 출석하면 보상 · 28번이 한 바퀴이고 마감이 없어서 빠진 날이 있어도 괜찮아요';
+
+  @override
+  String get whatsNew29Shop =>
+      '상점 — 오늘의 무료 선물 · 첫 결제 선물 · 새 난이도 진입 기념 48시간 젤리 팩 +30% · 성장 기금·젤리 저금통·출석 패스';
+
+  @override
+  String get whatsNew29Polish =>
+      '편의 — 젤리가 모자랄 때 그 창에서 바로 구매 · 왕중왕전 대진표를 가지 모양 그림으로 · 아이콘과 창 그림 새 단장';
+
+  @override
+  String get shopSecToday => '오늘의 혜택';
+
+  @override
+  String get shopSecPick => '추천';
+
+  @override
+  String get shopSecSpend => '젤리로 사기';
+
+  @override
+  String get shopSecJelly => '젤리';
+
+  @override
+  String get shopSecPass => '패스';
+
+  @override
+  String get shopSecPack => '패키지';
+
+  @override
+  String get shopSecLook => '외형';
+
+  @override
+  String get skillFreePickBanner => '첫 스킬 무료! 일반 스킬 하나를 골라 바로 열어 보세요';
+
+  @override
+  String get skillFreePickGo => '무료로 열기';
+
+  @override
+  String skillFreePickTitle(String name) {
+    return '$name 무료로 열기';
+  }
+
+  @override
+  String get skillFreePickBody =>
+      '첫 스킬은 일반 스킬 중 하나를 무료로 열 수 있어요. 한 번만 고를 수 있어요.';
 }

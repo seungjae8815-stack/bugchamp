@@ -59,24 +59,147 @@ ResearchPrice researchPrice(
   required ({int gold, int materialsEach}) Function(double minutes) huntAtTop,
   // 연구 패스가 켜져 있나(2026-10-25 — 시간 −[ResearchConfig.passTimeCut]). 시작하는 순간 기준.
   bool pass = false,
+  // 시작하는 주(`abyssWeekId` — 결투 시즌 주). 주간 연구 주제(2026-11-15)를 고른다. null = 주제 없음.
+  String? weekId,
 }) {
   final def = cfg.byId(id)!;
   final level = (s.researchLevels[id] ?? 0) + 1;
   final cost = cfg.costAt(def, level);
-  final cut = researchTimeCut(cfg, s.researchLevels, pass: pass);
+  final cut = researchTimeCut(
+    cfg,
+    s.researchLevels,
+    pass: pass,
+    doctrines: s.researchDoctrines,
+  );
+  // 절약 학파 · 화석 절약 교리(2026-11-16) — 골드·재료·화석 비용을 줄인다 · 시간 학파는 표본 비용([ResearchConfig.samplesAt]).
+  final fx = researchFxOf(s, cfg);
+  final costCut = fx.of(ResearchEffect.researchCost);
+  final fossilCut = fx.of(ResearchEffect.fossilCost);
   final base = cfg.timeAt(def, level);
-  final ms = (base.inMilliseconds * (1 - cut)).round();
+  final mult = cfg.timeMultOf(
+    def,
+    level,
+    seed: researchSeedOf(s),
+    weekId: weekId,
+  );
+  final ms = (base.inMilliseconds * (1 - cut) * mult).round();
   return ResearchPrice(
-    samples: cost.samples,
-    gold: cost.goldMinutes > 0 ? huntAtTop(cost.goldMinutes).gold : 0,
-    materialsEach: cost.materialMinutes > 0
-        ? huntAtTop(cost.materialMinutes).materialsEach
+    samples: cfg.samplesAt(def, level, fx),
+    gold: cost.goldMinutes > 0
+        ? huntAtTop(cost.goldMinutes * (1 - costCut)).gold
         : 0,
-    fossil: cost.fossil,
+    materialsEach: cost.materialMinutes > 0
+        ? huntAtTop(cost.materialMinutes * (1 - costCut)).materialsEach
+        : 0,
+    fossil: (cost.fossil * (1 - fossilCut)).round(),
     time: Duration(milliseconds: math.max(1000, ms)),
     level: level,
   );
 }
+
+/// 이 세이브의 연구 효과 — 연구 레벨([levels] 를 주면 그것) + 켜진 교리 + 공명. 앱·서버 공용.
+ResearchEffects researchFxOf(
+  SaveGame s,
+  ResearchConfig cfg, {
+  Map<String, int>? levels,
+}) => researchEffects(
+  cfg,
+  levels ?? s.researchLevels,
+  doctrines: s.researchDoctrines,
+);
+
+/// 바꾸는 중인 교리 중 켜질 시각이 지난 것을 켠다(멱등 — 앱 저장·서버 업로드 병합이 같은 함수).
+SaveGame settleDoctrines(SaveGame s, DateTime now) {
+  if (s.researchDoctrinePending.isEmpty) return s;
+  final ms = now.millisecondsSinceEpoch;
+  final active = Map<String, String>.from(s.researchDoctrines);
+  final pending = Map<String, String>.from(s.researchDoctrinePending);
+  final at = Map<String, int>.from(s.researchDoctrineAt);
+  var changed = false;
+  for (final pair in s.researchDoctrinePending.keys) {
+    if ((at[pair] ?? 0) > ms) continue;
+    active[pair] = pending.remove(pair)!;
+    at.remove(pair);
+    changed = true;
+  }
+  if (!changed) return s;
+  return s.copyWith(
+    researchDoctrines: active,
+    researchDoctrinePending: pending,
+    researchDoctrineAt: at,
+  );
+}
+
+/// 갈림길 교리 고르기(2026-11-16 사장님 확정 — 다시 고르기 = 무료 + 대기). 서버 `/research/doctrine` 이 이 함수로 판정한다.
+///
+/// - 그 짝에서 처음 고르면 바로 켜진다.
+/// - 다른 쪽으로 바꾸면 지금 교리가 꺼지고 [ResearchConfig.doctrineRespecSeconds] 뒤에 새 교리가 켜진다(그동안 그 짝은 효과 없음).
+///   대기 중에 또 바꾸면 처음부터 다시 기다린다.
+/// - [instant] = 대기 중인 교리를 젤리로 바로 켠다(값표 [ResearchConfig.instantJelly] — 연구 즉시 완료와 같다).
+/// 실패: `unknown_doctrine` · `locked` · `already` · `not_pending` · `not_enough_jelly`. 성공하면 `extra['jelly']` = 쓴 젤리.
+ResearchOp chooseDoctrine(
+  SaveGame s,
+  ResearchConfig cfg,
+  String pairId,
+  String doctrineId,
+  DateTime now, {
+  bool instant = false,
+}) {
+  final pair = cfg.doctrinePair(pairId);
+  if (pair == null || pair.side(doctrineId) == null) {
+    return const ResearchOp.fail('unknown_doctrine');
+  }
+  if (!pair.unlocked(s.researchLevels)) return const ResearchOp.fail('locked');
+  s = settleDoctrines(s, now);
+  final active = Map<String, String>.from(s.researchDoctrines);
+  final pending = Map<String, String>.from(s.researchDoctrinePending);
+  final at = Map<String, int>.from(s.researchDoctrineAt);
+  if (instant) {
+    if (pending[pairId] != doctrineId) {
+      return const ResearchOp.fail('not_pending');
+    }
+    final left = Duration(
+      milliseconds: (at[pairId] ?? 0) - now.millisecondsSinceEpoch,
+    );
+    final cost = cfg.instantJelly(left);
+    final have = s.materialCount(MaterialKind.jelly);
+    if (have < cost) return const ResearchOp.fail('not_enough_jelly');
+    active[pairId] = doctrineId;
+    pending.remove(pairId);
+    at.remove(pairId);
+    return ResearchOp.ok(
+      s.copyWith(
+        materials: Map<MaterialKind, int>.from(s.materials)
+          ..[MaterialKind.jelly] = have - cost,
+        researchDoctrines: active,
+        researchDoctrinePending: pending,
+        researchDoctrineAt: at,
+      ),
+      extra: {'jelly': cost},
+    );
+  }
+  if (active[pairId] == doctrineId || pending[pairId] == doctrineId) {
+    return const ResearchOp.fail('already');
+  }
+  if (active[pairId] == null && pending[pairId] == null) {
+    active[pairId] = doctrineId;
+  } else {
+    active.remove(pairId);
+    pending[pairId] = doctrineId;
+    at[pairId] = now.millisecondsSinceEpoch + cfg.doctrineRespecSeconds * 1000;
+  }
+  return ResearchOp.ok(
+    s.copyWith(
+      researchDoctrines: active,
+      researchDoctrinePending: pending,
+      researchDoctrineAt: at,
+    ),
+    extra: const {'jelly': 0},
+  );
+}
+
+/// 영감 판정 seed(2026-11-15, [ResearchConfig.inspiredAt]) — 계정(세이브 생성 시각 초). 앱·서버 공용.
+int researchSeedOf(SaveGame s) => s.createdAt.millisecondsSinceEpoch ~/ 1000;
 
 /// 연구 시작 — 재화를 쓰고 칸에 건다. 실패하면 세이브는 그대로.
 ResearchOp startResearch(

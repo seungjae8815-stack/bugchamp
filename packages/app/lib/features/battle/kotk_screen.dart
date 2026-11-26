@@ -19,6 +19,7 @@ import '../../ui/labels.dart';
 import '../../ui/toast.dart';
 import '../storage/specimen_box.dart';
 import 'duel_bug_build.dart';
+import 'kotk_bracket.dart';
 
 /// 왕중왕전 그림 자리(2026-11-12) — `assets/images/ui/kotk_*.webp`. 없으면 이미 있는 그림으로 대신한다.
 Widget _kotkImage(
@@ -529,9 +530,6 @@ class _KotkScreenState extends ConsumerState<KotkScreen> {
   Widget _bracket(AppLocalizations l, Map data, String title) {
     final ents = (data['entrants'] as List? ?? const []).cast<Map>();
     final rounds = (data['rounds'] as List? ?? const []).cast<List>();
-    String name(int i) => i < 0 || i >= ents.length
-        ? l.kotkBye
-        : '${ents[i]['nickname']} · ${_species(ents[i]['species'] as String?)}';
     // 참가자가 없던 주(대진 없음)는 카드를 띄우지 않는다 — 빈 카드만 남았다(2026-11-12 실기).
     if (ents.isEmpty) return const SizedBox.shrink();
     final me = ents.where((e) => e['me'] == true).firstOrNull;
@@ -568,36 +566,33 @@ class _KotkScreenState extends ConsumerState<KotkScreen> {
               l.kotkMyPlace(_place(l, (me['place'] as num).toInt())),
               style: _b.copyWith(color: const Color(0xFFFFE082)),
             ),
-          if (rounds.isNotEmpty)
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(l.kotkBracket, style: _b),
-              iconColor: Colors.white70,
-              collapsedIconColor: Colors.white70,
-              children: [
-                for (var r = 0; r < rounds.length; r++) ...[
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      rounds[r].length == 1
-                          ? l.kotkFinal
-                          : l.kotkPlaceN('${rounds[r].length * 2}'),
-                      style: _h.copyWith(fontSize: 12),
-                    ),
+          if (rounds.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _gold,
+                  side: const BorderSide(color: _gold),
+                ),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => KotkBracketPage(title: title, data: data),
                   ),
-                  for (final m in rounds[r].cast<Map>())
-                    if ((m['a'] as num) >= 0 && (m['b'] as num) >= 0)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          '${name((m['a'] as num).toInt())}  ${m['wa']}:${m['wb']}  ${name((m['b'] as num).toInt())}',
-                          style: _b.copyWith(fontSize: 11.5),
-                        ),
-                      ),
-                  const SizedBox(height: 4),
-                ],
-              ],
+                ),
+                icon: _kotkImage(
+                  'bracket',
+                  const ['assets/images/ui/rank_stage.webp'],
+                  size: 20,
+                  icon: Icons.account_tree_rounded,
+                ),
+                label: Text(
+                  l.kotkBracket,
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ),
             ),
+          ],
         ],
       ),
     );
@@ -847,7 +842,14 @@ class _KotkScreenState extends ConsumerState<KotkScreen> {
           ),
           const SizedBox(width: 6),
           if (data?.speciesById[h['species']] case final Species sp)
-            bugAvatar(sp, size: 40)
+            // 대진표와 같은 성충 그림(2026-11-26 — 이모지 원은 코드 그림이었다).
+            bugStageImage(
+              sp.id,
+              LifeStage.adult,
+              size: 40,
+              sex: Sex.male,
+              fallback: bugAvatar(sp, size: 34),
+            )
           else
             const SizedBox(width: 40),
           const SizedBox(width: 8),

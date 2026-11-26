@@ -2956,7 +2956,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String igGradeUpFunds(String have, String need) {
-    return 'Grade nutrients $have / $need';
+    return 'Essence $have / $need';
   }
 
   @override
@@ -7691,7 +7691,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Can\'t do that right now — please try again shortly';
 
   @override
-  String get igVaultTitle => 'Essence vault';
+  String get igVaultTitle => 'Nutrient & essence bags';
 
   @override
   String get igVaultButton => 'Essence';
@@ -7701,7 +7701,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'No essence yet. Turn bugs into essence to collect it.';
 
   @override
-  String get igVaultHint => 'Essence grades up bugs of the same species';
+  String get igVaultHint =>
+      'Nutrients raise rarity, essence raises grade (same species only)';
 
   @override
   String igPotionOwned(String n) {
@@ -8913,7 +8914,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your research is done. Start the next one in the Lab.';
 
   @override
-  String get researchPassHint => 'Research Pass: samples while closed';
+  String get researchPassHint => 'All-in-One Pass: samples while closed';
 
   @override
   String get researchPassHintGo => 'Shop';
@@ -9809,4 +9810,679 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tabTourResearchAbyss =>
       'Abyss — research that opens after clearing Extreme, paid with abyss spores.';
+
+  @override
+  String get bugUpChip => 'Raise';
+
+  @override
+  String nutGradeNeed(int need, int have) {
+    return 'Essence needed $need · You have $have';
+  }
+
+  @override
+  String get nutGradeShort =>
+      'Not enough essence. Extract bugs of the same species to get more.';
+
+  @override
+  String nutRarityNeed(int need, int have) {
+    return 'Nutrients to next rarity $need · In the bag $have';
+  }
+
+  @override
+  String get nutRarityShort =>
+      'Not enough nutrients. Extract bugs of the same species to get more.';
+
+  @override
+  String nutPutToNext(int n, String name) {
+    return 'Add $n nutrients → $name';
+  }
+
+  @override
+  String nutPutAll(int n) {
+    return 'Add all $n nutrients';
+  }
+
+  @override
+  String nutExtractFill(int n, String name) {
+    return 'Extract $n of the same species → $name';
+  }
+
+  @override
+  String get nutExtractFillHead => 'Bugs to extract';
+
+  @override
+  String nutPutDone(int n) {
+    return 'Added $n nutrients';
+  }
+
+  @override
+  String get extractAction => 'Extract';
+
+  @override
+  String get extractTitle => 'Extract';
+
+  @override
+  String extractBody(String name) {
+    return 'This bug disappears and its value goes into the $name bag. You can give it to another bug of the same species later.';
+  }
+
+  @override
+  String extractGainNut(int n) {
+    return 'Nutrients +$n · for raising rarity';
+  }
+
+  @override
+  String extractGainEss(int n) {
+    return 'Essence +$n · for raising grade';
+  }
+
+  @override
+  String get extractWarnHead =>
+      'You\'ve invested in this bug. Extracting it will lose:';
+
+  @override
+  String extractDone(int nut, int ess) {
+    return 'Extracted · Nutrients +$nut · Essence +$ess';
+  }
+
+  @override
+  String get extractPinned =>
+      'Equipped, hatching, training or locked bugs can\'t be extracted';
+
+  @override
+  String get extractEgg => 'Eggs can be extracted after hatching';
+
+  @override
+  String get disassembleBody => 'Disassembling removes this bug and gives:';
+
+  @override
+  String disassembleGainMat(int n) {
+    return '$n materials (chitin, mineral or sap)';
+  }
+
+  @override
+  String disassembleGainJelly(int n) {
+    return 'Jelly +$n';
+  }
+
+  @override
+  String get disassembleNoEssence =>
+      'Disassembling gives no nutrients or essence. Extract instead to raise the same species.';
+
+  @override
+  String bagSummary(int nut, int ess) {
+    return 'Nutrients $nut · Essence $ess';
+  }
+
+  @override
+  String extractVariantAgain(String name) {
+    return 'Really extract the variant $name?\nVariants can\'t be recovered.';
+  }
+
+  @override
+  String researchBranchBonus(String cur, int next, String nextPct, int low) {
+    return 'Branch bonus +$cur% · All at Lv$next → +$nextPct% (lowest now Lv$low)';
+  }
+
+  @override
+  String researchBranchBonusMax(String cur) {
+    return 'Branch bonus +$cur% active · Branch complete';
+  }
+
+  @override
+  String get researchBranchBonusDuel =>
+      'Duel stats (attack, defense, HP, crit, grit) don\'t get the branch bonus';
+
+  @override
+  String researchSheetBonus(String pct) {
+    return 'Includes branch bonus +$pct%';
+  }
+
+  @override
+  String researchFxTough(String n) {
+    return 'Toughness +$n%';
+  }
+
+  @override
+  String researchFxNow(String fx) {
+    return 'In your current zone: $fx';
+  }
+
+  @override
+  String get researchDoneTitle => 'Research complete!';
+
+  @override
+  String researchDoneLevel(String name, int lv) {
+    return '$name Lv$lv';
+  }
+
+  @override
+  String researchBranchStepUp(String branch, int lv, String pct) {
+    return 'Every $branch research reached Lv$lv! Branch effects +$pct%';
+  }
+
+  @override
+  String researchThemeBar(String branch, String pct) {
+    return '🔥 This week\'s theme: $branch · research time −$pct%';
+  }
+
+  @override
+  String researchThemeLine(String branch, String pct) {
+    return 'Weekly theme ($branch) — research time −$pct%';
+  }
+
+  @override
+  String researchInspiredLine(String pct) {
+    return '✨ Inspiration — this level\'s time −$pct%';
+  }
+
+  @override
+  String researchInspiredDone(int lv, String pct) {
+    return '✨ Inspiration struck! Lv$lv research time −$pct%';
+  }
+
+  @override
+  String get researchFxOnlineGold => 'Active hunt gold';
+
+  @override
+  String get researchFxInheritChance => 'Element & temper inherit';
+
+  @override
+  String get researchFxFossilCost => 'Fossil cost';
+
+  @override
+  String get researchFxResearchCost => 'Research gold/material cost';
+
+  @override
+  String get researchFxDuelLeadAtk => 'First fighter attack';
+
+  @override
+  String get researchFxDuelAnchorHp => 'Last fighter HP';
+
+  @override
+  String get researchFxTraitDuelCrit => 'Bloodline bug duel crit';
+
+  @override
+  String get researchFxIdleMaterial => 'Idle materials';
+
+  @override
+  String get researchDoctrineTitle => 'Crossroad Doctrines';
+
+  @override
+  String researchDoctrineHint(String hours) {
+    return 'Pick one per pair. Your first pick turns on right away; switching turns the current one off and the new one turns on after $hours h.';
+  }
+
+  @override
+  String researchDoctrineLocked(String name, int level) {
+    return 'Unlocks at $name Lv$level';
+  }
+
+  @override
+  String get researchDoctrineOn => 'On';
+
+  @override
+  String researchDoctrineWaiting(String time) {
+    return 'On in $time';
+  }
+
+  @override
+  String get researchDoctrinePick => 'Pick';
+
+  @override
+  String get researchDoctrineSwitchTitle => 'Switch doctrine';
+
+  @override
+  String researchDoctrineSwitchBody(String name, String hours) {
+    return 'Switch to $name? The current doctrine turns off now and $name turns on in $hours h. This pair has no effect meanwhile.';
+  }
+
+  @override
+  String get researchDoctrineSwitch => 'Switch';
+
+  @override
+  String get researchDoctrineInstant => 'Turn on now';
+
+  @override
+  String get researchDoctrineFailed =>
+      'Couldn\'t change the doctrine. Check your connection and try again.';
+
+  @override
+  String get researchResonanceTitle => 'Resonance';
+
+  @override
+  String researchResonanceNeeds(String a, String b, int level) {
+    return '$a · $b both Lv$level';
+  }
+
+  @override
+  String get researchKeystoneTitle => 'Keystone';
+
+  @override
+  String researchKeystoneNeed(int level, int low) {
+    return 'Unlocks when every research in this branch is Lv$level+ (lowest now Lv$low)';
+  }
+
+  @override
+  String get researchKeystoneOpen => 'Unlocked';
+
+  @override
+  String get researchKeyAutoUpgradeDesc =>
+      'When on, buys the recommended upgrade whenever you have enough gold.';
+
+  @override
+  String get researchKeyBulkExtractDesc =>
+      'Extract every bug of the same species at once from the extract dialog (skips protected, invested, variant and higher-rarity bugs).';
+
+  @override
+  String get researchKeyDuelPresetsDesc =>
+      'Save up to 3 duel lineups and load them in one tap.';
+
+  @override
+  String get researchKeyAutoStarDesc =>
+      'When on, starts star-ups automatically once materials are full and collects them when done.';
+
+  @override
+  String get researchKeyAutoDailyDesc =>
+      'When on, collects the lunch and dinner rewards (including \'once more\'), the free skill draw and free boss sweeps as soon as they open (while the app is open).';
+
+  @override
+  String get researchKeystoneOnLabel => 'On';
+
+  @override
+  String get duelPresetTitle => 'Lineup presets';
+
+  @override
+  String get duelPresetHint =>
+      'Tap to load · long-press to save the current lineup';
+
+  @override
+  String duelPresetSaved(int n) {
+    return 'Saved to preset $n';
+  }
+
+  @override
+  String duelPresetLoaded(int n) {
+    return 'Loaded preset $n';
+  }
+
+  @override
+  String get duelPresetEmpty =>
+      'Empty preset — long-press to save the current lineup';
+
+  @override
+  String extractAllSame(int n) {
+    return 'All $n of this species';
+  }
+
+  @override
+  String get extractAllTitle => 'Bulk extract';
+
+  @override
+  String extractAllBody(String name, int n) {
+    return 'Extract all $name ($n) at once? Protected, invested, variant and higher-rarity bugs are skipped.';
+  }
+
+  @override
+  String extractAllDone(int n) {
+    return 'Extracted $n bugs';
+  }
+
+  @override
+  String get researchFxSampleCost => 'Research sample cost';
+
+  @override
+  String get whatsNew29Extract =>
+      'Extract — extract bugs into that species\' nutrient and essence bags, then raise rarity or grade anytime with \'Raise\' on the bug\'s details';
+
+  @override
+  String get whatsNew29Lab =>
+      'Lab — branch bonus when a whole branch is leveled evenly · a weekly research theme (−20% time) · occasional inspiration (−50% time)';
+
+  @override
+  String get whatsNew29Doctrine =>
+      'Crossroad Doctrines — pick one side of 10 pairs unlocked at research Lv10 (switching takes 4 h) · two researches from different branches at Lv20 resonate';
+
+  @override
+  String get whatsNew29Keystone =>
+      'Keystones — raise every research in a branch to Lv15 for auto upgrade, bulk extract, lineup presets, auto star-up or auto daily freebies';
+
+  @override
+  String get whatsNew29Today =>
+      'Today\'s To-Do — the button under Missions collects lunch/dinner rewards, missions, the free skill draw and boss sweeps in one go';
+
+  @override
+  String get whatsNew29Abyss =>
+      'Abyss research — can now be finished instantly with jelly · higher levels take longer than before';
+
+  @override
+  String get bugUpChipMax => 'MAX';
+
+  @override
+  String get rarityUpEgg => 'Rarity can be raised after the egg hatches';
+
+  @override
+  String researchDoctrinePickBody(String name, String hours) {
+    return 'Turn on $name? If you switch to the other side later, it turns on after $hours h.';
+  }
+
+  @override
+  String get todayTitle => 'Today\'s To-Do';
+
+  @override
+  String get todaySub =>
+      'Everything you collect daily, in one place. Turn buffs on yourself.';
+
+  @override
+  String todayOpensAt(String h) {
+    return 'Opens at $h:00';
+  }
+
+  @override
+  String get todayDone => 'Done';
+
+  @override
+  String get todayInProgress => 'In progress';
+
+  @override
+  String get todaySkillDraw => 'Free skill draw';
+
+  @override
+  String get todaySweep => 'Free boss sweep';
+
+  @override
+  String get todaySweepNoBoss => 'Opens after you defeat a boss';
+
+  @override
+  String todayBuffsOff(String n) {
+    return '$n buffs off';
+  }
+
+  @override
+  String get todayBuffsGo => 'Turn on';
+
+  @override
+  String get todayClaimedTitle => 'All collected!';
+
+  @override
+  String todayShards(String n) {
+    return '$n skill shards';
+  }
+
+  @override
+  String get todayNothing => 'Nothing to collect right now';
+
+  @override
+  String todayAutoGot(String n) {
+    return 'Auto-collected $n daily freebies';
+  }
+
+  @override
+  String offlinePassMissed(String gold) {
+    return 'With the Entomologist Pass you\'d have earned +$gold more gold · See pass';
+  }
+
+  @override
+  String get shopFreeTitle => 'Today\'s free gift';
+
+  @override
+  String get shopFreeTomorrow => 'Come back tomorrow';
+
+  @override
+  String shopFreeGot(String what) {
+    return 'Received: $what';
+  }
+
+  @override
+  String get firstGiftTitle => 'First purchase gift';
+
+  @override
+  String firstGiftBody(String what) {
+    return 'Comes with your first purchase of any item: $what';
+  }
+
+  @override
+  String firstGiftGot(String what) {
+    return 'First purchase gift received: $what';
+  }
+
+  @override
+  String tierBonusTitle(String pct) {
+    return 'New difficulty bonus! Jelly packs +$pct%';
+  }
+
+  @override
+  String tierBonusLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String tierBonusLine(String n) {
+    return 'New difficulty bonus! +$n jelly';
+  }
+
+  @override
+  String get todayShopGo => 'Go';
+
+  @override
+  String tierBonusNote(String hours, String pct) {
+    return 'New difficulty bonus! For the next $hours hours, jelly packs give $pct% more jelly.';
+  }
+
+  @override
+  String get storeNotYet => 'Not available yet';
+
+  @override
+  String fundBuyNow(String n) {
+    return 'Buy now and get $n jelly right away!';
+  }
+
+  @override
+  String fundNext(String have, String next, String n) {
+    return '$have bosses collected · at $next: $n jelly';
+  }
+
+  @override
+  String fundClaim(String n) {
+    return 'Claim $n jelly';
+  }
+
+  @override
+  String fundClaimed(String n) {
+    return 'Growth Fund: $n jelly received!';
+  }
+
+  @override
+  String get fundAllDone => 'All fund rewards claimed';
+
+  @override
+  String piggyNow(String n, String cap) {
+    return '$n / $cap jelly saved — buy to collect it all';
+  }
+
+  @override
+  String piggyFull(String n) {
+    return '$n jelly — full! Buy now so it can start filling again';
+  }
+
+  @override
+  String piggyLow(String n, String cap, String min) {
+    return '$n / $cap jelly saved · buyable from $min';
+  }
+
+  @override
+  String seasonTitle(String day, String max) {
+    return 'Attendance · $day/$max check-ins';
+  }
+
+  @override
+  String get seasonCheckIn => 'Check in';
+
+  @override
+  String seasonChecked(String day) {
+    return 'Check-in #$day reward received!';
+  }
+
+  @override
+  String seasonBacklog(String days, String n) {
+    return 'Buy the Attendance Pass now to instantly get pass rewards for your $days check-ins this round (incl. $n jelly)';
+  }
+
+  @override
+  String get seasonNotOpen => 'Available once attendance opens';
+
+  @override
+  String get jellyShortHaveLabel => 'Jelly you have';
+
+  @override
+  String get attendanceTitle => 'Attendance';
+
+  @override
+  String attendanceProgress(String day, String max) {
+    return '$day / $max check-ins';
+  }
+
+  @override
+  String get attendanceFreeCol => 'Free';
+
+  @override
+  String get attendancePassCol => 'Pass';
+
+  @override
+  String attendanceDay(String n) {
+    return '#$n';
+  }
+
+  @override
+  String get attendanceCheckIn => 'Check in';
+
+  @override
+  String get attendanceDone => 'Checked in today';
+
+  @override
+  String get attendanceShopCan => 'Check in today for your reward';
+
+  @override
+  String get attendanceShopDone => 'Checked in today · see you tomorrow';
+
+  @override
+  String get fundDetail => 'View reward table';
+
+  @override
+  String get fundDetailTitle => 'Growth Fund rewards';
+
+  @override
+  String fundDetailNote(String n, String max) {
+    return '$n bosses collected so far. Each first-time zone boss kill adds one (counted per difficulty, $max in all).';
+  }
+
+  @override
+  String fundRowBoss(String n) {
+    return '$n bosses';
+  }
+
+  @override
+  String get fundGot => 'Claimed';
+
+  @override
+  String get fundReady => 'Ready';
+
+  @override
+  String get fundInstant => 'On purchase';
+
+  @override
+  String get kotkBracketHint => 'Drag to move, pinch to zoom';
+
+  @override
+  String get kotkBracketWhole => 'Fit all';
+
+  @override
+  String get kotkBracketZoom => 'Zoom in';
+
+  @override
+  String attendanceRoundNote(String max) {
+    return 'Check in once a day · after $max check-ins it starts over. There is no deadline, so missed days are fine. The Attendance Pass applies to the current round.';
+  }
+
+  @override
+  String get todayClaimedOne => 'Claimed!';
+
+  @override
+  String get attendanceRoundDone =>
+      'Round complete! Your next check-in starts a new round.';
+
+  @override
+  String get attendanceNewRoundTitle => 'Start a new round?';
+
+  @override
+  String attendanceNewRoundBody(String n) {
+    return 'Once you start a new round, the Attendance Pass rewards from the last round (incl. $n jelly) can no longer be claimed. Buy the Attendance Pass first if you want them.';
+  }
+
+  @override
+  String get attendanceNewRoundGo => 'Start new round';
+
+  @override
+  String attendancePassStrip(String max) {
+    return 'Jelly + extras on every check-in · for one round ($max)';
+  }
+
+  @override
+  String jellyShortBonus(String n) {
+    return 'First buy +$n';
+  }
+
+  @override
+  String jellyShortTier(String n) {
+    return 'Entry bonus +$n';
+  }
+
+  @override
+  String get whatsNew29Attendance =>
+      'Attendance — check in once a day for rewards · a round is 28 check-ins with no deadline, so missed days are fine';
+
+  @override
+  String get whatsNew29Shop =>
+      'Shop — today\'s free gift · first purchase gift · +30% jelly packs for 48 h after reaching a new difficulty · Growth Fund, Jelly Piggy Bank, Attendance Pass';
+
+  @override
+  String get whatsNew29Polish =>
+      'Quality of life — buy jelly right from the Not enough jelly window · King of Kings bracket drawn as a tree · refreshed icons and window art';
+
+  @override
+  String get shopSecToday => 'Today\'s perks';
+
+  @override
+  String get shopSecPick => 'Recommended';
+
+  @override
+  String get shopSecSpend => 'Spend jelly';
+
+  @override
+  String get shopSecJelly => 'Jelly';
+
+  @override
+  String get shopSecPass => 'Passes';
+
+  @override
+  String get shopSecPack => 'Packs';
+
+  @override
+  String get shopSecLook => 'Looks';
+
+  @override
+  String get skillFreePickBanner =>
+      'First skill free! Pick any Common skill to unlock now';
+
+  @override
+  String get skillFreePickGo => 'Unlock free';
+
+  @override
+  String skillFreePickTitle(String name) {
+    return 'Unlock $name for free';
+  }
+
+  @override
+  String get skillFreePickBody =>
+      'Your first skill can be any Common skill, free. You can only pick once.';
 }

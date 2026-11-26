@@ -28,6 +28,11 @@
   "bossRepeatChance": 0.1,
   "clockSkewSeconds": 300,
   "_clockSkewComment": "서버 업로드 검사가 연구 한 단계에 봐 주는 기기 시계 어긋남 **합계**(초) — 시작 때 새 칸(늦은 시계)과 끝날 때 저장본 칸(빠른 시계)에 반씩(150초씩). 앱은 기기 시계로 칸 끝 시각을 적는다.",
+  "_branchBonusComment": "가지 구간 보너스(2026-11-14 사장님 확정 — 연구소 다양화 제안 3): 한 가지 안 연구가 모두 levels 이상이면 그 가지 연구 효과 × (1 + mult)(닿은 가장 높은 구간 하나). 결투 능력치(공격·방어·체력·치명·근성)는 빼고, 상한 있는 효과(시간 단축 0.5·회피·스킬 쿨타임)는 그대로 잘린다. 앱·서버·시뮬 공용 researchEffects. 바꾸면 balance_sim --tiers=4 와 research_curve_test 를 다시 본다.",
+  "branchBonus": {"levels": [10, 20, 30], "mult": [0.05, 0.10, 0.15]},
+  "_themeComment": "주간 연구 주제(2026-11-15 사장님 확정 — 제안 7): 결투 시즌 주(월 09시)마다 가지 하나가 순서대로 주제가 되고, 그 주에 시작하는 그 가지 연구 시간 −cut. 영감(제안 8): 연구 한 레벨을 끝낼 때 chance 확률로 다음 레벨 시간 −cut(계정·연구·레벨마다 정해진 값 — 다시 굴릴 수 없다). 둘 다 시간 단축(0.5 상한) 뒤에 곱한다. 앱 시작 값·서버 시간 예산 공용 ResearchConfig.timeMultOf. 바꾸면 research_curve_test 를 다시 본다.",
+  "weeklyTheme": {"cut": 0.2},
+  "inspiration": {"chance": 0.1, "cut": 0.5},
   "duelCap": 0.57,
   "research": [
     {
@@ -1089,7 +1094,6 @@
         "en": "Barter",
         "ja": "交換交渉"
       },
-      "requires": null,
       "requires": {
         "id": "giftSense",
         "level": 5
@@ -1167,6 +1171,7 @@
   },
   "abyssLab": {
     "_comment": "심연 연구소(2026-11-12 사장님 확정, 1.0.28) — 심연 포자로만 하는 연구. 포자: 그 주에 처음 깬 층 보스 sporesPerFloor 개(주 sporeFloorCap 층까지) + 10층 배수 역대 첫 도달 sporesMilestone 개, 방치 정산엔 없음(층은 직접 올라야 오른다). 보유 sporeCap 까지. 심연이 열리면 생기는 전용 1칸(진행도로만) · 젤리 즉시 완료 없음. 비용 cost.samplesFirst 를 포자로 읽는다. 효과는 심연 안에서만(90일 표·결투 밖). 결정(abC)과 따로 — 결정은 깊이(제곱), 포자는 꾸준한 등반(직선).",
+    "_timeComment": "연구 시간(2026-11-14 사장님 — 레벨이 오를수록 크게 늘게): 레벨마다 ×1.6(예전 1.3). Lv1 1시간 · Lv5 약 6.6시간 · Lv10 약 69시간, 한 연구 10레벨 합 약 7.6일 · 6종 합 약 45일(예전 10.6일). 젤리 즉시 완료 = 연구소와 같은 값표 instantJelly(서버 /abyss/lab/finish). 포자(약 20주치)가 여전히 더 긴 병목이다.",
     "sporesPerFloor": 3,
     "sporesMilestone": 30,
     "sporeFloorCap": 120,
@@ -1189,7 +1194,7 @@
         },
         "time": {
           "firstSeconds": 3600,
-          "growth": 1.3,
+          "growth": 1.6,
           "decay": 1
         },
         "cost": {
@@ -1215,7 +1220,7 @@
         },
         "time": {
           "firstSeconds": 3600,
-          "growth": 1.3,
+          "growth": 1.6,
           "decay": 1
         },
         "cost": {
@@ -1241,7 +1246,7 @@
         },
         "time": {
           "firstSeconds": 3600,
-          "growth": 1.3,
+          "growth": 1.6,
           "decay": 1
         },
         "cost": {
@@ -1267,7 +1272,7 @@
         },
         "time": {
           "firstSeconds": 3600,
-          "growth": 1.3,
+          "growth": 1.6,
           "decay": 1
         },
         "cost": {
@@ -1293,7 +1298,7 @@
         },
         "time": {
           "firstSeconds": 3600,
-          "growth": 1.3,
+          "growth": 1.6,
           "decay": 1
         },
         "cost": {
@@ -1319,13 +1324,485 @@
         },
         "time": {
           "firstSeconds": 3600,
-          "growth": 1.3,
+          "growth": 1.6,
           "decay": 1
         },
         "cost": {
           "samplesFirst": 20,
           "growth": 1.35,
           "decay": 1
+        }
+      }
+    ]
+  },
+  "_doctrineComment": "갈림길 교리(2026-11-16 사장님 확정, 제안서 docs/_proposal_research_variety.md 제안 1) — 짝마다 a·b 중 하나만 켠다. requires 연구가 그 레벨이면 고를 수 있다. 효과는 고정값(effects = ResearchEffect 키 → 값, 음수 = 대가). 첫 선택은 바로, 다시 고르기는 무료 + respecSeconds 대기(그동안 그 짝은 효과 없음 · 젤리로 당김 = instantJelly 값표). 선택은 서버 소유(`rsD`·`rsDP`) — 서버 `/research/doctrine` 만 바꾼다(대기를 기기에서 건너뛰지 못하게). 결투 교리(lineup·edge)는 duel_build_sim 으로 잰다. 시간 학파는 연구 시간과 함께 표본 비용도 줄인다(2026-11-16 사장님 \"강하게\" — 표본이 병목이라 시간만 줄이면 완료일이 그대로였다, 패스 176 → 165일 · 무패스 262 → 244일).",
+  "doctrine": {
+    "respecSeconds": 14400,
+    "pairs": [
+      {
+        "id": "huntFocus",
+        "branch": "hunt",
+        "requires": {
+          "id": "bossHunter",
+          "level": 10
+        },
+        "a": {
+          "id": "bossFocus",
+          "image": "assets/images/ui/research/doctrine_bossFocus.webp",
+          "name": {
+            "ko": "보스 전문",
+            "en": "Boss Specialist",
+            "ja": "ボス専門"
+          },
+          "effects": {
+            "bossDmg": 0.15,
+            "killHeal": -0.1
+          }
+        },
+        "b": {
+          "id": "swarmFocus",
+          "image": "assets/images/ui/research/doctrine_swarmFocus.webp",
+          "name": {
+            "ko": "물량 전문",
+            "en": "Swarm Specialist",
+            "ja": "物量専門"
+          },
+          "effects": {
+            "killHeal": 0.2,
+            "find": 0.05,
+            "bossDmg": -0.05
+          }
+        }
+      },
+      {
+        "id": "huntStyle",
+        "branch": "hunt",
+        "requires": {
+          "id": "idleEff",
+          "level": 10
+        },
+        "a": {
+          "id": "activeHunt",
+          "image": "assets/images/ui/research/doctrine_activeHunt.webp",
+          "name": {
+            "ko": "몰입 사냥",
+            "en": "Focused Hunt",
+            "ja": "集中狩り"
+          },
+          "effects": {
+            "onlineGold": 0.1
+          }
+        },
+        "b": {
+          "id": "idleHunt",
+          "image": "assets/images/ui/research/doctrine_idleHunt.webp",
+          "name": {
+            "ko": "느긋한 방치",
+            "en": "Easy Idle",
+            "ja": "のんびり放置"
+          },
+          "effects": {
+            "offline": 0.1
+          }
+        }
+      },
+      {
+        "id": "bloodPath",
+        "branch": "nurture",
+        "requires": {
+          "id": "bloodline",
+          "level": 10
+        },
+        "a": {
+          "id": "pureBlood",
+          "image": "assets/images/ui/research/doctrine_pureBlood.webp",
+          "name": {
+            "ko": "순혈",
+            "en": "Pure Blood",
+            "ja": "純血"
+          },
+          "effects": {
+            "inheritChance": 0.15
+          }
+        },
+        "b": {
+          "id": "hybridVigor",
+          "image": "assets/images/ui/research/doctrine_hybridVigor.webp",
+          "name": {
+            "ko": "잡종 강세",
+            "en": "Hybrid Vigor",
+            "ja": "雑種強勢"
+          },
+          "effects": {
+            "traitChance": 0.3
+          }
+        }
+      },
+      {
+        "id": "nestPath",
+        "branch": "nurture",
+        "requires": {
+          "id": "nest",
+          "level": 10
+        },
+        "a": {
+          "id": "hatchMaster",
+          "image": "assets/images/ui/research/doctrine_hatchMaster.webp",
+          "name": {
+            "ko": "부화 장인",
+            "en": "Hatch Master",
+            "ja": "孵化の名人"
+          },
+          "effects": {
+            "hatchTime": 0.08
+          }
+        },
+        "b": {
+          "id": "layMaster",
+          "image": "assets/images/ui/research/doctrine_layMaster.webp",
+          "name": {
+            "ko": "산란 장인",
+            "en": "Brood Master",
+            "ja": "産卵の名人"
+          },
+          "effects": {
+            "breedTime": 0.08
+          }
+        }
+      },
+      {
+        "id": "lineup",
+        "branch": "duel",
+        "requires": {
+          "id": "recovery",
+          "level": 10
+        },
+        "a": {
+          "id": "vanguard",
+          "image": "assets/images/ui/research/doctrine_vanguard.webp",
+          "name": {
+            "ko": "선봉",
+            "en": "Vanguard",
+            "ja": "先鋒"
+          },
+          "effects": {
+            "duelLeadAtk": 0.06
+          }
+        },
+        "b": {
+          "id": "rearguard",
+          "image": "assets/images/ui/research/doctrine_rearguard.webp",
+          "name": {
+            "ko": "후위",
+            "en": "Rearguard",
+            "ja": "後衛"
+          },
+          "effects": {
+            "duelAnchorHp": 0.08
+          }
+        }
+      },
+      {
+        "id": "edge",
+        "branch": "duel",
+        "requires": {
+          "id": "gritTraining",
+          "level": 10
+        },
+        "a": {
+          "id": "precision",
+          "image": "assets/images/ui/research/doctrine_precision.webp",
+          "name": {
+            "ko": "급소 교리",
+            "en": "Precision Doctrine",
+            "ja": "急所の教え"
+          },
+          "effects": {
+            "duelCrit": 0.02
+          }
+        },
+        "b": {
+          "id": "tenacity",
+          "image": "assets/images/ui/research/doctrine_tenacity.webp",
+          "name": {
+            "ko": "근성 교리",
+            "en": "Tenacity Doctrine",
+            "ja": "根性の教え"
+          },
+          "effects": {
+            "duelGrit": 0.03
+          }
+        }
+      },
+      {
+        "id": "smithPath",
+        "branch": "gear",
+        "requires": {
+          "id": "starPolish",
+          "level": 10
+        },
+        "a": {
+          "id": "starSmith",
+          "image": "assets/images/ui/research/doctrine_starSmith.webp",
+          "name": {
+            "ko": "별 장인",
+            "en": "Star Smith",
+            "ja": "星の職人"
+          },
+          "effects": {
+            "starTime": 0.08
+          }
+        },
+        "b": {
+          "id": "polishSmith",
+          "image": "assets/images/ui/research/doctrine_polishSmith.webp",
+          "name": {
+            "ko": "다듬기 장인",
+            "en": "Polish Smith",
+            "ja": "研磨の職人"
+          },
+          "effects": {
+            "polishCost": 0.08
+          }
+        }
+      },
+      {
+        "id": "forgePath",
+        "branch": "gear",
+        "requires": {
+          "id": "forgeLore",
+          "level": 10
+        },
+        "a": {
+          "id": "forgeSpeed",
+          "image": "assets/images/ui/research/doctrine_forgeSpeed.webp",
+          "name": {
+            "ko": "모루 속도",
+            "en": "Swift Anvil",
+            "ja": "金床の速さ"
+          },
+          "effects": {
+            "forgeTime": 0.08
+          }
+        },
+        "b": {
+          "id": "fossilThrift",
+          "image": "assets/images/ui/research/doctrine_fossilThrift.webp",
+          "name": {
+            "ko": "화석 절약",
+            "en": "Fossil Thrift",
+            "ja": "化石の節約"
+          },
+          "effects": {
+            "fossilCost": 0.1
+          }
+        }
+      },
+      {
+        "id": "giftPath",
+        "branch": "economy",
+        "requires": {
+          "id": "giftSense",
+          "level": 10
+        },
+        "a": {
+          "id": "giftSense",
+          "image": "assets/images/ui/research/doctrine_giftSense.webp",
+          "name": {
+            "ko": "선물 감각",
+            "en": "Gift Sense",
+            "ja": "贈り物の勘"
+          },
+          "effects": {
+            "giftGold": 0.08
+          }
+        },
+        "b": {
+          "id": "haggle",
+          "image": "assets/images/ui/research/doctrine_haggle.webp",
+          "name": {
+            "ko": "흥정",
+            "en": "Haggling",
+            "ja": "値切り"
+          },
+          "effects": {
+            "exchangeGain": 0.08
+          }
+        }
+      },
+      {
+        "id": "labPath",
+        "branch": "economy",
+        "requires": {
+          "id": "barter",
+          "level": 10
+        },
+        "a": {
+          "id": "timeSchool",
+          "image": "assets/images/ui/research/doctrine_timeSchool.webp",
+          "name": {
+            "ko": "시간 학파",
+            "en": "School of Time",
+            "ja": "時の学派"
+          },
+          "effects": {
+            "researchTime": 0.1,
+            "sampleCost": 0.1
+          }
+        },
+        "b": {
+          "id": "thriftSchool",
+          "image": "assets/images/ui/research/doctrine_thriftSchool.webp",
+          "name": {
+            "ko": "절약 학파",
+            "en": "School of Thrift",
+            "ja": "節約の学派"
+          },
+          "effects": {
+            "researchCost": 0.1
+          }
+        }
+      }
+    ]
+  },
+  "_resonanceComment": "공명(2026-11-16 사장님 확정, 제안 6) — needs 두 연구가 모두 level 이상이면 저절로 켜진다(레벨만 보고 정해져 앱·서버 같다). bossGear 는 \"보스전 장비 효과\"를 보스 피해로 · nestGift 는 \"선물에 화석 덤\"을 선물 골드·재료로 단순화했다(서버 허용치·엔진을 새로 만들지 않으려고).",
+  "resonance": {
+    "level": 20,
+    "list": [
+      {
+        "id": "bloodStrike",
+        "image": "assets/images/ui/research/resonance_bloodStrike.webp",
+        "name": {
+          "ko": "피의 일격",
+          "en": "Blood Strike",
+          "ja": "血の一撃"
+        },
+        "needs": [
+          "bloodline",
+          "vitalStrike"
+        ],
+        "effects": {
+          "traitDuelCrit": 0.03
+        }
+      },
+      {
+        "id": "bossGear",
+        "image": "assets/images/ui/research/resonance_bossGear.webp",
+        "name": {
+          "ko": "대물 장비",
+          "en": "Trophy Gear",
+          "ja": "大物装備"
+        },
+        "needs": [
+          "bossHunter",
+          "forgeLore"
+        ],
+        "effects": {
+          "bossDmg": 0.05
+        }
+      },
+      {
+        "id": "nestGift",
+        "image": "assets/images/ui/research/resonance_nestGift.webp",
+        "name": {
+          "ko": "둥지 선물",
+          "en": "Nest Gift",
+          "ja": "巣の贈り物"
+        },
+        "needs": [
+          "incubator",
+          "giftSense"
+        ],
+        "effects": {
+          "giftGold": 0.05
+        }
+      },
+      {
+        "id": "gritLore",
+        "image": "assets/images/ui/research/resonance_gritLore.webp",
+        "name": {
+          "ko": "근성 이론",
+          "en": "Grit Lore",
+          "ja": "根性理論"
+        },
+        "needs": [
+          "trainLore",
+          "gritTraining"
+        ],
+        "effects": {
+          "duelGrit": 0.02
+        }
+      },
+      {
+        "id": "idleTrade",
+        "image": "assets/images/ui/research/resonance_idleTrade.webp",
+        "name": {
+          "ko": "쉬며 버는 장사",
+          "en": "Idle Trade",
+          "ja": "休みの商い"
+        },
+        "needs": [
+          "idleEff",
+          "barter"
+        ],
+        "effects": {
+          "idleMaterial": 0.1
+        }
+      }
+    ]
+  },
+  "_keystoneComment": "키스톤(2026-11-16 사장님 확정 — 편의 기능만, 제안 2) — 가지 안 연구가 모두 level 이상이면 열린다(따로 연구하지 않는다 — 곡선·서버 시간 검사 밖). 모루 필터는 자동 제련 필터가 이미 해서 별 강화 자동 시작으로, 교환소 줄 추가는 서버 허용치가 새로 필요해 깜짝 선물 자동 받기로 바꿨다가, 곤충학자·무한 버프 패스의 \"깜짝선물 자동 수령\"과 겹쳐 매일 무료 자동 받기(점심·저녁 보상 + 한 번 더 · 스킬 무료 뽑기 · 무료 보스 소탕 — '오늘 할 일'의 모두 받기를 알아서)로 다시 바꿨다(2026-11-16 사장님).",
+  "keystone": {
+    "level": 15,
+    "list": [
+      {
+        "id": "autoUpgrade",
+        "branch": "hunt",
+        "image": "assets/images/ui/research/keystone_hunt.webp",
+        "name": {
+          "ko": "자동 강화",
+          "en": "Auto Upgrade",
+          "ja": "自動強化"
+        }
+      },
+      {
+        "id": "bulkExtract",
+        "branch": "nurture",
+        "image": "assets/images/ui/research/keystone_nurture.webp",
+        "name": {
+          "ko": "일괄 추출",
+          "en": "Bulk Extract",
+          "ja": "一括抽出"
+        }
+      },
+      {
+        "id": "duelPresets",
+        "branch": "duel",
+        "image": "assets/images/ui/research/keystone_duel.webp",
+        "name": {
+          "ko": "출정 프리셋",
+          "en": "Lineup Presets",
+          "ja": "出陣プリセット"
+        }
+      },
+      {
+        "id": "autoStar",
+        "branch": "gear",
+        "image": "assets/images/ui/research/keystone_gear.webp",
+        "name": {
+          "ko": "별 강화 자동 시작",
+          "en": "Auto Star-Up",
+          "ja": "星強化の自動開始"
+        }
+      },
+      {
+        "id": "autoDaily",
+        "branch": "economy",
+        "image": "assets/images/ui/research/keystone_economy.webp",
+        "name": {
+          "ko": "매일 무료 자동 받기",
+          "en": "Auto Daily Freebies",
+          "ja": "毎日の無料を自動受取"
         }
       }
     ]

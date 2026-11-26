@@ -265,6 +265,8 @@ ScheduleResult scheduleResearch(
   // 연구 패스(2026-10-25 사장님 — 패스면 표본이 딱 맞고, 없으면 칸이 논다): 방치 표본 몫 · 연구 시간 단축.
   double idleFactor = 0,
   double passCut = 0,
+  // 켠 갈림길 교리(2026-11-16 — 시간 학파 등). 짝이 열린 뒤부터 효과.
+  Map<String, String> doctrines = const {},
 }) {
   final r = ScheduleResult();
   final levels = {for (final d in c.defs) d.id: 0};
@@ -290,7 +292,12 @@ ScheduleResult scheduleResearch(
     final slots = basis.slotsAt(c, t);
     final cut = math.min(
       0.5,
-      researchEffects(c, levels).of(ResearchEffect.researchTime) + passCut,
+      researchEffects(
+            c,
+            levels,
+            doctrines: doctrines,
+          ).of(ResearchEffect.researchTime) +
+          passCut,
     );
     final cands =
         [
@@ -310,14 +317,28 @@ ScheduleResult scheduleResearch(
       if (running.length >= slots) break;
       final lv = levels[d.id]! + 1;
       final cost = c.costAt(d, lv);
-      if (!ignoreSamples && bank + 1e-9 < cost.samples) {
+      final need = c.samplesAt(
+        d,
+        lv,
+        researchEffects(c, levels, doctrines: doctrines),
+      );
+      if (!ignoreSamples && bank + 1e-9 < need) {
         blockedBySamples++;
         continue;
       }
-      if (!ignoreSamples) bank -= cost.samples;
+      if (!ignoreSamples) bank -= need;
+      // 주간 주제 · 영감(2026-11-15) — 시작 날짜의 주 · 계정 하나(seed 0)로 잰다.
+      final week = DateTime.utc(
+        2026,
+        11,
+        16,
+      ).add(Duration(days: (t ~/ 7) * 7)).toIso8601String().substring(0, 10);
       final sec = math.max(
         1.0,
-        c.timeAt(d, lv).inMilliseconds * (1 - cut) / 1000,
+        c.timeAt(d, lv).inMilliseconds *
+            (1 - cut) *
+            c.timeMultOf(d, lv, seed: 0, weekId: week) /
+            1000,
       );
       running.add((id: d.id, end: t + sec / 86400));
       r.starts.add(LevelStart(d.id, lv, t, sec));
@@ -325,8 +346,8 @@ ScheduleResult scheduleResearch(
       r.goldMin[day] = (r.goldMin[day] ?? 0) + cost.goldMinutes;
       r.matMin[day] = (r.matMin[day] ?? 0) + cost.materialMinutes;
       r.fossil[day] = (r.fossil[day] ?? 0) + cost.fossil;
-      r.samples[day] = (r.samples[day] ?? 0) + cost.samples;
-      r.samplesSpent += cost.samples;
+      r.samples[day] = (r.samples[day] ?? 0) + need;
+      r.samplesSpent += need;
     }
     // 다음 사건: 가장 빨리 끝나는 연구 · 칸이 늘어나는 날 · (표본을 기다리면) 15분 뒤.
     var next = running.isEmpty

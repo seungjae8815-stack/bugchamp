@@ -19,6 +19,7 @@ import 'package:core_save/core_save.dart'
         startSkillTraining,
         completeSkillTraining,
         unlockSkill,
+        pickFreeSkill,
         grantEliteShards,
         drawSkills,
         sweepBoss;
@@ -227,6 +228,36 @@ class SaveController extends AsyncNotifier<SaveGame> {
   bool _quietDiscoveries = false;
 
   /// 성장 패스 오늘 몫을 준 사본(없거나 이미 받았으면 그대로).
+  /// 곤충학자 패스 매일 젤리 + 성장 패스 매일 몫(기기 날짜 하루 1회).
+  /// 앱 시작·복귀·결제 직후·서버 채택·켜 둔 채 날이 바뀔 때 모두 여기로 온다
+  /// (2026-11-26 — 앱을 완전히 껐다 켤 때만 받던 버그: "매일"·"접속한 날마다" 문구와 달랐다).
+  SaveGame _claimPassDailies(SaveGame save, GameData data) {
+    final iapCfg = data.iapConfig;
+    if (iapCfg == null) return save;
+    final today = dailyDateKey(ref.read(clockProvider).now());
+    if (save.dailyClaims[_iapDailyKey] != today &&
+        save.passActive(ref.read(clockProvider).now().toUtc()) &&
+        iapCfg.passDailyJelly > 0) {
+      save = save.copyWith(
+        materials: Map<MaterialKind, int>.from(save.materials)
+          ..[MaterialKind.jelly] =
+              (save.materials[MaterialKind.jelly] ?? 0) + iapCfg.passDailyJelly,
+        dailyClaims: Map<String, String>.from(save.dailyClaims)
+          ..[_iapDailyKey] = today,
+      );
+    }
+    return _claimGrowthDaily(save, data);
+  }
+
+  /// 켜 둔 채 날이 바뀌었거나 복귀했을 때 — 받을 것이 있을 때만 저장한다.
+  Future<void> claimPassDailiesNow() async {
+    final s = state.value;
+    final data = ref.read(gameDataProvider).value;
+    if (s == null || data == null) return;
+    final next = _claimPassDailies(s, data);
+    if (!identical(next, s)) await _commit(next);
+  }
+
   SaveGame _claimGrowthDaily(SaveGame save, GameData data) {
     final iap = data.iapConfig;
     if (iap == null) return save;
@@ -238,6 +269,23 @@ class SaveController extends AsyncNotifier<SaveGame> {
           fairy: data.fairyConfig,
         ) ??
         save;
+  }
+
+  /// 상점 오늘의 무료 선물(2026-11-18, core_save `claimShopDailyFree`) — 받았으면 true.
+  Future<bool> claimShopFree() async {
+    final s = state.value;
+    final data = ref.read(gameDataProvider).value;
+    final iap = data?.iapConfig;
+    if (s == null || data == null || iap == null) return false;
+    final next = claimShopDailyFree(
+      s,
+      iap,
+      today: dailyDateKey(ref.read(clockProvider).now()),
+      fairy: data.fairyConfig,
+    );
+    if (next == null) return false;
+    await _commit(next);
+    return true;
   }
 
   /// 마지막 로드 시 계산된 오프라인 보상(UI 가 1회 표시 후 [consumeOffline]).
@@ -294,27 +342,8 @@ class SaveController extends AsyncNotifier<SaveGame> {
     // 영구히** 주는 구조라 §2.6("무한히 늘어나는 통로에 젤리 금지")을 정면으로
     // 위반했다. 12개월 보유 시 실질 단가가 젤리 1개당 ₩2.1 까지 떨어졌다.
     // 구매자가 0명이라 회수 문제 없이 지웠다.
-    final iapCfg = data.iapConfig;
-    if (iapCfg != null) {
-      final today = dailyDateKey(ref.read(clockProvider).now());
-      if (save.dailyClaims[_iapDailyKey] != today) {
-        final jelly = save.passActive(now) ? iapCfg.passDailyJelly : 0;
-        if (jelly > 0) {
-          final mats = Map<MaterialKind, int>.from(save.materials)
-            ..[MaterialKind.jelly] =
-                (save.materials[MaterialKind.jelly] ?? 0) + jelly;
-          save = save.copyWith(
-            materials: mats,
-            dailyClaims: Map<String, String>.from(save.dailyClaims)
-              ..[_iapDailyKey] = today,
-          );
-        }
-      }
-    }
-
-    // 요정·스킬 성장 패스 매일 지급(2026-10) — 곤충학자 패스 매일 젤리와 같은 구조(기기 날짜 1회).
-    // 규칙은 core_save `claimGrowthPassDaily` 한 곳. 젤리는 없다(§2.6).
-    save = _claimGrowthDaily(save, data);
+    // 요정·스킬 성장 패스 매일 지급(2026-10)도 함께 — [_claimPassDailies].
+    save = _claimPassDailies(save, data);
 
     // 자가치유: 채집함 상한 초과분 정리.
     //
@@ -472,7 +501,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
     // 연구소: 골드·찾기 배율 + 방치 효율(설계 §8 — 서버 `sync` 와 같은 규칙, core_run `research_apply.dart`).
     final research = data.researchConfig == null
         ? ResearchEffects.none
-        : researchEffects(data.researchConfig!, save.researchLevels);
+        : data.researchFxOf(save);
     final stats = applyResearchIdleStats(
       deriveStats(
         config,
@@ -543,7 +572,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
           now: now,
           rng: rng,
           newId: _devUuid.v4,
-          research: data.researchFx(save.researchLevels),
+          research: data.researchFxOf(save),
         );
         newBugs.addAll(d.bugs);
         blocked += d.blocked;
@@ -576,7 +605,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
         rareMult: actual.parts[i].rareMult,
         now: now,
         rng: rng,
-        research: data.researchFx(save.researchLevels),
+        research: data.researchFxOf(save),
       );
       rareSave = r.save;
       fairyStones += r.fairyStones;
@@ -612,7 +641,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       rarity: data.petConfig?.bugRarity,
       now: now,
       goldMult: goldMult,
-      research: data.researchFx(save.researchLevels),
+      research: data.researchFxOf(save),
     );
     final got = expect(actual);
     final none = expect(plan([BuffSpan(accrued, const <BuffKind>{})]));
@@ -625,6 +654,24 @@ class SaveController extends AsyncNotifier<SaveGame> {
       accrued: actual.accrued,
     );
     if (report.isEmpty) return save;
+    // 곤충학자 패스였다면 더 받았을 골드(2026-11-18 사장님 — 버프의 "놓친 몫"과 같은 결).
+    // 거짓 숫자 금지: 패스의 상한까지 같은 정산 함수로 다시 잰 값에서 실제로 받은 골드를 뺀다.
+    var passMissedGold = 0;
+    if (!passOn && iap != null) {
+      final cap = Duration(hours: iap.passOfflineCapHours);
+      final withPass = elapsed > accrued && cap > accrued
+          ? plan(
+              offlineBuffSpans(
+                save,
+                save.lastSeen,
+                elapsed > cap ? cap : elapsed,
+              ),
+            )
+          : actual;
+      passMissedGold =
+          (withPass.gold * goldMult * iap.passIdleGoldMult).round() -
+          report.gold;
+    }
 
     var xp = save.xp + report.xp;
     var level = save.level;
@@ -665,6 +712,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       potions: potions,
       buffBonus: bonus.isEmpty ? null : bonus,
       buffMissed: (missed == null || missed.isEmpty) ? null : missed,
+      passMissedGold: passMissedGold > 0 ? passMissedGold : 0,
     );
     // 사냥터 모드: 방치 중 잡은 수도 도전 게이지에 쌓인다(서버 정산과 같은 규칙).
     int? zoneKills;
@@ -765,7 +813,15 @@ class SaveController extends AsyncNotifier<SaveGame> {
     if (run == null) return;
     // 규칙은 core_save 의 순수 함수 하나(tier_progress.dart) — 처음 가는 난이도면
     // 성장 축 초기화, 이미 가 본 난이도면 그대로 이동.
-    await _commit(enterNextTierSave(state.requireValue, run));
+    final s = state.requireValue;
+    final next = enterNextTierSave(s, run);
+    // 처음 가는 난이도면 들어선 시각을 기기에도 적는다(2026-11-18 — 상점 "난이도 진입 기념" 남은 시간 표시용).
+    // `tTA` 는 서버 소유라 지급 판정은 서버가 업로드 때 따로 적는 시각으로 한다(1분 안쪽 차이).
+    await _commit(
+      next.topTier > s.topTier
+          ? next.copyWith(topTierAt: ref.read(clockProvider).now().toUtc())
+          : next,
+    );
   }
 
   /// 로드맵에서 난이도를 고른다(가 본 가장 높은 난이도까지). 초기화 없음.
@@ -794,6 +850,8 @@ class SaveController extends AsyncNotifier<SaveGame> {
     // 막아두긴 했지만, 여기서 한 번 더 자르면 새 획득 경로가 생겨도 세이브가
     // 비대해지지 않는다(상한 이하면 그대로 통과 — 비용 없음).
     final now = ref.read(clockProvider).now().toUtc();
+    // 대기가 끝난 교리를 켠다(서버 업로드 병합과 같은 [settleDoctrines] — 멱등).
+    save = settleDoctrines(save, now);
     // 도감(§2.1)도 여기서 갱신한다. 보유 곤충에서 파생되는 **집계**라
     // 획득 지점마다 손으로 기록하면 반드시 한 곳을 빠뜨린다(실시간 처치·
     // 오프라인 정산·짝짓기 수령·서버 세이브 채택 — 경로가 넷이다).
@@ -892,10 +950,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       s,
       forge,
       now,
-      research: ref
-          .read(gameDataProvider)
-          .requireValue
-          .researchFx(s.researchLevels),
+      research: ref.read(gameDataProvider).requireValue.researchFxOf(s),
     );
     if (r.save == null) return r.error;
     await _commit(r.save!);
@@ -998,6 +1053,162 @@ class SaveController extends AsyncNotifier<SaveGame> {
     if (r.save == null) return r.error;
     await _commit(r.save!);
     return null;
+  }
+
+  /// 진행 중인 심연 연구를 젤리로 끝낸다(2026-11-14 사장님 확정). 심연 연구 칸은 서버가 시간을 재므로 **서버가 처리**한다
+  /// (기기에서 끝내면 업로드 검사가 되돌린다) — 먼저 지금 세이브를 올리고 서버가 돌려준 세이브를 채택한다.
+  /// 성공하면 null, 실패하면 `network` · `not_enough_jelly` · `not_running` · 서버 코드.
+  Future<String?> finishAbyssLabWithJelly() async {
+    final server = ref.read(gameServerProvider);
+    if (!server.available) return 'network';
+    return withServerSaveLock(() async {
+      if (!await flushSaveBeforeServerAction(server, () => latestSave)) {
+        return 'network';
+      }
+      final r = await server.abyssLabFinish();
+      final json = r.save;
+      if (!r.isOk || json == null) return r.error ?? 'network';
+      await adoptServerSave(json);
+      return null;
+    });
+  }
+
+  /// 성장 기금 받기(`fund`) · 출석 패스 출석(`season`) — 2026-11-18. 기록이 서버 소유라 **서버가 처리**한다
+  /// (먼저 지금 세이브를 올리고 서버가 돌려준 세이브를 채택). 성공하면 null, 실패하면 `network` · `nothing_to_claim`.
+  Future<String?> claimOffer(String kind) async {
+    final server = ref.read(gameServerProvider);
+    if (!server.available) return 'network';
+    return withServerSaveLock(() async {
+      if (!await flushSaveBeforeServerAction(server, () => latestSave)) {
+        return 'network';
+      }
+      final r = await server.offerClaim(kind);
+      final json = r.save;
+      if (!r.isOk || json == null) return r.error ?? 'network';
+      await adoptServerSave(json);
+      return null;
+    });
+  }
+
+  /// 갈림길 교리 고르기·바꾸기(대기)·젤리로 바로 켜기(2026-11-16). 교리는 서버 소유라 **서버가 처리**한다 —
+  /// 먼저 지금 세이브를 올리고 서버가 돌려준 세이브를 채택한다. 성공하면 null, 실패하면 `network` · 서버 코드
+  /// (`locked` · `already` · `not_pending` · `not_enough_jelly`).
+  Future<String?> chooseResearchDoctrine(
+    String pair,
+    String doctrine, {
+    bool instant = false,
+  }) async {
+    final server = ref.read(gameServerProvider);
+    if (!server.available) return 'network';
+    return withServerSaveLock(() async {
+      if (!await flushSaveBeforeServerAction(server, () => latestSave)) {
+        return 'network';
+      }
+      final r = await server.researchDoctrine(pair, doctrine, instant: instant);
+      final json = r.save;
+      if (!r.isOk || json == null) return r.error ?? 'network';
+      await adoptServerSave(json);
+      return null;
+    });
+  }
+
+  /// 키스톤 [id] 가 열렸나(2026-11-16 — 가지 안 연구가 모두 `keystone.level` 이상).
+  bool keystoneOn(String id) {
+    final cfg = ref.read(gameDataProvider).value?.researchConfig;
+    final s = state.value;
+    return cfg != null && s != null && cfg.keystoneOn(id, s.researchLevels);
+  }
+
+  /// 키스톤 켜기·끄기(자동 강화 · 별 강화 자동 시작 · 매일 무료 자동 받기) — 기기 설정.
+  Future<void> setKeystoneToggle(String id, bool on) async {
+    final s = state.requireValue;
+    await _commit(switch (id) {
+      'autoUpgrade' => s.copyWith(autoUpgradeOn: on),
+      'autoStar' => s.copyWith(autoStarOn: on),
+      'autoDaily' => s.copyWith(autoDailyOn: on),
+      _ => s,
+    });
+  }
+
+  /// 키스톤 "출정 프리셋" — [index](0~2) 칸에 출정 명단 [ids] 를 저장한다.
+  Future<void> saveDuelPreset(int index, List<String> ids) async {
+    if (index < 0 || index > 2) return;
+    final s = state.requireValue;
+    final list = [
+      for (var i = 0; i < 3; i++)
+        i < s.duelPresets.length ? s.duelPresets[i] : const <String>[],
+    ];
+    list[index] = List.unmodifiable(ids);
+    await _commit(s.copyWith(duelPresets: list));
+  }
+
+  /// 키스톤 자동 처리(별 강화 끝내기·시작 · 매일 무료 받기) — 사냥 화면이 몇 초마다 부른다. 켠 키스톤만.
+  /// 매일 무료로 받은 개수를 돌려준다(안내용).
+  Future<int> runKeystoneChores() async {
+    final s = state.value;
+    if (s == null) return 0;
+    if (s.autoStarOn && keystoneOn('autoStar')) {
+      for (final slot in s.equippedItems.keys.toList()) {
+        await finishStarUp(slot);
+        await startStarUp(slot);
+      }
+    }
+    final g = state.value;
+    if (g != null && g.autoDailyOn && keystoneOn('autoDaily')) {
+      return (await claimDailyFreebies(auto: true)).count;
+    }
+    return 0;
+  }
+
+  /// 오늘 받을 수 있는 무료(2026-11-16 "오늘 할 일" · 키스톤 "매일 무료 자동 받기") — 점심·저녁 보상(한 번 더 포함) ·
+  /// 스킬 무료 뽑기 · 무료 보스 소탕. 손으로 받는 것과 같은 함수만 부른다(서버 허용치도 슬롯·하루 무료 횟수 그대로).
+  /// [only] = "오늘 할 일" 한 줄만(`daily:<id>` · `skillDraw` · `sweep`) — null 이면 전부.
+  Future<({int count, int gold, Map<MaterialKind, int> materials, int shards})>
+  claimDailyFreebies({bool auto = false, String? only}) async {
+    final data = ref.read(gameDataProvider).value;
+    var count = 0, gold = 0, shards = 0;
+    final mats = <MaterialKind, int>{};
+    final s0 = state.value;
+    if (data == null || s0 == null) {
+      return (count: 0, gold: 0, materials: mats, shards: 0);
+    }
+    final now = ref.read(clockProvider).now();
+    // 일일보상은 **지금 자리** 사냥 분치라, 아래 난이도에 내려가 있을 때 키스톤이 알아서 받으면 싼값에 굳는다 —
+    // 자동([auto])은 최고 난이도에 있을 때만 받고, 아니면 "오늘 할 일"에 남겨 손으로 받게 둔다.
+    final skipDaily = auto && s0.difficultyTier < s0.topTier;
+    for (final rw in data.dailyConfig?.rewards ?? const <DailyReward>[]) {
+      if (skipDaily || now.hour < rw.hour) continue;
+      if (only != null && only != 'daily:${rw.id}') continue;
+      final amt = dailyRewardAmount(rw);
+      // 기본 → 한 번 더(기본을 받은 뒤에만 된다). 이미 받은 쪽은 false 로 지나간다.
+      for (final bonus in const [false, true]) {
+        if (!await claimDaily(rw, bonus: bonus)) continue;
+        count++;
+        gold = addCurrency(gold, amt.gold);
+        for (final e in amt.materials.entries) {
+          mats[e.key] = (mats[e.key] ?? 0) + e.value;
+        }
+      }
+    }
+    final sk = data.skillConfig;
+    if (sk != null) {
+      while ((only == null || only == 'skillDraw') &&
+          skillDailyUsedToday.freeDraws < sk.gachaFreePerDay) {
+        final r = await drawSkills(times: 1, free: true);
+        if (r.error != null) break;
+        count++;
+        shards += r.draws.fold(0, (a, d) => a + d.shards);
+      }
+      // 무료 몫만 — 그 뒤는 젤리라 손으로만 쓴다.
+      while ((only == null || only == 'sweep') &&
+          skillDailyUsedToday.sweeps < sk.sweepFreePerDay) {
+        final r = await sweepSkillBoss();
+        if (r.error != null) break;
+        count++;
+        shards += r.shards.values.fold(0, (a, b) => a + b);
+      }
+    }
+    return (count: count, gold: gold, materials: mats, shards: shards);
   }
 
   /// 끝난 심연 연구를 받는다. 안 끝났거나 없으면 false.
@@ -1245,10 +1456,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
         firstKill: firstKill,
         now: ref.read(clockProvider).now(),
         rareMult: rareMult,
-        research: ref
-            .read(gameDataProvider)
-            .requireValue
-            .researchFx(next.researchLevels),
+        research: ref.read(gameDataProvider).requireValue.researchFxOf(next),
       );
       next = po.save;
       lastPotions = po.got;
@@ -1838,7 +2046,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
             abyssFloor: activeAbyssFloor(s),
           );
     // 연구소 "선물 감각"(`giftGold`) — 골드·재료 × (1 + v). 젤리는 그대로(§2.6). 서버 `_capGift` 가 같은 배율로 자른다.
-    final fx = data?.researchFx(s.researchLevels) ?? ResearchEffects.none;
+    final fx = data?.researchFxOf(s) ?? ResearchEffects.none;
     int up(int v) => giftAmountScaled(v, fx);
     // 재료는 사냥 분치의 일부만(gifts.json `huntMaterialShare`, 2026-11-12).
     final huntMats = ((hunt?.materialsEach ?? 0) * cfg.huntMaterialShare)
@@ -1918,15 +2126,25 @@ class SaveController extends AsyncNotifier<SaveGame> {
   /// 없애는 게 패스의 값어치다(젤리를 더 주는 것보다 상품성이 좋다).
   /// 만료된 선물은 그냥 버린다(수령 로직과 같은 규칙).
   Future<int> autoClaimGifts() async {
+    final s = state.value;
     final now = ref.read(clockProvider).now().toUtc();
-    if (!state.requireValue.anyPassActive(now)) return 0;
+    if (_autoGiftBusy || s == null || s.gifts.isEmpty) return 0;
+    if (!s.anyPassActive(now)) return 0;
+    _autoGiftBusy = true;
     var n = 0;
-    // id 목록을 먼저 뜬다 — 수령할 때마다 목록이 바뀐다.
-    for (final id in [...state.requireValue.gifts.map((g) => g.id)]) {
-      if (await claimGift(id, doubled: true)) n++;
+    try {
+      // id 목록을 먼저 뜬다 — 수령할 때마다 목록이 바뀐다.
+      for (final id in [...s.gifts.map((g) => g.id)]) {
+        if (await claimGift(id, doubled: true)) n++;
+      }
+    } finally {
+      _autoGiftBusy = false;
     }
     return n;
   }
+
+  // 복귀·플레이 중 20초마다 부르므로 앞 수령이 끝나기 전에 또 돌지 않게.
+  bool _autoGiftBusy = false;
 
   /// 클라우드에서 받은 세이브 JSON 으로 **덮어쓰기** 복원.
   /// 구버전 백업도 마이그레이션을 거치며, 손상 데이터면 false(현재 세이브 유지).
@@ -1985,18 +2203,11 @@ class SaveController extends AsyncNotifier<SaveGame> {
       purchaseId: purchaseId,
       speciesOf: (id) => ref.read(gameDataProvider).value?.speciesById[id],
       newGen: _gradeCfg.enabled,
+      bosses: collectedBossCount,
     );
-    // 성장 패스를 샀으면 오늘 몫을 바로 준다(다음 실행까지 기다리게 하지 않는다).
+    // 패스를 샀으면 오늘 몫(곤충학자 젤리·성장 패스)을 바로 준다(다음 실행까지 기다리게 하지 않는다).
     if (cfg != null) {
-      next =
-          claimGrowthPassDaily(
-            next,
-            cfg,
-            now: now,
-            today: dailyDateKey(ref.read(clockProvider).now()),
-            fairy: fairyCfg,
-          ) ??
-          next;
+      next = _claimPassDailies(next, ref.read(gameDataProvider).requireValue);
     }
     await _commit(next);
     return true;
@@ -2048,7 +2259,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
         Duration(
           seconds: researchScaledSeconds(
             cfg.injuryDuration(cfg.rarityOf(bug!, sp)),
-            data.researchFx(s.researchLevels),
+            data.researchFxOf(s),
             ResearchEffect.injuryTime,
           ),
         ),
@@ -2088,7 +2299,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
           Duration(
             seconds: researchScaledSeconds(
               cfg.injuryDuration(cfg.rarityOf(bug, sp)),
-              data.researchFx(s.researchLevels),
+              data.researchFxOf(s),
               ResearchEffect.injuryTime,
             ),
           ),
@@ -2470,7 +2681,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       count: count,
       enhance: data.enhanceConfig,
       rarity: _rarityOf(bug),
-      research: data.researchFx(s.researchLevels),
+      research: data.researchFxOf(s),
     );
     if (r.save == null) return r.error;
     final startedJob = r.save!.trainPointJob != null && s.trainPointJob == null;
@@ -2533,7 +2744,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       next,
       ref.read(clockProvider).now().toUtc(),
       enhance: data.enhanceConfig,
-      research: data.researchFx(s.researchLevels),
+      research: data.researchFxOf(s),
     );
     if (r.save == null) return r.error;
     await _commit(r.save!);
@@ -2736,7 +2947,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       save = _applyOffline(save, data, now);
       // 성장 패스 오늘 몫 — 결제 직후 서버 세이브를 채택하는 경로(`_grantViaServer`)가 여기다.
       // 이 기기에서 이미 받았다면 채택본에도 오늘 키가 있어(올린 뒤 결제) 두 번 나가지 않는다.
-      save = _claimGrowthDaily(save, data);
+      save = _claimPassDailies(save, data);
       // 채택본에 장착된 알이 있으면 내린다(앱 시작과 같은 규칙).
       save = _unequipEggs(save, data, now);
     }
@@ -2804,7 +3015,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       abyssFloor: activeAbyssFloor(s),
     );
     // 연구소 "선물 감각"(`giftGold`) — 골드·재료 × (1 + v). 젤리는 그대로(§2.6).
-    final fx = data.researchFx(s.researchLevels);
+    final fx = data.researchFxOf(s);
     int up(int v) => giftAmountScaled(v, fx);
     return (
       gold: up(math.max(reward.gold, hunt.gold)),
@@ -3122,6 +3333,40 @@ class SaveController extends AsyncNotifier<SaveGame> {
     );
   }
 
+  /// (개발) 연구 레벨을 모두 [lv](최대 레벨까지)로 — 교리·공명·키스톤 화면 확인용. [doctrines] 면 열린 짝마다 a 를 켜고
+  /// 첫 짝은 b 로 바꾸는 중(대기)으로 둔다(서버가 없는 빌드에서 켜진·대기 표시를 보려고).
+  Future<void> devResearchLevels(int lv, {bool doctrines = false}) async {
+    final cfg = ref.read(gameDataProvider).value?.researchConfig;
+    final s = state.value;
+    if (cfg == null || s == null) return;
+    final levels = {for (final d in cfg.defs) d.id: math.min(lv, d.maxLevel)};
+    final on = <String, String>{};
+    final pending = <String, String>{};
+    final at = <String, int>{};
+    if (doctrines) {
+      final now = ref.read(clockProvider).now().toUtc();
+      for (final p in cfg.doctrines) {
+        if (!p.unlocked(levels)) continue;
+        if (pending.isEmpty) {
+          pending[p.id] = p.b.id;
+          at[p.id] = now
+              .add(Duration(seconds: cfg.doctrineRespecSeconds))
+              .millisecondsSinceEpoch;
+        } else {
+          on[p.id] = p.a.id;
+        }
+      }
+    }
+    await _commit(
+      s.copyWith(
+        researchLevels: levels,
+        researchDoctrines: on,
+        researchDoctrinePending: pending,
+        researchDoctrineAt: at,
+      ),
+    );
+  }
+
   /// (개발) 개체 등급 시험용 — 모든 종 정수 +200 · 성장물약 +10.
   /// (개발) 방치 정산을 [away] 전에 나간 것처럼 다시 돌린다 — 복귀 팝업(버프 더 받음/놓침)을 바로 보려고(2026-10-14).
   /// 보상이 생겼으면 true([pendingOffline] 을 화면이 띄운다).
@@ -3416,7 +3661,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       trades: trades,
       tier: s.difficultyTier,
       abyssFloor: activeAbyssFloor(s),
-      research: data.researchFx(s.researchLevels),
+      research: data.researchFxOf(s),
     );
     return (
       gold: wantGold ? out.gold : 0,
@@ -3743,7 +3988,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       Duration(
         seconds: researchScaledSeconds(
           cfg.breakthroughDuration(tier),
-          ref.read(gameDataProvider).requireValue.researchFx(s.researchLevels),
+          ref.read(gameDataProvider).requireValue.researchFxOf(s),
           ResearchEffect.trainTime,
         ),
       ),
@@ -3830,7 +4075,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
             bug.speciesId,
           ) ??
           cfg.incubateDuration(cfg.rarityOf(bug, sp)),
-      data.researchFx(s.researchLevels),
+      data.researchFxOf(s),
       ResearchEffect.hatchTime,
     );
     // 신규 부화 단축(2026-11-12) — 계정의 처음 몇 번은 짧게(화면 시간 표시와 같은 함수).
@@ -4397,10 +4642,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       items,
       cur,
       ref.read(clockProvider).now(),
-      research: ref
-          .read(gameDataProvider)
-          .requireValue
-          .researchFx(s.researchLevels),
+      research: ref.read(gameDataProvider).requireValue.researchFxOf(s),
     );
     if (next == null) return 'not_ready';
     await _commit(s.copyWith(equippedItems: {...s.equippedItems, slot: next}));
@@ -4477,10 +4719,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       target.tier,
       pickKind: kind != null,
       done: target.options[index].polish,
-      research: ref
-          .read(gameDataProvider)
-          .requireValue
-          .researchFx(s.researchLevels),
+      research: ref.read(gameDataProvider).requireValue.researchFxOf(s),
     );
     final payKind = payJelly ? MaterialKind.jelly : MaterialKind.fossil;
     final price = payJelly ? cost.jelly : cost.fossils;
@@ -4658,7 +4897,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
                   research: ref
                       .read(gameDataProvider)
                       .requireValue
-                      .researchFx(s.researchLevels),
+                      .researchFxOf(s),
                 ),
               )
             : null,
@@ -4737,6 +4976,10 @@ class SaveController extends AsyncNotifier<SaveGame> {
   /// 만능 조각을 섞어 미해금 스킬을 연다(2026-10-10). 규칙은 `core_save` 한 곳.
   Future<String?> unlockSkill(String id) =>
       _skillOp((s, cfg) => core_skill.unlockSkill(s, cfg, id));
+
+  /// 첫 스킬 무료(2026-11-26) — 일반 스킬 하나를 조각 없이.
+  Future<String?> pickFreeSkill(String id) =>
+      _skillOp((s, cfg) => core_skill.pickFreeSkill(s, cfg, id));
 
   /// 스킬 수련 시작(조각 + 부족분 만능 조각, 타이머). 규칙은 `core_save` 한 곳.
   Future<String?> startSkillTraining(String id) => _skillOp(
@@ -5073,10 +5316,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       PotionSource.elite,
       now: ref.read(clockProvider).now(),
       rareMult: rareMult,
-      research: ref
-          .read(gameDataProvider)
-          .requireValue
-          .researchFx(st.save.researchLevels),
+      research: ref.read(gameDataProvider).requireValue.researchFxOf(st.save),
     );
     lastPotions = po.got;
     // 연구 표본(정예 확률) — 물약 **뒤에** 굴린다(앞의 드롭 난수열을 바꾸지 않게).
@@ -5192,7 +5432,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
                       sp.id,
                     ) ??
                 cfg.breedingDuration(cfg.rarityOf(mother, sp)),
-            ref.read(gameDataProvider).value?.researchFx(s.researchLevels) ??
+            ref.read(gameDataProvider).value?.researchFxOf(s) ??
                 ResearchEffects.none,
             ResearchEffect.breedTime,
           ),
@@ -5276,10 +5516,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
           id: _uuid.v4(),
           species: sp,
           cfg: cfg,
-          research: ref
-              .read(gameDataProvider)
-              .requireValue
-              .researchFx(s.researchLevels),
+          research: ref.read(gameDataProvider).requireValue.researchFxOf(s),
         )
         .copyWith(stageSince: now);
     final breeding = List<BreedingSlot>.from(s.breeding)..removeAt(idx);
@@ -5382,6 +5619,32 @@ class SaveController extends AsyncNotifier<SaveGame> {
     return true;
   }
 
+  /// 곤충 [bug] 를 분해하면 받는 것 — 젤리 · 일반 재료 수(종류는 분해할 때 고른다). 확인 창 미리보기와 [disassembleBug] 공용.
+  ({int jelly, int material}) disassembleRewardOf(IndividualBug bug) {
+    final s = state.requireValue;
+    // 분해 보상은 pets.json 의 PetConfig 계수로 결정(§6).
+    //
+    // **재료는 항상, 젤리는 드문 개체만.** 곤충은 무한히 나오므로 분해에
+    // 젤리를 무제한으로 붙이면 프리미엄 재화가 파밍으로 뽑히고 IAP 가 죽는다
+    // (실측: 젤리 수입의 50%가 분해였다 — `core_run/tool/jelly_sim.dart`).
+    // 문턱(`disassembleJellyMinPotential`)을 넘는 개체만 젤리를 주면,
+    // 수입은 줄면서 "좋은 걸 분해하는 순간"의 가치는 오히려 올라간다.
+    final data = ref.read(gameDataProvider).requireValue;
+    final cfg = data.petConfig;
+    // 젤리는 **획득 시점 포텐셜**로 — 합성으로 올린 5성을 분해하면 젤리가 무한히 나왔다(2026-09-30).
+    final reward = cfg?.disassembleJelly(bug.bornPotential) ?? 0;
+    final grade = _rarityOf(bug);
+    final matGain = (cfg == null || grade == null)
+        ? 0
+        : data.iapConfig?.skinnedReleaseMaterial(
+                cfg.releaseMaterial(grade, research: data.researchFxOf(s)),
+                s.ownedSkins,
+                bug.speciesId,
+              ) ??
+              cfg.releaseMaterial(grade, research: data.researchFxOf(s));
+    return (jelly: reward > 0 ? reward : 0, material: matGain);
+  }
+
   /// 분해: 미장착 곤충 [bugId] 를 없애고 젤리로 환원. 장착/없음이면 false.
   /// 분해 결과 — **무엇이 얼마나 들어왔는지**를 돌려준다.
   ///
@@ -5405,32 +5668,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
     final idx = s.bugs.indexWhere((b) => b.id == bugId);
     if (idx < 0) return fail;
     final bug = s.bugs[idx];
-    // 분해 보상은 pets.json 의 PetConfig 계수로 결정(§6).
-    //
-    // **재료는 항상, 젤리는 드문 개체만.** 곤충은 무한히 나오므로 분해에
-    // 젤리를 무제한으로 붙이면 프리미엄 재화가 파밍으로 뽑히고 IAP 가 죽는다
-    // (실측: 젤리 수입의 50%가 분해였다 — `core_run/tool/jelly_sim.dart`).
-    // 문턱(`disassembleJellyMinPotential`)을 넘는 개체만 젤리를 주면,
-    // 수입은 줄면서 "좋은 걸 분해하는 순간"의 가치는 오히려 올라간다.
-    final data = ref.read(gameDataProvider).requireValue;
-    final cfg = data.petConfig;
-    // 젤리는 **획득 시점 포텐셜**로 — 합성으로 올린 5성을 분해하면 젤리가 무한히 나왔다(2026-09-30).
-    final reward = cfg?.disassembleJelly(bug.bornPotential) ?? 0;
-    final grade = _rarityOf(bug);
-    final matGain = (cfg == null || grade == null)
-        ? 0
-        : data.iapConfig?.skinnedReleaseMaterial(
-                cfg.releaseMaterial(
-                  grade,
-                  research: data.researchFx(s.researchLevels),
-                ),
-                s.ownedSkins,
-                bug.speciesId,
-              ) ??
-              cfg.releaseMaterial(
-                grade,
-                research: data.researchFx(s.researchLevels),
-              );
+    final (jelly: reward, material: matGain) = disassembleRewardOf(bug);
     final mats = Map<MaterialKind, int>.from(s.materials);
     if (reward > 0) {
       mats[MaterialKind.jelly] = (mats[MaterialKind.jelly] ?? 0) + reward;
@@ -5723,17 +5961,11 @@ class SaveController extends AsyncNotifier<SaveGame> {
       targets.add(b);
       gain +=
           data.iapConfig?.skinnedReleaseMaterial(
-            cfg.releaseMaterial(
-              grade,
-              research: data.researchFx(s.researchLevels),
-            ),
+            cfg.releaseMaterial(grade, research: data.researchFxOf(s)),
             s.ownedSkins,
             b.speciesId,
           ) ??
-          cfg.releaseMaterial(
-            grade,
-            research: data.researchFx(s.researchLevels),
-          );
+          cfg.releaseMaterial(grade, research: data.researchFxOf(s));
     }
     if (targets.isEmpty) return empty;
 
@@ -5757,17 +5989,11 @@ class SaveController extends AsyncNotifier<SaveGame> {
       final grade = _rarityOf(b)!;
       final amount =
           data.iapConfig?.skinnedReleaseMaterial(
-            cfg.releaseMaterial(
-              grade,
-              research: data.researchFx(s.researchLevels),
-            ),
+            cfg.releaseMaterial(grade, research: data.researchFxOf(s)),
             s.ownedSkins,
             b.speciesId,
           ) ??
-          cfg.releaseMaterial(
-            grade,
-            research: data.researchFx(s.researchLevels),
-          );
+          cfg.releaseMaterial(grade, research: data.researchFxOf(s));
       if (amount <= 0) continue;
       final kind = kRegularMaterials[rng.nextInt(kRegularMaterials.length)];
       mats[kind] = (mats[kind] ?? 0) + amount;
@@ -5876,6 +6102,36 @@ class SaveController extends AsyncNotifier<SaveGame> {
       [for (final f in plan) f.id],
       pet,
       data.speciesById,
+    );
+    if (r.isOk) await _commit(r.save!);
+    return r;
+  }
+
+  /// 추출(2026-11-14 사장님 확정, 1.0.29) — 곤충들을 그 종 양분 통·정수 통으로(core_save `extractBugs`).
+  /// 서버는 사라진 곤충 가치만큼만 통을 인정하므로 먹이기처럼 **먼저 올린다**(서버가 모르는 곤충이면 가치를 잃는다).
+  Future<GradeOp> extractBugsTo(Iterable<String> ids) async {
+    final data = ref.read(gameDataProvider).requireValue;
+    final pet = data.petConfig;
+    if (pet == null) return const GradeOp.fail('off');
+    if (!await _syncBeforeRarityUp()) return const GradeOp.fail('offline');
+    final r = extractBugs(state.requireValue, ids, pet, data.speciesById);
+    if (r.isOk) await _commit(r.save!);
+    return r;
+  }
+
+  /// 양분 통에서 [bagUse] 만큼 곤충 [id] 에 넣는다(재료 곤충은 쓰지 않는다 — core_save `rarityFeed`).
+  Future<GradeOp> nutrientFeedBug(String id, int bagUse) async {
+    final data = ref.read(gameDataProvider).requireValue;
+    final pet = data.petConfig;
+    if (pet == null) return const GradeOp.fail('off');
+    if (!await _syncBeforeRarityUp()) return const GradeOp.fail('offline');
+    final r = rarityFeed(
+      state.requireValue,
+      id,
+      const [],
+      pet,
+      data.speciesById,
+      bagUse: bagUse,
     );
     if (r.isOk) await _commit(r.save!);
     return r;

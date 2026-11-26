@@ -238,10 +238,14 @@ class ForgeConfig {
     final g = math.pow(polishCostGrowth, done.clamp(0, 99)).toDouble();
     final fossils = polishFossilPerTier * (tier.clamp(0, 1 << 10) + 1) * m * g;
     final cut = research.of(ResearchEffect.polishCost);
-    if (cut > 0) {
+    // 화석 절약 교리(2026-11-16) — 화석으로 낼 때만 더 줄인다(젤리 값은 그대로).
+    final fossilCut = research.of(ResearchEffect.fossilCost);
+    if (cut > 0 || fossilCut > 0) {
       return (
-        fossils: (fossils * (1 - cut)).ceil(),
-        jelly: roundJellyCost(rerollJelly * m * g * (1 - cut)),
+        fossils: (fossils * (1 - cut) * (1 - fossilCut)).ceil(),
+        jelly: cut > 0
+            ? roundJellyCost(rerollJelly * m * g * (1 - cut))
+            : (g == 1 ? rerollJelly * m : roundJellyCost(rerollJelly * m * g)),
       );
     }
     return (

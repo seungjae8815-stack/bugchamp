@@ -24,6 +24,7 @@ int achievementProgress(
   // 왕중왕전 — 최고 성적을 "64 ÷ 순위"로(우승 64 · 준우승 32 · 4강 16 · 8강 8 · 16강 4 · 32강 2).
   'kotk' => s.kotkBest <= 0 ? 0 : 64 ~/ s.kotkBest,
   'specimens' => s.retiredBugs.length,
+  'researchTotal' => s.researchLevels.values.fold(0, (a, v) => a + v),
   _ => 0,
 };
 

@@ -1451,7 +1451,7 @@ Future<bool> showForgeResult(
           final ok = await showGameDialog<bool>(
             context,
             title: carry ? l.forgeStarCarryTitle : l.forgeStarLoseTitle,
-            icon: carry ? Icons.star_rounded : Icons.warning_amber_rounded,
+            icon: Icons.warning_amber_rounded,
             iconWidget: carry
                 ? gameIcon('equip_star', size: 40, fallback: Icons.star_rounded)
                 : null,
@@ -1914,7 +1914,6 @@ Future<void> showForgeGrade(BuildContext context, WidgetRef ref) async {
   await showGameDialog<void>(
     context,
     title: AppLocalizations.of(context).forgeGradeButton,
-    icon: Icons.workspace_premium_rounded,
     iconWidget: gameIcon(
       'forge_grade',
       size: 40,
@@ -1946,10 +1945,7 @@ class _GradeBodyState extends ConsumerState<_GradeBody> {
     final n = save.forgeTranscend;
     final pct = (forge.transcendStep * 100).round();
     // 제련 비법(연구소) — 초월·등급업 시간 단축(컨트롤러와 같은 값).
-    final fx = ref
-        .read(gameDataProvider)
-        .requireValue
-        .researchFx(save.researchLevels);
+    final fx = ref.read(gameDataProvider).requireValue.researchFxOf(save);
     if (n >= forge.transcendMax) {
       return Text(
         l.forgeTranscendMaxed('${(forge.transcendStep * n * 100).round()}'),
@@ -2083,10 +2079,7 @@ class _GradeBodyState extends ConsumerState<_GradeBody> {
     final hours = forge
         .transcendDuration(
           cur.forgeTranscend,
-          research: ref
-              .read(gameDataProvider)
-              .requireValue
-              .researchFx(cur.researchLevels),
+          research: ref.read(gameDataProvider).requireValue.researchFxOf(cur),
         )
         .inHours;
     final err = await ctrl.transcendForge();

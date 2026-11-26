@@ -57,6 +57,21 @@ JOBS = {
     'badge_finalist': ('1', ['badge_finalist']),
     'badge_participant': ('1', ['badge_participant']),
     'roadmap_boss_frame': ('1', ['roadmap_boss_frame']),
+    # 2026-11-24 결제 유도 화면 손질(docs/art_prompts_offers.html) — 홈 아이콘 줄 · 출석부 · 상점 맨 위 카드.
+    'sheet_offers_home_1': ('2x2', ['first_gift', 'home_notice', 'home_rank', 'home_mail']),
+    'sheet_offers_home_2': ('2x2', ['home_settings', 'today', 'attendance', 'attendance_stamp']),
+    'sheet_offers_shop': ('2x2', ['shop_free', 'tier_bonus', 'daily_lunch', 'daily_dinner']),
+    # 2026-11-24 남은 코드 아이콘(docs/art_prompts_icons_1124.html).
+    'sheet_icons_1124': ('2x2', ['mission', 'event_fun', 'notify_bell', 'notify_quiet']),
+    # 2026-11-24 설정 창(docs/art_prompts_settings_1124.html).
+    'sheet_settings_1': ('2x2', ['set_guide', 'set_bgm', 'set_sfx', 'set_vibration']),
+    'sheet_settings_2': ('2x2', ['set_language', 'set_account', 'set_cloud', 'set_review']),
+    'sheet_settings_3': ('2x2', ['set_info', 'set_expand', 'set_server', 'set_offline']),
+    # 2026-11-24 창 제목 그림(docs/art_prompts_dialogs_1124.html · ui/game_dialog.dart _glyphArt).
+    'sheet_dialog_1': ('2x2', ['warning', 'odds', 'support', 'flag']),
+    'sheet_dialog_2': ('2x2', ['trash', 'block', 'reset', 'edit']),
+    'sheet_dialog_3': ('2x2', ['flee', 'swap', 'logout', 'update']),
+    'sheet_equip_1126': ('2x2', ['equip', 'unequip', 'hatch_collect', 'egg_place']),
 }
 
 CENTERS = {
@@ -130,6 +145,8 @@ def run(name, check):
     path = os.path.join(SRC, name + '.jpg')
     if not os.path.exists(path):
         path = os.path.join(SRC, name + '.png')
+    if not os.path.exists(path):
+        path = os.path.join(SRC, name + '.webp')
     if not os.path.exists(path):
         print('%-20s 파일 없음' % name)
         return

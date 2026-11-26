@@ -75,7 +75,7 @@ void main() {
       (run['offlineEfficiency'] as num) /
       basis.activeHours;
 
-  test('연구 패스 유저는 185~200일에 다 끝나고 표본은 아슬아슬하게 맞는다', () {
+  test('연구 패스 유저는 170~200일에 다 끝나고 표본은 아슬아슬하게 맞는다', () {
     final r = scheduleResearch(
       c,
       basis,
@@ -83,7 +83,8 @@ void main() {
       passCut: c.passTimeCut,
     );
     // 2026-10-25 극한 2칸 · 심연 3칸으로 180 → 약 194일(사장님 — 일수 괜찮음).
-    expect(r.completionDay, inInclusiveRange(185, 200));
+    // 2026-11-15 주간 주제 · 영감으로 189 → 약 176일(표본이 병목이 되어 다 쓴다 — 무패스 262일은 그대로).
+    expect(r.completionDay, inInclusiveRange(170, 200));
     // 번 표본의 90~100% 를 쓴다(남아돌지 않는다).
     expect(r.samplesSpent / r.samplesEarned, inInclusiveRange(0.9, 1.0));
     // 표본이 모자라 칸이 논 시간은 5% 미만.

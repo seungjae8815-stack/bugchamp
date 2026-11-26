@@ -79,6 +79,8 @@ List<IndividualBug> rarityFeedPlan(
   PetConfig pet,
   Map<String, Species> speciesById, {
   required bool toNext,
+  // 양분 통에서 먼저 넣을 양(2026-11-14 추출) — 그만큼은 곤충을 쓰지 않는다.
+  int bagUse = 0,
 }) {
   final cfg = pet.bugRarity;
   final sp = speciesById[target.speciesId];
@@ -92,7 +94,7 @@ List<IndividualBug> rarityFeedPlan(
         : const [];
   if (r == Grade.legendary) return const [];
   final goal = cfg.worthOfRarity(Grade.values[r.index + 1]);
-  var total = bugRarityWorth(target, cfg);
+  var total = bugRarityWorth(target, cfg) + bagUse;
   final out = <IndividualBug>[];
   for (final f in fodder) {
     if (total >= goal) break;
@@ -117,8 +119,10 @@ GradeOp rarityFeed(
   String targetId,
   List<String> fodderIds,
   PetConfig pet,
-  Map<String, Species> speciesById,
-) {
+  Map<String, Species> speciesById, {
+  // 양분 통(`nutrients`)에서 넣을 양(2026-11-14 추출). 통에 있는 것보다 많으면 실패.
+  int bagUse = 0,
+}) {
   final cfg = pet.bugRarity;
   if (!cfg.worthOn) return const GradeOp.fail('off');
   final i = s.bugs.indexWhere((b) => b.id == targetId);
@@ -131,21 +135,36 @@ GradeOp rarityFeed(
   final gradeOn = pet.individualGrade.enabled;
   // 전설 희귀도라도 등급 양분은 쌓인다(정수 흡수) — 등급까지 꺼져 있을 때만 더 먹일 이유가 없다.
   if (from == Grade.legendary && !gradeOn) return const GradeOp.fail('max');
-  if (fodderIds.isEmpty) return const GradeOp.fail('no_fodder');
+  final bag = s.nutrients[b.speciesId] ?? 0;
+  if (bagUse < 0 || bagUse > bag) return const GradeOp.fail('no_nutrient');
+  // 통의 양분은 희귀도에만 쓰인다 — 전설을 넘치는 몫은 버려지므로 받지 않는다(전설이면 0).
+  if (bagUse > nutrientRoom(s, b, pet)) return const GradeOp.fail('too_much');
+  if (fodderIds.isEmpty && bagUse == 0) return const GradeOp.fail('no_fodder');
   final ok = {for (final f in rarityUpFodder(s, b, pet, speciesById)) f.id: f};
   final used = fodderIds.toSet();
   if (used.length != fodderIds.length || !used.every(ok.containsKey)) {
     return const GradeOp.fail('bad_fodder');
   }
-  var total = bugRarityWorth(b, cfg);
-  var grade = b.gradeWorth;
+  var total = bugRarityWorth(b, cfg) + bagUse;
+  var grade = 0;
   for (final id in used) {
     total += bugFeedValue(ok[id]!, cfg);
     grade += bugGradeFeedValue(ok[id]!, pet, sp);
   }
   final to = cfg.rarityForWorth(total);
   final rest = to == Grade.legendary ? 0 : total - cfg.worthOfRarity(to);
-  final up = b.copyWith(rarity: to, rarityWorth: rest, gradeWorth: grade);
+  final up = b.copyWith(rarity: to, rarityWorth: rest);
+  // 재료의 등급 몫은 그 종 **정수 통**으로(2026-11-14 추출 — 곤충마다 쌓던 등급 양분 `gw` 를 통 하나로 모은다).
+  final essence = Map<String, int>.from(s.essence);
+  if (grade > 0) essence[b.speciesId] = (essence[b.speciesId] ?? 0) + grade;
+  final nutrients = Map<String, int>.from(s.nutrients);
+  if (bagUse > 0) {
+    if (bag - bagUse > 0) {
+      nutrients[b.speciesId] = bag - bagUse;
+    } else {
+      nutrients.remove(b.speciesId);
+    }
+  }
   return GradeOp.ok(
     s.copyWith(
       bugs: [
@@ -154,13 +173,100 @@ GradeOp rarityFeed(
       ],
       // 사라진 곤충의 표식 정리(펫 장착·부화 칸은 재료에서 이미 빠졌다).
       lockedBugIds: s.lockedBugIds.difference(used),
+      essence: essence,
+      nutrients: nutrients,
     ),
     extra: {
       'from': from.key,
       'to': to.key,
       'fodder': used.toList(),
       'worth': total,
-      'grade': grade - b.gradeWorth,
+      'grade': grade,
+      'bag': bagUse,
+    },
+  );
+}
+
+/// 양분 통에서 [target] 에 넣을 수 있는 최대량 — 통에 있는 양과 전설까지 남은 양 중 작은 쪽(넘친 양분은 버려지므로 넣지 않는다).
+int nutrientRoom(SaveGame s, IndividualBug target, PetConfig pet) {
+  final cfg = pet.bugRarity;
+  if (!cfg.worthOn) return 0;
+  final left = cfg.worthOfRarity(Grade.legendary) - bugRarityWorth(target, cfg);
+  final bag = s.nutrients[target.speciesId] ?? 0;
+  return left <= 0 ? 0 : (bag < left ? bag : left);
+}
+
+/// 곤충 [b] 를 추출하면 받는 양 — 양분(희귀도용, 먹이면 채우는 양과 같다) · 정수(등급용, 정수 가치 + 모은 등급 양분).
+({int nutrient, int essence}) extractValueOf(
+  IndividualBug b,
+  PetConfig pet,
+  Species sp,
+) => (
+  nutrient: bugFeedValue(b, pet.bugRarity),
+  essence: bugGradeFeedValue(b, pet, sp),
+);
+
+/// 추출(2026-11-14 사장님 확정, 1.0.29) — 곤충들을 없애고 가치를 그 종 통에 넣는다([extractValueOf]: 양분 통 `nutrients` ·
+/// 정수 통 `essence`). 직접 먹이기([rarityFeed])와 같은 양이라 추출해 두었다 넣어도 손해·이득이 없다(서버 검사도 같은 가치).
+/// 알·보호 곤충(장착·부화·훈련·잠금·표본 — `pinnedBugIds`)은 건너뛴다.
+/// extra: `nutrient`·`essence`(종 → 받은 양) · `extracted`(마리) · `skippedEggs` · `skippedPinned`.
+GradeOp extractBugs(
+  SaveGame s,
+  Iterable<String> bugIds,
+  PetConfig pet,
+  Map<String, Species> speciesById,
+) {
+  if (!pet.bugRarity.worthOn || !pet.individualGrade.enabled) {
+    return const GradeOp.fail('off');
+  }
+  final want = bugIds.toSet();
+  if (want.isEmpty) return const GradeOp.fail('none');
+  final pinned = s.pinnedBugIds;
+  final nut = Map<String, int>.from(s.nutrients);
+  final ess = Map<String, int>.from(s.essence);
+  final gotN = <String, int>{}, gotE = <String, int>{};
+  final gone = <String>{};
+  var eggs = 0, pinnedSkip = 0;
+  for (final b in s.bugs) {
+    if (!want.contains(b.id)) continue;
+    final sp = speciesById[b.speciesId];
+    if (sp == null) continue;
+    if (pinned.contains(b.id)) {
+      pinnedSkip++;
+      continue;
+    }
+    if (b.stage == LifeStage.egg) {
+      eggs++;
+      continue;
+    }
+    final v = extractValueOf(b, pet, sp);
+    nut[sp.id] = (nut[sp.id] ?? 0) + v.nutrient;
+    ess[sp.id] = (ess[sp.id] ?? 0) + v.essence;
+    gotN[sp.id] = (gotN[sp.id] ?? 0) + v.nutrient;
+    gotE[sp.id] = (gotE[sp.id] ?? 0) + v.essence;
+    gone.add(b.id);
+  }
+  if (gone.isEmpty) {
+    return GradeOp.fail(
+      eggs > 0 ? 'egg' : (pinnedSkip > 0 ? 'pinned' : 'none'),
+    );
+  }
+  return GradeOp.ok(
+    s.copyWith(
+      bugs: [
+        for (final b in s.bugs)
+          if (!gone.contains(b.id)) b,
+      ],
+      lockedBugIds: s.lockedBugIds.difference(gone),
+      nutrients: nut,
+      essence: ess,
+    ),
+    extra: {
+      'nutrient': gotN,
+      'essence': gotE,
+      'extracted': gone.length,
+      'skippedEggs': eggs,
+      'skippedPinned': pinnedSkip,
     },
   );
 }
@@ -227,8 +333,10 @@ Set<String> _worthReadyIds(
     for (final b in s.bugs)
       if (rarity[b.id] case final r?)
         if (b.stage != LifeStage.egg && r != Grade.legendary)
-          if (pool[b.speciesId] case final p?)
+          if (pool[b.speciesId] ?? List.filled(Grade.values.length, 0)
+              case final p)
             if (bugRarityWorth(b, cfg) +
+                    (s.nutrients[b.speciesId] ?? 0) +
                     [
                       for (var g = 0; g <= r.index; g++) p[g],
                     ].fold(0, (a, v) => a + v) -
@@ -251,17 +359,29 @@ GradeOp rarityUp(
   if (cfg.worthOn) {
     final i = s.bugs.indexWhere((b) => b.id == bugId);
     if (i < 0) return const GradeOp.fail('no_bug');
-    final plan = rarityFeedPlan(s, s.bugs[i], pet, speciesById, toNext: true);
-    if (plan.isEmpty) {
-      final b = s.bugs[i];
-      final sp = speciesById[b.speciesId];
-      if (b.stage == LifeStage.egg) return const GradeOp.fail('egg');
-      if (sp != null && pet.rarityOf(b, sp) == Grade.legendary) {
-        return const GradeOp.fail('max');
-      }
-      return const GradeOp.fail('no_fodder');
-    }
-    return rarityFeed(s, bugId, [for (final f in plan) f.id], pet, speciesById);
+    final b = s.bugs[i];
+    final sp = speciesById[b.speciesId];
+    if (b.stage == LifeStage.egg) return const GradeOp.fail('egg');
+    if (sp == null) return const GradeOp.fail('no_species');
+    final r = pet.rarityOf(b, sp);
+    if (r == Grade.legendary) return const GradeOp.fail('max');
+    // 양분 통을 먼저 쓰고(2026-11-14 추출), 모자란 만큼만 같은 종 곤충을 먹인다.
+    final need =
+        cfg.worthOfRarity(Grade.values[r.index + 1]) - bugRarityWorth(b, cfg);
+    final bag = s.nutrients[b.speciesId] ?? 0;
+    final bagUse = bag < need ? bag : need;
+    final plan = bagUse >= need
+        ? const <IndividualBug>[]
+        : rarityFeedPlan(s, b, pet, speciesById, toNext: true, bagUse: bagUse);
+    if (bagUse < need && plan.isEmpty) return const GradeOp.fail('no_fodder');
+    return rarityFeed(
+      s,
+      bugId,
+      [for (final f in plan) f.id],
+      pet,
+      speciesById,
+      bagUse: bagUse,
+    );
   }
   if (!cfg.enabled || cfg.upFodder <= 0) return const GradeOp.fail('off');
   final i = s.bugs.indexWhere((b) => b.id == bugId);

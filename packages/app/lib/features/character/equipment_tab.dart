@@ -271,7 +271,7 @@ class _PetsPanel extends ConsumerWidget {
       final pb = computePetBonus(
         pets,
         cfg,
-        share: researchPetShareMult(data!.researchFx(save.researchLevels)),
+        share: researchPetShareMult(data!.researchFxOf(save)),
       );
       atk = ((pb.attackMult - 1) * 100).toStringAsFixed(0);
       hp = ((pb.hpMult - 1) * 100).toStringAsFixed(0);

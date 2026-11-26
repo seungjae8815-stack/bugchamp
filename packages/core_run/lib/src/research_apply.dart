@@ -29,7 +29,9 @@ CharacterStats applyResearchStats(
   double v(ResearchEffect k) => e.of(k);
   final atk = v(ResearchEffect.huntAtk);
   final hpDef = v(ResearchEffect.huntHpDef);
-  final gold = v(ResearchEffect.gold);
+  // 몰입 사냥 교리(2026-11-16) — 켜 둔 사냥 골드만(방치 정산 [applyResearchIdleStats] 에는 없다).
+  final gold =
+      (1 + v(ResearchEffect.gold)) * (1 + v(ResearchEffect.onlineGold)) - 1;
   final find = v(ResearchEffect.find);
   final boss = v(ResearchEffect.bossDmg);
   final critDmg = v(ResearchEffect.huntCritDmg);
@@ -94,7 +96,9 @@ CharacterStats applyResearchIdleStats(CharacterStats s, ResearchEffects e) {
   final gold = e.of(ResearchEffect.gold);
   final find = e.of(ResearchEffect.find);
   final xp = e.of(ResearchEffect.huntExp);
-  if (gold == 0 && find == 0 && xp == 0) return s;
+  // 휴식 효율 + 교환 상술 공명(2026-11-16) — 방치 중 재료만.
+  final idleMat = e.of(ResearchEffect.idleMaterial);
+  if (gold == 0 && find == 0 && xp == 0 && idleMat == 0) return s;
   return CharacterStats(
     attack: s.attack,
     attackSpeed: s.attackSpeed,
@@ -107,7 +111,7 @@ CharacterStats applyResearchIdleStats(CharacterStats s, ResearchEffects e) {
     hpRegen: s.hpRegen,
     xpMultiplier: s.xpMultiplier * (1 + xp),
     bugFind: s.bugFind * (1 + find),
-    materialFind: s.materialFind * (1 + find),
+    materialFind: s.materialFind * (1 + find) * (1 + idleMat),
     evade: s.evade,
     boostBonus: s.boostBonus,
   );

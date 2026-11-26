@@ -137,8 +137,39 @@ void main() {
         ResearchEffect.crystalBonus,
         ResearchEffect.sporeBonus,
         ResearchEffect.abyssIdleGold,
+        // 갈림길 교리·공명 전용(2026-11-16) — 교리·공명이 쓰는지는 아래에서 따로 본다.
+        ResearchEffect.onlineGold,
+        ResearchEffect.inheritChance,
+        ResearchEffect.fossilCost,
+        ResearchEffect.researchCost,
+        ResearchEffect.duelLeadAtk,
+        ResearchEffect.duelAnchorHp,
+        ResearchEffect.traitDuelCrit,
+        ResearchEffect.idleMaterial,
+        ResearchEffect.sampleCost,
       }),
     );
+    // 교리·공명 전용 효과는 교리·공명 어딘가가 쓴다(안 쓰는 키가 남지 않게).
+    final extra = {
+      for (final p in c.doctrines) ...[
+        ...p.a.effects.keys,
+        ...p.b.effects.keys,
+      ],
+      for (final r in c.resonances) ...r.effects.keys,
+    };
+    for (final e in const [
+      ResearchEffect.onlineGold,
+      ResearchEffect.inheritChance,
+      ResearchEffect.fossilCost,
+      ResearchEffect.researchCost,
+      ResearchEffect.duelLeadAtk,
+      ResearchEffect.duelAnchorHp,
+      ResearchEffect.traitDuelCrit,
+      ResearchEffect.idleMaterial,
+      ResearchEffect.sampleCost,
+    ]) {
+      expect(extra, contains(e), reason: e.key);
+    }
     // 분야마다 첫 연구만 바로 열리고, 나머지는 같은 분야 **앞에 적힌** 연구 5레벨(갈래 — 설계 §11).
     // 트리 칸은 분야 안에서 겹치지 않고 열 0~2 · 부모보다 아래 행.
     for (final b in ResearchBranch.values) {
@@ -172,5 +203,93 @@ void main() {
     expect(n(ResearchBranch.duel), 6);
     expect(n(ResearchBranch.gear), 3);
     expect(n(ResearchBranch.economy), 2);
+  });
+
+  // 가지 구간 보너스(2026-11-14 사장님 확정 — 연구소 다양화 1단계).
+  test('가지 구간 보너스 — 가지 안 모두 Lv10 부터 · 결투 능력치는 그대로 · 상한은 그대로', () {
+    expect(c.branchBonusLevels, [10, 20, 30]);
+    Map<String, int> all(ResearchBranch b, int lv) => {
+      for (final d in c.defs)
+        if (d.branch == b) d.id: lv,
+    };
+    final hunt9 = all(ResearchBranch.hunt, 9);
+    final hunt10 = all(ResearchBranch.hunt, 10);
+    expect(c.branchBonusOf(ResearchBranch.hunt, hunt9).step, 0);
+    expect(c.branchBonusOf(ResearchBranch.hunt, hunt10).mult, 0.05);
+    final jaw = c.byId('jaw')!;
+    expect(
+      researchEffects(c, hunt10).of(jaw.effect),
+      closeTo(c.effectAt(jaw, 10) * 1.05, 1e-9),
+    );
+    // 하나라도 9 면 보너스 없음.
+    final one9 = {...hunt10, 'jaw': 9};
+    expect(c.branchBonusOf(ResearchBranch.hunt, one9).mult, 0);
+    // 결투 가지 Lv30 — 결투 능력치는 곱하지 않는다(다 찍은 결투 승률 불변).
+    final duel30 = all(ResearchBranch.duel, 30);
+    final muscle = c.byId('duelMuscle')!;
+    expect(c.branchBonusOf(ResearchBranch.duel, duel30).mult, 0.15);
+    expect(
+      researchEffects(c, duel30).of(ResearchEffect.duelAtk),
+      closeTo(c.effectAt(muscle, 30), 1e-9),
+    );
+    // 상한 있는 효과(회피 0.2)는 보너스가 붙어도 상한 안.
+    final hunt30 = all(ResearchBranch.hunt, 30);
+    expect(
+      researchEffects(c, hunt30).of(ResearchEffect.huntEvade),
+      lessThanOrEqualTo(kResearchEvadeMax),
+    );
+  });
+
+  // 주간 연구 주제 · 영감(2026-11-15 사장님 확정 — 연구소 다양화 2단계).
+  test('주간 주제 — 다섯 주에 가지 다섯이 한 번씩 · 꺼지면 없음', () {
+    final c = _real();
+    expect(c.themeCut, greaterThan(0));
+    final seen = <ResearchBranch>{};
+    var day = DateTime.utc(2026, 11, 16);
+    for (var i = 0; i < ResearchBranch.values.length; i++) {
+      final w = day.toIso8601String().substring(0, 10);
+      final b = c.themeBranchOf(w)!;
+      expect(
+        b,
+        isNot(
+          c.themeBranchOf(
+            day.add(const Duration(days: 7)).toIso8601String().substring(0, 10),
+          ),
+        ),
+      );
+      seen.add(b);
+      day = day.add(const Duration(days: 7));
+    }
+    expect(seen, ResearchBranch.values.toSet());
+    expect(c.themeBranchOf(null), isNull);
+    expect(const ResearchConfig().themeBranchOf('2026-11-16'), isNull);
+  });
+
+  test('영감 — Lv1 은 없음 · 정해진 값 · 확률 근처', () {
+    final c = _real();
+    final d = c.defs.first;
+    expect(c.inspiredAt(seed: 1, id: d.id, level: 1), isFalse);
+    var hit = 0, n = 0;
+    for (var seed = 0; seed < 200; seed++) {
+      for (var lv = 2; lv <= 30; lv++) {
+        final a = c.inspiredAt(seed: seed, id: d.id, level: lv);
+        expect(c.inspiredAt(seed: seed, id: d.id, level: lv), a);
+        if (a) hit++;
+        n++;
+      }
+    }
+    expect(hit / n, closeTo(c.inspireChance, 0.02));
+    // 주제 × 영감 배율.
+    final w = '2026-11-16';
+    final themed = c.defs.firstWhere((x) => x.branch == c.themeBranchOf(w));
+    var lv = 2;
+    while (!c.inspiredAt(seed: 7, id: themed.id, level: lv)) {
+      lv++;
+    }
+    expect(
+      c.timeMultOf(themed, lv, seed: 7, weekId: w),
+      closeTo((1 - c.themeCut) * (1 - c.inspireCut), 1e-9),
+    );
+    expect(c.timeMultOf(themed, 1, seed: 7), 1);
   });
 }

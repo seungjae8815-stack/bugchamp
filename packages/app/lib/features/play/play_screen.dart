@@ -13,10 +13,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import 'pet_attackers.dart';
+import 'today_sheet.dart';
 import 'offline_reward_table.dart';
 import 'abyss_imprint_dialog.dart';
 import 'achievements_dialog.dart';
 import 'buff_wait_dialog.dart';
+import '../shop/attendance_sheet.dart';
 import '../shop/craft_screen.dart' show StoreProductCard;
 import '../../domain/pass_expiry.dart';
 import '../../domain/store_iap_service.dart' show storePricesProvider;
@@ -867,6 +869,31 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               ),
             ),
           ],
+          // 곤충학자 패스였다면 더 받았을 골드(2026-11-18) — 정산 함수로 잰 실제 값. 누르면 상점.
+          if (r.passMissedGold > 0) ...[
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: () {
+                Navigator.pop(context);
+                ref.read(tabIndexProvider.notifier).set(kShopTabIndex);
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  l.offlinePassMissed(formatCompact(r.passMissedGold)),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: kHoney,
+                    fontSize: 12.5,
+                    height: 1.35,
+                    fontWeight: FontWeight.w800,
+                    decoration: TextDecoration.underline,
+                    decorationColor: kHoney,
+                  ),
+                ),
+              ),
+            ),
+          ],
           // 방치 정예 희귀 드롭(2026-10-14) — 속성석·결투석·성장물약.
           if (table == null && rare.isNotEmpty) ...[
             const SizedBox(height: 6),
@@ -934,6 +961,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     // 패스 보유자는 쌓인 선물을 **자동으로** 받는다(2배). 선물은 접속 1시간에
     // 5.5개씩 나와서 탭 노동이 만만치 않다 — 그 노동을 없애는 게 패스의 값이다.
     unawaited(ctrl.autoClaimGifts());
+    unawaited(ctrl.claimPassDailiesNow());
     // 복귀 정산은 앱 셸이 업로드 전에 먼저 했을 수 있다 — 결과([pendingOffline])로 판단한다.
     await ctrl.settleOffline();
     final report = ctrl.pendingOffline;
@@ -1183,7 +1211,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     // 연구 "처치 회복"(2026-11-12)도 같은 자리에 곱한다.
     final researchMult = save == null
         ? 1.0
-        : researchKillHealMult(_data.researchFx(save.researchLevels));
+        : researchKillHealMult(_data.researchFxOf(save));
     final skillMult = (save == null || skills == null)
         ? 1.0
         : skillKillHealMult(
@@ -1306,7 +1334,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         equipmentBonus(save.equippedItems.values, _data.itemConfig),
         budget: _config.skillCooldownBudgetGear,
       ),
-      research: _data.researchFx(save.researchLevels),
+      research: _data.researchFxOf(save),
     );
   }
 
@@ -1595,7 +1623,49 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _giftCheckAcc += dt;
     if (_giftCheckAcc >= 20) {
       _giftCheckAcc = 0;
-      ref.read(saveControllerProvider.notifier).maybeSpawnGift();
+      final ctrl = ref.read(saveControllerProvider.notifier);
+      ctrl.maybeSpawnGift();
+      // 패스 보유자는 플레이 중에도 선물을 자동으로 받고, 켜 둔 채 날이 바뀌면 오늘 몫을 받는다
+      // (2026-11-26 — 복귀할 때만 돌아 "자동 수령"·"매일" 문구와 달랐다).
+      unawaited(ctrl.autoClaimGifts());
+      unawaited(ctrl.claimPassDailiesNow());
+    }
+    // 키스톤 자동 처리(2026-11-16) — 5초마다, 앞 처리가 끝난 뒤에만.
+    _keystoneAcc += dt;
+    if (_keystoneAcc >= 5 && !_keystoneBusy) {
+      _keystoneAcc = 0;
+      _runKeystones();
+    }
+  }
+
+  double _keystoneAcc = 0;
+  bool _keystoneBusy = false;
+
+  /// 자동 강화(추천 줄 — 강화 패널과 같은 [_upgradeFx]) · 별 강화 · 매일 무료 받기(컨트롤러). 켠 키스톤만.
+  Future<void> _runKeystones() async {
+    final ctrl = ref.read(saveControllerProvider.notifier);
+    final save = ref.read(saveControllerProvider).value;
+    if (save == null || !mounted) return;
+    _keystoneBusy = true;
+    try {
+      final freebies = await ctrl.runKeystoneChores();
+      if (!mounted) return;
+      // 매일 무료를 알아서 받았으면 한 줄만 — 사냥 탭을 보고 있을 때만(다른 탭 위에 띄우지 않는다).
+      if (freebies > 0 && ref.read(tabIndexProvider) == 0) {
+        showCenterToast(
+          context,
+          AppLocalizations.of(context).todayAutoGot('$freebies'),
+        );
+      }
+      if (save.autoUpgradeOn && ctrl.keystoneOn('autoUpgrade')) {
+        final now = ref.read(saveControllerProvider).value ?? save;
+        final l = AppLocalizations.of(context);
+        final best = _upgradeFx(l, now).best;
+        // 손으로 살 때와 같은 길(주간 요약·각성 안내) — 못 사면 아무 일도 없다.
+        if (best != null) await _buyUpgrade(l, best, auto: true);
+      }
+    } finally {
+      _keystoneBusy = false;
     }
   }
 
@@ -2046,7 +2116,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final petCfg = _data.petConfig;
     if (released != null && petCfg != null) {
       // 분해 기술(연구) → 스킨 계열 편의 보너스(§2.6 — 재료만).
-      final salvageFx = _data.researchFx(save.researchLevels);
+      final salvageFx = _data.researchFxOf(save);
       final give =
           _data.iapConfig?.skinnedReleaseMaterial(
             petCfg.releaseMaterial(released, research: salvageFx),
@@ -2434,7 +2504,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         title: l.tierClearTitle(tierName(l, tier)),
         iconWidget: dialogIcon('tier_clear'),
         content: Text(
-          l.tierNextBody,
+          [
+            l.tierNextBody,
+            if (_data.iapConfig case final iap?
+                when iapTierBonusEndsAt(moved, iap) != null)
+              l.tierBonusNote(
+                '${iap.tierBonusHours}',
+                '${iap.tierBonusJellyPct}',
+              ),
+          ].join('\n\n'),
           textAlign: TextAlign.center,
           style: const TextStyle(color: Color(0xDDFFFFFF), height: 1.45),
         ),
@@ -2745,6 +2823,14 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               ),
               // 상단 중앙 오버레이: 스테이지 배너
               Positioned(top: 8, left: 0, right: 0, child: _stageOverlay(l)),
+              // 출석부(2026-11-24 사장님) — 버프 줄 위, 시즌 중에만.
+              Positioned(
+                right: 0,
+                top: 0,
+                child: _attendanceBtn(
+                  ref.watch(saveControllerProvider).requireValue,
+                ),
+              ),
               // 버프 — **사냥 화면 오른쪽에 세로 한 줄**(사장님 지시 2026-09-01).
               // HUD 안에 두면 닉네임·전투력·재화와 가로 폭을 다투고, 아래 한 줄로
               // 빼면 사냥 화면이 그만큼 낮아진다. 여기는 원래 비어 있는 자리다.
@@ -3329,7 +3415,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   }
 
   /// 강화 구매 — 각성에 닿거나 대성공이 나면 알린다(2026-11-10).
-  Future<void> _buyUpgrade(AppLocalizations l, UpgradeKind kind) async {
+  /// [auto] = 키스톤 자동 강화 — 1레벨씩 · 알림 없이(다른 탭 위에 뜨지 않게) · 쓰러진 뒤 자동 도전 멈춤을 풀지 않는다.
+  Future<void> _buyUpgrade(
+    AppLocalizations l,
+    UpgradeKind kind, {
+    bool auto = false,
+  }) async {
     final spec = _config.upgrade(kind);
     final before = ref
         .read(saveControllerProvider)
@@ -3339,9 +3430,20 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         .read(saveControllerProvider.notifier)
         .buyUpgrade(
           kind,
-          count: _buyAmount == _kBuyMax ? _kBuyMaxLimit : _buyAmount,
+          count: auto
+              ? 1
+              : _buyAmount == _kBuyMax
+              ? _kBuyMaxLimit
+              : _buyAmount,
         );
     if (!mounted || r.levels == 0) return;
+    if (auto) {
+      // 손으로 산 강화만 멈춤을 푼다(2026-11-16 점검 — 자동 강화가 5초 만에 풀어 "잡고 → 올라가 쓰러짐" 반복이 되살아났다).
+      final now = ref.read(saveControllerProvider).value;
+      if (now != null && _fallPausedZone == _zoneKey(now)) {
+        _fallPausedUpgrades = _upgradeSum(now);
+      }
+    }
     // 주간 요약(2026-11-12) — 기기 기록.
     unawaited(
       WeeklyStats.addUpgrade(
@@ -3350,6 +3452,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         awaken: r.awakened,
       ),
     );
+    if (auto) return;
     if (r.awakened > 0) {
       final bonus =
           spec.awakenLevelsAt(before + r.levels) - spec.awakenLevelsAt(before);
@@ -3580,7 +3683,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   Widget _kotkBanner(AppLocalizations l) => Padding(
     padding: const EdgeInsets.only(top: 3),
     child: _hudBanner(
-      kotkTrophyIcon(size: 15),
+      kotkTrophyIcon(size: 24),
       l.kotkTitle,
       () => Navigator.of(
         context,
@@ -3594,7 +3697,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         onTap: onTap,
         child: Container(
           // 왕중왕전 입구는 이 배너뿐 — 누르기 쉽게 위아래를 키웠다(2026-11-12 점검, 예전 약 22dp).
-          padding: const EdgeInsets.fromLTRB(8, 7, 5, 7),
+          padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0x667E57C2), Color(0x333F2C63)],
@@ -3606,23 +3709,26 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               icon,
-              const SizedBox(width: 5),
+              const SizedBox(width: 6),
+              // 칸을 꽉 채우게(2026-11-26 사장님 — 11.5px 는 칸에 비해 작았다) · 긴 번역은 줄여 그린다.
               Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFFEDE0FF),
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w900,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: Color(0xFFEDE0FF),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
                 ),
               ),
               const Icon(
                 Icons.chevron_right_rounded,
                 color: Color(0xFFD7BCFF),
-                size: 15,
+                size: 22,
               ),
             ],
           ),
@@ -3757,8 +3863,18 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // 첫 결제 선물(2026-11-18) — 받을 때까지만 보인다. 누르면 상점(맨 위 카드에 내용).
+                        if (_data.iapConfig case final iap?
+                            when iapFirstGiftAvailable(save, iap))
+                          _iconBtn(
+                            'first_gift',
+                            Icons.redeem_rounded,
+                            () => ref
+                                .read(tabIndexProvider.notifier)
+                                .set(kShopTabIndex),
+                          ),
                         // 공지 — 안 읽은 글이 있으면 빨간 점.
-                        _iconBtn(Icons.campaign_rounded, () {
+                        _iconBtn('home_notice', Icons.campaign_rounded, () {
                           // 열 때마다 최신 공지를 다시 받는다(플레이 중 올라온 글 반영).
                           ref.invalidate(noticesProvider);
                           Navigator.of(context).push(
@@ -3768,6 +3884,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                           );
                         }, badge: ref.watch(hasUnreadNoticeProvider)),
                         _iconBtn(
+                          'home_rank',
                           Icons.leaderboard_rounded,
                           () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
@@ -3776,6 +3893,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                           ),
                         ),
                         _iconBtn(
+                          'home_mail',
                           Icons.mail_rounded,
                           () => _showMail(l),
                           // 운영 우편(점검 보상 등)도 편지함 알림에 포함한다.
@@ -3789,6 +3907,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                         ),
                         // 공략집(설정 안)을 이번 판까지 안 열어 봤으면 빨간 점(2026-10-19).
                         _iconBtn(
+                          'home_settings',
                           Icons.settings_rounded,
                           () => _showSettings(l),
                           badge: !ref.watch(guideSeenProvider),
@@ -3814,6 +3933,40 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   /// ⚠️ 예전엔 아이콘 줄 아래(오른쪽 칸 안)에 있었다. 그러면 버프 줄 폭이
   /// 오른쪽 칸의 폭을 정하고, 그만큼 왼쪽(닉네임·전투력)이 좁아져 **둘 다
   /// 잘렸다**(2026-09-01 지적, 세 번째). 자리를 다투지 않게 아예 분리한다.
+  /// 출석부 버튼 — 오늘 출석 전이면 빨간 점. 시즌 밖이면 그리지 않는다.
+  Widget _attendanceBtn(SaveGame save) {
+    final iap = _data.iapConfig;
+    final battle = _data.battleConfig ?? const BattleConfig();
+    final now = _clock.now().toUtc();
+    if (iap == null || seasonPassId(save, iap, now) == null) {
+      return const SizedBox.shrink();
+    }
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showAttendanceSheet(context),
+      // 그림은 그대로 두고 누르는 범위만 넓힌다(왼쪽·위 여백 — 바로 아래가 버프 줄).
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 4, 4),
+        child: RedDotBadge(
+          show: seasonCanCheckIn(save, iap, battle, now),
+          top: -2,
+          right: -2,
+          size: 9,
+          child: Container(
+            width: 36,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: const Color(0x55101A0A),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: attendanceIcon(size: 28),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buffColumn(AppLocalizations l, SaveGame save) {
     final now = _clock.now().toUtc();
     final hasPass = save.buffPassActive(now);
@@ -3924,7 +4077,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 ? FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      hasPass ? '∞' : formatShortDuration(remaining),
+                      hasPass
+                          ? '∞'
+                          : formatShortDuration(
+                              remaining,
+                              Localizations.localeOf(context).languageCode,
+                            ),
                       maxLines: 1,
                       style: const TextStyle(
                         color: _honey,
@@ -4081,13 +4239,19 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     ),
   );
 
-  Widget _iconBtn(IconData icon, VoidCallback onTap, {bool badge = false}) =>
-      KeyedSubtree(
-        key: icon == Icons.mail_rounded ? TourKeys.mail : null,
-        child: _iconBtnInner(icon, onTap, badge: badge),
-      );
+  /// [art] = `assets/images/ui/icon/<art>.webp`(2026-11-24 사장님 — 코드 글리프 대신 그림). 그림이 없을 때만 [icon].
+  Widget _iconBtn(
+    String art,
+    IconData icon,
+    VoidCallback onTap, {
+    bool badge = false,
+  }) => KeyedSubtree(
+    key: icon == Icons.mail_rounded ? TourKeys.mail : null,
+    child: _iconBtnInner(art, icon, onTap, badge: badge),
+  );
 
   Widget _iconBtnInner(
+    String art,
     IconData icon,
     VoidCallback onTap, {
     bool badge = false,
@@ -4099,7 +4263,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Icon(icon, color: const Color(0xE6FFFFFF), size: 20),
+          gameIcon(
+            art,
+            size: 23,
+            fallback: icon,
+            color: const Color(0xE6FFFFFF),
+          ),
           if (badge)
             Positioned(
               right: -1,
@@ -5744,7 +5913,20 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final go = await showGameDialog<bool>(
       context,
       title: l.starterOfferTitle,
-      icon: Icons.card_giftcard_rounded,
+      iconWidget: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: gameImage(
+          'assets/images/shop/starter_pack.webp',
+          width: 36,
+          height: 36,
+          fit: BoxFit.cover,
+          fallback: const Icon(
+            Icons.card_giftcard_rounded,
+            color: _honey,
+            size: 28,
+          ),
+        ),
+      ),
       content: Text(
         items == null ? l.starterOfferBody : '$items\n${l.starterOfferBody}',
         textAlign: TextAlign.center,
@@ -6145,6 +6327,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final save = ref.read(saveControllerProvider).value;
     if (save == null) return;
     final now = _clock.now().toUtc();
+    // 패스 보유자는 선물이 자동으로 들어온다 — "편지함에서 받으세요"는 틀린 안내다.
+    if (save.anyPassActive(now)) return;
     final l = AppLocalizations.of(context);
     for (final g in save.gifts) {
       if (g.isExpired(now)) continue;
@@ -6612,7 +6796,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         children: [
           Row(
             children: [
-              const Icon(Icons.assignment_rounded, color: _honey, size: 13),
+              gameIcon(
+                'mission',
+                size: 15,
+                fallback: Icons.assignment_rounded,
+                color: _honey,
+              ),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -6639,7 +6828,54 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 missions[mcfg.activeIndex(save.missionClaims)],
               ),
             ),
+          _todayEntry(l, save),
         ],
+      ),
+    );
+  }
+
+  /// "오늘 할 일" 버튼(2026-11-16 사장님) — 받을 것이 있으면 빨간 점.
+  Widget _todayEntry(AppLocalizations l, SaveGame save) {
+    final ready = todayItems(_data, save, _clock.now()).any((e) => e.ready);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showTodaySheet(context, onBuffs: () => _showBuffSheet(l)),
+      child: RedDotBadge(
+        show: ready,
+        bottom: -2,
+        right: -2,
+        size: 9,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          decoration: BoxDecoration(
+            color: ready ? const Color(0x33EBA52F) : const Color(0x22000000),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: ready ? _honey : const Color(0x22FFFFFF)),
+          ),
+          child: Row(
+            children: [
+              gameIcon(
+                'today',
+                size: 15,
+                fallback: Icons.checklist_rounded,
+                color: _honey,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  l.todayTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _onScene,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -6718,7 +6954,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       ),
                     ),
                     if (claimable)
-                      const Icon(Icons.card_giftcard, size: 12, color: _honey)
+                      dialogIcon(
+                        'gift',
+                        size: 15,
+                        fallback: Icons.card_giftcard,
+                      )
                     else if (canSwap)
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
@@ -7672,7 +7912,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         final capAction = await showGameDialog<_CapAction>(
           ctx,
           title: l.giftDoubleCapTitle,
-          icon: Icons.workspace_premium_rounded,
+          iconWidget: dialogIcon('gift', size: 40),
           content: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
@@ -7747,11 +7987,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.card_giftcard_rounded,
-              color: Color(0xFFFFD977),
-              size: 24,
-            ),
+            dialogIcon('gift', size: 28, fallback: Icons.card_giftcard_rounded),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -7860,9 +8096,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         ctx,
         title: l.dailyRewardSnack,
         subtitle: l.rewardGained,
-        icon: rw.id == 'lunch'
-            ? Icons.wb_sunny_rounded
-            : Icons.nightlight_round,
+        iconWidget: gameIcon(
+          rw.id == 'lunch' ? 'daily_lunch' : 'daily_dinner',
+          size: 34,
+          fallback: rw.id == 'lunch'
+              ? Icons.wb_sunny_rounded
+              : Icons.nightlight_round,
+        ),
         gold: amt.gold,
         materials: amt.materials,
       );
@@ -7905,12 +8145,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         ),
         child: Row(
           children: [
-            Icon(
-              rw.id == 'lunch'
+            gameIcon(
+              rw.id == 'lunch' ? 'daily_lunch' : 'daily_dinner',
+              size: 28,
+              fallback: rw.id == 'lunch'
                   ? Icons.wb_sunny_rounded
                   : Icons.nightlight_round,
               color: const Color(0xFFFFD977),
-              size: 22,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -8045,6 +8286,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               ),
             ),
             _audioRow(
+              'set_bgm',
               Icons.music_note_rounded,
               l.settingsBgm,
               s.bgmOn,
@@ -8053,6 +8295,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               (v) => AudioService.instance.setBgmVol(v),
             ),
             _audioRow(
+              'set_sfx',
               Icons.graphic_eq_rounded,
               l.settingsSfx,
               s.sfxOn,
@@ -8063,7 +8306,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
             // 진동(2026-10-21) — 세기 조절이 없어 켜기/끄기만.
             Row(
               children: [
-                const Icon(Icons.vibration_rounded, color: kHoney, size: 18),
+                gameIcon(
+                  'set_vibration',
+                  size: 24,
+                  fallback: Icons.vibration_rounded,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -8086,6 +8333,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       );
 
   Widget _audioRow(
+    String art,
     IconData icon,
     String label,
     bool on,
@@ -8097,7 +8345,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     children: [
       Row(
         children: [
-          Icon(icon, color: kHoney, size: 18),
+          gameIcon(art, size: 24, fallback: icon),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -8211,7 +8459,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     showGameDialog<void>(
       context,
       title: l.settingsTitle,
-      icon: Icons.settings_rounded,
+      iconWidget: gameIcon(
+        'home_settings',
+        size: 34,
+        fallback: Icons.settings_rounded,
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -8253,7 +8505,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     ),
                   );
                 },
-                icon: const Icon(Icons.menu_book_rounded, size: 18),
+                icon: gameIcon(
+                  'set_guide',
+                  size: 24,
+                  fallback: Icons.menu_book_rounded,
+                ),
                 label: Text(l.guideTitle),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: kHoney,
@@ -8286,7 +8542,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 Navigator.pop(context);
                 _showAccount(l);
               },
-              icon: const Icon(Icons.account_circle_rounded, size: 18),
+              icon: gameIcon(
+                'set_account',
+                size: 24,
+                fallback: Icons.account_circle_rounded,
+                color: const Color(0xFF9BE38B),
+              ),
               label: Text(
                 ref.read(authServiceProvider).accountLabel ?? l.accountTitle,
                 maxLines: 1,
@@ -8307,7 +8568,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 Navigator.pop(context);
                 _showCloudSave(l);
               },
-              icon: const Icon(Icons.cloud_sync_rounded, size: 18),
+              icon: gameIcon(
+                'set_cloud',
+                size: 24,
+                fallback: Icons.cloud_sync_rounded,
+                color: const Color(0xFF7FD3F5),
+              ),
               label: Text(l.cloudTitle),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF7FD3F5),
@@ -8336,7 +8602,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                   Navigator.pop(context);
                   _showGiftCode(l);
                 },
-                icon: const Icon(Icons.confirmation_number_rounded, size: 18),
+                icon: dialogIcon(
+                  'gift_code',
+                  size: 24,
+                  fallback: Icons.confirmation_number_rounded,
+                ),
                 label: Text(l.giftCodeTitle),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: kHoney,
@@ -8358,7 +8628,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 Navigator.pop(context);
                 await requestStoreReview(ref, force: true);
               },
-              icon: const Icon(Icons.star_rounded, size: 18),
+              icon: gameIcon(
+                'set_review',
+                size: 24,
+                fallback: Icons.star_rounded,
+                color: const Color(0xFFFFD977),
+              ),
               label: Text(l.reviewAction),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFFFFD977),
@@ -8389,14 +8664,14 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                           () => _showBuildDetail = !_showBuildDetail,
                         ),
                         radius: 16,
-                        child: Icon(
-                          _showBuildDetail
+                        // 접혀 있으면 흐리게(같은 그림 — 2026-11-24 사장님 "ⓘ 도 그림으로").
+                        child: gameIcon(
+                          'set_info',
+                          size: 20,
+                          fallback: _showBuildDetail
                               ? Icons.info_rounded
                               : Icons.info_outline_rounded,
-                          size: 16,
-                          color: _showBuildDetail
-                              ? kHoney
-                              : const Color(0x99FFFFFF),
+                          dim: !_showBuildDetail,
                         ),
                       ),
                       const SizedBox(width: 5),
@@ -8420,17 +8695,28 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                                   .withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(999),
                         ),
-                        child: Text(
-                          online
-                              ? '🌐 ${l.backendOnline}'
-                              : '📴 ${l.backendLocal}',
-                          style: TextStyle(
-                            color: online
-                                ? const Color(0xFF7FE3D8)
-                                : const Color(0xCCFFFFFF),
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            gameIcon(
+                              online ? 'set_language' : 'set_offline',
+                              size: 14,
+                              fallback: online
+                                  ? Icons.public_rounded
+                                  : Icons.cloud_off_rounded,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              online ? l.backendOnline : l.backendLocal,
+                              style: TextStyle(
+                                color: online
+                                    ? const Color(0xFF7FE3D8)
+                                    : const Color(0xCCFFFFFF),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       // 권위 서버에 붙었을 때만 뜬다. 이 칩이 없으면 전투·재화는
@@ -8446,13 +8732,24 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                             color: const Color(0x333B7A2A),
                             borderRadius: BorderRadius.circular(999),
                           ),
-                          child: Text(
-                            '🔐 ${l.backendServer}',
-                            style: const TextStyle(
-                              color: Color(0xFF9FE38B),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              gameIcon(
+                                'set_server',
+                                size: 14,
+                                fallback: Icons.lock_rounded,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                l.backendServer,
+                                style: const TextStyle(
+                                  color: Color(0xFF9FE38B),
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -9303,6 +9600,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       _devBtn('연구 재료 충전', () async {
                         await ctrl.devResearchKit();
                         toast('골드·재료·화석·표본·젤리 충전');
+                      }),
+                      for (final lv in const [10, 15, 20, 30])
+                        _devBtn('연구 전부 Lv$lv', () async {
+                          await ctrl.devResearchLevels(lv);
+                          toast('연구 전부 Lv$lv');
+                        }),
+                      _devBtn('연구 Lv20 + 교리 켜기(첫 짝은 대기)', () async {
+                        await ctrl.devResearchLevels(20, doctrines: true);
+                        toast('교리 켬 · 첫 짝 대기');
                       }),
                     ]),
                     _devSection('개체 등급', [
@@ -10458,7 +10764,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          hasPass ? '∞' : formatShortDuration(remaining),
+                          hasPass
+                              ? '∞'
+                              : formatShortDuration(remaining, l.localeName),
                           style: const TextStyle(
                             color: _honey,
                             fontWeight: FontWeight.w800,
@@ -11323,10 +11631,15 @@ class _NotifySectionState extends State<_NotifySection> {
                   ),
                 ),
                 const Spacer(),
-                Icon(
-                  _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                  color: const Color(0xCCFFFFFF),
-                  size: 20,
+                // 아래 화살표 그림 하나 — 펼치면 뒤집는다.
+                RotatedBox(
+                  quarterTurns: _open ? 2 : 0,
+                  child: gameIcon(
+                    'set_expand',
+                    size: 22,
+                    fallback: Icons.expand_more_rounded,
+                    color: const Color(0xCCFFFFFF),
+                  ),
                 ),
               ],
             ),
@@ -11336,6 +11649,7 @@ class _NotifySectionState extends State<_NotifySection> {
           InkWell(
             onTap: () => setState(() => _open = !_open),
             child: _row(
+              'ui/icon/notify_bell.webp',
               Icons.notifications_active_rounded,
               l.notifyAll,
               s.enabled,
@@ -11349,6 +11663,7 @@ class _NotifySectionState extends State<_NotifySection> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _row(
+                    'ui/dlg/offline.webp',
                     Icons.hourglass_full_rounded,
                     l.notifyOfflineFull,
                     s.offlineFull,
@@ -11356,6 +11671,7 @@ class _NotifySectionState extends State<_NotifySection> {
                     enabled: s.enabled,
                   ),
                   _row(
+                    'ui/icon/incubator.webp',
                     Icons.egg_alt_rounded,
                     l.notifyHatchDone,
                     s.hatchDone,
@@ -11363,6 +11679,7 @@ class _NotifySectionState extends State<_NotifySection> {
                     enabled: s.enabled,
                   ),
                   _row(
+                    'ui/tab/research.webp',
                     Icons.science_rounded,
                     l.notifyResearchDone,
                     s.researchDone,
@@ -11370,6 +11687,7 @@ class _NotifySectionState extends State<_NotifySection> {
                     enabled: s.enabled,
                   ),
                   _row(
+                    'ui/icon/daily_lunch.webp',
                     Icons.card_giftcard_rounded,
                     l.notifyDaily,
                     s.daily,
@@ -11377,6 +11695,7 @@ class _NotifySectionState extends State<_NotifySection> {
                     enabled: s.enabled,
                   ),
                   _row(
+                    'ui/dlg/gift.webp',
                     Icons.redeem_rounded,
                     l.notifyGift,
                     s.gift,
@@ -11384,6 +11703,7 @@ class _NotifySectionState extends State<_NotifySection> {
                     enabled: s.enabled,
                   ),
                   _row(
+                    'ui/icon/notify_quiet.webp',
                     Icons.bedtime_rounded,
                     l.notifyQuietHours,
                     s.quietHours,
@@ -11398,7 +11718,9 @@ class _NotifySectionState extends State<_NotifySection> {
     );
   }
 
+  /// [art] = `assets/images/` 아래 그림 경로 — 없을 때만 [icon].
   Widget _row(
+    String art,
     IconData icon,
     String label,
     bool on,
@@ -11408,7 +11730,13 @@ class _NotifySectionState extends State<_NotifySection> {
     opacity: enabled ? 1 : 0.4,
     child: Row(
       children: [
-        Icon(icon, size: 18, color: const Color(0xCCFFFFFF)),
+        gameIcon(
+          art,
+          size: 24,
+          fallback: icon,
+          color: const Color(0xCCFFFFFF),
+          assetPath: 'assets/images/$art',
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -11458,10 +11786,11 @@ class _LanguageSection extends ConsumerWidget {
       children: [
         Row(
           children: [
-            const Icon(
-              Icons.language_rounded,
-              size: 16,
-              color: Color(0xCCFFFFFF),
+            gameIcon(
+              'set_language',
+              size: 22,
+              fallback: Icons.language_rounded,
+              color: const Color(0xCCFFFFFF),
             ),
             const SizedBox(width: 6),
             Text(

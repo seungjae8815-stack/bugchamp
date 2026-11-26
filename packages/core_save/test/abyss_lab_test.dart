@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 import 'package:core_save/core_save.dart';
 import 'package:test/test.dart';
@@ -85,6 +86,36 @@ void main() {
     final back = SaveGame.fromJson(s.toJson());
     expect(back.abyssLabSlot!.id, d.id);
     expect(back.abyssSpores, s.abyssSpores);
+  });
+
+  test('연구: 젤리로 바로 끝내기(2026-11-14) — 값은 연구소 값표 · 모자라면 실패 · 칸 없으면 실패', () {
+    final d = lab.defs.first;
+    final cost = rc.costAt(d, 1).samples;
+    final s = startAbyssLab(
+      base.copyWith(abyssSpores: cost),
+      rc,
+      d.id,
+      t0,
+    ).save!;
+    final price = rc.instantJelly(s.abyssLabSlot!.endsAt.difference(t0));
+    expect(price, greaterThan(0));
+    expect(finishAbyssLabNow(s, rc, t0).error, 'not_enough_jelly');
+    final rich = s.copyWith(materials: {MaterialKind.jelly: price + 7});
+    final r = finishAbyssLabNow(rich, rc, t0);
+    expect(r.error, isNull);
+    expect(r.jelly, price);
+    expect(r.save!.abyssLabLevels[d.id], 1);
+    expect(r.save!.abyssLabSlot, isNull);
+    expect(r.save!.materialCount(MaterialKind.jelly), 7);
+    expect(finishAbyssLabNow(base, rc, t0).error, 'not_running');
+  });
+
+  test('연구 시간: 레벨마다 크게 는다(×1.6 — Lv10 이 Lv1 의 50배 이상)', () {
+    final d = lab.defs.first;
+    expect(
+      rc.timeAt(d, 10).inSeconds,
+      greaterThan(rc.timeAt(d, 1).inSeconds * 50),
+    );
   });
 
   test('심연 지름길: 지난주 최고 층의 비율을 10층 단위로 내려 그다음 층부터', () {

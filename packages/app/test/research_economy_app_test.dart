@@ -58,7 +58,8 @@ void main() {
     return {d.id: d.maxLevel};
   }
 
-  double v(ResearchEffect e) => fx.of(e);
+  // 한 연구만 다 찍은 효과 — 가지 구간 보너스(2026-11-14)는 가지 안 모두가 닿아야 붙어서 전부 다 찍은 값과 다르다.
+  double vOnly(ResearchEffect e) => data.researchFx(only(e)).of(e);
 
   ProviderContainer make(SaveGame seed) {
     final c = ProviderContainer(
@@ -102,7 +103,7 @@ void main() {
     final b = (await ctrl(
       seed(only(ResearchEffect.giftGold)),
     )).dailyRewardAmount(reward);
-    final m = 1 + v(ResearchEffect.giftGold);
+    final m = 1 + vOnly(ResearchEffect.giftGold);
     expect(b.gold, (a.gold * m).round());
     for (final k in kBreakthroughMaterials) {
       expect(b.materials[k], ((a.materials[k] ?? 0) * m).round());
@@ -128,7 +129,7 @@ void main() {
       b = await spawn(gift);
     }
     expect(b.minutes, a.minutes);
-    final m = 1 + v(ResearchEffect.giftGold);
+    final m = 1 + vOnly(ResearchEffect.giftGold);
     expect(b.gold / a.gold, closeTo(m, 0.01));
     expect(b.chitin / a.chitin, closeTo(m, 0.02));
     // 젤리는 티어 값 그대로(배율 없음).
@@ -145,7 +146,7 @@ void main() {
     )).exchangeJelly(trades: 2, wantGold: true)!;
     expect(
       b.gold,
-      closeTo(a.gold * (1 + v(ResearchEffect.exchangeGain)), a.gold * 0.01),
+      closeTo(a.gold * (1 + vOnly(ResearchEffect.exchangeGain)), a.gold * 0.01),
     );
   });
 

@@ -38,7 +38,13 @@ class GradeRarityRows extends StatelessWidget {
     this.grade,
     required this.rarity,
     this.fontSize = 12.5,
+    this.gradeAction,
+    this.rarityAction,
   });
+
+  /// 줄 끝에 붙는 버튼(채집함 곤충 상세의 "올리기", 2026-11-14) — 상대 곤충 창에선 없다.
+  final Widget? gradeAction;
+  final Widget? rarityAction;
 
   /// 개체 등급(곤충마다 · 정수로 올림). null = 모름(옛 서버가 보낸 상대 곤충) — 희귀도 줄만.
   final Grade? grade;
@@ -61,6 +67,7 @@ class GradeRarityRows extends StatelessWidget {
             gradeLabel(l, g),
             gradeBrightColor(g),
             l.bugGradeHelp,
+            action: gradeAction,
           ),
           const SizedBox(height: 2),
         ],
@@ -71,6 +78,7 @@ class GradeRarityRows extends StatelessWidget {
           gradeBrightColor(rarity),
           l.bugRarityHelp,
           lead: rarityGem(rarity, size: fontSize),
+          action: rarityAction,
         ),
       ],
     );
@@ -83,6 +91,7 @@ class GradeRarityRows extends StatelessWidget {
     Color color,
     String help, {
     Widget? lead,
+    Widget? action,
   }) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -130,6 +139,8 @@ class GradeRarityRows extends StatelessWidget {
           ),
         ),
       ),
+      // 좁은 화면에서 칩이 줄을 넘지 않게(2026-11-16 점검) — 칸이 모자라면 칩 글자가 줄임표로 줄어든다.
+      if (action != null) Flexible(child: action),
     ],
   );
 }

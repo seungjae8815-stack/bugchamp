@@ -139,6 +139,31 @@ SaveGame claimAbyssLab(SaveGame s, DateTime now) {
   );
 }
 
+/// 진행 중인 심연 연구를 젤리로 끝낸다(2026-11-14 사장님 확정 — 연구소 즉시 완료와 같은 값표 `instantJelly`).
+/// 레벨을 바로 반영하고 칸을 비운다. 서버 `/abyss/lab/finish` 가 이 함수로 판정한다(심연 연구는 서버가 시간을 재므로
+/// 기기에서 끝내면 업로드 검사가 되돌린다). 실패: `not_running` · `not_enough_jelly`.
+({SaveGame? save, String? error, int jelly}) finishAbyssLabNow(
+  SaveGame s,
+  ResearchConfig rc,
+  DateTime now,
+) {
+  final slot = s.abyssLabSlot;
+  if (slot == null) return (save: null, error: 'not_running', jelly: 0);
+  final cost = rc.instantJelly(slot.endsAt.difference(now.toUtc()));
+  final have = s.materialCount(MaterialKind.jelly);
+  if (have < cost) return (save: null, error: 'not_enough_jelly', jelly: cost);
+  return (
+    save: s.copyWith(
+      materials: Map<MaterialKind, int>.from(s.materials)
+        ..[MaterialKind.jelly] = have - cost,
+      abyssLabLevels: {...s.abyssLabLevels, slot.id: slot.level},
+      clearAbyssLabSlot: true,
+    ),
+    error: null,
+    jelly: cost,
+  );
+}
+
 /// 심연 층 보스에게 넣은 피해 비율([fraction] 0~1)을 기록한다 — 이번 주 막힌 층의 **최고치**만.
 /// 쓰러지거나 도망쳐 보스전이 끝날 때 부른다(잡으면 층이 올라 0 부터 다시).
 SaveGame recordAbyssBossDamage(SaveGame s, double fraction) {

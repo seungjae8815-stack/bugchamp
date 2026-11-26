@@ -335,13 +335,16 @@ void main() {
       final t = r.save!.bugs.firstWhere((b) => b.id == 't');
       expect(t.rarity, Grade.legendary);
       expect(t.rarityWorth, 0);
-      // 전설이어도 더 먹일 수 있다(정수 흡수, 2026-11-09) — 희귀도 양분은 0 그대로, 등급 양분만 쌓인다.
+      // 전설이어도 더 먹일 수 있다(정수 흡수, 2026-11-09) — 희귀도 양분은 0 그대로, 등급 몫만 정수 통에 쌓인다(2026-11-14).
       final more = rarityFeed(r.save!, 't', ['c'], pet, byId);
       expect(more.isOk, isTrue);
       final t2 = more.save!.bugs.single;
       expect(t2.rarity, Grade.legendary);
       expect(t2.rarityWorth, 0);
-      expect(t2.gradeWorth, greaterThan(t.gradeWorth));
+      expect(
+        more.save!.essence[sp.id] ?? 0,
+        greaterThan(r.save!.essence[sp.id] ?? 0),
+      );
     });
 
     test('게이지는 세이브를 오가도 같다 · 0 이면 싣지 않는다', () {
@@ -382,7 +385,7 @@ void main() {
   group('등급 양분(정수 흡수)', () {
     final grade = pet.individualGrade;
 
-    test('먹이면 재료의 정수 가치만큼 등급 양분이 쌓인다', () {
+    test('먹이면 재료의 정수 가치만큼 그 종 정수 통에 쌓인다', () {
       final s = save([bug('t', level: 5), bug('c1'), bug('c2'), bug('c3')]);
       final r = rarityFeed(s, 't', ['c1', 'c2', 'c3'], pet, byId);
       final want = [
@@ -393,7 +396,8 @@ void main() {
           ),
       ].fold(0, (a, v) => a + v);
       expect(want, greaterThan(0));
-      expect(r.save!.bugs.single.gradeWorth, want);
+      expect(r.save!.essence[sp.id], want);
+      expect(r.save!.bugs.single.gradeWorth, 0);
       expect(r.extra['grade'], want);
     });
 
@@ -423,6 +427,68 @@ void main() {
       final b = bug('t').copyWith(gradeWorth: 7);
       expect(IndividualBug.fromJson(b.toJson()).gradeWorth, 7);
       expect(bug('t').toJson().containsKey('gw'), isFalse);
+    });
+  });
+
+  // 추출 · 양분 통(2026-11-14 사장님 확정, 1.0.29).
+  group('추출 · 양분 통', () {
+    test('추출하면 먹일 때와 같은 양이 양분 통·정수 통에 들어간다 · 알·잠금은 건너뛴다', () {
+      final c = bug('c').copyWith(rarityWorth: 3, gradeWorth: 2);
+      final s = save([
+        c,
+        bug('egg', stage: LifeStage.egg),
+        bug('lk'),
+      ]).copyWith(lockedBugIds: {'lk'});
+      final r = extractBugs(s, ['c', 'egg', 'lk'], pet, byId);
+      expect(r.isOk, isTrue);
+      final v = extractValueOf(c, pet, sp);
+      expect(v.nutrient, bugFeedValue(c, pet.bugRarity));
+      expect(v.essence, bugGradeFeedValue(c, pet, sp));
+      expect(r.save!.nutrients[sp.id], v.nutrient);
+      expect(r.save!.essence[sp.id], v.essence);
+      expect(r.save!.bugs.map((b) => b.id), ['egg', 'lk']);
+      expect(r.extra['skippedEggs'], 1);
+      expect(r.extra['skippedPinned'], 1);
+      expect(SaveGame.fromJson(r.save!.toJson()).nutrients, {
+        sp.id: v.nutrient,
+      });
+    });
+
+    test('추출해 두었다 넣어도 바로 먹인 것과 결과가 같다', () {
+      final s = save([bug('t'), bug('a'), bug('b'), bug('c')]);
+      final direct = rarityFeed(s, 't', ['a', 'b', 'c'], pet, byId).save!;
+      final ex = extractBugs(s, ['a', 'b', 'c'], pet, byId).save!;
+      final bag = ex.nutrients[sp.id]!;
+      final viaBag = rarityFeed(ex, 't', const [], pet, byId, bagUse: bag);
+      expect(viaBag.isOk, isTrue);
+      final a = direct.bugs.single, b = viaBag.save!.bugs.single;
+      expect(b.rarity, a.rarity);
+      expect(b.rarityWorth, a.rarityWorth);
+      expect(viaBag.save!.essence, direct.essence);
+      expect(viaBag.save!.nutrients.containsKey(sp.id), isFalse);
+    });
+
+    test('통보다 많이 · 전설을 넘치게는 못 넣는다 · 한 단계 올리기는 통을 먼저 쓴다', () {
+      final s = save([bug('t'), bug('a')]).copyWith(nutrients: {sp.id: 2000});
+      expect(
+        rarityFeed(s, 't', const [], pet, byId, bagUse: 2001).error,
+        'no_nutrient',
+      );
+      final room = nutrientRoom(s, s.bugs.first, pet);
+      expect(
+        room,
+        pet.bugRarity.worthOfRarity(Grade.legendary) -
+            bugRarityWorth(s.bugs.first, pet.bugRarity),
+      );
+      expect(
+        rarityFeed(s, 't', const [], pet, byId, bagUse: room + 1).error,
+        'too_much',
+      );
+      final up = rarityUp(s, 't', pet, byId);
+      expect(up.isOk, isTrue);
+      expect(up.save!.bugs.length, 2); // 곤충 a 는 그대로
+      expect(up.extra['to'], Grade.uncommon.key);
+      expect(rarityUpReadyIds(s, pet, byId), contains('t'));
     });
   });
 }

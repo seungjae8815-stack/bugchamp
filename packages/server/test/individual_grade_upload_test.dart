@@ -282,11 +282,15 @@ void main() {
             .rarity,
         Grade.common,
       );
-      // 재료를 정수로도 받겠다고 하면 정수는 잘린다(재료 3마리분은 이미 희귀도로 썼다).
-      final greedy = up.save!.copyWith(essence: {'stag_dorcus': 3}).toJson();
+      // 먹이기는 희귀도와 정수 통을 함께 채운다(의도 — 2026-11-14 부터 등급 몫은 정수 통). 그보다 더 적으면 자른다.
+      final fair = up.save!.essence['stag_dorcus'] ?? 0;
+      expect(fair, greaterThan(0));
+      final greedy = up.save!
+          .copyWith(essence: {'stag_dorcus': fair * 2})
+          .toJson();
       final r = on.mergeSave(s, greedy).save!;
       expect(r.bugs.single.rarity, Grade.uncommon);
-      expect(r.essence['stag_dorcus'] ?? 0, lessThan(3));
+      expect(r.essence['stag_dorcus'] ?? 0, fair);
     });
 
     // 곤충 양분 게이지(2026-11-09) — 총 가치는 정당하게 줄 수 없고, 오른 만큼은 사라진 같은 종 곤충 가치로만.
@@ -339,12 +343,11 @@ void main() {
         on.config.pet,
         {for (final x in on.config.speciesList) x.id: x},
       );
-      final gw = fed.save!.bugs.single.gradeWorth;
+      // 1.0.29 부터 먹인 등급 몫은 정수 통으로 간다 — 서버는 같은 허용치로 인정한다.
+      final sid = fed.save!.bugs.single.speciesId;
+      final gw = fed.save!.essence[sid] ?? 0;
       expect(gw, greaterThan(0));
-      expect(
-        on.mergeSave(s, fed.save!.toJson()).save!.bugs.single.gradeWorth,
-        gw,
-      );
+      expect(on.mergeSave(s, fed.save!.toJson()).save!.essence[sid], gw);
       // 위조: 재료가 그대로인데 등급 양분만 올림.
       final forged = stored([
         c('t').copyWith(gradeWorth: 50),
@@ -365,6 +368,52 @@ void main() {
       final s2 = stored([c('t').copyWith(gradeWorth: 9)]);
       final old = stored([c('t')]).toJson()..['feat'] = 29;
       expect(on.mergeSave(s2, old).save!.bugs.single.gradeWorth, 9);
+    });
+
+    // 추출 · 양분 통(2026-11-14, 1.0.29) — 통이 늘어난 몫은 사라진 같은 종 곤충 가치만큼만, 통에서 넣은 몫은 곤충 가치의 근거.
+    test('양분 통 — 추출·통에서 넣기는 인정 · 재료 없이 늘린 통은 자름 · 구버전 앱은 저장본', () {
+      IndividualBug c(String id) =>
+          bug(id, pot: 1).copyWith(rarity: Grade.common);
+      final pet = on.config.pet;
+      final s = stored([c('t'), c('a'), c('b'), c('c')]);
+      final ex = extractBugs(s, ['a', 'b', 'c'], pet, byId(on));
+      final sid = c('t').speciesId;
+      final bag = ex.save!.nutrients[sid]!;
+      final ess = ex.save!.essence[sid]!;
+      final m1 = on.mergeSave(s, ex.save!.toJson()).save!;
+      expect(m1.nutrients[sid], bag);
+      expect(m1.essence[sid], ess);
+      // 다음 업로드: 통에서 넣어 희귀도를 올린다.
+      final fed = rarityFeed(m1, 't', const [], pet, byId(on), bagUse: bag);
+      final m2 = on.mergeSave(m1, fed.save!.toJson()).save!;
+      expect(m2.bugs.single.rarity, Grade.uncommon);
+      expect(m2.nutrients.containsKey(sid), isFalse);
+      // 위조: 곤충은 그대로인데 통만 늘림 → 저장본(0).
+      final forged = s.copyWith(nutrients: {sid: 500}).toJson();
+      expect(on.mergeSave(s, forged).save!.nutrients.containsKey(sid), isFalse);
+      // 위조: 곤충 하나만 없애고 통을 크게 → 그 곤충 가치까지만.
+      final one = s.copyWith(
+        bugs: [c('t'), c('b'), c('c')],
+        nutrients: {sid: 500},
+      );
+      expect(
+        on.mergeSave(s, one.toJson()).save!.nutrients[sid],
+        bugFeedValue(c('a'), pet.bugRarity),
+      );
+      // 구버전 앱(feat 30)은 통을 몰라 떨군다 → 저장본.
+      final old = m1.copyWith(nutrients: const {}).toJson()..['feat'] = 30;
+      expect(on.mergeSave(m1, old).save!.nutrients[sid], bag);
+    });
+
+    test('정수 허용치 — 사라진 곤충이 모은 등급 양분도 넘어간다', () {
+      IndividualBug c(String id) =>
+          bug(id, pot: 1).copyWith(rarity: Grade.common);
+      final pet = on.config.pet;
+      final s = stored([c('t'), c('a').copyWith(gradeWorth: 30)]);
+      final ex = extractBugs(s, ['a'], pet, byId(on)).save!;
+      final sid = c('t').speciesId;
+      expect(ex.essence[sid], greaterThan(30));
+      expect(on.mergeSave(s, ex.toJson()).save!.essence[sid], ex.essence[sid]);
     });
 
     test('양분 게이지 — 재료 없이 올린 게이지는 되돌리고, 구버전 앱이 떨군 게이지는 지킨다', () {

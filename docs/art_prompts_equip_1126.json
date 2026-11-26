@@ -1,0 +1,14 @@
+{
+ "title": "펫 장착 · 부화기 버튼 그림 (시트 1장 = 그림 4개)",
+ "saveDir": "C:\\Users\\김승재\\Downloads",
+ "intro": "2026-11-26 — 곤충 상세의 장착·해제 버튼과 부화기 버튼이 아직 코드 아이콘입니다. 파일 이름은 sheet_equip_1126 으로 저장해 주세요. 위치가 순서와 달라도 괜찮습니다.",
+ "items": [
+  {
+   "title": "장착 · 해제 · 모두 받기 · 자동 넣기",
+   "ref": "../packages/app/assets/images/materials/jelly.webp",
+   "note": "자를 순서: top-left = 장착 (ui/icon/equip — 곤충 상세 '장착' 버튼 · 채집함 '장착한 펫' 제목 · 펫 안내 창) · top-right = 해제 (ui/icon/unequip — 곤충 상세 '해제' 버튼) · bottom-left = 모두 받기 (ui/icon/hatch_collect — 부화기 '다 된 알 모두 받기') · bottom-right = 자동 넣기 (ui/icon/egg_place — 부화기 '알 자동 넣기')",
+   "prompt": "Use the attached image only as the art style reference. Do NOT copy its subject. Make a sprite sheet of 4 separate small game icons, four icons in a 2x2 grid (top row 2, bottom row 2). top-left: \"Equip pet\": a cute round beetle sitting inside a small honey-gold ring-shaped collar badge with a bold leaf-green check-mark tab attached to the ring, leaf green accent; top-right: \"Unequip\": the same honey-gold ring-shaped collar badge now open with a small gap, a tiny cream ribbon loose from it, and a bold soft-gray curved arrow attached pointing outward, warm gray accent; bottom-left: \"Collect all hatched\": a small woven wicker basket holding three chunky cream eggs with tiny cracks and little larva heads peeking out, a bold leaf-green check mark attached to the basket rim, leaf green accent; bottom-right: \"Auto place eggs\": a chunky honey-amber glass incubator capsule with one cream egg inside and a bold honey-gold downward arrow attached on top pointing into it, honey amber accent. Style for every icon: glossy stylized mobile game icon, cozy naturalist storybook palette (moss green, honey amber, warm bark brown, soft cream) with the accent colors named above, semi-realistic painterly shading, bold readable silhouettes that stay clear at very small size, thick warm brown outline around each icon, all icons the same size and the same style. Every icon must be ONE connected shape with no detached floating parts. Plain flat pale sage-green background everywhere. IMPORTANT: no glow, no aura, no halo, no light rays and no sparkles outside each outline - the flat pale sage-green background must touch each thick brown outline directly on every side (the background will be removed by color). Leave WIDE empty sage-green gaps between icons so each one can be cut out separately; icons must not touch or overlap. no text, no letters, no words, no numbers, no labels, no watermark, no logo.",
+   "file": "sheet_equip_1126"
+  }
+ ]
+}

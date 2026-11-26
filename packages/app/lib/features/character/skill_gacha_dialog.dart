@@ -180,7 +180,12 @@ class _SkillGachaDialogState extends ConsumerState<SkillGachaDialog> {
     showGameDialog<void>(
       context,
       title: l.skillGachaOddsTitle,
-      icon: Icons.percent_rounded,
+      iconWidget: gameIcon(
+        'gacha',
+        size: 40,
+        fallback: Icons.percent_rounded,
+        assetPath: 'assets/images/ui/skill/gacha.webp',
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +311,12 @@ class _SkillSweepDialogState extends ConsumerState<SkillSweepDialog> {
     showGameDialog<void>(
       context,
       title: l.skillSweepOddsTitle,
-      icon: Icons.percent_rounded,
+      iconWidget: gameIcon(
+        'sweep',
+        size: 40,
+        fallback: Icons.percent_rounded,
+        assetPath: 'assets/images/ui/skill/sweep.webp',
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -519,8 +519,39 @@ void main() {
         ResearchEffect.crystalBonus,
         ResearchEffect.sporeBonus,
         ResearchEffect.abyssIdleGold,
+        // 갈림길 교리·공명 전용(2026-11-16) — 교리·공명이 쓰는지는 아래에서 따로 본다.
+        ResearchEffect.onlineGold,
+        ResearchEffect.inheritChance,
+        ResearchEffect.fossilCost,
+        ResearchEffect.researchCost,
+        ResearchEffect.duelLeadAtk,
+        ResearchEffect.duelAnchorHp,
+        ResearchEffect.traitDuelCrit,
+        ResearchEffect.idleMaterial,
+        ResearchEffect.sampleCost,
       }),
     );
+    // 교리·공명 전용 효과는 교리·공명 어딘가가 쓴다(안 쓰는 키가 남지 않게).
+    final extra = {
+      for (final p in cfg.doctrines) ...[
+        ...p.a.effects.keys,
+        ...p.b.effects.keys,
+      ],
+      for (final r in cfg.resonances) ...r.effects.keys,
+    };
+    for (final e in const [
+      ResearchEffect.onlineGold,
+      ResearchEffect.inheritChance,
+      ResearchEffect.fossilCost,
+      ResearchEffect.researchCost,
+      ResearchEffect.duelLeadAtk,
+      ResearchEffect.duelAnchorHp,
+      ResearchEffect.traitDuelCrit,
+      ResearchEffect.idleMaterial,
+      ResearchEffect.sampleCost,
+    ]) {
+      expect(extra, contains(e), reason: e.key);
+    }
     expect(cfg.abyssLab.defs, hasLength(6));
   });
 

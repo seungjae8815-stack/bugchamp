@@ -1,0 +1,14 @@
+{
+ "title": "설정 창 작은 표시 (시트 1장 = 그림 4개)",
+ "saveDir": "C:\\Users\\김승재\\Downloads",
+ "intro": "2026-11-24 — 설정 창 맨 아래 빌드 정보 ⓘ · 알림 펼치기 화살표 · 서버연결·오프라인 칩. 아주 작게(14~22px) 쓰여서 단순한 모양이 중요합니다. 위치가 순서와 달라도 괜찮습니다.",
+ "items": [
+  {
+   "title": "정보 · 펼치기 화살표 · 서버 연결 · 오프라인",
+   "ref": "../packages/app/assets/images/materials/jelly.webp",
+   "note": "자를 순서: top-left = 정보 (ui/icon/set_info — 빌드 정보 펼치기, 20px · 접혀 있으면 흐리게) · top-right = 펼치기 화살표 (ui/icon/set_expand — 아래를 가리킨다, 펼치면 앱이 뒤집는다) · bottom-left = 서버 연결 (ui/icon/set_server — '서버연결' 칩, 14px) · bottom-right = 오프라인 (ui/icon/set_offline — '로컬' 칩, 14px)",
+   "prompt": "Use the attached image only as the art style reference. Do NOT copy its subject. Make a sprite sheet of 4 separate small game icons, four icons in a 2x2 grid (top row 2, bottom row 2). These icons will be shown very small (14 to 22 pixels): use very simple bold shapes, minimal inner detail, bright colors. top-left: \"Info\": a round honey-gold coin-like badge with a soft cream center showing one bold dark-brown lowercase-i shape (a dot above a short thick bar), the only allowed symbol, honey gold accent; top-right: \"Expand\": one chunky rounded downward-pointing chevron arrow made of polished honey-gold, with a tiny green leaf attached to its top-left end, pointing straight down, honey gold accent; bottom-left: \"Server connected\": a small sturdy brass padlock, closed, with a tiny green leaf on its shackle and a small bright green check mark engraved on its body, green accent; bottom-right: \"Offline\": a small soft grey-blue cloud with a short unplugged brass cable plug hanging below it, the plug attached to the cloud by a short cord, muted grey-blue accent. Style for every icon: glossy stylized mobile game icon, cozy naturalist storybook palette (moss green, honey amber, warm bark brown, soft cream) with the accent colors named above, semi-realistic painterly shading, bold readable silhouettes that stay clear at very small size, thick warm brown outline around each icon, all icons the same size and the same style. Every icon must be ONE connected shape with no detached floating parts. Plain flat pale sage-green background everywhere. IMPORTANT: no glow, no aura, no halo, no light rays and no sparkles outside each outline - the flat pale sage-green background must touch each thick brown outline directly on every side (the background will be removed by color). Leave WIDE empty sage-green gaps between icons so each one can be cut out separately; icons must not touch or overlap. no text, no words, no numbers, no labels, no watermark, no logo.",
+   "file": "sheet_settings_3"
+  }
+ ]
+}

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/providers.dart';
+import '../shop/craft_screen.dart' show StoreHintLine;
 import '../../domain/save_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/art.dart';
@@ -86,6 +87,10 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
             ListView(
               padding: EdgeInsets.zero,
               children: [
+                // 첫 스킬 무료(2026-11-26) — 일반 스킬 줄의 "무료로 열기"로 고른다.
+                if (freeSkillPickAvailable(save, cfg)) _freePickBanner(l),
+                // 스킬 입문 패키지(희귀 스킬 하나 바로 해금) — 안 산 사람에게만 한 줄(2026-11-26).
+                const StoreHintLine(productId: 'skill_starter'),
                 for (final def in sorted)
                   _row(l, cfg, save, def, locale, slots),
                 Padding(
@@ -380,7 +385,7 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
                   l.skillTrainingNow(
                     def?.name.resolve(locale) ?? '?',
                     '$lv',
-                    done ? '0s' : formatShortDuration(left),
+                    formatShortDuration(left, l.localeName),
                   ),
                   style: const TextStyle(
                     color: Colors.white,
@@ -437,6 +442,10 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
       math.max(0, need - have),
     );
     final canUnlock = !owned && skillUnlockCost(save, cfg, def).enough;
+    final freePick =
+        !owned &&
+        def.grade == Grade.common &&
+        freeSkillPickAvailable(save, cfg);
     final color = gradeColor(def.grade);
     final training = save.skillTrainingId == def.id;
 
@@ -579,6 +588,15 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
                   ],
                 ],
               ),
+            ] else if (freePick) ...[
+              const SizedBox(width: 8),
+              Center(
+                child: _button(
+                  l.skillFreePickGo,
+                  () => _freePick(l, def, locale),
+                  on: true,
+                ),
+              ),
             ] else if (canUnlock) ...[
               const SizedBox(width: 8),
               Center(
@@ -636,7 +654,7 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
         equipmentBonus(save.equippedItems.values, data.itemConfig),
         budget: run.skillCooldownBudgetGear,
       ),
-      research: data.researchFx(save.researchLevels),
+      research: data.researchFxOf(save),
     );
   }
 
@@ -690,6 +708,62 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
     );
   }
 
+  Widget _freePickBanner(AppLocalizations l) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [Color(0xFFFFE082), Color(0xFFFFB300)],
+      ),
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      l.skillFreePickBanner,
+      textAlign: TextAlign.center,
+      style: const TextStyle(
+        color: Color(0xFF3A2A08),
+        fontSize: 13,
+        fontWeight: FontWeight.w900,
+      ),
+    ),
+  );
+
+  Future<void> _freePick(
+    AppLocalizations l,
+    SkillDef def,
+    String locale,
+  ) async {
+    final name = def.name.resolve(locale);
+    final ok = await showGameDialog<bool>(
+      context,
+      title: l.skillFreePickTitle(name),
+      icon: Icons.lock_open_rounded,
+      content: Text(
+        '${_effectText(l, def, 1)}\n\n${l.skillFreePickBody}',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white, fontSize: 13),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+          child: Text(l.actionCancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+          child: Text(l.skillFreePickGo),
+        ),
+      ],
+    );
+    if (ok != true || !mounted) return;
+    final err = await _ctrl.pickFreeSkill(def.id);
+    if (!mounted) return;
+    showCenterToast(
+      context,
+      err == null ? l.skillUnlocked(name) : _errText(l, err),
+    );
+  }
+
   Future<void> _train(
     AppLocalizations l,
     SkillConfig cfg,
@@ -703,14 +777,19 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
     }
     final lv = save.skillLevels[def.id] ?? 0;
     final cost = skillTrainCost(save, cfg, def);
-    final time = formatShortDuration(cfg.trainDuration(def, lv));
+    final time = formatShortDuration(cfg.trainDuration(def, lv), l.localeName);
     final costText = cost.gradeShards > 0
         ? l.skillTrainCostWithAny('${cost.shards}', '${cost.gradeShards}', time)
         : l.skillTrainCostShards('${cost.shards}', time);
     final ok = await showGameDialog<bool>(
       context,
       title: l.skillTrainTitle(def.name.resolve(locale)),
-      icon: Icons.auto_awesome_rounded,
+      iconWidget: gameIcon(
+        'gradeup',
+        size: 40,
+        fallback: Icons.auto_awesome_rounded,
+        assetPath: 'assets/images/ui/skill/gradeup.webp',
+      ),
       subtitle: 'Lv.$lv → Lv.${lv + 1}',
       content: Text(
         '${_effectText(l, def, lv + 1)}\n\n$costText',

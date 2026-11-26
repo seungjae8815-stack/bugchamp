@@ -21,6 +21,7 @@ export 'src/idle_drops.dart';
 export 'src/bug_rarity_up.dart';
 export 'src/individual_grade.dart';
 export 'src/mission_progress.dart';
+export 'src/offers.dart';
 export 'src/offline_buffs.dart';
 export 'src/pvp_league.dart';
 export 'src/research_progress.dart';

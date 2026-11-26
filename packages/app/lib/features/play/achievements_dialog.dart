@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/providers.dart';
 import '../../domain/save_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/art.dart';
 import '../../ui/game_dialog.dart';
 
 /// 업적 · 칭호 창(2026-11-10) — 진행도를 보여 주고, 달성한 업적을 눌러 칭호로 단다(다시 누르면 뗀다).
@@ -13,7 +14,11 @@ Future<void> showAchievementsDialog(BuildContext context) {
   return showGameDialog<void>(
     context,
     title: l.achievementsTitle,
-    icon: Icons.emoji_events_rounded,
+    iconWidget: gameIcon(
+      'event_fun',
+      size: 40,
+      fallback: Icons.emoji_events_rounded,
+    ),
     content: Consumer(
       builder: (context, ref, _) {
         final save = ref.watch(saveControllerProvider).value;

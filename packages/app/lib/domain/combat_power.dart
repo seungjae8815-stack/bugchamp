@@ -50,7 +50,7 @@ CharacterStats permanentStatsOf(SaveGame save, GameData data, DateTime now) {
   final pb = computePetBonus(
     pets,
     cfg,
-    share: researchPetShareMult(data.researchFx(save.researchLevels)),
+    share: researchPetShareMult(data.researchFxOf(save)),
   );
   return CharacterStats(
     attack: base.attack * pb.attackMult,
@@ -142,7 +142,11 @@ CharacterStats huntStatsUncapped(
   if (research != null && save.researchLevels.isNotEmpty) {
     s = applyResearchStats(
       s,
-      researchEffects(research, save.researchLevels),
+      researchEffects(
+        research,
+        save.researchLevels,
+        doctrines: save.researchDoctrines,
+      ),
       evadeBudget: config.evadeBudgetResearch,
     );
   }

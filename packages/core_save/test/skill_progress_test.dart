@@ -34,6 +34,18 @@ void main() {
       expect(s.skillShards[common.id], 2);
     });
 
+    test('첫 스킬 무료 — 일반 하나만 · 한 번만', () {
+      final rare = cfg.skills.firstWhere((s) => s.grade == Grade.rare);
+      expect(freeSkillPickAvailable(fresh(), cfg), isTrue);
+      expect(pickFreeSkill(fresh(), cfg, rare.id).error, 'not_common');
+      final s = pickFreeSkill(fresh(), cfg, common.id).save!;
+      expect(s.skillLevels[common.id], 1);
+      expect(s.skillShards, isEmpty);
+      expect(freeSkillPickAvailable(s, cfg), isFalse);
+      final other = cfg.skills.lastWhere((d) => d.grade == Grade.common);
+      expect(pickFreeSkill(s, cfg, other.id).error, 'free_used');
+    });
+
     test('모르는 스킬 id · 0 이하 조각은 무시', () {
       final s = grantSkillShards(fresh(), cfg, {'nope': 99, common.id: -5});
       expect(s.skillShards, isEmpty);

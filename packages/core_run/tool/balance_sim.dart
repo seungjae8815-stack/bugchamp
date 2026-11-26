@@ -44,6 +44,9 @@ double _activeHoursPerDay = 2.0;
 /// 화석·연구 표본은 빼지 않는다 · 골드가 모자라도 연구는 일정대로 시작한다(빚 — 강화를 그만큼 못 산다).
 String? _researchMode;
 
+/// `--doctrine=bossFocus,activeHunt` — 켤 갈림길 교리 id(2026-11-16). 짝이 열리는 날부터 효과(`--research` 와 함께).
+List<String> _doctrineIds = const [];
+
 /// 하루에 오프라인 보상으로 회수하는 시간(상한 8h — kMaxOfflineAccrual).
 double _offlineHoursPerDay = 8.0;
 
@@ -2415,10 +2418,15 @@ class _Player {
             as Map<String, dynamic>;
     final rc = ResearchConfig.fromJson(raw);
     _researchConfig = rc;
+    _doctrines = {
+      for (final id in _doctrineIds)
+        for (final p in rc.doctrines)
+          if (p.side(id) != null) p.id: id,
+    };
     if (_researchMode == 'full') {
       _research = researchEffects(rc, {
         for (final d in rc.defs) d.id: d.maxLevel,
-      });
+      }, doctrines: _doctrines);
       return;
     }
     final basis = FitBasis.fromJson(raw['fitBasis'] as Map<String, dynamic>);
@@ -2445,8 +2453,10 @@ class _Player {
         levels[e.id] = e.level;
       }
     }
-    _research = researchEffects(rc, levels);
+    _research = researchEffects(rc, levels, doctrines: _doctrines);
   }
+
+  Map<String, String> _doctrines = const {};
 
   /// [day] 날 시작한 연구 레벨의 비용을 낸다 — 사냥 N분치 = [hour] × N ÷ 60(그날 활동 한가운데 자리).
   void _payResearch(double day, ({double gold, double mats}) hour) {
@@ -3531,6 +3541,10 @@ _Opts _parseArgs(List<String> args) {
     }
     if (a == '--income') {
       _printIncome = true;
+      continue;
+    }
+    if (a.startsWith('--doctrine=')) {
+      _doctrineIds = a.substring(11).split(',');
       continue;
     }
     if (a == '--research' || a.startsWith('--research=')) {

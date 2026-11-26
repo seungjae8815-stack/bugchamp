@@ -34,6 +34,8 @@ class AchievementDef {
     'level',
     'forge',
     'kotk',
+    // 연구 레벨 합(2026-11-14 — 연구소 다양화 제안 3의 칭호).
+    'researchTotal',
     'specimens',
   };
 

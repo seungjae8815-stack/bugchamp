@@ -38,7 +38,9 @@ const int kSaveSchemaVersion = 18;
 /// 30(2026-11-09, 1.0.28): 곤충 양분 게이지 — 곤충 `rw`. 버전과 상관없이 서버가 **총 가치(희귀도 가치 + rw)가 줄면** 저장본 값을
 ///    지킨다(`guardGradeBugFields` — 구버전이 rw 를 떨구면 가치가 준 것으로 보인다). 오른 몫은 사라진 같은 종 곤충 가치만큼만.
 ///    같은 1.0.28(출시 전)에 심연 결정 `abC` · 그 주 최고 층 `abWt` · 강화 상한 돌파 `upCap` · 심연 각인 `abI` · 칭호 `ttl` · 심연 포자 `abSp`·심연 연구 `abRL`·`abRS` · 왕중왕전 표본 `rtB`·우승 곤충 `ktC`·최고 성적 `ktB`·반영한 주 `ktW`·참가 주 `ktP`·참가 곤충 `ktE`(모두 서버 소유) · 첫 1회 무료 `ffu` · 신규 부화 횟수 `bgH`(서버가 줄지 않게 합침)(2026-11-10) — 구버전 업로드는 서버가 저장본 값을 지킨다.
-const int kSaveFeatureLevel = 30;
+/// 31(2026-11-14, 1.0.29): 양분 통 `nut`(종 id → 희귀도 양분) — 곤충을 **추출**하면 양분 통·정수 통(`essence`)에 함께 쌓인다.
+///    구버전 업로드는 서버가 저장본 값을 지킨다 · 늘어난 몫은 사라진 같은 종 곤충 가치만큼만(`guardGradeBugFields`).
+const int kSaveFeatureLevel = 31;
 
 /// 프로필 그림 id 형식(2026-10-10) — `assets/data/avatars.json` 의 id 꼴이자 Supabase `profiles.avatar` 의 SQL 검사와 같다.
 /// 서버는 이 꼴이 아닌 값을 받지 않는다(긴 문자열이 상대의 결투 후보 응답·세션에 그대로 실려 나갔다 — 2026-10-10 점검).
@@ -318,8 +320,17 @@ class BreedingSlot {
     fatherTemperament: fatherTemperament,
     motherTrait: motherTrait,
     fatherTrait: fatherTrait,
-    elementInheritChance: cfg.breedingElementInherit,
-    temperamentInheritChance: cfg.breedingTemperamentInherit,
+    // 순혈 교리(2026-11-16) — 오행·기질을 물려받을 확률 × (1 + v)(난수 소비 순서는 그대로).
+    elementInheritChance: researchScaledChance(
+      cfg.breedingElementInherit,
+      research,
+      ResearchEffect.inheritChance,
+    ),
+    temperamentInheritChance: researchScaledChance(
+      cfg.breedingTemperamentInherit,
+      research,
+      ResearchEffect.inheritChance,
+    ),
     traitInheritChance: cfg.breedingTraitInherit,
     traitNewChance: researchScaledChance(
       cfg.breedingTraitNew,
@@ -691,6 +702,7 @@ class SaveGame {
     this.boughtOnce = const {},
     this.growthPassExpiresAt,
     this.weeklyBought = const {},
+    this.offers = const {},
     this.ownedSkins = const {},
     this.passExpiresAt,
     this.redeemedPurchases = const {},
@@ -700,12 +712,20 @@ class SaveGame {
     this.equippedSkills = const [],
     this.skillShards = const {},
     this.researchLevels = const {},
+    this.researchDoctrines = const {},
+    this.researchDoctrinePending = const {},
+    this.researchDoctrineAt = const {},
+    this.duelPresets = const [],
+    this.autoUpgradeOn = false,
+    this.autoStarOn = false,
+    this.autoDailyOn = false,
     this.researchSlots = const [],
     this.researchSamples = 0,
     this.researchSlotsBought = 0,
     this.researchPassExpiresAt,
     this.skillGradeShards = const {},
     this.essence = const {},
+    this.nutrients = const {},
     this.growthPotions = 0,
     this.potionBuyDay,
     this.potionBuyCount = 0,
@@ -1372,6 +1392,8 @@ class SaveGame {
     ...lockedBugIds,
     // 왕중왕전 표본·참가 중인 곤충(2026-11-10) — 재료·방생에서 뺀다.
     ...kotkLockedBugIds,
+    // 왕관 우승 곤충(2026-11-16 점검 — 키우지 않은 우승 곤충이 추출·먹이 재료로 사라질 수 있었다).
+    ...kotkChampBugs,
   };
 
   /// 곤충 목록을 [storageCapacity] 이하로 줄인 세이브(초과분 폐기).
@@ -1477,6 +1499,22 @@ class SaveGame {
   /// 연구소(2026-10-22) — 연구 id → 완료 레벨. 새 `MaterialKind` 가 아니라 별도 필드(구버전 크래시 방지).
   final Map<String, int> researchLevels;
 
+  /// 갈림길 교리(2026-11-16, JSON `rsD`) — 켜진 교리(짝 id → 교리 id). **서버 소유**(`/research/doctrine` 만 바꾼다).
+  final Map<String, String> researchDoctrines;
+
+  /// 바꾸는 중인 교리(JSON `rsDP` 짝 id → 교리 id · `rsDT` 짝 id → 켜지는 시각 ms). 그동안 그 짝은 효과가 없다.
+  /// 시각이 지나면 [settleDoctrines] 가 [researchDoctrines] 로 옮긴다(앱·서버 같은 함수). 서버 소유.
+  final Map<String, String> researchDoctrinePending;
+  final Map<String, int> researchDoctrineAt;
+
+  /// 키스톤 "출정 프리셋"(2026-11-16, JSON `dPs`) — 저장해 둔 출정 명단(최대 3벌, 곤충 id 3개씩). 기기 설정.
+  final List<List<String>> duelPresets;
+
+  /// 키스톤 켜기(2026-11-16) — 자동 강화(`kAU`) · 별 강화 자동 시작(`kAS`) · 매일 무료 자동 받기(`kAD`). 기기 설정.
+  final bool autoUpgradeOn;
+  final bool autoStarOn;
+  final bool autoDailyOn;
+
   /// 진행 중인 연구 칸들.
   final List<ResearchSlot> researchSlots;
 
@@ -1496,6 +1534,10 @@ class SaveGame {
   /// 곤충 정수(종 id → 개수) — 개체 등급 올리기 재료(2026-10-11, docs/design_individual_grade.md).
   /// 애벌레 이상 곤충을 정수로 바꿔 모은다. ⚠️ 새 `MaterialKind` 가 아니다(구버전 크래시, skillShards 와 같은 이유).
   final Map<String, int> essence;
+
+  /// 양분 통(종 id → 희귀도 양분, 2026-11-14 사장님 확정, 1.0.29) — 곤충을 추출하면 쌓이고, 같은 종 곤충의 희귀도 올리기에 넣는다.
+  /// 단위는 곤충 양분 게이지(`rw`)와 같다(추출한 곤충의 "먹이면 채우는 양" — `bugFeedValue`). 등급용은 [essence] 가 받는다.
+  final Map<String, int> nutrients;
 
   /// 성장물약 개수 — 등급 올리기에 넣으면 새 롤에 1개당 +3점(`potionRollBonus`).
   final int growthPotions;
@@ -1669,6 +1711,10 @@ class SaveGame {
   /// 주 1회 묶음(`IapType.weekly`)을 마지막으로 산 주(상품 id → 주 id, 결투 시즌과 같은
   /// 월 09시 경계 — `iapWeekId`). **서버 소유 필드**. 앱이 구매 **전에** 이 값으로 버튼을 막는다.
   final Map<String, String> weeklyBought;
+
+  /// 결제 유도 상품 3종(성장 기금 · 젤리 저금통 · 출석 패스, 2026-11-18)의 기록 — JSON `ofr`.
+  /// 키·읽는 법은 `offers.dart`. **서버 소유 필드**(결제·서버 행동 `/offer/claim` 만 바꾼다).
+  final Map<String, String> offers;
 
   /// 성장 패스가 살아 있는가.
   bool growthPassActive(DateTime now) =>
@@ -1912,12 +1958,20 @@ class SaveGame {
     List<String>? equippedSkills,
     Map<String, int>? skillShards,
     Map<String, int>? researchLevels,
+    Map<String, String>? researchDoctrines,
+    Map<String, String>? researchDoctrinePending,
+    Map<String, int>? researchDoctrineAt,
+    List<List<String>>? duelPresets,
+    bool? autoUpgradeOn,
+    bool? autoStarOn,
+    bool? autoDailyOn,
     List<ResearchSlot>? researchSlots,
     int? researchSamples,
     int? researchSlotsBought,
     DateTime? researchPassExpiresAt,
     Map<String, int>? skillGradeShards,
     Map<String, int>? essence,
+    Map<String, int>? nutrients,
     int? growthPotions,
     String? potionBuyDay,
     int? potionBuyCount,
@@ -1959,6 +2013,7 @@ class SaveGame {
     Set<String>? boughtOnce,
     DateTime? growthPassExpiresAt,
     Map<String, String>? weeklyBought,
+    Map<String, String>? offers,
     Set<String>? ownedSkins,
     DateTime? passExpiresAt,
     Set<String>? redeemedPurchases,
@@ -2092,12 +2147,21 @@ class SaveGame {
     equippedSkills: equippedSkills ?? this.equippedSkills,
     skillShards: skillShards ?? this.skillShards,
     researchLevels: researchLevels ?? this.researchLevels,
+    researchDoctrines: researchDoctrines ?? this.researchDoctrines,
+    researchDoctrinePending:
+        researchDoctrinePending ?? this.researchDoctrinePending,
+    researchDoctrineAt: researchDoctrineAt ?? this.researchDoctrineAt,
+    duelPresets: duelPresets ?? this.duelPresets,
+    autoUpgradeOn: autoUpgradeOn ?? this.autoUpgradeOn,
+    autoStarOn: autoStarOn ?? this.autoStarOn,
+    autoDailyOn: autoDailyOn ?? this.autoDailyOn,
     researchSlots: researchSlots ?? this.researchSlots,
     researchSamples: researchSamples ?? this.researchSamples,
     researchSlotsBought: researchSlotsBought ?? this.researchSlotsBought,
     researchPassExpiresAt: researchPassExpiresAt ?? this.researchPassExpiresAt,
     skillGradeShards: skillGradeShards ?? this.skillGradeShards,
     essence: essence ?? this.essence,
+    nutrients: nutrients ?? this.nutrients,
     growthPotions: growthPotions ?? this.growthPotions,
     potionBuyDay: potionBuyDay ?? this.potionBuyDay,
     potionBuyCount: potionBuyCount ?? this.potionBuyCount,
@@ -2147,6 +2211,7 @@ class SaveGame {
     boughtOnce: boughtOnce ?? this.boughtOnce,
     growthPassExpiresAt: growthPassExpiresAt ?? this.growthPassExpiresAt,
     weeklyBought: weeklyBought ?? this.weeklyBought,
+    offers: offers ?? this.offers,
     ownedSkins: ownedSkins ?? this.ownedSkins,
     passExpiresAt: passExpiresAt ?? this.passExpiresAt,
     redeemedPurchases: redeemedPurchases ?? this.redeemedPurchases,
@@ -2457,6 +2522,18 @@ class SaveGame {
     researchLevels: _intMapFromJson(
       json['rsL'] as Map<String, dynamic>? ?? const {},
     ),
+    researchDoctrines: _strMapFromJson(json['rsD']),
+    researchDoctrinePending: _strMapFromJson(json['rsDP']),
+    researchDoctrineAt: json['rsDT'] is Map
+        ? _intMapFromJson((json['rsDT'] as Map).cast<String, dynamic>())
+        : const {},
+    duelPresets: [
+      for (final e in (json['dPs'] is List ? json['dPs'] as List : const []))
+        if (e is List) [for (final id in e) '$id'],
+    ],
+    autoUpgradeOn: json['kAU'] == true,
+    autoStarOn: json['kAS'] == true,
+    autoDailyOn: json['kAD'] == true,
     researchSlots: [
       for (final v in (json['rsS'] as List? ?? const []))
         ResearchSlot.fromJson((v as Map).cast<String, dynamic>()),
@@ -2468,6 +2545,9 @@ class SaveGame {
         : DateTime.tryParse('${json['researchPassExpiresAt']}')?.toUtc(),
     essence: _intMapFromJson(
       json['essence'] as Map<String, dynamic>? ?? const {},
+    ),
+    nutrients: _intMapFromJson(
+      json['nut'] as Map<String, dynamic>? ?? const {},
     ),
     growthPotions: math.max(0, (json['potions'] as num?)?.toInt() ?? 0),
     potionBuyDay: json['potionBuyDay'] as String?,
@@ -2541,6 +2621,11 @@ class SaveGame {
     weeklyBought: {
       if (json['weeklyBought'] is Map)
         for (final e in (json['weeklyBought'] as Map).entries)
+          if (e.value is String) '${e.key}': e.value as String,
+    },
+    offers: {
+      if (json['ofr'] is Map)
+        for (final e in (json['ofr'] as Map).entries)
           if (e.value is String) '${e.key}': e.value as String,
     },
     ownedSkins:
@@ -2724,6 +2809,13 @@ class SaveGame {
     if (equippedSkills.isNotEmpty) 'equippedSkills': equippedSkills,
     if (skillShards.isNotEmpty) 'skillShards': skillShards,
     if (researchLevels.isNotEmpty) 'rsL': researchLevels,
+    if (researchDoctrines.isNotEmpty) 'rsD': researchDoctrines,
+    if (researchDoctrinePending.isNotEmpty) 'rsDP': researchDoctrinePending,
+    if (researchDoctrineAt.isNotEmpty) 'rsDT': researchDoctrineAt,
+    if (duelPresets.isNotEmpty) 'dPs': duelPresets,
+    if (autoUpgradeOn) 'kAU': true,
+    if (autoStarOn) 'kAS': true,
+    if (autoDailyOn) 'kAD': true,
     if (researchSlots.isNotEmpty)
       'rsS': [for (final r in researchSlots) r.toJson()],
     if (researchSamples != 0) 'rsC': researchSamples,
@@ -2731,6 +2823,7 @@ class SaveGame {
     if (researchPassExpiresAt != null)
       'researchPassExpiresAt': researchPassExpiresAt!.toUtc().toIso8601String(),
     if (essence.isNotEmpty) 'essence': essence,
+    if (nutrients.isNotEmpty) 'nut': nutrients,
     if (growthPotions > 0) 'potions': growthPotions,
     if (potionBuyDay != null) 'potionBuyDay': potionBuyDay,
     if (potionBuyCount > 0) 'potionBuyN': potionBuyCount,
@@ -2783,6 +2876,7 @@ class SaveGame {
     if (growthPassExpiresAt != null)
       'growthPassExpiresAt': growthPassExpiresAt!.toIso8601String(),
     if (weeklyBought.isNotEmpty) 'weeklyBought': weeklyBought,
+    if (offers.isNotEmpty) 'ofr': offers,
     'ownedSkins': ownedSkins.toList(),
     'redeemedPurchases': redeemedPurchases.toList(),
     'blockedUserIds': blockedUserIds.toList(),
@@ -2832,6 +2926,11 @@ class SaveGame {
   static Map<String, int> _intMapFromJson(Map<String, dynamic> json) => {
     for (final e in json.entries) e.key: (e.value as num).toInt(),
   };
+
+  /// 문자열 맵(교리 등) — 꼴이 틀리면 빈 맵.
+  static Map<String, String> _strMapFromJson(Object? raw) => raw is Map
+      ? {for (final e in raw.entries) '${e.key}': '${e.value}'}
+      : const {};
 
   /// 알 수 없는 버프 key 는 무시(미래 버전 호환).
   static Map<BuffKind, DateTime> _buffsFromJson(Map<String, dynamic> json) {

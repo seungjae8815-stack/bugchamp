@@ -2503,6 +2503,20 @@ void main() {
         expect(r.extra['clamped'], isFalse);
       });
 
+      test('첫 스킬 무료(일반 하나)는 받고 · 표식은 지워 올려도 남는다', () {
+        final common = sk.skills.firstWhere((d) => d.grade == Grade.common);
+        final picked = pickFreeSkill(stored(), sk, common.id).save!;
+        final r = actions.mergeSave(stored(), picked.toJson());
+        expect(r.save!.skillLevels[common.id], 1);
+        expect(r.save!.firstFreeUsed, contains(kFreeSkillPickKey));
+        expect(r.extra['clamped'], isFalse);
+
+        // 표식을 지워 올려도 저장본 표식이 남는다 — 앱이 무료를 다시 보여 주지 않는다.
+        final again = r.save!.copyWith(firstFreeUsed: const {});
+        final r2 = actions.mergeSave(r.save!, again.toJson());
+        expect(r2.save!.firstFreeUsed, contains(kFreeSkillPickKey));
+      });
+
       test('조각 없이 레벨만 올린 편집은 저장본 레벨로 되돌린다', () {
         final client = stored().copyWith(
           skillLevels: {for (final d in sk.skills) d.id: sk.maxLevel},

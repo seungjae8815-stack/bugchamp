@@ -10,7 +10,9 @@ List<({IapProduct product, DateTime until})> activePasses(
   IapConfig cfg,
   DateTime now,
 ) {
-  IapProduct? first(IapType t) => cfg.byType(t).firstOrNull;
+  // 숨긴 상품(연구·성장 패스 — 올인원 안에 남음)도 보유 표시·만료 알림은 해야 한다.
+  IapProduct? first(IapType t) =>
+      cfg.products.where((p) => p.type == t).firstOrNull;
   return [
     for (final (type, active, until) in [
       (IapType.pass, s.passActive(now), s.passExpiresAt),

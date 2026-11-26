@@ -125,14 +125,45 @@ class GameActions {
         speciesOf: (id) =>
             config.speciesList.where((x) => x.id == id).firstOrNull,
         newGen: config.pet.individualGrade.enabled,
+        // 성장 기금 — 이미 닿은 마일스톤을 사는 즉시 준다(모은 보스 수).
+        bosses: collectedBosses(save, config.run, config.roadmap).length,
       ),
     );
+  }
+
+  /// 성장 기금 받기 · 출석 패스 출석(2026-11-18, core_save `offers.dart`) — 기록(`ofr`)이 서버 소유라 여기서만 바뀐다.
+  /// 앱은 먼저 세이브를 올린 뒤 부른다(보스 수는 방금 올린 저장본으로 센다). [kind] = `fund` · `season`.
+  ActionResult offerClaim(SaveGame save, {required String kind}) {
+    final t = now().toUtc();
+    final next = switch (kind) {
+      'fund' => claimFund(
+        save,
+        config.iap,
+        collectedBosses(save, config.run, config.roadmap).length,
+      ),
+      'season' => seasonCheckIn(
+        save,
+        config.iap,
+        config.battle,
+        t,
+        fairy: config.fairy,
+      ),
+      _ => null,
+    };
+    if (next == null) return const ActionResult.fail('nothing_to_claim');
+    // 저장 횟수를 올린다(교리와 같은 이유 — 응답 전 옛 업로드가 받은 몫을 덮지 못하게 `stale_save`).
+    return ActionResult.ok(next.copyWith(saveRev: save.saveRev + 1));
   }
 
   /// 세이브 편집으로 위조하지 못하게 **서버가 소유하는** 필드들.
   /// 트로피·시즌기록(랭킹), IAP 지급물(결제)·부화기 슬롯(IAP). 업로드 때
   /// 클라 값을 무시하고 서버 저장본 값으로 덮는다.
   static const _serverOwnedKeys = {
+    // 갈림길 교리(2026-11-16) — 켜진 교리·바꾸는 중인 교리·켜지는 시각. `/research/doctrine` 만 바꾼다
+    // (앱이 올린 값을 믿으면 다시 고르기 대기를 건너뛰어 보스 앞에서만 보스 전문을 켤 수 있다).
+    'rsD',
+    'rsDP',
+    'rsDT',
     // 왕중왕전(2026-11-10) — 표본·최고 성적·반영한 주·참가 중인 주와 곤충. 앱이 지우면 표본이 다시 결투에 나간다.
     'rtB',
     'ktC',
@@ -150,6 +181,8 @@ class GameActions {
     'boughtOnce',
     'growthPassExpiresAt',
     'weeklyBought',
+    // 성장 기금 · 젤리 저금통 · 출석 패스 기록(2026-11-18) — 결제와 `/offer/claim` 만 바꾼다.
+    'ofr',
     'adsRemoved',
     'passExpiresAt',
     // ⚠️ 무한 버프 패스도 **서버 소유**여야 한다. 여기 없던 탓에 서버가
@@ -325,6 +358,9 @@ class GameActions {
       'abRL',
       'abRS',
     ],
+    // 양분 통(1.0.29, 2026-11-14 추출) — 모르는 앱(1.0.28)이 올리면 저장본의 통을 지킨다.
+    // 키스톤 설정(1.0.29, 2026-11-16) — 출정 프리셋·자동 강화·별 강화·매일 무료 켜기(교리 `rsD`·`rsDP`·`rsDT` 는 서버 소유).
+    31: ['nut', 'dPs', 'kAU', 'kAS', 'kAD'],
   };
 
   /// feat 20(1.0.18)에 생긴 **장비 옵션 키** — 그보다 낮은 앱은 모르고 빼고 올린다.
@@ -1165,11 +1201,20 @@ class GameActions {
         freebies;
 
     var levelCost = 0;
+    // 첫 스킬 무료(2026-11-26, core_save `pickFreeSkill`) — 이번 업로드에서 처음 쓴 표식이 있고 새로 연 **일반** 스킬이 있으면
+    // 해금 조각 하나 몫을 봐준다. 표식(`ffu`)은 위 병합에서 줄지 않게 합쳐져 계정당 한 번뿐이다.
+    var freePick =
+        out.firstFreeUsed.contains(kFreeSkillPickKey) &&
+        !stored.firstFreeUsed.contains(kFreeSkillPickKey);
     for (final def in cfg.skills) {
       final from = stored.skillLevels[def.id] ?? 0;
       final to = out.skillLevels[def.id] ?? 0;
       for (var lv = from; lv < to; lv++) {
         if (lv == from && lv > 0 && stored.skillTrainingId == def.id) continue;
+        if (lv == 0 && freePick && def.grade == Grade.common) {
+          freePick = false;
+          continue;
+        }
         levelCost += lv == 0 ? cfg.unlockShards : cfg.shardsForLevel(def, lv);
       }
     }
@@ -1623,7 +1668,10 @@ class GameActions {
         : stored.researchLevels;
     final stats = _envelopeStats(stored, researchLevels: envResearch);
     // 연구소 선물 감각·교환 협상도 같은 레벨(연구마다 max(저장본, 클라), 최대 레벨까지)로 넓힌다.
-    final envFx = _researchFx(envResearch);
+    final envFx = _researchFx(
+      envResearch,
+      settleDoctrines(stored, t).researchDoctrines,
+    );
     // 봉투는 **올라온 세이브가 있는 자리**로 잰다(2026-09-15). 가 본 난이도로는
     // 자유롭게 오갈 수 있어서(B안), 저장본이 쉬움인데 클라가 극한 사냥터 11 에
     // 올라가 60초를 놀면 저장본 기준 봉투(쉬움)로는 극한 수입이 100배라 잘린다.
@@ -1688,8 +1736,8 @@ class GameActions {
         carryAvail;
 
     final merged = Map<String, dynamic>.from(clientJson);
-    // 보호 필드는 서버 저장본 값으로 (없는 키/null 까지 정확히).
-    final storedJson = stored.toJson();
+    // 보호 필드는 서버 저장본 값으로 (없는 키/null 까지 정확히). 대기가 끝난 교리는 여기서 켠다([settleDoctrines]).
+    final storedJson = settleDoctrines(stored, t).toJson();
     for (final k in _serverOwnedKeys) {
       if (storedJson.containsKey(k)) {
         merged[k] = storedJson[k];
@@ -1697,6 +1745,9 @@ class GameActions {
         merged.remove(k);
       }
     }
+    // 계정을 만든 시각은 저장본 값(2026-11-18 보안 점검) — 과거로 고쳐 올리면 젤리 저금통이 바로 가득 찼다
+    // (강화 대성공·연구 영감 seed 를 다시 굴리는 길도 함께 닫힌다).
+    merged['createdAt'] = storedJson['createdAt'];
     _mergeGiftDoubles(stored, merged, t);
     _mergeDailyClaims(stored, merged);
     _mergePotionBuy(stored, merged, t);
@@ -1716,6 +1767,17 @@ class GameActions {
         if (kFirstFreeKeys.contains('$x')) '$x',
     };
     if (ffu.isNotEmpty) merged['ffu'] = ffu.toList();
+    // 출정 프리셋(2026-11-16)은 3벌 × 3마리 · 짧은 id 만 — 조작 업로드가 세이브를 키우지 못하게(세이브 호환 점검).
+    if (merged['dPs'] is List) {
+      merged['dPs'] = [
+        for (final p in (merged['dPs'] as List).take(3))
+          [
+            if (p is List)
+              for (final id in p.take(3))
+                if (id is String && id.length <= 64) id,
+          ],
+      ];
+    }
     final bgH = max(
       stored.beginnerHatches,
       (merged['bgH'] as num?)?.toInt() ?? 0,
@@ -2178,9 +2240,11 @@ class GameActions {
       final asSeen = b.stage == LifeStage.egg
           ? b.copyWith(stage: LifeStage.larva)
           : b;
+      // 아는 앱은 사라진 곤충이 모은 등급 양분도 함께 넘긴다(먹이기·추출 — `bugGradeFeedValue`).
       allow[sp.id] =
           (allow[sp.id] ?? 0) +
-          cfg.essenceOf(asSeen, config.pet.rarityOf(asSeen, sp));
+          cfg.essenceOf(asSeen, config.pet.rarityOf(asSeen, sp)) +
+          (absorbed ? b.gradeWorth : 0);
     }
     final diff =
         stored.materialCount(MaterialKind.jelly) -
@@ -2251,7 +2315,10 @@ class GameActions {
     final byJelly = cfg.potionJelly <= 0 ? 0 : spent ~/ cfg.potionJelly;
     final buyLeft = max(0, min(byJelly, cfg.potionDailyBuy - boughtUsed));
     // 하루 한도는 약초학 보너스까지(2026-11-12) — 저장본 연구 레벨로(이번 업로드에서 올린 레벨은 다음 업로드부터).
-    final dropCap = potionDropDailyFor(cfg, _researchFx(stored.researchLevels));
+    final dropCap = potionDropDailyFor(
+      cfg,
+      _researchFx(stored.researchLevels, stored.researchDoctrines),
+    );
     final dropLeft = max(0, dropCap - dropsUsed);
     final slots = {for (final x in bossDexSlots(config.run)) x.id};
     final newBosses = out.bossDex
@@ -2393,6 +2460,20 @@ class GameActions {
           id: b.id,
           worth: bugFeedValue(b, rarity),
         ));
+      }
+    }
+    // 양분 통(2026-11-14 추출) — 줄어든 몫은 이번에 오른 곤충 가치의 근거가 되고(통에서 넣었다),
+    // 늘어난 몫은 아래에서 사라진 같은 종 곤충 가치만큼만 인정한다(곤충 게이지와 같은 [worthPool] 을 나눠 쓴다).
+    final bagIn = <String, int>{};
+    if (useWorth) {
+      for (final sid in {...stored.nutrients.keys, ...client.nutrients.keys}) {
+        final was = stored.nutrients[sid] ?? 0;
+        final now = max(0, client.nutrients[sid] ?? 0);
+        if (now < was) {
+          worthPool.putIfAbsent(sid, () => []).add((id: '', worth: was - now));
+        } else if (now > was) {
+          bagIn[sid] = now - was;
+        }
       }
     }
     var gachaLeft = newGachaAllowance;
@@ -2571,7 +2652,50 @@ class GameActions {
         }),
       );
     }
-    return changed ? client.copyWith(bugs: bugs) : client;
+    // 양분 통 — 곤충 게이지 검사 뒤에 남은 가치로 늘어난 몫을 본다. 모르면(게이지 꺼짐·옛 규칙 앱) 저장본 그대로.
+    var nut = client.nutrients;
+    var nutChanged = false;
+    if (!useWorth) {
+      final same =
+          nut.length == stored.nutrients.length &&
+          nut.entries.every((e) => stored.nutrients[e.key] == e.value);
+      if (!same) {
+        nut = stored.nutrients;
+        nutChanged = true;
+      }
+    } else {
+      final fixed = <String, int>{
+        for (final e in nut.entries)
+          if (e.value > 0) e.key: e.value,
+      };
+      nutChanged = fixed.length != nut.length;
+      for (final e in bagIn.entries) {
+        if (takeRarityWorth(
+          speciesId: e.key,
+          gain: e.value,
+          pool: worthPool,
+          used: fodderUsed,
+        )) {
+          continue;
+        }
+        final left = worthPool[e.key] ?? const [];
+        final room = left.fold(0, (a, x) => a + x.worth);
+        worthPool.remove(e.key);
+        final keep = (stored.nutrients[e.key] ?? 0) + room;
+        if (keep > 0) {
+          fixed[e.key] = keep;
+        } else {
+          fixed.remove(e.key);
+        }
+        nutChanged = true;
+      }
+      if (nutChanged) nut = fixed;
+    }
+    if (!changed && !nutChanged) return client;
+    return client.copyWith(
+      bugs: changed ? bugs : null,
+      nutrients: nutChanged ? nut : null,
+    );
   }
 
   /// 성장물약 젤리 구매 하루 기록 병합(2026-10-12) — **날짜는 뒤로 가지 않고**, 같은 날이면 개수가 줄지 않는다.
@@ -2664,7 +2788,10 @@ class GameActions {
         characterLevel: stored.level,
         bugsCollected: stored.bugBuffCount,
       ),
-      _researchFx(researchLevels ?? stored.researchLevels),
+      _researchFx(
+        researchLevels ?? stored.researchLevels,
+        stored.researchDoctrines,
+      ),
       evadeBudget: config.run.evadeBudgetResearch,
     );
     return CharacterStats(
@@ -2688,15 +2815,18 @@ class GameActions {
   /// 연구소 부상 시간 단축(`injuryTime`) — 앱 `save_controller` 와 같은 함수.
   int _injurySecs(int secs, SaveGame save) => researchScaledSeconds(
     secs,
-    _researchFx(save.researchLevels),
+    _researchFx(save.researchLevels, save.researchDoctrines),
     ResearchEffect.injuryTime,
   );
 
   /// 연구 레벨 → 효과(연구 설정이 없으면 0).
-  ResearchEffects _researchFx(Map<String, int> levels) {
+  ResearchEffects _researchFx(
+    Map<String, int> levels, [
+    Map<String, String> doctrines = const {},
+  ]) {
     final cfg = config.research;
     if (cfg == null || levels.isEmpty) return ResearchEffects.none;
-    return researchEffects(cfg, levels);
+    return researchEffects(cfg, levels, doctrines: doctrines);
   }
 
   /// 업로드 JSON 의 정수 하나 — 숫자가 아니거나(문자열·null·목록) 무한·터무니없이 큰 값이면 null.
@@ -2975,6 +3105,9 @@ class GameActions {
     DateTime t,
   ) {
     final top = stored.topTier;
+    // 마지막 난이도(극한) 너머는 없다(2026-11-18 보안 점검) — 받아 주면 `tTA` 가 48시간마다 다시 찍혀
+    // 젤리 팩 "난이도 진입 기념" 보너스가 끊기지 않았다. 극한 뒤는 심연이 받는다.
+    if (top >= config.run.zoneTiers.length - 1) return top;
     final finalId = config.run.bossArtId(top, config.run.zonesPerTier);
     final killed =
         collectedBosses(stored, config.run, config.roadmap).contains(finalId) ||
@@ -3160,15 +3293,43 @@ class GameActions {
     // 연구 패스(2026-10-25) — 이 업로드 구간 어디서든 켜져 있었으면 단축을 봐준다(서버 소유 만료 시각, 너그러운 쪽).
     final passOn =
         stored.researchPassExpiresAt?.isAfter(stored.lastSeen) ?? false;
-    final cutNow = researchTimeCut(cfg, levels, pass: passOn);
+    // 교리(2026-11-16)는 서버 소유 — 구간 중 바뀌는 길은 대기 끝(이 시각까지 켜진 교리로 너그럽게 본다)뿐이다.
+    // 바꾸기·고르기는 서버 행동이라 앱이 그 전에 업로드한다(행동 전 시작한 연구는 이미 저장본에 있다).
+    final doctrinesNow = settleDoctrines(stored, t).researchDoctrines;
+    final timeDoctrines = doctrinesNow;
+    final cutNow = researchTimeCut(
+      cfg,
+      levels,
+      pass: passOn,
+      doctrines: timeDoctrines,
+    );
     // 연구 효율 자기 단계는 그 아래 레벨까지의 단축(앱: 시작할 때의 레벨로 값을 매긴다).
     double cutFor(ResearchDef d, int lv) =>
         d.effect != ResearchEffect.researchTime
         ? cutNow
-        : researchTimeCut(cfg, {...levels, d.id: lv - 1}, pass: passOn);
+        : researchTimeCut(
+            cfg,
+            {...levels, d.id: lv - 1},
+            pass: passOn,
+            doctrines: timeDoctrines,
+          );
+    // 주간 주제 · 영감(2026-11-15, 앱 `researchPrice` 와 같은 [ResearchConfig.timeMultOf]) — 칸을 연 주는 이 업로드 구간
+    // 어딘가라 구간 양 끝 주 중 짧은 쪽을 봐준다(주 경계에 걸친 업로드). 영감은 저장본 생성 시각(계정)으로 잰다.
+    final seed = researchSeedOf(stored);
+    final weeks = {
+      abyssWeekId(stored.lastSeen, config.battle),
+      abyssWeekId(t, config.battle),
+    };
+    double multOf(ResearchDef d, int lv) => weeks
+        .map((w) => cfg.timeMultOf(d, lv, seed: seed, weekId: w))
+        .reduce(min);
     int secsOf(ResearchDef d, int lv) => max(
       1,
-      (cfg.timeAt(d, lv).inMilliseconds * (1 - cutFor(d, lv)) / 1000).round(),
+      (cfg.timeAt(d, lv).inMilliseconds *
+              (1 - cutFor(d, lv)) *
+              multOf(d, lv) /
+              1000)
+          .round(),
     );
     int leftAtStored(ResearchSlot r) =>
         max(0, r.endsAt.difference(stored.lastSeen).inSeconds);
@@ -3277,9 +3438,11 @@ class GameActions {
     // ⚠️ 2026-10-28: 예전엔 "줄어든 표본 + 허용치 < 값"이면 판정 전체를 실패시켜, 짧은 간격에 정예 표본 1개만 더 얻어도
     // (허용치 0) 같은 업로드의 연구 시작까지 되돌렸다 — 시작한 단계가 없어도(값 0) 걸렸다
     // (운영 요약 `research 시간·젤리 판정 실패 · 표본 88 → 89 → 88(경과 10초)`). 이제 넘친 표본만 자른다.
+    // 시간 학파 표본 감소(2026-11-16) — 교리는 서버 소유라 이 시각의 교리로 잰다(대기가 끝난 교리까지 — 너그러운 쪽).
+    final sampleFx = researchEffects(cfg, levels, doctrines: doctrinesNow);
     final samplesNeed = started.fold<int>(
       0,
-      (a, s) => a + max(0, cfg.costAt(s.d, s.lv).samples),
+      (a, s) => a + cfg.samplesAt(s.d, s.lv, sampleFx),
     );
     final paidBase = stored.researchSamples - samplesNeed;
     if (paidBase + allow < 0) ok = false;
@@ -3311,13 +3474,21 @@ class GameActions {
 
     // 걸렸다 — 저장본 레벨·진행 칸(값을 치른 산 칸은 남긴다) + 환불.
     var pSamples = 0, pFossil = 0, pGold = 0, pMats = 0;
+    // 절약 학파·화석 절약 교리로 깎인 값을 냈다 — 같은 값으로 돌려준다(앱 `researchPrice`).
+    final costCut = sampleFx.of(ResearchEffect.researchCost);
+    final fossilCut = sampleFx.of(ResearchEffect.fossilCost);
     for (final s in started) {
       final c = cfg.costAt(s.d, s.lv);
-      pSamples += c.samples;
-      pFossil += c.fossil;
-      if (c.goldMinutes > 0) pGold += _huntCap(stored, c.goldMinutes).gold;
+      pSamples += cfg.samplesAt(s.d, s.lv, sampleFx);
+      pFossil += (c.fossil * (1 - fossilCut)).round();
+      if (c.goldMinutes > 0) {
+        pGold += _huntCap(stored, c.goldMinutes * (1 - costCut)).gold;
+      }
       if (c.materialMinutes > 0) {
-        pMats += _huntCap(stored, c.materialMinutes).materialsEach;
+        pMats += _huntCap(
+          stored,
+          c.materialMinutes * (1 - costCut),
+        ).materialsEach;
       }
     }
     return _ResearchVerdict(
@@ -3499,7 +3670,7 @@ class GameActions {
     // 사냥 분치 선물이 없는 설정(구 데이터)이면 예전처럼 그대로 둔다.
     if (maxMin <= 0) return g;
     // 앱은 정액·분치 중 큰 쪽에 선물 감각(연구)을 곱해 적는다 — 상한도 같은 배율.
-    final fx = _researchFx(s.researchLevels);
+    final fx = _researchFx(s.researchLevels, s.researchDoctrines);
     final cap = _huntCap(s, maxMin);
     final goldCap = giftAmountScaled(max(maxGold, cap.gold), fx);
     final matCap = giftAmountScaled(max(maxMat, cap.materialsEach), fx);
@@ -3842,7 +4013,7 @@ class GameActions {
   }
 
   /// 받아 준 업로드가 저장본보다 **뒤로 간 것**(2026-11-12 기록 보강) — 연구 레벨 합 · 같은 최고 난이도에서
-  /// 캐릭터 레벨 · 강화 레벨 합 · 골드(9할 넘게). 정상 플레이로는 거의 안 줄어드는 값들이라, 줄면 누가 덮었는지
+  /// 캐릭터 레벨 · 강화 레벨 합. 정상 플레이로는 거의 안 줄어드는 값들이라, 줄면 누가 덮었는지
   /// 로그로 남긴다(잘림 기록은 늘어난 값만 본다). 없으면 null.
   static String? regressionNote(SaveGame stored, SaveGame next) {
     int sum(Iterable<int> xs) => xs.fold(0, (a, b) => a + b);
@@ -3859,9 +4030,8 @@ class GameActions {
       final un = sum(next.upgradeLevels.values);
       if (un < us) parts.add('강화 합 $us→$un');
     }
-    if (stored.gold > 1000000 && next.gold < stored.gold ~/ 10) {
-      parts.add('골드 ${stored.gold}→${next.gold}');
-    }
+    // 골드는 보지 않는다(2026-11-15) — 1.0.28 의 재료 없는 강화·꾹 누르기로 골드를 9할 넘게 쓰는 게 정상이라
+    // 시간마다 7계정씩 알림이 떴다. 덮어쓰기는 연구·레벨·강화가 함께 줄어 위에서 잡힌다.
     if (parts.isEmpty) return null;
     return '${parts.join(' · ')} · rev ${stored.saveRev}→${next.saveRev}';
   }
@@ -4207,13 +4377,25 @@ class GameActions {
     final tr = config.battle.training;
     // 연구소 결투 분야(설계 §9·§10) — 이 세이브의 연구(방어팀이면 상대 세이브)로 공격·방어·체력에 곱하고 치명·근성을 더한다.
     // 리그·방어팀·길드전·대회(`teamSize: 1`)가 모두 이 길을 탄다. 앱 `duelBugFor` 와 같은 배율.
-    final fx = _researchFx(duelResearchLevels(save, at));
+    final fx = _researchFx(
+      duelResearchLevels(save, at),
+      settleDoctrines(save, at).researchDoctrines,
+    );
     final rAtk = 1 + fx.of(ResearchEffect.duelAtk);
     final rDef = 1 + fx.of(ResearchEffect.duelDef);
     final rHp = 1 + fx.of(ResearchEffect.duelHp);
     // 급소 공략 = 치명 확률 %p 가산(엔진 `critMax` 그대로 자른다) · 근성 단련 = 탭 반격 문턱 낮춤(`clutchEase`).
     final rCrit = fx.of(ResearchEffect.duelCrit);
     final rEase = fx.of(ResearchEffect.duelGrit);
+    // 혈통 특성이 있는 곤충의 치명(피의 일격 공명) · 선봉(첫 곤충 공격)·후위(마지막 곤충 체력) 교리(2026-11-16).
+    // 선봉·후위는 3마리 결투(리그·방어팀·길드전 — [teamSize] 없음)에만. 앱 `duelTeamFor` 와 같은 자리.
+    // 특성 전투 스위치(`traitBattleScale` 0 — §2.5 위조 대비)가 꺼지면 공명 몫도 함께 꺼진다.
+    final rTrait = petConfig.traitBattleScale > 0
+        ? fx.of(ResearchEffect.traitDuelCrit)
+        : 0.0;
+    final lineup = teamSize == null && bugIds.length > 1;
+    final rLead = lineup ? fx.of(ResearchEffect.duelLeadAtk) : 0.0;
+    final rAnchor = lineup ? fx.of(ResearchEffect.duelAnchorHp) : 0.0;
     return (
       team: [
         for (var i = 0; i < bugIds.length; i++)
@@ -4286,8 +4468,12 @@ class GameActions {
                   atkMult: rAtk,
                   defMult: rDef,
                   hpMult: rHp,
-                  crit: rCrit,
+                  crit: rCrit + (bug.trait != BugTrait.none ? rTrait : 0),
                   clutchEase: rEase,
+                )
+                .withTraining(
+                  atkMult: i == 0 ? 1 + rLead : 1,
+                  hpMult: i == bugIds.length - 1 ? 1 + rAnchor : 1,
                 )
                 .withAura(aura.role, aura.value);
           }(),
@@ -4750,7 +4936,7 @@ class GameActions {
 
     final run = config.run;
     // 연구소: 골드·찾기 배율 + 방치 효율 — 앱 `_applyOffline` 과 같은 함수(core_run `research_apply.dart`).
-    final research = _researchFx(save.researchLevels);
+    final research = _researchFx(save.researchLevels, save.researchDoctrines);
     final stats = applyResearchIdleStats(
       deriveStats(
         run,
@@ -4812,7 +4998,7 @@ class GameActions {
       now: t,
       rng: rng,
       newId: _uuid.v4,
-      research: _researchFx(save.researchLevels),
+      research: _researchFx(save.researchLevels, save.researchDoctrines),
     );
     final newBugs = drops.bugs;
     final mats = drops.materials;
@@ -4909,7 +5095,7 @@ class GameActions {
     }
     final tier = cfg.rollTier(rng);
     // 선물 감각(연구) — 골드·재료만(젤리는 그대로, §2.6).
-    final fx = _researchFx(save.researchLevels);
+    final fx = _researchFx(save.researchLevels, save.researchDoctrines);
     int up(int v) => giftAmountScaled(v, fx);
     final gift = GiftMail(
       id: _uuid.v4(),
@@ -5171,7 +5357,7 @@ class GameActions {
       Duration(
         seconds: researchScaledSeconds(
           petConfig.breakthroughDuration(tier),
-          _researchFx(save.researchLevels),
+          _researchFx(save.researchLevels, save.researchDoctrines),
           ResearchEffect.trainTime,
         ),
       ),
@@ -5378,7 +5564,7 @@ class GameActions {
       return const ActionResult.fail('not_claimed');
     }
     // 앱 금액엔 선물 감각(연구)이 실린다 — 상한도 같은 배율(정액도 같은 배율, 앱과 같게).
-    final fx = _researchFx(save.researchLevels);
+    final fx = _researchFx(save.researchLevels, save.researchDoctrines);
     final cap = giftRewardScaled(_huntCap(save, reward.huntMinutes), fx);
     final gold = max(
       giftAmountScaled(reward.gold, fx),
@@ -5504,7 +5690,7 @@ class GameActions {
               save.ownedSkins,
               sp.id,
             ),
-            _researchFx(save.researchLevels),
+            _researchFx(save.researchLevels, save.researchDoctrines),
             ResearchEffect.breedTime,
           ),
         ),
@@ -5566,7 +5752,7 @@ class GameActions {
           id: _uuid.v4(),
           species: sp,
           cfg: petConfig,
-          research: _researchFx(save.researchLevels),
+          research: _researchFx(save.researchLevels, save.researchDoctrines),
         )
         .copyWith(stageSince: t);
 
@@ -5631,7 +5817,10 @@ class GameActions {
         : config.iap.skinnedReleaseMaterial(
             petConfig.releaseMaterial(
               grade,
-              research: _researchFx(save.researchLevels),
+              research: _researchFx(
+                save.researchLevels,
+                save.researchDoctrines,
+              ),
             ),
             save.ownedSkins,
             bug.speciesId,
@@ -7360,6 +7549,47 @@ class GameActions {
         eventFatigue: save.prunedEventFatigue(t)..remove(bugId),
       ),
       extra: {'jelly': cost},
+    );
+  }
+
+  /// 갈림길 교리 고르기·바꾸기·젤리로 바로 켜기(2026-11-16) — 교리는 서버 소유라 여기서만 바뀐다(core_save [chooseDoctrine]).
+  ActionResult researchDoctrine(
+    SaveGame save, {
+    required String pair,
+    required String doctrine,
+    bool instant = false,
+  }) {
+    final rc = config.research;
+    if (rc == null || rc.doctrines.isEmpty) {
+      return const ActionResult.fail('unknown_doctrine');
+    }
+    final r = chooseDoctrine(
+      save,
+      rc,
+      pair,
+      doctrine,
+      now().toUtc(),
+      instant: instant,
+    );
+    if (!r.isOk) return ActionResult.fail(r.error!);
+    // 저장 횟수를 올린다(`kotkApply` 와 같은 이유 — 응답 전 옛 업로드가 젤리·교리를 덮지 못하게 `stale_save`).
+    return ActionResult.ok(
+      r.save!.copyWith(saveRev: save.saveRev + 1),
+      extra: {'jelly': r.extra['jelly']},
+    );
+  }
+
+  /// 심연 연구 젤리 즉시 완료(2026-11-14 사장님 확정) — 심연 연구 칸은 서버가 시간을 재므로 여기서 끝낸다.
+  ActionResult abyssLabFinish(SaveGame save) {
+    final rc = config.research;
+    if (rc == null || !rc.abyssLab.enabled) {
+      return const ActionResult.fail('unknown_research');
+    }
+    final r = finishAbyssLabNow(save, rc, now().toUtc());
+    if (r.save == null) return ActionResult.fail(r.error!);
+    return ActionResult.ok(
+      r.save!.copyWith(saveRev: save.saveRev + 1),
+      extra: {'jelly': r.jelly},
     );
   }
 

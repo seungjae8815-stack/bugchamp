@@ -29,6 +29,9 @@ export const PRICE_KRW: Record<string, number> = {
   research_pass: 5500,
   all_pass: 16500,
   weekly_bundle: 2200,
+  growth_fund: 11000,
+  piggy_bank: 3300,
+  season_pass: 5500,
   remove_ads: 0,
 }
 

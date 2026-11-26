@@ -76,21 +76,22 @@ void main() {
       ),
     );
 
-    testWidgets('1.0.28 7줄 + 건너뛴 기기는 1.0.27 2줄까지', (tester) async {
+    testWidgets('1.0.29 9줄 + 건너뛴 기기는 1.0.28 7줄까지', (tester) async {
       await tester.pumpWidget(host(const Locale('ko'), 300));
-      expect(kWhatsNewVersion, '1.0.28');
-      expect(kPrevWhatsNewVersion, '1.0.27');
+      expect(kWhatsNewVersion, '1.0.29');
+      expect(kPrevWhatsNewVersion, '1.0.28');
+      expect(find.textContaining('갈림길 교리'), findsWidgets);
       expect(find.textContaining('왕중왕전'), findsWidgets);
       expect(
         whatsNewItems(lookupAppLocalizations(const Locale('ko'))),
-        hasLength(7),
+        hasLength(9),
       );
       expect(
         whatsNewItems(
           lookupAppLocalizations(const Locale('ko')),
           withPrev: true,
         ),
-        hasLength(9),
+        hasLength(16),
       );
       expect(tester.takeException(), isNull);
     });

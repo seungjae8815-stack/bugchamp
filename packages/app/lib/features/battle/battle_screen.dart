@@ -743,6 +743,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                             ],
                           ),
                           _teamAuraLine(l, data, save, locale),
+                          ?_presetRow(l, save, adults),
                         ],
                       ),
               ),
@@ -2478,6 +2479,89 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
       }
     }
     return best;
+  }
+
+  /// 키스톤 "출정 프리셋"(2026-11-16) — 칸 1~3: 누르면 불러오고 길게 누르면 지금 편성을 저장한다. 키스톤이 안 열렸으면 null.
+  Widget? _presetRow(
+    AppLocalizations l,
+    SaveGame save,
+    List<IndividualBug> adults,
+  ) {
+    final ctrl = ref.read(saveControllerProvider.notifier);
+    if (!ctrl.keystoneOn('duelPresets')) return null;
+    final have = {for (final b in adults) b.id};
+    // 빈 칸은 '' 로 자리를 지켜 저장한다(선봉·후위 교리가 자리를 본다) — 하나라도 있어야 저장된 칸.
+    bool filled(int i) =>
+        i < save.duelPresets.length &&
+        save.duelPresets[i].any((id) => id.isNotEmpty);
+    // 경기장 그림 위라 어두운 바탕을 깐다(2026-11-16 에뮬 — 바탕 없이 회색 글씨가 안 읽혔다).
+    return Container(
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+      decoration: BoxDecoration(
+        color: const Color(0xAA000000),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Tooltip(
+            message: l.duelPresetHint,
+            child: Text(
+              l.duelPresetTitle,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          for (var i = 0; i < 3; i++) ...[
+            const SizedBox(width: 6),
+            Expanded(
+              child: OutlinedButton(
+                key: Key('duelPreset$i'),
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: kHoney,
+                  backgroundColor: filled(i)
+                      ? const Color(0x33F2B33D)
+                      : const Color(0x22FFFFFF),
+                  side: BorderSide(
+                    color: filled(i) ? kHoney : const Color(0x55FFFFFF),
+                  ),
+                ),
+                onPressed: () {
+                  final ids = i < save.duelPresets.length
+                      ? save.duelPresets[i]
+                      : const <String>[];
+                  if (!filled(i)) {
+                    showCenterToast(context, l.duelPresetEmpty);
+                    return;
+                  }
+                  setState(() {
+                    for (var k = 0; k < 3; k++) {
+                      final id = k < ids.length ? ids[k] : null;
+                      _team[k] = id != null && have.contains(id) ? id : null;
+                    }
+                  });
+                  _persistTeam();
+                  showCenterToast(context, l.duelPresetLoaded(i + 1));
+                },
+                onLongPress: () async {
+                  await ctrl.saveDuelPreset(i, [
+                    for (final id in _team) id ?? '',
+                  ]);
+                  if (mounted) {
+                    showCenterToast(context, l.duelPresetSaved(i + 1));
+                  }
+                },
+                child: Text('${i + 1}'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _teamSlot(GameData data, SaveGame save, String locale, int index) {

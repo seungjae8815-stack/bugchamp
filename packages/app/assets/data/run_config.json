@@ -743,7 +743,11 @@
   {"id":"kotk16","kind":"kotk","goal":4,"title":{"ko":"전당의 영웅","en":"Hall Hero","ja":"殿堂の英雄"},"desc":{"ko":"왕중왕전 16강 이상","en":"King of Kings top 16","ja":"王中王戦ベスト16以上"}},
   {"id":"kotk4","kind":"kotk","goal":16,"title":{"ko":"왕중왕전 4강","en":"Kings Semifinalist","ja":"王中王戦ベスト4"},"desc":{"ko":"왕중왕전 4강 이상","en":"King of Kings top 4","ja":"王中王戦ベスト4以上"}},
   {"id":"kotk1","kind":"kotk","goal":64,"title":{"ko":"왕중왕","en":"King of Kings","ja":"王中王"},"desc":{"ko":"왕중왕전 우승","en":"Win the King of Kings","ja":"王中王戦で優勝"}},
-  {"id":"spec1","kind":"specimens","goal":1,"title":{"ko":"전사한 영웅의 주인","en":"Keeper of a Fallen Hero","ja":"散った英雄の主"},"desc":{"ko":"표본 1마리","en":"Own 1 specimen","ja":"標本1匹"}}
+  {"id":"spec1","kind":"specimens","goal":1,"title":{"ko":"전사한 영웅의 주인","en":"Keeper of a Fallen Hero","ja":"散った英雄の主"},"desc":{"ko":"표본 1마리","en":"Own 1 specimen","ja":"標本1匹"}},
+  {"id":"research100","kind":"researchTotal","goal":100,"title":{"ko":"연구 조수","en":"Lab Assistant","ja":"研究助手"},"desc":{"ko":"연구 레벨 합 100","en":"Total research level 100","ja":"研究レベル合計100"}},
+  {"id":"research300","kind":"researchTotal","goal":300,"title":{"ko":"연구원","en":"Researcher","ja":"研究員"},"desc":{"ko":"연구 레벨 합 300","en":"Total research level 300","ja":"研究レベル合計300"}},
+  {"id":"research600","kind":"researchTotal","goal":600,"title":{"ko":"수석 연구원","en":"Chief Researcher","ja":"主任研究員"},"desc":{"ko":"연구 레벨 합 600","en":"Total research level 600","ja":"研究レベル合計600"}},
+  {"id":"research870","kind":"researchTotal","goal":870,"title":{"ko":"연구소장","en":"Lab Director","ja":"研究所長"},"desc":{"ko":"모든 연구 완성(레벨 합 870)","en":"Complete all research (total 870)","ja":"全研究を完成(合計870)"}}
  ],
  "_zoneTiersEasyComment": "2026-11-09 사장님 확정: 쉬움 hp[1]·threat[1]·bossHp[0]·bossHp[1] 4칸은 시뮬 fit 이 아니라 실제 유저 전력(운영 DB 강화 분포 + zone_check)으로 맞췄다 — fit 결과로 덮지 말 것. 이유·방법은 CLAUDE.md §2.4. 2026-11-12 사장님 확정(이탈 방지 · 완만하게): bossHp[1] 4,500,000→1,600,000 · hp[2] 9492→1800 · threat[2] 614.95→400 · bossHp[2] 360885→700000 — 사냥터 2 보스를 잡을 누적 골드 75.7M→4.1M, 사냥터 3 에 시간을 나누고 사냥터 4 도착은 그대로(tool/zone_ladder.dart). 이 8칸도 fit 으로 덮지 않는다. 같은 날 에뮬 직접 플레이 뒤 다시 낮춤: bossHp[1] 1,600,000→800,000(실측 사냥터 2 수입 분당 약 880골드 — 누적 4.1M 은 수십 시간) · 사냥터 1 hp[0] 58→45 · threat[0] 4.99→3.5(강화 0 신규가 1분 안에 쓰러졌다) · 사냥터 3 threat[2] 400→300 · bossHp[2] 700,000→900,000(더 약하게 도착하는 사냥터 3 — balance_sim 도착 판정이 죽음이었다, 사냥터 4 도착은 그대로).",
  "zoneTiers": [

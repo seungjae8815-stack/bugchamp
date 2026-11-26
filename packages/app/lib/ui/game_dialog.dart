@@ -292,17 +292,8 @@ class GameDialog extends StatelessWidget {
                       SizedBox(width: 40, height: 40, child: iconWidget),
                       const SizedBox(width: 10),
                     ] else if (icon != null) ...[
-                      Container(
-                        width: 34,
-                        height: 34,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0x33EBA52F),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0x88EBA52F)),
-                        ),
-                        child: Icon(icon, color: _honey, size: 19),
-                      ),
+                      // 글리프 대신 그림(2026-11-24 사장님 — 창마다 그림). 대응표에 없거나 그림이 없으면 글리프.
+                      dialogGlyphArt(icon!, size: 40),
                       const SizedBox(width: 10),
                     ],
                     Flexible(
@@ -498,6 +489,93 @@ Widget _rewardRow(Widget icon, String name, String amount) => Container(
     ],
   ),
 );
+
+/// 창 제목 글리프 → 그림(`assets/images/` 아래 경로, 2026-11-24 사장님 "창마다 그림이 없다").
+/// [showGameDialog] 의 `icon:` 을 여기서 그림으로 바꿔 그린다 — 창마다 고치지 않고 이 표 한 곳.
+/// 같은 글리프를 다른 뜻으로 쓰는 창은 호출부에서 `iconWidget:` 으로 따로 준다. 표에 없는 글리프는 예전 원 안 글리프.
+final _glyphArt = <IconData, String>{
+  Icons.pets_rounded: 'ui/icon/equip.webp', // 펫 장착 안내
+  Icons.warning_amber_rounded: 'ui/icon/warning.webp',
+  Icons.exit_to_app_rounded: 'ui/icon/game_exit.webp',
+  Icons.healing_rounded: 'ui/icon/injury.webp',
+  Icons.campaign_rounded: 'ui/icon/home_notice.webp',
+  Icons.bug_report_rounded: 'ui/nav/battle.webp',
+  Icons.sports_mma_rounded: 'ui/nav/battle.webp',
+  Icons.groups_rounded: 'ui/guild/tab_members.webp',
+  Icons.help_outline_rounded: 'ui/icon/set_guide.webp',
+  Icons.hardware_outlined: 'ui/hammer.webp',
+  Icons.tune_rounded: 'ui/dlg/filter.webp',
+  Icons.workspace_premium_rounded: 'ui/rank/crown.webp',
+  Icons.auto_fix_high_rounded: 'ui/research/starPolish.webp',
+  Icons.percent_rounded: 'ui/icon/odds.webp',
+  Icons.lock_open_rounded: 'ui/skill/gradeup.webp',
+  Icons.auto_awesome_rounded: 'ui/icon/star_up.webp',
+  Icons.auto_awesome: 'ui/abyss_emblem.webp',
+  Icons.bolt_rounded: 'ui/icon/instant.webp',
+  Icons.support_agent_rounded: 'ui/icon/support.webp',
+  Icons.flag_rounded: 'ui/icon/flag.webp',
+  Icons.delete_outline_rounded: 'ui/icon/trash.webp',
+  Icons.delete_forever_rounded: 'ui/icon/trash.webp',
+  Icons.block_rounded: 'ui/icon/block.webp',
+  Icons.style_rounded: 'ui/cards/vital.webp',
+  Icons.emoji_events_rounded: 'ui/rank/trophy.webp',
+  Icons.restart_alt_rounded: 'ui/icon/reset.webp',
+  Icons.info_outline_rounded: 'ui/icon/set_info.webp',
+  Icons.info_rounded: 'ui/icon/set_info.webp',
+  Icons.edit_rounded: 'ui/icon/edit.webp',
+  Icons.badge_rounded: 'ui/icon/edit.webp',
+  Icons.water_drop_rounded: 'materials/jelly.webp',
+  Icons.nights_stay_rounded: 'ui/abyss_emblem.webp',
+  Icons.star_rounded: 'ui/icon/set_review.webp',
+  Icons.trending_up_rounded: 'ui/icon/growth.webp',
+  Icons.whatshot_rounded: 'ui/icon/boss_challenge.webp',
+  Icons.directions_run_rounded: 'ui/icon/flee.webp',
+  Icons.swap_horiz_rounded: 'ui/icon/swap.webp',
+  Icons.play_circle_fill_rounded: 'ui/dlg/gift.webp',
+  Icons.card_giftcard_rounded: 'ui/dlg/reward.webp',
+  Icons.account_circle_rounded: 'ui/icon/set_account.webp',
+  Icons.face_rounded: 'ui/icon/set_account.webp',
+  Icons.logout_rounded: 'ui/icon/logout.webp',
+  Icons.cloud_sync_rounded: 'ui/icon/set_cloud.webp',
+  Icons.cloud_off_rounded: 'ui/icon/set_offline.webp',
+  Icons.alt_route_rounded: 'ui/research/doctrine_vanguard.webp',
+  Icons.science_rounded: 'ui/tab/research.webp',
+  Icons.menu_book_rounded: 'ui/dex.webp',
+  Icons.blur_on_rounded: 'ui/icon/essence.webp',
+  Icons.casino_rounded: 'ui/icon/passive_reroll.webp',
+  Icons.straighten_rounded: 'ui/rank_stage.webp',
+  Icons.diamond_rounded: 'ui/icon/stone_element.webp',
+  Icons.psychology_rounded: 'ui/icon/stone_temperament.webp',
+  Icons.call_split: 'ui/icon/disassemble.webp',
+  Icons.auto_awesome_motion: 'ui/auto_synth.webp',
+  Icons.system_update_rounded: 'ui/icon/update.webp',
+  Icons.event_note_rounded: 'ui/icon/attendance.webp',
+  Icons.checklist_rounded: 'ui/icon/today.webp',
+  Icons.settings_rounded: 'ui/icon/home_settings.webp',
+};
+
+/// [icon] 의 창 제목 그림 — 대응표에 없거나 그림 파일이 없으면 예전처럼 원 안 글리프.
+Widget dialogGlyphArt(IconData icon, {double size = 40}) {
+  final glyph = Container(
+    width: 34,
+    height: 34,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: const Color(0x33EBA52F),
+      shape: BoxShape.circle,
+      border: Border.all(color: const Color(0x88EBA52F)),
+    ),
+    child: Icon(icon, color: _honey, size: 19),
+  );
+  final path = _glyphArt[icon];
+  if (path == null) return glyph;
+  return gameImage(
+    'assets/images/$path',
+    width: size,
+    height: size,
+    fallback: glyph,
+  );
+}
 
 /// 보상 획득 결과 팝업(획득한 재화 종류별 나열).
 Future<void> showRewardPopup(

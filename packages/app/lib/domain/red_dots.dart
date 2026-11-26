@@ -26,6 +26,7 @@ class RedDots {
     this.skillSweep = false,
     this.skillTraining = false,
     this.skillGradeUp = false,
+    this.skillFreePick = false,
     this.forge = false,
     this.starUp = false,
     this.incubator = false,
@@ -38,7 +39,11 @@ class RedDots {
     this.training = false,
     this.researchIdle = false,
     this.researchDone = false,
+    this.shopFree = false,
   });
+
+  /// 상점 오늘의 무료 선물을 아직 안 받음(2026-11-18).
+  final bool shopFree;
 
   /// 이번 공략집을 아직 안 열어 봄(기기 플래그 — [guideSeenProvider]).
   final bool guide;
@@ -52,6 +57,9 @@ class RedDots {
 
   /// 놀고 있는 조각으로 스킬 승급 가능(2026-10-08 — 원래 있던 점).
   final bool skillGradeUp;
+
+  /// 첫 스킬 무료가 남음(2026-11-26).
+  final bool skillFreePick;
 
   /// 공방 등급업·초월이 끝나 받을 수 있음.
   final bool forge;
@@ -87,7 +95,8 @@ class RedDots {
   /// 끝난 연구가 칸에 남아 있음(자동 수령이 돌기 전 잠깐).
   final bool researchDone;
 
-  bool get skills => skillDraw || skillSweep || skillTraining || skillGradeUp;
+  bool get skills =>
+      skillDraw || skillSweep || skillTraining || skillGradeUp || skillFreePick;
   bool get stats => forge || starUp;
 
   /// 하단 탭 점(2026-10-22 — 옛 캐릭터 탭이 장비·스킬·요정 탭으로 나뉘었다).
@@ -108,6 +117,7 @@ class RedDots {
     if (equipTab) kEquipTabIndex,
     if (skillsTab) kSkillTabIndex,
     if (researchTab) kResearchTabIndex,
+    if (shopFree) kShopTabIndex,
   };
 }
 
@@ -169,6 +179,22 @@ final redDotsProvider = Provider<RedDots>((ref) {
   );
 });
 
+/// 상점에서 받을 것이 기다리나(2026-11-18) — 받을 성장 기금.
+/// 출석은 넣지 않는다(2026-11-25 점검 — 홈 출석부 버튼에 점이 있어 같은 일에 점이 둘이었다).
+bool _offerWaiting(SaveGame save, GameData data, DateTime nowUtc) {
+  final iap = data.iapConfig;
+  final run = data.runConfig;
+  if (iap == null) return false;
+  return run != null &&
+      fundOwned(save, iap) &&
+      fundClaimable(
+            save,
+            iap,
+            collectedBosses(save, run, data.roadmapConfig).length,
+          ).count >
+          0;
+}
+
 /// [redDotsProvider] 의 계산 — 세이브·데이터·시각만 받는 순수 함수(테스트용).
 RedDots computeRedDots({
   required SaveGame save,
@@ -185,6 +211,7 @@ RedDots computeRedDots({
   final skill = data.skillConfig;
   final run = data.runConfig;
   var skillDraw = false, skillSweep = false, skillGradeUp = false;
+  var skillFreePick = false;
   if (skill != null) {
     final used = skillDailyUsed(save, dailyDateKey(localNow));
     skillDraw = used.freeDraws < skill.gachaFreePerDay;
@@ -193,6 +220,7 @@ RedDots computeRedDots({
         used.sweeps < skill.sweepFreePerDay &&
         bestSweepTier(save, run) >= 0;
     skillGradeUp = skillIdleGradeUps(skill, save).isNotEmpty;
+    skillFreePick = freeSkillPickAvailable(save, skill);
   }
   final skillTraining = due(save.skillTrainingEndsAt);
   final forge = due(save.forgeUpAt) || due(save.forgeTranscendAt);
@@ -303,6 +331,7 @@ RedDots computeRedDots({
     skillSweep: skillSweep,
     skillTraining: skillTraining,
     skillGradeUp: skillGradeUp,
+    skillFreePick: skillFreePick,
     forge: forge,
     starUp: starUp,
     incubator: incubDone || waitingEgg,
@@ -315,5 +344,9 @@ RedDots computeRedDots({
     training: training,
     researchIdle: researchIdle,
     researchDone: researchDone,
+    shopFree:
+        (!(data.iapConfig?.shopDailyFree.isEmpty ?? true) &&
+            save.dailyClaims[kShopFreeDailyKey] != dailyDateKey(localNow)) ||
+        _offerWaiting(save, data, now),
   );
 }

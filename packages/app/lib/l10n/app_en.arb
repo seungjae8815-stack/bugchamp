@@ -2005,7 +2005,7 @@
       }
     }
   },
-  "igGradeUpFunds": "Grade nutrients {have} / {need}",
+  "igGradeUpFunds": "Essence {have} / {need}",
   "@igGradeUpFunds": {
     "placeholders": {
       "have": {
@@ -6730,10 +6730,10 @@
   },
   "igNoEssence": "Not enough essence",
   "igGradeFailed": "Can't do that right now — please try again shortly",
-  "igVaultTitle": "Essence vault",
+  "igVaultTitle": "Nutrient & essence bags",
   "igVaultButton": "Essence",
   "igVaultEmpty": "No essence yet. Turn bugs into essence to collect it.",
-  "igVaultHint": "Essence grades up bugs of the same species",
+  "igVaultHint": "Nutrients raise rarity, essence raises grade (same species only)",
   "igPotionOwned": "Growth potions: {n}",
   "@igPotionOwned": {
     "placeholders": {
@@ -7971,7 +7971,7 @@
   "researchErrGeneric": "Research is not available",
   "notifResearchTitle": "Research complete!",
   "notifResearchBody": "Your research is done. Start the next one in the Lab.",
-  "researchPassHint": "Research Pass: samples while closed",
+  "researchPassHint": "All-in-One Pass: samples while closed",
   "researchPassHintGo": "Shop",
   "passExpireTitle": "Your pass is ending soon",
   "passExpireBody": "{names} — {days} days left. You can extend it in the Shop",
@@ -8502,5 +8502,556 @@
   "tabTourResearchSlots": "Research slots. Started research finishes over time — tap to collect.",
   "tabTourResearchTabs": "Research branches — hunting, growth, duel, gear, economy. Tap to switch.",
   "tabTourResearchTree": "Research list — tap a card to start or level a research. Research is permanent.",
-  "tabTourResearchAbyss": "Abyss — research that opens after clearing Extreme, paid with abyss spores."
+  "tabTourResearchAbyss": "Abyss — research that opens after clearing Extreme, paid with abyss spores.",
+  "bugUpChip": "Raise",
+  "nutGradeNeed": "Essence needed {need} · You have {have}",
+  "@nutGradeNeed": {
+    "placeholders": {
+      "need": {
+        "type": "int"
+      },
+      "have": {
+        "type": "int"
+      }
+    }
+  },
+  "nutGradeShort": "Not enough essence. Extract bugs of the same species to get more.",
+  "nutRarityNeed": "Nutrients to next rarity {need} · In the bag {have}",
+  "@nutRarityNeed": {
+    "placeholders": {
+      "need": {
+        "type": "int"
+      },
+      "have": {
+        "type": "int"
+      }
+    }
+  },
+  "nutRarityShort": "Not enough nutrients. Extract bugs of the same species to get more.",
+  "nutPutToNext": "Add {n} nutrients → {name}",
+  "@nutPutToNext": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nutPutAll": "Add all {n} nutrients",
+  "@nutPutAll": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nutExtractFill": "Extract {n} of the same species → {name}",
+  "@nutExtractFill": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nutExtractFillHead": "Bugs to extract",
+  "nutPutDone": "Added {n} nutrients",
+  "@nutPutDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "extractAction": "Extract",
+  "extractTitle": "Extract",
+  "extractBody": "This bug disappears and its value goes into the {name} bag. You can give it to another bug of the same species later.",
+  "@extractBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "extractGainNut": "Nutrients +{n} · for raising rarity",
+  "@extractGainNut": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "extractGainEss": "Essence +{n} · for raising grade",
+  "@extractGainEss": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "extractWarnHead": "You've invested in this bug. Extracting it will lose:",
+  "extractDone": "Extracted · Nutrients +{nut} · Essence +{ess}",
+  "@extractDone": {
+    "placeholders": {
+      "nut": {
+        "type": "int"
+      },
+      "ess": {
+        "type": "int"
+      }
+    }
+  },
+  "extractPinned": "Equipped, hatching, training or locked bugs can't be extracted",
+  "extractEgg": "Eggs can be extracted after hatching",
+  "disassembleBody": "Disassembling removes this bug and gives:",
+  "disassembleGainMat": "{n} materials (chitin, mineral or sap)",
+  "@disassembleGainMat": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "disassembleGainJelly": "Jelly +{n}",
+  "@disassembleGainJelly": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "disassembleNoEssence": "Disassembling gives no nutrients or essence. Extract instead to raise the same species.",
+  "bagSummary": "Nutrients {nut} · Essence {ess}",
+  "@bagSummary": {
+    "placeholders": {
+      "nut": {
+        "type": "int"
+      },
+      "ess": {
+        "type": "int"
+      }
+    }
+  },
+  "extractVariantAgain": "Really extract the variant {name}?\nVariants can't be recovered.",
+  "@extractVariantAgain": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "researchBranchBonus": "Branch bonus +{cur}% · All at Lv{next} → +{nextPct}% (lowest now Lv{low})",
+  "@researchBranchBonus": {
+    "placeholders": {
+      "cur": {
+        "type": "String"
+      },
+      "next": {
+        "type": "int"
+      },
+      "nextPct": {
+        "type": "String"
+      },
+      "low": {
+        "type": "int"
+      }
+    }
+  },
+  "researchBranchBonusMax": "Branch bonus +{cur}% active · Branch complete",
+  "@researchBranchBonusMax": {
+    "placeholders": {
+      "cur": {
+        "type": "String"
+      }
+    }
+  },
+  "researchBranchBonusDuel": "Duel stats (attack, defense, HP, crit, grit) don't get the branch bonus",
+  "researchSheetBonus": "Includes branch bonus +{pct}%",
+  "@researchSheetBonus": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "researchFxTough": "Toughness +{n}%",
+  "@researchFxTough": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "researchFxNow": "In your current zone: {fx}",
+  "@researchFxNow": {
+    "placeholders": {
+      "fx": {
+        "type": "String"
+      }
+    }
+  },
+  "researchDoneTitle": "Research complete!",
+  "researchDoneLevel": "{name} Lv{lv}",
+  "@researchDoneLevel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "lv": {
+        "type": "int"
+      }
+    }
+  },
+  "researchBranchStepUp": "Every {branch} research reached Lv{lv}! Branch effects +{pct}%",
+  "@researchBranchStepUp": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      },
+      "lv": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "researchThemeBar": "🔥 This week's theme: {branch} · research time −{pct}%",
+  "@researchThemeBar": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "researchThemeLine": "Weekly theme ({branch}) — research time −{pct}%",
+  "@researchThemeLine": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "researchInspiredLine": "✨ Inspiration — this level's time −{pct}%",
+  "@researchInspiredLine": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "researchInspiredDone": "✨ Inspiration struck! Lv{lv} research time −{pct}%",
+  "@researchInspiredDone": {
+    "placeholders": {
+      "lv": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "researchFxOnlineGold": "Active hunt gold",
+  "researchFxInheritChance": "Element & temper inherit",
+  "researchFxFossilCost": "Fossil cost",
+  "researchFxResearchCost": "Research gold/material cost",
+  "researchFxDuelLeadAtk": "First fighter attack",
+  "researchFxDuelAnchorHp": "Last fighter HP",
+  "researchFxTraitDuelCrit": "Bloodline bug duel crit",
+  "researchFxIdleMaterial": "Idle materials",
+  "researchDoctrineTitle": "Crossroad Doctrines",
+  "researchDoctrineHint": "Pick one per pair. Your first pick turns on right away; switching turns the current one off and the new one turns on after {hours} h.",
+  "@researchDoctrineHint": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "researchDoctrineLocked": "Unlocks at {name} Lv{level}",
+  "@researchDoctrineLocked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "researchDoctrineOn": "On",
+  "researchDoctrineWaiting": "On in {time}",
+  "@researchDoctrineWaiting": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "researchDoctrinePick": "Pick",
+  "researchDoctrineSwitchTitle": "Switch doctrine",
+  "researchDoctrineSwitchBody": "Switch to {name}? The current doctrine turns off now and {name} turns on in {hours} h. This pair has no effect meanwhile.",
+  "@researchDoctrineSwitchBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "researchDoctrineSwitch": "Switch",
+  "researchDoctrineInstant": "Turn on now",
+  "researchDoctrineFailed": "Couldn't change the doctrine. Check your connection and try again.",
+  "researchResonanceTitle": "Resonance",
+  "researchResonanceNeeds": "{a} · {b} both Lv{level}",
+  "@researchResonanceNeeds": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      },
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "researchKeystoneTitle": "Keystone",
+  "researchKeystoneNeed": "Unlocks when every research in this branch is Lv{level}+ (lowest now Lv{low})",
+  "@researchKeystoneNeed": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "low": {
+        "type": "int"
+      }
+    }
+  },
+  "researchKeystoneOpen": "Unlocked",
+  "researchKeyAutoUpgradeDesc": "When on, buys the recommended upgrade whenever you have enough gold.",
+  "researchKeyBulkExtractDesc": "Extract every bug of the same species at once from the extract dialog (skips protected, invested, variant and higher-rarity bugs).",
+  "researchKeyDuelPresetsDesc": "Save up to 3 duel lineups and load them in one tap.",
+  "researchKeyAutoStarDesc": "When on, starts star-ups automatically once materials are full and collects them when done.",
+  "researchKeyAutoDailyDesc": "When on, collects the lunch and dinner rewards (including 'once more'), the free skill draw and free boss sweeps as soon as they open (while the app is open).",
+  "researchKeystoneOnLabel": "On",
+  "duelPresetTitle": "Lineup presets",
+  "duelPresetHint": "Tap to load · long-press to save the current lineup",
+  "duelPresetSaved": "Saved to preset {n}",
+  "@duelPresetSaved": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "duelPresetLoaded": "Loaded preset {n}",
+  "@duelPresetLoaded": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "duelPresetEmpty": "Empty preset — long-press to save the current lineup",
+  "extractAllSame": "All {n} of this species",
+  "@extractAllSame": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "extractAllTitle": "Bulk extract",
+  "extractAllBody": "Extract all {name} ({n}) at once? Protected, invested, variant and higher-rarity bugs are skipped.",
+  "@extractAllBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "extractAllDone": "Extracted {n} bugs",
+  "@extractAllDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "researchFxSampleCost": "Research sample cost",
+  "whatsNew29Extract": "Extract — extract bugs into that species' nutrient and essence bags, then raise rarity or grade anytime with 'Raise' on the bug's details",
+  "whatsNew29Lab": "Lab — branch bonus when a whole branch is leveled evenly · a weekly research theme (−20% time) · occasional inspiration (−50% time)",
+  "whatsNew29Doctrine": "Crossroad Doctrines — pick one side of 10 pairs unlocked at research Lv10 (switching takes 4 h) · two researches from different branches at Lv20 resonate",
+  "whatsNew29Keystone": "Keystones — raise every research in a branch to Lv15 for auto upgrade, bulk extract, lineup presets, auto star-up or auto daily freebies",
+  "whatsNew29Today": "Today's To-Do — the button under Missions collects lunch/dinner rewards, missions, the free skill draw and boss sweeps in one go",
+  "whatsNew29Abyss": "Abyss research — can now be finished instantly with jelly · higher levels take longer than before",
+  "bugUpChipMax": "MAX",
+  "rarityUpEgg": "Rarity can be raised after the egg hatches",
+  "researchDoctrinePickBody": "Turn on {name}? If you switch to the other side later, it turns on after {hours} h.",
+  "@researchDoctrinePickBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "todayTitle": "Today's To-Do",
+  "todaySub": "Everything you collect daily, in one place. Turn buffs on yourself.",
+  "todayOpensAt": "Opens at {h}:00",
+  "@todayOpensAt": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "todayDone": "Done",
+  "todayInProgress": "In progress",
+  "todaySkillDraw": "Free skill draw",
+  "todaySweep": "Free boss sweep",
+  "todaySweepNoBoss": "Opens after you defeat a boss",
+  "todayBuffsOff": "{n} buffs off",
+  "@todayBuffsOff": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "todayBuffsGo": "Turn on",
+  "todayClaimedTitle": "All collected!",
+  "todayShards": "{n} skill shards",
+  "@todayShards": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "todayNothing": "Nothing to collect right now",
+  "todayAutoGot": "Auto-collected {n} daily freebies",
+  "@todayAutoGot": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "offlinePassMissed": "With the Entomologist Pass you'd have earned +{gold} more gold · See pass",
+  "@offlinePassMissed": {"placeholders": {"gold": {"type": "String"}}},
+  "shopFreeTitle": "Today's free gift",
+  "shopFreeTomorrow": "Come back tomorrow",
+  "shopFreeGot": "Received: {what}",
+  "@shopFreeGot": {"placeholders": {"what": {"type": "String"}}},
+  "firstGiftTitle": "First purchase gift",
+  "firstGiftBody": "Comes with your first purchase of any item: {what}",
+  "@firstGiftBody": {"placeholders": {"what": {"type": "String"}}},
+  "firstGiftGot": "First purchase gift received: {what}",
+  "@firstGiftGot": {"placeholders": {"what": {"type": "String"}}},
+  "tierBonusTitle": "New difficulty bonus! Jelly packs +{pct}%",
+  "@tierBonusTitle": {"placeholders": {"pct": {"type": "String"}}},
+  "tierBonusLeft": "{time} left",
+  "@tierBonusLeft": {"placeholders": {"time": {"type": "String"}}},
+  "tierBonusLine": "New difficulty bonus! +{n} jelly",
+  "@tierBonusLine": {"placeholders": {"n": {"type": "String"}}},
+  "todayShopGo": "Go",
+  "tierBonusNote": "New difficulty bonus! For the next {hours} hours, jelly packs give {pct}% more jelly.",
+  "@tierBonusNote": {"placeholders": {"hours": {"type": "String"}, "pct": {"type": "String"}}},
+  "storeNotYet": "Not available yet",
+  "fundBuyNow": "Buy now and get {n} jelly right away!",
+  "@fundBuyNow": {"placeholders": {"n": {"type": "String"}}},
+  "fundNext": "{have} bosses collected · at {next}: {n} jelly",
+  "@fundNext": {"placeholders": {"have": {"type": "String"}, "next": {"type": "String"}, "n": {"type": "String"}}},
+  "fundClaim": "Claim {n} jelly",
+  "@fundClaim": {"placeholders": {"n": {"type": "String"}}},
+  "fundClaimed": "Growth Fund: {n} jelly received!",
+  "@fundClaimed": {"placeholders": {"n": {"type": "String"}}},
+  "fundAllDone": "All fund rewards claimed",
+  "piggyNow": "{n} / {cap} jelly saved — buy to collect it all",
+  "@piggyNow": {"placeholders": {"n": {"type": "String"}, "cap": {"type": "String"}}},
+  "piggyFull": "{n} jelly — full! Buy now so it can start filling again",
+  "@piggyFull": {"placeholders": {"n": {"type": "String"}}},
+  "piggyLow": "{n} / {cap} jelly saved · buyable from {min}",
+  "@piggyLow": {"placeholders": {"n": {"type": "String"}, "cap": {"type": "String"}, "min": {"type": "String"}}},
+  "seasonTitle": "Attendance · {day}/{max} check-ins",
+  "@seasonTitle": {"placeholders": {"day": {"type": "String"}, "max": {"type": "String"}}},
+  "seasonCheckIn": "Check in",
+  "seasonChecked": "Check-in #{day} reward received!",
+  "@seasonChecked": {"placeholders": {"day": {"type": "String"}}},
+  "seasonBacklog": "Buy the Attendance Pass now to instantly get pass rewards for your {days} check-ins this round (incl. {n} jelly)",
+  "@seasonBacklog": {"placeholders": {"days": {"type": "String"}, "n": {"type": "String"}}},
+  "seasonNotOpen": "Available once attendance opens",
+  "jellyShortHaveLabel": "Jelly you have",
+  "attendanceTitle": "Attendance",
+  "attendanceProgress": "{day} / {max} check-ins",
+  "@attendanceProgress": {"placeholders": {"day": {"type": "String"}, "max": {"type": "String"}}},
+  "attendanceFreeCol": "Free",
+  "attendancePassCol": "Pass",
+  "attendanceDay": "#{n}",
+  "@attendanceDay": {"placeholders": {"n": {"type": "String"}}},
+  "attendanceCheckIn": "Check in",
+  "attendanceDone": "Checked in today",
+  "attendanceShopCan": "Check in today for your reward",
+  "attendanceShopDone": "Checked in today · see you tomorrow",
+  "fundDetail": "View reward table",
+  "fundDetailTitle": "Growth Fund rewards",
+  "fundDetailNote": "{n} bosses collected so far. Each first-time zone boss kill adds one (counted per difficulty, {max} in all).",
+  "@fundDetailNote": {"placeholders": {"n": {"type": "String"}, "max": {"type": "String"}}},
+  "fundRowBoss": "{n} bosses",
+  "@fundRowBoss": {"placeholders": {"n": {"type": "String"}}},
+  "fundGot": "Claimed",
+  "fundReady": "Ready",
+  "fundInstant": "On purchase",
+  "kotkBracketHint": "Drag to move, pinch to zoom",
+  "kotkBracketWhole": "Fit all",
+  "kotkBracketZoom": "Zoom in",
+  "attendanceRoundNote": "Check in once a day · after {max} check-ins it starts over. There is no deadline, so missed days are fine. The Attendance Pass applies to the current round.",
+  "@attendanceRoundNote": {"placeholders": {"max": {"type": "String"}}},
+  "todayClaimedOne": "Claimed!",
+  "attendanceRoundDone": "Round complete! Your next check-in starts a new round.",
+  "attendanceNewRoundTitle": "Start a new round?",
+  "attendanceNewRoundBody": "Once you start a new round, the Attendance Pass rewards from the last round (incl. {n} jelly) can no longer be claimed. Buy the Attendance Pass first if you want them.",
+  "@attendanceNewRoundBody": {"placeholders": {"n": {"type": "String"}}},
+  "attendanceNewRoundGo": "Start new round",
+  "attendancePassStrip": "Jelly + extras on every check-in · for one round ({max})",
+  "@attendancePassStrip": {"placeholders": {"max": {"type": "String"}}},
+  "jellyShortBonus": "First buy +{n}",
+  "@jellyShortBonus": {"placeholders": {"n": {"type": "String"}}},
+  "jellyShortTier": "Entry bonus +{n}",
+  "@jellyShortTier": {"placeholders": {"n": {"type": "String"}}},
+  "whatsNew29Attendance": "Attendance — check in once a day for rewards · a round is 28 check-ins with no deadline, so missed days are fine",
+  "whatsNew29Shop": "Shop — today's free gift · first purchase gift · +30% jelly packs for 48 h after reaching a new difficulty · Growth Fund, Jelly Piggy Bank, Attendance Pass",
+  "whatsNew29Polish": "Quality of life — buy jelly right from the Not enough jelly window · King of Kings bracket drawn as a tree · refreshed icons and window art",
+  "shopSecToday": "Today's perks",
+  "shopSecPick": "Recommended",
+  "shopSecSpend": "Spend jelly",
+  "shopSecJelly": "Jelly",
+  "shopSecPass": "Passes",
+  "shopSecPack": "Packs",
+  "shopSecLook": "Looks",
+  "skillFreePickBanner": "First skill free! Pick any Common skill to unlock now",
+  "skillFreePickGo": "Unlock free",
+  "skillFreePickTitle": "Unlock {name} for free",
+  "@skillFreePickTitle": {"placeholders": {"name": {"type": "String"}}},
+  "skillFreePickBody": "Your first skill can be any Common skill, free. You can only pick once."
 }

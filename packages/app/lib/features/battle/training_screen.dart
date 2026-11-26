@@ -235,7 +235,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
   ResearchEffects _research() => ref
       .read(gameDataProvider)
       .requireValue
-      .researchFx(ref.read(saveControllerProvider).requireValue.researchLevels);
+      .researchFxOf(ref.read(saveControllerProvider).requireValue);
 
   TrainingConfig _cfg(GameData d) =>
       (d.battleConfig ?? const BattleConfig()).training;

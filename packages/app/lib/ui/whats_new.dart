@@ -14,10 +14,10 @@ import 'game_dialog.dart';
 import 'popup_gate.dart';
 
 /// 이 빌드의 "업데이트 내용" 판. 내용([whatsNewItems])을 바꾸면 이 값도 바꾼다 — 기기마다 판마다 한 번 뜬다.
-const kWhatsNewVersion = '1.0.28';
+const kWhatsNewVersion = '1.0.29';
 
-/// 바로 앞 판 — 이 판을 못 보고 건너뛴 기기(1.0.26 이하에서 바로 올라옴)는 그 내용도 이어서 보여 준다.
-const kPrevWhatsNewVersion = '1.0.27';
+/// 바로 앞 판 — 이 판을 못 보고 건너뛴 기기(1.0.27 이하에서 바로 올라옴)는 그 내용도 이어서 보여 준다.
+const kPrevWhatsNewVersion = '1.0.28';
 
 /// 기기 플래그 — 마지막으로 보여 준 판(세이브가 아니라 기기 설정: 진행·보상과 무관한 안내라서).
 const kWhatsNewSeenKey = 'whatsNew.seen';
@@ -26,28 +26,73 @@ const kWhatsNewSeenKey = 'whatsNew.seen';
 /// 옮겨졌어요"는 처음 하는 사람에게 뜻이 없다). 첫 실행에서 본 것으로만 적는다.
 const _kFreshSave = Duration(minutes: 30);
 
-/// 업데이트 내용 한 줄 — [image] 는 게임 아이콘 그림 이름(`assets/images/ui/icon/<image>.webp`),
-/// 그림이 없으면 [icon] 으로 그린다.
+/// 업데이트 내용 한 줄 — [image] 는 게임 아이콘 그림 이름(`assets/images/ui/icon/<image>.webp`)이거나
+/// `/` 가 든 경로(`assets/images/<image>`), 그림이 없으면 [icon] 으로 그린다.
 typedef WhatsNewItem = ({IconData icon, String? image, String text});
 
-/// 1.0.28 업데이트 내용(2026-11-12 — 왕중왕전 · 먹이기 · 강화 · 심연 · 재미 요소 · 신규 혜택 · 도감 젤리).
-/// [withPrev] 면 1.0.27 판을 뒤에 붙인다(1.0.27 을 건너뛰고 올라온 기기).
-List<WhatsNewItem> whatsNewItems(AppLocalizations l, {bool withPrev = false}) =>
-    [
-      (icon: Icons.emoji_events_rounded, image: null, text: l.whatsNew28Kotk),
-      (icon: Icons.restaurant_rounded, image: null, text: l.whatsNew28Feed),
-      (icon: Icons.trending_up_rounded, image: null, text: l.whatsNew28Upgrade),
-      (icon: Icons.layers_rounded, image: null, text: l.whatsNew28Abyss),
-      (icon: Icons.celebration_rounded, image: null, text: l.whatsNew28Fun),
-      (icon: Icons.card_giftcard_rounded, image: null, text: l.whatsNew28Shop),
-      (icon: Icons.menu_book_rounded, image: null, text: l.whatsNew28Dex),
-      if (withPrev) ..._whatsNew27(l),
-    ];
+/// 1.0.29 업데이트 내용(2026-11-16 — 오늘 할 일 · 추출·양분 통 · 연구소 다양화 · 교리·공명 · 키스톤 · 심연 연구 즉시 완료).
+/// [withPrev] 면 1.0.28 판을 뒤에 붙인다(1.0.28 을 건너뛰고 올라온 기기).
+List<WhatsNewItem> whatsNewItems(
+  AppLocalizations l, {
+  bool withPrev = false,
+}) => [
+  (icon: Icons.checklist_rounded, image: 'today', text: l.whatsNew29Today),
+  (
+    icon: Icons.event_available_rounded,
+    image: 'attendance',
+    text: l.whatsNew29Attendance,
+  ),
+  (icon: Icons.science_rounded, image: 'extract', text: l.whatsNew29Extract),
+  (icon: Icons.biotech_rounded, image: 'research_theme', text: l.whatsNew29Lab),
+  (
+    icon: Icons.alt_route_rounded,
+    image: 'ui/research/doctrine_vanguard.webp',
+    text: l.whatsNew29Doctrine,
+  ),
+  (
+    icon: Icons.key_rounded,
+    image: 'ui/research/keystone_hunt.webp',
+    text: l.whatsNew29Keystone,
+  ),
+  (
+    icon: Icons.layers_rounded,
+    image: 'research_abyss',
+    text: l.whatsNew29Abyss,
+  ),
+  (
+    icon: Icons.card_giftcard_rounded,
+    image: 'shop_free',
+    text: l.whatsNew29Shop,
+  ),
+  (
+    icon: Icons.auto_awesome_rounded,
+    image: 'home_settings',
+    text: l.whatsNew29Polish,
+  ),
+  if (withPrev) ..._whatsNew28(l),
+];
 
-/// 1.0.27 업데이트 내용(2026-10-28 — 결투 경기장 판마다 · 연구 완료 버튼).
-List<WhatsNewItem> _whatsNew27(AppLocalizations l) => [
-  (icon: Icons.stadium_rounded, image: null, text: l.whatsNew27Arena),
-  (icon: Icons.task_alt_rounded, image: null, text: l.whatsNew27Research),
+/// 1.0.28 업데이트 내용(2026-11-12 — 왕중왕전 · 먹이기 · 강화 · 심연 · 재미 요소 · 신규 혜택 · 도감 젤리).
+List<WhatsNewItem> _whatsNew28(AppLocalizations l) => [
+  (
+    icon: Icons.emoji_events_rounded,
+    image: 'ui/kotk_trophy.webp',
+    text: l.whatsNew28Kotk,
+  ),
+  (icon: Icons.restaurant_rounded, image: 'nutrient', text: l.whatsNew28Feed),
+  (icon: Icons.trending_up_rounded, image: 'growth', text: l.whatsNew28Upgrade),
+  (
+    icon: Icons.layers_rounded,
+    image: 'ui/abyss_emblem.webp',
+    text: l.whatsNew28Abyss,
+  ),
+  (icon: Icons.celebration_rounded, image: 'event_fun', text: l.whatsNew28Fun),
+  (
+    icon: Icons.card_giftcard_rounded,
+    image: 'materials/jelly.webp',
+    text: l.whatsNew28Shop,
+  ),
+  (icon: Icons.menu_book_rounded, image: 'ui/dex.webp', text: l.whatsNew28Dex),
 ];
 
 /// 지금 세이브가 막 시작한 유저의 것인가.
@@ -99,7 +144,11 @@ Future<void> showWhatsNewOnStart(BuildContext context, WidgetRef ref) async {
       context,
       title: l.whatsNewTitle,
       subtitle: l.whatsNewSubtitle(kWhatsNewVersion),
-      icon: Icons.campaign_rounded,
+      iconWidget: gameIcon(
+        'home_notice',
+        size: 34,
+        fallback: Icons.campaign_rounded,
+      ),
       content: WhatsNewBody(items: whatsNewItems(l, withPrev: withPrev)),
       actions: [
         gameDialogButton(l.whatsNewOk, () {
@@ -145,13 +194,17 @@ class WhatsNewBody extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: const Color(0x88EBA52F)),
                   ),
-                  child: items[i].image == null
-                      ? Icon(items[i].icon, color: kHoney, size: 16)
-                      : gameIcon(
-                          items[i].image!,
-                          size: 20,
-                          fallback: items[i].icon,
-                        ),
+                  child: switch (items[i].image) {
+                    null => Icon(items[i].icon, color: kHoney, size: 16),
+                    final img => gameIcon(
+                      img,
+                      size: 22,
+                      fallback: items[i].icon,
+                      assetPath: img.contains('/')
+                          ? 'assets/images/$img'
+                          : null,
+                    ),
+                  },
                 ),
                 const SizedBox(width: 10),
                 Expanded(

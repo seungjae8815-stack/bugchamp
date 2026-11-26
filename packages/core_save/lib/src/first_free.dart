@@ -8,7 +8,8 @@ import 'save_game.dart';
 /// 끝까지 한 번 보게 한다. 부화기가 1칸뿐이라 첫 알이 희귀(90분)면 시작하자마자 멈췄다.
 /// ❌ 젤리를 주지 않는다 — 젤리를 안 받을 뿐이고, 기능마다 한 번이라 수도꼭지가 아니다(§2.6).
 /// 서버가 판정하는 기다림(연구 시간 예산)은 넣지 않는다 — 기기에서 끝나는 것만.
-const kFirstFreeKeys = {'hatch', 'breed', 'breakthrough'};
+/// `skillPick` = 첫 스킬 무료 해금(2026-11-26, [pickFreeSkill]).
+const kFirstFreeKeys = {'hatch', 'breed', 'breakthrough', 'skillPick'};
 
 /// [key] 기능의 첫 1회 무료가 남았나.
 bool firstFreeAvailable(SaveGame s, String key) =>

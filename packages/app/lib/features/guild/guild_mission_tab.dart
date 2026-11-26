@@ -256,7 +256,12 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
     final wait = await showGameDialog<int>(
       context,
       title: guildMissionKindLabel(l, slot.kind),
-      icon: Icons.flag_rounded,
+      iconWidget: gameIcon(
+        'tab_mission',
+        size: 40,
+        fallback: Icons.flag_rounded,
+        assetPath: 'assets/images/ui/guild/tab_mission.webp',
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

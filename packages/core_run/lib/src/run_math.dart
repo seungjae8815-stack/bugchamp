@@ -582,7 +582,11 @@ class OfflineReport {
     this.potions = 0,
     this.buffBonus,
     this.buffMissed,
+    this.passMissedGold = 0,
   });
+
+  /// 곤충학자 패스가 있었다면 **더 받았을** 골드(상한 연장 + 방치 골드 배율 — 같은 정산 함수로 잰 값). 패스가 있으면 0.
+  final int passMissedGold;
 
   final int gold;
   final int xp;

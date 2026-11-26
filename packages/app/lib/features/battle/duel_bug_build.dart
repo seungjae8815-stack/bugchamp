@@ -98,6 +98,7 @@ DuelBug duelBugFor(
     rc == null
         ? save.researchLevels
         : claimResearch(save, rc, DateTime.now().toUtc()).researchLevels,
+    save.researchDoctrines,
   );
   return DuelBug.fromBattleBug(
         battleBugFor(bug, data, save, locale),
@@ -129,7 +130,13 @@ DuelBug duelBugFor(
         defMult: 1 + fx.of(ResearchEffect.duelDef),
         hpMult: 1 + fx.of(ResearchEffect.duelHp),
         // 급소 공략(치명 %p, 엔진 critMax 그대로) · 근성 단련(탭 반격 문턱 낮춤).
-        crit: fx.of(ResearchEffect.duelCrit),
+        // 피의 일격 공명(2026-11-16) — 혈통 특성이 있는 곤충만 치명 더(서버 `_buildDuelTeam` 과 같다).
+        crit:
+            fx.of(ResearchEffect.duelCrit) +
+            (bug.trait != BugTrait.none &&
+                    (data.petConfig?.traitBattleScale ?? 0) > 0
+                ? fx.of(ResearchEffect.traitDuelCrit)
+                : 0),
         clutchEase: fx.of(ResearchEffect.duelGrit),
       )
       .withAuraOf(bug, sp, data, save);
@@ -143,7 +150,20 @@ List<DuelBug> duelTeamFor(
   SaveGame save,
   String locale,
 ) {
-  final team = [for (final b in bugs) duelBugFor(b, data, save, locale)];
+  var team = [for (final b in bugs) duelBugFor(b, data, save, locale)];
+  // 선봉(첫 곤충 공격)·후위(마지막 곤충 체력) 교리(2026-11-16) — 서버 `_buildDuelTeam` 3마리 경로와 같은 자리(오라 앞).
+  if (team.length > 1) {
+    final fx = data.researchFxOf(save);
+    final lead = fx.of(ResearchEffect.duelLeadAtk);
+    final anchor = fx.of(ResearchEffect.duelAnchorHp);
+    team = [
+      for (var i = 0; i < team.length; i++)
+        team[i].withTraining(
+          atkMult: i == 0 ? 1 + lead : 1,
+          hpMult: i == team.length - 1 ? 1 + anchor : 1,
+        ),
+    ];
+  }
   final aura = (data.battleConfig ?? const BattleConfig()).teamAura;
   if (!aura.enabled) return team;
   return applyTeamAura(team, capPerStat: aura.capPerStat);

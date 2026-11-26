@@ -32,6 +32,7 @@ import '../battle/training_screen.dart';
 import '../../ui/bug_grade.dart';
 import 'dex_screen.dart';
 import 'grade_panel.dart';
+import 'nutrient_panel.dart';
 import 'hatch_reveal.dart';
 import 'passive_panel.dart';
 import '../../ui/colors.dart';
@@ -454,7 +455,10 @@ class StorageScreen extends ConsumerWidget {
           const SizedBox(width: 8),
           // 개체 등급이 켜지면 합성(같은 종 3마리 → +1)은 등급 올리기로 바뀐다 — 그 자리에 정수 보관함.
           // 정수를 먹이기에 흡수한 뒤(2026-11-09)엔 **옛 정수가 남은 유저에게만** 보인다 — 새 유저에겐 빈 보관함이 헷갈린다.
-          if (essenceAbsorbed(data) && !save.essence.values.any((v) => v > 0))
+          // 추출(2026-11-14) 뒤엔 양분·정수 통 — 통이 비어 있으면 숨긴다(새 유저에겐 빈 보관함이 헷갈린다).
+          if (essenceAbsorbed(data) &&
+              !save.essence.values.any((v) => v > 0) &&
+              !save.nutrients.values.any((v) => v > 0))
             const SizedBox.shrink()
           else if (individualGradeOn(data))
             _toolButton(
@@ -1217,7 +1221,7 @@ class StorageScreen extends ConsumerWidget {
             sp.id,
           ) ??
           cfg.breedingDuration(slot.motherRarity ?? sp.grade),
-      data.researchFx(save.researchLevels),
+      data.researchFxOf(save),
       ResearchEffect.breedTime,
     );
     final fill = ready
@@ -1476,9 +1480,7 @@ class StorageScreen extends ConsumerWidget {
                                                         ),
                                                       ),
                                                     ),
-                                                data.researchFx(
-                                                  save.researchLevels,
-                                                ),
+                                                data.researchFxOf(save),
                                                 ResearchEffect.breedTime,
                                               ),
                                             ),
@@ -1832,7 +1834,12 @@ class StorageScreen extends ConsumerWidget {
                                 await showHatchReveal(ctx, r, got);
                               }
                             },
-                            icon: const Icon(Icons.done_all_rounded, size: 17),
+                            icon: gameIcon(
+                              'hatch_collect',
+                              size: 20,
+                              fallback: Icons.done_all_rounded,
+                              color: Colors.white,
+                            ),
                             label: Text(l.incubatorCollectAll(doneIds.length)),
                             style: FilledButton.styleFrom(
                               backgroundColor: _honey,
@@ -1874,7 +1881,12 @@ class StorageScreen extends ConsumerWidget {
                                 _snack(ctx, l.incubatorAutoPlaced('$placed'));
                               }
                             },
-                            icon: const Icon(Icons.egg_rounded, size: 17),
+                            icon: gameIcon(
+                              'egg_place',
+                              size: 20,
+                              fallback: Icons.egg_rounded,
+                              color: Colors.white,
+                            ),
                             label: Text(l.incubatorAutoPlace('$n')),
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFF2E6DA4),
@@ -2016,7 +2028,7 @@ class StorageScreen extends ConsumerWidget {
                     sp.id,
                   ) ??
                   cfg.incubateDuration(bugRarityOf(data, bug!, sp)),
-              data.researchFx(save.researchLevels),
+              data.researchFxOf(save),
               ResearchEffect.hatchTime,
             );
       final rem = occupant.value.difference(now);
@@ -3082,7 +3094,11 @@ class StorageScreen extends ConsumerWidget {
     final go = await showGameDialog<String>(
       context,
       title: l.rarityAutoTitle,
-      icon: Icons.diamond_rounded,
+      iconWidget: gameIcon(
+        'nutrient',
+        size: 40,
+        fallback: Icons.diamond_rounded,
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -4047,7 +4063,7 @@ class StorageScreen extends ConsumerWidget {
       final pb = computePetBonus(
         pets,
         cfg,
-        share: researchPetShareMult(data.researchFx(save.researchLevels)),
+        share: researchPetShareMult(data.researchFxOf(save)),
       );
       atkPct = ((pb.attackMult - 1) * 100).toStringAsFixed(0);
       hpPct = ((pb.hpMult - 1) * 100).toStringAsFixed(0);
@@ -4060,7 +4076,7 @@ class StorageScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.pets, size: 15, color: _honey),
+              gameIcon('equip', size: 18, fallback: Icons.pets),
               const SizedBox(width: 5),
               // 색을 명시한다 — 기본 텍스트색이 어두워 배경에 묻혀 안 보였다.
               Text(
@@ -4384,7 +4400,7 @@ class StorageScreen extends ConsumerWidget {
               sp.id,
             ) ??
             cfg.incubateDuration(g),
-        data.researchFx(save.researchLevels),
+        data.researchFxOf(save),
         ResearchEffect.hatchTime,
       ),
     );
@@ -4432,6 +4448,7 @@ class StorageScreen extends ConsumerWidget {
             final shownGrade = gradeOn
                 ? bug.individualGrade
                 : bugRarityOf(data, bug, species);
+            final absorbed = essenceAbsorbed(data);
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
               child: Column(
@@ -4480,6 +4497,20 @@ class StorageScreen extends ConsumerWidget {
                               GradeRarityRows(
                                 grade: bug.individualGrade,
                                 rarity: bugRarityOf(data, bug, species),
+                                // 추출·양분 통(2026-11-14 사장님 확정) — 등급·희귀도 줄 옆 "올리기".
+                                gradeAction: absorbed
+                                    ? gradeUpChip(ctx, r, data, save, bug)
+                                    : null,
+                                rarityAction: absorbed
+                                    ? rarityUpChip(
+                                        ctx,
+                                        r,
+                                        data,
+                                        save,
+                                        bug,
+                                        species,
+                                      )
+                                    : null,
                               )
                             else ...[
                               Text(
@@ -4495,6 +4526,7 @@ class StorageScreen extends ConsumerWidget {
                             // 희귀도 올리기(1.0.22, 사장님 확정) — 같은 종 · 같은 희귀도 재료. 알은 부화한 뒤에.
                             // (등급 줄과 따로 — 한데 묶였을 때 알에 등급 줄이 두 번 나왔다, 출시 전 점검)
                             if (bugRarityOn(data) &&
+                                !absorbed &&
                                 effStage != LifeStage.egg) ...[
                               const SizedBox(height: 4),
                               _rarityUpButton(ctx, r, data, bug, species),
@@ -4671,7 +4703,12 @@ class StorageScreen extends ConsumerWidget {
                         onPressed: () => r
                             .read(saveControllerProvider.notifier)
                             .unequipBug(bug.id),
-                        icon: const Icon(Icons.link_off, size: 18),
+                        icon: gameIcon(
+                          'unequip',
+                          size: 22,
+                          fallback: Icons.link_off,
+                          color: Colors.white,
+                        ),
                         label: Text(l.unequipAction),
                         style: FilledButton.styleFrom(
                           backgroundColor: const Color(0xFF556070),
@@ -4711,7 +4748,12 @@ class StorageScreen extends ConsumerWidget {
                                                       .notifier,
                                                 )
                                                 .equipBug(bug.id),
-                                      icon: const Icon(Icons.pets, size: 18),
+                                      icon: gameIcon(
+                                        'equip',
+                                        size: 22,
+                                        fallback: Icons.pets,
+                                        color: Colors.white,
+                                      ),
                                       label: Text(l.equipAction),
                                       style: FilledButton.styleFrom(
                                         backgroundColor: const Color(
@@ -4722,196 +4764,148 @@ class StorageScreen extends ConsumerWidget {
                             ),
                             // 부화 중인 알은 위 부화기 버튼이 상태(남은 시간·즉시 부화)를 보여 준다 — 아래에 같은 "부화 중"을
                             // 한 번 더 그리지 않는다(2026-10-14).
+                            // 추출(2026-11-14 사장님 확정) — 양분·정수를 그 종 통에. 알·부화 중은 없다.
+                            if (!hatching && absorbed && !isEgg) ...[
+                              const SizedBox(width: 8),
+                              // 세 버튼을 같은 폭으로(2026-11-16 점검 — 영어 "Extract"·"Disassemble" 이 좁은 화면에서 장착 버튼을 밀어냈다).
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  key: const ValueKey('extractBtn'),
+                                  onPressed: () =>
+                                      confirmExtract(ctx, r, data, bug),
+                                  // 그림 `ui/icon/extract.webp`, 없으면 플라스크.
+                                  icon: gameIcon(
+                                    'extract',
+                                    size: 18,
+                                    fallback: Icons.science_rounded,
+                                    color: const Color(0xFFB39DDB),
+                                  ),
+                                  label: Text(
+                                    l.extractAction,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFFB39DDB),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    side: const BorderSide(
+                                      color: Color(0x66B39DDB),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                             if (!hatching) ...[
                               const SizedBox(width: 8),
-                              OutlinedButton.icon(
-                                onPressed: hatching
-                                    ? null
-                                    : () async {
-                                        // 보상 팝업은 **앱 화면(네비게이터)** 기준으로 띄운다. 이 창을 연
-                                        // `context` 는 곤충 칸이라, 분해로 곤충이 빠지면 칸도 사라져
-                                        // `AppLocalizations.of` 가 null 로 앱을 죽였다(1.0.14 Crashlytics,
-                                        // 2026-10-03). 네비게이터는 앱이 떠 있는 동안 계속 살아 있다.
-                                        final host = Navigator.of(
-                                          context,
-                                        ).context;
-                                        // 이색·키운 개체는 **한 번 더 묻는다**.
-                                        // 되찾을 수 없는데 버튼 한 번에 사라지면
-                                        // 그게 곧 클레임이다(2026-09-25 제보).
-                                        // 훈련 v2 — 포인트를 찍은 곤충도(재료를 낸 투자).
-                                        if (isPreciousBug(bug) ||
-                                            trainedPointsOf(save, bug.id) > 0) {
-                                          // 개체 등급이 켜졌으면 **정수라는 대안**을 알려 준다 — 분해는 재료,
-                                          // 정수는 같은 종 등급 올리기(2026-10-12 출시 점검). 알·잠긴 곤충은 정수 불가라 빼고.
-                                          final essence =
-                                              gradeOn &&
-                                                  petCfg != null &&
-                                                  // 정수 흡수(2026-11-09) 뒤엔 정수라는 대안이 없다.
-                                                  !essenceAbsorbed(data) &&
-                                                  !save.pinnedBugIds.contains(
-                                                    bug.id,
-                                                  )
-                                              ? petCfg.individualGrade
-                                                    .essenceOf(
-                                                      bug,
-                                                      petCfg.rarityOf(
-                                                        bug,
-                                                        species,
-                                                      ),
-                                                    )
-                                              : 0;
-                                          final go =
-                                              await showGameDialog<Object>(
-                                                ctx,
-                                                title: l.disassembleAction,
-                                                icon:
-                                                    Icons.warning_amber_rounded,
-                                                content: Column(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Text(
-                                                      l.disassembleConfirm,
-                                                      style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontSize: 13,
-                                                      ),
-                                                    ),
-                                                    if (essence > 0) ...[
-                                                      const SizedBox(height: 8),
-                                                      Text(
-                                                        l.disassembleEssenceHint(
-                                                          species.name.resolve(
-                                                            locale,
-                                                          ),
-                                                          '$essence',
-                                                        ),
-                                                        style: const TextStyle(
-                                                          color: Color(
-                                                            0xFFB39DDB,
-                                                          ),
-                                                          fontSize: 12.5,
-                                                          fontWeight:
-                                                              FontWeight.w800,
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ],
-                                                ),
-                                                actions: [
-                                                  gameDialogButton(
-                                                    l.actionCancel,
-                                                    () => Navigator.pop(
-                                                      ctx,
-                                                      false,
-                                                    ),
-                                                    primary: false,
-                                                  ),
-                                                  if (essence > 0)
-                                                    gameDialogButton(
-                                                      l.igToEssence,
-                                                      () => Navigator.pop(
-                                                        ctx,
-                                                        'essence',
-                                                      ),
-                                                      primary: false,
-                                                    ),
-                                                  gameDialogButton(
-                                                    l.disassembleAction,
-                                                    () => Navigator.pop(
-                                                      ctx,
-                                                      true,
-                                                    ),
-                                                    color: const Color(
-                                                      0xFFB3452F,
-                                                    ),
-                                                  ),
-                                                ],
-                                              );
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: hatching
+                                      ? null
+                                      : () async {
+                                          // 보상 팝업은 **앱 화면(네비게이터)** 기준으로 띄운다. 이 창을 연
+                                          // `context` 는 곤충 칸이라, 분해로 곤충이 빠지면 칸도 사라져
+                                          // `AppLocalizations.of` 가 null 로 앱을 죽였다(1.0.14 Crashlytics,
+                                          // 2026-10-03). 네비게이터는 앱이 떠 있는 동안 계속 살아 있다.
+                                          final host = Navigator.of(
+                                            context,
+                                          ).context;
+                                          // 받을 재료·젤리를 **늘 먼저 보여 준다**(2026-11-14 사장님) — 이색·키운 개체는
+                                          // 무엇을 잃는지도 적는다(2026-09-25 제보 — 버튼 한 번에 사라지면 클레임).
+                                          if (!await confirmDisassemble(
+                                            ctx,
+                                            r,
+                                            data,
+                                            bug,
+                                            precious:
+                                                isPreciousBug(bug) ||
+                                                trainedPointsOf(save, bug.id) >
+                                                    0,
+                                          )) {
+                                            return;
+                                          }
                                           if (!ctx.mounted) return;
-                                          if (go == 'essence') {
-                                            // 정수 쪽 확인 창(사유 경고 · 이색 두 번 확인)을 그대로 탄다.
-                                            await confirmBugToEssence(
-                                              ctx,
-                                              r,
-                                              data,
-                                              bug,
+                                          final res = await r
+                                              .read(
+                                                saveControllerProvider.notifier,
+                                              )
+                                              .disassembleBug(bug.id);
+                                          if (!ctx.mounted) return;
+                                          if (!res.ok) {
+                                            // 실패를 침묵으로 두면 "전설 알이 분해가 안 된다"가
+                                            // 버그로 읽힌다 — 사유를 말해 준다.
+                                            showCenterToast(
+                                              context,
+                                              switch (res.error) {
+                                                'equipped' =>
+                                                  l.disassembleEquipped,
+                                                'incubating' =>
+                                                  l.disassembleIncubating,
+                                                'locked' => l.disassembleLocked,
+                                                _ => l.disassembleFailed,
+                                              },
                                             );
                                             return;
                                           }
-                                          if (go != true) return;
-                                        }
-                                        final res = await r
-                                            .read(
-                                              saveControllerProvider.notifier,
-                                            )
-                                            .disassembleBug(bug.id);
-                                        if (!ctx.mounted) return;
-                                        if (!res.ok) {
-                                          // 실패를 침묵으로 두면 "전설 알이 분해가 안 된다"가
-                                          // 버그로 읽힌다 — 사유를 말해 준다.
-                                          showCenterToast(context, switch (res
-                                              .error) {
-                                            'equipped' => l.disassembleEquipped,
-                                            'incubating' =>
-                                              l.disassembleIncubating,
-                                            'locked' => l.disassembleLocked,
-                                            _ => l.disassembleFailed,
-                                          });
-                                          return;
-                                        }
-                                        Navigator.pop(ctx);
-                                        // 무엇이 얼마나 들어왔는지 **아이콘으로** 보여준다 —
-                                        // 재료가 2~32 개라 "분해 완료"만으로는 아무것도 안
-                                        // 들어온 것처럼 보인다(2026-09-01 지적).
-                                        // 글자보다 아이콘이 어느 재화인지 즉시 갈린다.
-                                        final gained = <MaterialKind, int>{
-                                          if (res.kind != null)
-                                            res.kind!: res.amount,
-                                          if (res.jelly > 0)
-                                            MaterialKind.jelly: res.jelly,
-                                        };
-                                        if (!host.mounted) return;
-                                        if (gained.isEmpty) {
-                                          showCenterToast(
+                                          Navigator.pop(ctx);
+                                          // 무엇이 얼마나 들어왔는지 **아이콘으로** 보여준다 —
+                                          // 재료가 2~32 개라 "분해 완료"만으로는 아무것도 안
+                                          // 들어온 것처럼 보인다(2026-09-01 지적).
+                                          // 글자보다 아이콘이 어느 재화인지 즉시 갈린다.
+                                          final gained = <MaterialKind, int>{
+                                            if (res.kind != null)
+                                              res.kind!: res.amount,
+                                            if (res.jelly > 0)
+                                              MaterialKind.jelly: res.jelly,
+                                          };
+                                          if (!host.mounted) return;
+                                          if (gained.isEmpty) {
+                                            showCenterToast(
+                                              host,
+                                              l.disassembleSnack,
+                                            );
+                                            return;
+                                          }
+                                          await showRewardPopup(
                                             host,
-                                            l.disassembleSnack,
+                                            title: l.disassembleSnack,
+                                            icon: Icons.call_split,
+                                            iconWidget: gameIcon(
+                                              'disassemble',
+                                              size: 30,
+                                              fallback: Icons.call_split,
+                                            ),
+                                            materials: gained,
                                           );
-                                          return;
-                                        }
-                                        await showRewardPopup(
-                                          host,
-                                          title: l.disassembleSnack,
-                                          icon: Icons.call_split,
-                                          iconWidget: gameIcon(
-                                            'disassemble',
-                                            size: 30,
-                                            fallback: Icons.call_split,
-                                          ),
-                                          materials: gained,
-                                        );
-                                      },
-                                icon: hatching
-                                    ? const Icon(
-                                        Icons.hourglass_bottom_rounded,
-                                        size: 18,
-                                      )
-                                    // 그림 `ui/icon/disassemble.webp`(없으면 갈래 아이콘).
-                                    : gameIcon(
-                                        'disassemble',
-                                        size: 20,
-                                        fallback: Icons.call_split,
-                                        color: const Color(0xFFEF9A9A),
-                                      ),
-                                label: Text(
-                                  hatching
-                                      ? l.incubatingLabel
-                                      : l.disassembleAction,
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFFEF9A9A),
-                                  side: const BorderSide(
-                                    color: Color(0x55EF9A9A),
+                                        },
+                                  icon: hatching
+                                      ? const Icon(
+                                          Icons.hourglass_bottom_rounded,
+                                          size: 18,
+                                        )
+                                      // 그림 `ui/icon/disassemble.webp`(없으면 갈래 아이콘).
+                                      : gameIcon(
+                                          'disassemble',
+                                          size: 20,
+                                          fallback: Icons.call_split,
+                                          color: const Color(0xFFEF9A9A),
+                                        ),
+                                  label: Text(
+                                    hatching
+                                        ? l.incubatingLabel
+                                        : l.disassembleAction,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: const Color(0xFFEF9A9A),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    side: const BorderSide(
+                                      color: Color(0x55EF9A9A),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -5519,7 +5513,7 @@ class StorageScreen extends ConsumerWidget {
                 _breakthroughCost(save, gold, mat),
                 const SizedBox(height: 2),
                 Text(
-                  '⏱${_remainLabel(l, Duration(seconds: researchScaledSeconds(cfg.breakthroughDuration(tier), r.read(gameDataProvider).requireValue.researchFx(save.researchLevels), ResearchEffect.trainTime)))}',
+                  '⏱${_remainLabel(l, Duration(seconds: researchScaledSeconds(cfg.breakthroughDuration(tier), r.read(gameDataProvider).requireValue.researchFxOf(save), ResearchEffect.trainTime)))}',
                   style: _rowSub,
                 ),
               ],
@@ -5996,7 +5990,11 @@ Widget _rarityUpButton(
       final ok = await showGameDialog<bool>(
         ctx,
         title: l.rarityUpTitle,
-        icon: Icons.auto_awesome_rounded,
+        iconWidget: gameIcon(
+          'nutrient',
+          size: 40,
+          fallback: Icons.auto_awesome_rounded,
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -6148,7 +6146,11 @@ Widget _rarityFeedButton(
       final go = await showGameDialog<bool>(
         ctx,
         title: l.rarityFeedTitle,
-        icon: Icons.auto_awesome_rounded,
+        iconWidget: gameIcon(
+          'nutrient',
+          size: 40,
+          fallback: Icons.auto_awesome_rounded,
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

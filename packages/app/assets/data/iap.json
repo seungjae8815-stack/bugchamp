@@ -165,7 +165,7 @@
    "kind": "nonConsumable",
    "type": "skin",
    "priceKrw": 3300,
-   "sort": 16,
+   "sort": 17,
    "skinId": "gold_rhino",
    "grant": {"jelly": 100, "bugEggs": [{"species": "rhino_japanese", "potential": 4}]},
    "name": {
@@ -185,7 +185,7 @@
    "kind": "nonConsumable",
    "type": "skin",
    "priceKrw": 3300,
-   "sort": 17,
+   "sort": 18,
    "skinId": "albino_stag",
    "grant": {"jelly": 100, "bugEggs": [{"species": "stag_miyama", "potential": 4}]},
    "name": {
@@ -264,11 +264,7 @@
     "en": "Fairy Starter Pack",
     "ja": "妖精入門パック"
    },
-   "desc": {
-    "ko": "영웅 요정 알 1 · 희귀 요정 알 3\n8시간 가속기 3\n속성석 3(공격·치명 피해·보스 피해)\n요정 가루 300\n(계정당 1회)",
-    "en": "1 Epic + 3 Rare fairy eggs\n3 8h accelerators\n3 attribute stones (Attack, Crit DMG, Boss DMG)\n300 fairy dust\n(once)",
-    "ja": "英雄の妖精の卵1・希少の妖精の卵3\n8時間加速器3\n属性石3（攻撃・会心ダメージ・ボスダメージ）\n妖精の粉300\n（1回限り）"
-   },
+   "desc": {"ko": "영웅 요정으로 바로 시작해요\n영웅 요정 알 1 · 희귀 요정 알 3\n8시간 가속기 3 · 속성석 3 · 요정 가루 300\n게임 안 젤리 가격으로 600개 어치 이상 (계정당 1회)", "en": "Start with an Epic fairy right away\n1 Epic + 3 Rare fairy eggs\n3 8h accelerators · 3 attribute stones · 300 fairy dust\nWorth 600+ jelly at in-game prices (once)", "ja": "すぐに英雄の妖精から始められます\n英雄の妖精の卵1・希少の妖精の卵3\n8時間加速器3・属性石3・妖精の粉300\nゲーム内価格でゼリー600個分以上（1回限り）"},
    "image": "fairy_starter"
   },
   {
@@ -288,15 +284,11 @@
     "en": "Skill Starter Pack",
     "ja": "スキル入門パック"
    },
-   "desc": {
-    "ko": "희귀 만능 조각 100\n영웅 만능 조각 30\n(계정당 1회)",
-    "en": "100 Rare + 30 Epic universal skill shards\n(once)",
-    "ja": "希少の万能かけら100\n英雄の万能かけら30\n（1回限り）"
-   },
+   "desc": {"ko": "사자마자 희귀 스킬 하나를 바로 열어요\n희귀 만능 조각 100 (희귀 스킬 아무거나 해금)\n영웅 만능 조각 30 (계정당 1회)", "en": "Unlock a Rare skill the moment you buy\n100 Rare wild shards (unlocks any Rare skill)\n30 Epic wild shards (once)", "ja": "購入してすぐ希少スキルを1つ解放\n希少の万能かけら100（希少スキルをどれでも解放）\n英雄の万能かけら30（1回限り）"},
    "image": "skill_starter"
   },
   {
-   "id": "growth_pass",
+   "id": "growth_pass", "hidden": true,
    "kind": "timed",
    "type": "growthPass",
    "priceKrw": 5500,
@@ -308,13 +300,13 @@
    },
    "desc": {
     "ko": "30일 동안 접속한 날마다\n요정 가루 20\n희귀 만능 조각 2\n30분 가속기 1",
-    "en": "Each day you log in for 30 days:\n20 fairy dust\n2 Rare universal skill shards\nOne 30m accelerator",
+    "en": "Each day you log in for 30 days:\n20 fairy dust\n2 Rare wild shards\nOne 30m accelerator",
     "ja": "30日間ログインした日ごとに\n妖精の粉20\n希少の万能かけら2\n30分加速器1"
    },
    "image": "growth_pass"
   },
   {
-   "id": "research_pass",
+   "id": "research_pass", "hidden": true,
    "kind": "timed",
    "type": "researchPass",
    "priceKrw": 5500,
@@ -343,15 +335,11 @@
     "en": "All-in-One Pass (30d)",
     "ja": "オールインワンパス（30日）"
    },
-   "desc": {
-    "ko": "곤충학자·무한 버프·성장·연구 패스를 한 번에 (40% 할인)",
-    "en": "Entomologist, Endless Buff, Growth & Research passes in one (40% off)",
-    "ja": "昆虫学者・無限バフ・成長・研究パスをまとめて（40%オフ）"
-   },
+   "desc": {"ko": "곤충학자 패스 + 무한 버프 패스 + 매일 요정 가루·만능 조각 + 앱을 꺼도 모이는 연구 샘플 (패스 4개 묶음 · 40% 할인)", "en": "Entomologist Pass + Endless Buff Pass + daily fairy dust & wild shards + research samples while closed (4 passes · 40% off)", "ja": "昆虫学者パス＋無限バフパス＋毎日の妖精の粉・万能かけら＋閉じていても集まる研究サンプル（パス4種セット・40%オフ）"},
    "image": "all_pass"
   },
   {
-   "id": "weekly_bundle",
+   "id": "weekly_bundle", "hidden": true,
    "kind": "consumable",
    "type": "weekly",
    "priceKrw": 2200,
@@ -375,10 +363,49 @@
    },
    "desc": {
     "ko": "2시간 가속기 3\n속성석 2(체력·공격)\n희귀 만능 조각 20\n(주 1회, 월요일 09시 초기화)",
-    "en": "3 2h accelerators\n2 attribute stones (HP, Attack)\n20 Rare universal skill shards\n(once a week, resets Monday 09:00 KST)",
+    "en": "3 2h accelerators\n2 attribute stones (HP, Attack)\n20 Rare wild shards\n(once a week, resets Monday 09:00 KST)",
     "ja": "2時間加速器3\n属性石2（体力・攻撃）\n希少の万能かけら20\n（週1回、月曜9時リセット）"
    },
    "image": "weekly_bundle"
+  },
+  {
+   "id": "growth_fund",
+   "kind": "nonConsumable",
+   "type": "fund",
+   "priceKrw": 11000,
+   "sort": 23,
+   "name": {"ko": "성장 기금", "en": "Growth Fund", "ja": "成長基金"},
+   "desc": {
+    "ko": "사냥터 보스를 모을수록 젤리를 받아요 (9번에 걸쳐 모두 2,000개)\n이미 모은 보스 몫은 사는 즉시 받아요\n(계정당 1회)",
+    "en": "Earn jelly as your boss collection grows (2,000 in total over 9 steps)\nSteps you already reached pay out instantly\n(once per account)",
+    "ja": "ボスを集めるほどゼリーがもらえます（9回に分けて合計2,000個）\n達成済みの分は購入後すぐ受け取れます\n（アカウントにつき1回）"
+   }
+  },
+  {
+   "id": "piggy_bank",
+   "kind": "consumable",
+   "type": "piggy",
+   "priceKrw": 3300,
+   "sort": 16,
+   "name": {"ko": "젤리 저금통", "en": "Jelly Piggy Bank", "ja": "ゼリー貯金箱"},
+   "desc": {
+    "ko": "매일 젤리 15개가 저금통에 저절로 쌓여요 (최대 400개)\n200개 이상 쌓이면 살 수 있고, 사면 쌓인 젤리를 모두 받아요\n받은 뒤에는 0개부터 다시 쌓여요",
+    "en": "15 jelly pile up in the bank every day on their own (up to 400)\nBuy it once it holds 200 or more to collect everything inside\nAfter that it starts filling again from 0",
+    "ja": "毎日ゼリー15個が自動で貯まります（最大400個）\n200個以上貯まると購入でき、中身をすべて受け取れます\n受け取った後は0個からまた貯まります"
+   }
+  },
+  {
+   "id": "season_pass",
+   "kind": "consumable",
+   "type": "seasonPass",
+   "priceKrw": 5500,
+   "sort": 31,
+   "name": {"ko": "출석 패스", "en": "Attendance Pass", "ja": "出席パス"},
+   "desc": {
+    "ko": "출석부에서 출석할 때마다 패스 보상을 함께 받아요\n출석마다 젤리 10개(7번째마다 30개) + 추가 보상\n이미 출석한 날 몫은 사는 즉시 받아요\n(출석 28번 = 한 바퀴 동안 · 마감 없음)",
+    "en": "Get the pass reward too every time you check in\n10 jelly per check-in (30 on every 7th) + extras\nDays already checked in pay out instantly\n(for one round of 28 check-ins · no deadline)",
+    "ja": "出席するたびにパス報酬も受け取れます\n出席ごとにゼリー10個（7回目ごとに30個）＋追加報酬\n出席済みの分は購入後すぐ受け取れます\n（出席28回の1周の間 · 締め切りなし）"
+   }
   }
  ],
  "skins": [
@@ -422,6 +449,57 @@
  "_skinArtComment": "artSpecies = 그 스킨의 **전용 그림이 있는 종**. 여기 적힌 종은 bugs/{종}_adult_{n}_{effect}.webp 를 쓰고 **색 필터를 입히지 않는다**(그림이 이미 그 색이라 두 번 물들면 뭉갠다). 목록에 없는 종은 예전처럼 색 필터 + 후광. 그림이 나오는 대로 한 종씩 추가하면 되고, 파일이 없으면 자동으로 필터로 떨어지므로 순서가 어긋나도 화면은 안 깨진다.",
  "_iosIdComment": "iosId = App Store 전용 제품 ID. idle_pass 는 ASC 에 비소모품으로 잘못 생성돼 있어(유형 변경·ID 재사용 불가) iOS 만 소모품 신규 ID(idle_pass_c)를 쓴다. Play 는 기존 idle_pass 그대로.",
  "_passComment": "패스는 \"젤리를 싸게 사는 법\"이 아니라 \"편하게 노는 법\"이어야 한다. 일일 30젤리(₩11.0/젤리)일 땐 어떤 젤리 팩보다도 싸서 팩이 팔릴 수 없었다 — 매출 상한이 1인당 월 ₩9,900 에 묶였다(2026-09-09 jelly_sim 실측). 20 으로 낮춰 ₩16.5/젤리가 되면 소액은 패스가 유리하고 대량(xl·xxl ₩15.3/₩14.0)은 팩이 유리한 사다리가 된다. 낮춘 만큼은 젤리로 못 사는 편의로 돌린다(오프라인 12→16h, 방치 골드 1.2→1.3). ⚠️ 이 값을 다시 올릴 땐 core_run/tool/jelly_sim.dart 의 \"IAP 대비\" 표를 반드시 볼 것.",
+ "_offerComment": "결제 유도 3종(2026-11-18 사장님 — docs/_proposal_next_features.md M3·M4·M6). shopDailyFree = 상점 맨 위 매일 무료 1개(기기 날짜 하루 1회 · dailyClaims '_shopFree'). ❌ 젤리 금지(매일 도는 통로 — 수도꼭지 규칙) · 서버 업로드 검사 여유(요정 가루 500 · 아이템 10 · 조각 급증)보다 한참 작아야 한다(성장 패스 하루 몫과 같은 처지). firstPurchaseGift = 어떤 상품이든 계정의 첫 결제에 한 번 더 얹는 선물(서버 소유 boughtOnce 의 '_firstGift' 표식 · 운영 지급 admin: 제외 · 결투 능력치 금지). tierEntryBonus = 새 최고 난이도(보통 이상)에 들어선 뒤 hours 시간 동안 젤리 팩 지급량 +jellyPct%(서버 소유 tTA 로 재는 진짜 기한 · 첫 구매 2배가 남은 팩은 2배만 — 큰 쪽 하나). 결제로만 받는 몫이라 jelly_sim 장부 밖.",
+ "_offer2Comment": "결제 유도 상품 3종(2026-11-18 사장님 — M5 성장 기금 · M8 젤리 저금통 · M7 출석 패스, 규칙은 core_save offers.dart). 기록은 세이브 ofr(서버 소유). growthFund.milestones = 모은 사냥터 보스 수(44마리가 끝)에 닿을 때마다 젤리 — 산 사람만 · 이미 닿은 몫은 사는 즉시 · 그 뒤는 서버 행동 /offer/claim. piggyBank = 마지막으로 깬 때(없으면 계정 생성)부터 하루 perDay 씩 cap 까지, min 이상이어야 살 수 있다(시각은 서버가 적는다). seasonPass = 사람마다 도는 한 바퀴(2026-11-24 — 출석 weeks×7 번, 마감 없음 · anchor 는 여는 날만) · 하루 한 번 출석(서버 날짜, KST) · d번째 출석 보상 = 목록의 (d-1)%길이 번째. free 줄에는 ❌ 젤리 금지(매일 도는 무료 통로 — 수도꼭지 규칙, 테스트). paid 줄·기금·저금통 젤리는 결제한 사람만 받는 몫이라 jelly_sim 장부 밖. ⚠️ 새 상품 3개는 Play Console·App Store Connect 등록 + supabase/functions/_shared/ops.ts PRICE_KRW 추가가 필요하다.",
+ "growthFund": {
+  "milestones": [
+   {"bosses": 2, "jelly": 100},
+   {"bosses": 5, "jelly": 150},
+   {"bosses": 11, "jelly": 250},
+   {"bosses": 16, "jelly": 200},
+   {"bosses": 22, "jelly": 300},
+   {"bosses": 27, "jelly": 250},
+   {"bosses": 33, "jelly": 350},
+   {"bosses": 38, "jelly": 150},
+   {"bosses": 44, "jelly": 250}
+  ]
+ },
+ "piggyBank": {"perDay": 15, "cap": 400, "min": 200},
+ "seasonPass": {
+  "anchor": "2026-11-23",
+  "weeks": 4,
+  "free": [
+   {"grant": {"fairyDust": 20}, "desc": {"ko": "요정 가루 20", "en": "20 fairy dust", "ja": "妖精の粉20"}},
+   {"grant": {"skillGradeShards": {"rare": 3}}, "desc": {"ko": "희귀 만능 조각 3", "en": "3 rare wild shards", "ja": "レア万能のかけら3"}},
+   {"grant": {"fairyAccelerators": {"acc30m": 1}}, "desc": {"ko": "30분 가속기 1", "en": "1 thirty-minute accelerator", "ja": "30分加速器1"}},
+   {"grant": {"fairyDust": 30}, "desc": {"ko": "요정 가루 30", "en": "30 fairy dust", "ja": "妖精の粉30"}},
+   {"grant": {"skillGradeShards": {"rare": 5}}, "desc": {"ko": "희귀 만능 조각 5", "en": "5 rare wild shards", "ja": "レア万能のかけら5"}},
+   {"grant": {"fairyAccelerators": {"acc30m": 2}}, "desc": {"ko": "30분 가속기 2", "en": "2 thirty-minute accelerators", "ja": "30分加速器2"}},
+   {"grant": {"fairyAccelerators": {"acc2h": 1}}, "desc": {"ko": "2시간 가속기 1", "en": "1 two-hour accelerator", "ja": "2時間加速器1"}}
+  ],
+  "paid": [
+   {"grant": {"jelly": 10, "fairyDust": 50}, "desc": {"ko": "젤리 10 · 요정 가루 50", "en": "10 jelly · 50 fairy dust", "ja": "ゼリー10 · 妖精の粉50"}},
+   {"grant": {"jelly": 10, "skillGradeShards": {"epic": 2}}, "desc": {"ko": "젤리 10 · 영웅 만능 조각 2", "en": "10 jelly · 2 epic wild shards", "ja": "ゼリー10 · 英雄の万能かけら2"}},
+   {"grant": {"jelly": 10, "fairyAccelerators": {"acc2h": 1}}, "desc": {"ko": "젤리 10 · 2시간 가속기 1", "en": "10 jelly · 1 two-hour accelerator", "ja": "ゼリー10 · 2時間加速器1"}},
+   {"grant": {"jelly": 10, "fairyDust": 80}, "desc": {"ko": "젤리 10 · 요정 가루 80", "en": "10 jelly · 80 fairy dust", "ja": "ゼリー10 · 妖精の粉80"}},
+   {"grant": {"jelly": 10, "skillGradeShards": {"epic": 3}}, "desc": {"ko": "젤리 10 · 영웅 만능 조각 3", "en": "10 jelly · 3 epic wild shards", "ja": "ゼリー10 · 英雄の万能かけら3"}},
+   {"grant": {"jelly": 10, "fairyAccelerators": {"acc2h": 2}}, "desc": {"ko": "젤리 10 · 2시간 가속기 2", "en": "10 jelly · 2 two-hour accelerators", "ja": "ゼリー10 · 2時間加速器2"}},
+   {"grant": {"jelly": 30, "fairyEggs": {"rare": 1}}, "desc": {"ko": "젤리 30 · 희귀 요정 알 1", "en": "30 jelly · 1 rare fairy egg", "ja": "ゼリー30 · レア妖精の卵1"}}
+  ]
+ },
+ "shopDailyFree": {
+  "grant": {"fairyDust": 10},
+  "desc": {"ko": "요정 가루 10", "en": "10 fairy dust", "ja": "妖精の粉10"}
+ },
+ "firstPurchaseGift": {
+  "grant": {"fairyEggs": {"rare": 1}, "fairyAccelerators": {"acc2h": 2}, "skillGradeShards": {"rare": 20}},
+  "desc": {
+   "ko": "희귀 요정 알 1 · 2시간 가속기 2 · 희귀 만능 조각 20",
+   "en": "1 rare fairy egg · 2 two-hour accelerators · 20 rare wild shards",
+   "ja": "レア妖精の卵1 · 2時間加速器2 · レア万能のかけら20"
+  }
+ },
+ "tierEntryBonus": {"hours": 48, "jellyPct": 30},
  "growthPassDurationDays": 30,
  "researchPassDurationDays": 30,
  "growthPassDaily": {

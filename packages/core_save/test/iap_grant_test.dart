@@ -16,6 +16,8 @@ void main() {
   const battle = BattleConfig();
   final t0 = DateTime.utc(2026, 10, 7, 12);
   final base = SaveGame.initial(createdAt: t0);
+  // 첫 결제 선물을 이미 받은 계정 — 상품 내용만 재는 테스트용(선물이 섞이지 않게).
+  final paid = base.copyWith(boughtOnce: {kFirstGiftMark});
 
   SaveGame grant(SaveGame s, String id, {String? pid, DateTime? at}) =>
       applyIapGrant(
@@ -34,7 +36,7 @@ void main() {
       s = grant(s, 'growth_pass', pid: 'B');
       s = grant(s, 'weekly_bundle', pid: 'C');
       final back = SaveGame.fromJson(jsonDecode(jsonEncode(s.toJson())));
-      expect(back.boughtOnce, {'fairy_starter'});
+      expect(back.boughtOnce, {'fairy_starter', kFirstGiftMark});
       expect(back.growthPassExpiresAt, s.growthPassExpiresAt);
       expect(back.weeklyBought, {'weekly_bundle': '2026-10-05'});
     });
@@ -60,7 +62,7 @@ void main() {
 
   group('지급 규칙', () {
     test('산 알도 여유 칸까지 차면 넘친 알은 가루 — 높은 등급이 먼저 들어간다', () {
-      final full = base.copyWith(
+      final full = paid.copyWith(
         fairy: base.fairy.copyWith(
           eggs: [
             for (var i = 0; i < fairy.boxCap + fairy.boxPurchaseSlack - 1; i++)
@@ -76,7 +78,7 @@ void main() {
     });
 
     test('기존 상품(스타터·패스)이 지급된다', () {
-      final s = grant(base, 'starter_pack', pid: 'P1');
+      final s = grant(paid, 'starter_pack', pid: 'P1');
       expect(s.starterBought, isTrue);
       // 2026-10-08 구성 변경: 젤리 400 · 부화기 +1 · 2시간 가속기 3(골드·재료 뺌).
       expect(s.materialCount(MaterialKind.jelly), 400);
@@ -271,9 +273,128 @@ void main() {
       expect(iapFirstBonusAvailable(s, p), isTrue);
     });
 
-    test('보너스가 없는 상품은 기록을 남기지 않는다', () {
+    test('보너스가 없는 상품은 상품 기록을 남기지 않는다(첫 결제 선물 표식만)', () {
       final s = grant(base, 'growth_pass', pid: 'A');
-      expect(s.boughtOnce, isEmpty);
+      expect(s.boughtOnce, {kFirstGiftMark});
+    });
+  });
+
+  group('결제 유도(2026-11-18) — 첫 결제 선물 · 난이도 진입 기념 · 상점 매일 무료', () {
+    int jelly(SaveGame s) => s.materials[MaterialKind.jelly] ?? 0;
+
+    test('첫 결제 선물은 어떤 상품이든 계정의 첫 결제에 한 번만', () {
+      expect(iap.firstGift.isEmpty, isFalse);
+      expect(iapFirstGiftAvailable(base, iap), isTrue);
+      final once = grant(base, 'jelly_s', pid: 'A');
+      expect(once.boughtOnce, contains(kFirstGiftMark));
+      expect(iapFirstGiftAvailable(once, iap), isFalse);
+      for (final e in iap.firstGift.fairyAccelerators.entries) {
+        expect(once.fairy.accelerators[e.key], e.value);
+      }
+      for (final e in iap.firstGift.skillGradeShards.entries) {
+        expect(once.skillGradeShards[e.key], e.value);
+      }
+      final twice = grant(once, 'buff_pass', pid: 'B');
+      expect(twice.fairy.accelerators, once.fairy.accelerators);
+      expect(twice.skillGradeShards, once.skillGradeShards);
+    });
+
+    test('운영 지급(admin:)에는 선물이 붙지 않는다 — 진짜 첫 결제 몫을 남긴다', () {
+      final s = grant(base, 'jelly_s', pid: 'admin:jelly_s:보상');
+      expect(iapFirstGiftAvailable(s, iap), isTrue);
+      expect(s.fairy.accelerators, isEmpty);
+    });
+
+    test('첫 결제 선물은 젤리·곤충 알을 주지 않는다(장부 밖 · 채집함이 가득이어도 받게)', () {
+      expect(iap.firstGift.jelly, 0);
+      expect(iap.firstGift.bugEggs, isEmpty);
+    });
+
+    test('난이도 진입 기념 — 기한 안에만 · 첫 구매 2배가 남은 팩은 2배만', () {
+      expect(iap.tierBonusHours, greaterThan(0));
+      final m = iap.byId('jelly_m')!;
+      // 보통에 1시간 전에 들어섰고, 젤리 중은 이미 한 번 샀다.
+      final s = grant(base, 'jelly_m', pid: 'A').copyWith(
+        maxTierReached: 1,
+        topTierAt: t0.subtract(const Duration(hours: 1)),
+      );
+      final extra = m.grant.jelly * iap.tierBonusJellyPct ~/ 100;
+      expect(iapTierBonusJelly(s, m, iap, t0), extra);
+      expect(
+        jelly(grant(s, 'jelly_m', pid: 'B')) - jelly(s),
+        m.grant.jelly + extra,
+      );
+      // 아직 안 산 팩은 첫 구매 2배만(큰 쪽 하나).
+      final sm = iap.byId('jelly_s')!;
+      expect(iapTierBonusJelly(s, sm, iap, t0), 0);
+      expect(
+        jelly(grant(s, 'jelly_s', pid: 'C')) - jelly(s),
+        sm.grant.jelly * 2,
+      );
+      // 젤리 팩이 아닌 상품에는 없다.
+      expect(iapTierBonusJelly(s, iap.byId('buff_pass')!, iap, t0), 0);
+      // 기한이 지나면 없다 — 지급은 10분까지 봐준다(결제창을 연 뒤 지급까지).
+      final end = iapTierBonusEndsAt(s, iap)!;
+      final late5 = end.add(const Duration(minutes: 5));
+      expect(iapTierBonusJelly(s, m, iap, late5), 0, reason: '화면은 여유 없음');
+      expect(
+        jelly(grant(s, 'jelly_m', pid: 'D', at: late5)) - jelly(s),
+        m.grant.jelly + extra,
+      );
+      expect(
+        jelly(
+              grant(
+                s,
+                'jelly_m',
+                pid: 'E',
+                at: end.add(const Duration(minutes: 11)),
+              ),
+            ) -
+            jelly(s),
+        m.grant.jelly,
+      );
+    });
+
+    test('난이도 진입 기념 — 쉬움이거나 들어선 시각 기록이 없으면 없다 · 운영 지급 제외', () {
+      final m = iap.byId('jelly_m')!;
+      final bought = grant(base, 'jelly_m', pid: 'A');
+      expect(iapTierBonusEndsAt(bought.copyWith(topTierAt: t0), iap), isNull);
+      expect(
+        iapTierBonusEndsAt(bought.copyWith(maxTierReached: 1), iap),
+        isNull,
+      );
+      final s = bought.copyWith(maxTierReached: 1, topTierAt: t0);
+      expect(
+        jelly(grant(s, 'jelly_m', pid: 'admin:jelly_m:보상')) - jelly(s),
+        m.grant.jelly,
+      );
+    });
+
+    test('상점 매일 무료 — 하루 한 번 · 젤리 없음 · 서버 업로드 여유보다 한참 작다', () {
+      final g = iap.shopDailyFree;
+      expect(g.isEmpty, isFalse);
+      expect(g.jelly, 0, reason: '매일 도는 통로 — 수도꼭지 규칙');
+      expect(g.bugEggs, isEmpty);
+      expect(g.fairyDust, lessThanOrEqualTo(100), reason: '서버 여유 500');
+      final items =
+          g.fairyStones.values.fold(0, (a, b) => a + b) +
+          g.fairyAccelerators.values.fold(0, (a, b) => a + b);
+      expect(items, lessThanOrEqualTo(3), reason: '서버 여유 10');
+      final once = claimShopDailyFree(
+        base,
+        iap,
+        today: '2026-11-18',
+        fairy: fairy,
+      )!;
+      expect(once.fairy.dust - base.fairy.dust, g.fairyDust);
+      expect(
+        claimShopDailyFree(once, iap, today: '2026-11-18', fairy: fairy),
+        isNull,
+      );
+      expect(
+        claimShopDailyFree(once, iap, today: '2026-11-19', fairy: fairy),
+        isNotNull,
+      );
     });
   });
 }

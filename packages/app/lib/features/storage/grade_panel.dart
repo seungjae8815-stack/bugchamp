@@ -197,6 +197,10 @@ Widget gradeActionsCard(
       ? l.igToEssencePinned
       : null;
 
+  // 추출(2026-11-14) 뒤엔 등급 올리기가 등급 줄 옆 "올리기"로 옮겨 갔다 — 여기엔 놓친 굴리기만 남는다.
+  if (absorbed && (isEgg || legacyRollsLeft(bug) <= 0)) {
+    return const SizedBox.shrink();
+  }
   return Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -207,47 +211,52 @@ Widget gradeActionsCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            gameIcon('star_up', size: 23, fallback: Icons.trending_up_rounded),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l.igGradeUp,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13.5,
-                    ),
-                  ),
-                  Text(
-                    upDesc,
-                    style: TextStyle(
-                      color: short
-                          ? const Color(0xFFFF8A65)
-                          : const Color(0xB3FFFFFF),
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
+        if (!absorbed)
+          Row(
+            children: [
+              gameIcon(
+                'star_up',
+                size: 23,
+                fallback: Icons.trending_up_rounded,
               ),
-            ),
-            FilledButton(
-              onPressed: isEgg || maxed || short
-                  ? null
-                  : () => _openGradeUp(ctx, r, data, bug.id),
-              style: FilledButton.styleFrom(
-                backgroundColor: kHoney,
-                foregroundColor: kHoneyInk,
-                minimumSize: const Size(0, 36),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.igGradeUp,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    Text(
+                      upDesc,
+                      style: TextStyle(
+                        color: short
+                            ? const Color(0xFFFF8A65)
+                            : const Color(0xB3FFFFFF),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Text(l.igGradeUp),
-            ),
-          ],
-        ),
+              FilledButton(
+                onPressed: isEgg || maxed || short
+                    ? null
+                    : () => openGradeUp(ctx, r, data, bug.id),
+                style: FilledButton.styleFrom(
+                  backgroundColor: kHoney,
+                  foregroundColor: kHoneyInk,
+                  minimumSize: const Size(0, 36),
+                ),
+                child: Text(l.igGradeUp),
+              ),
+            ],
+          ),
         // 놓친 능력치 굴리기(1.0.22, 사장님 확정) — 업데이트 전 곤충만, 남은 횟수가 있을 때.
         if (!isEgg && legacyRollsLeft(bug) > 0) ...[
           const SizedBox(height: 6),
@@ -319,14 +328,6 @@ Widget gradeActionsCard(
             ],
           ),
         ],
-        // 남은 옛 정수 안내 — 등급 올리기·재굴림이 등급 양분보다 먼저 쓴다.
-        if (absorbed && (save.essence[bug.speciesId] ?? 0) > 0) ...[
-          const SizedBox(height: 4),
-          Text(
-            l.igLegacyEssenceFirst('${save.essence[bug.speciesId]}'),
-            style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 11),
-          ),
-        ],
       ],
     ),
   );
@@ -372,7 +373,7 @@ Future<void> confirmBugToEssence(
   final go = await showGameDialog<bool>(
     ctx,
     title: l.igToEssence,
-    icon: precious ? Icons.warning_amber_rounded : Icons.blur_on_rounded,
+    icon: Icons.blur_on_rounded,
     iconWidget: precious ? null : _essenceIcon(),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -429,7 +430,7 @@ Future<void> confirmBugToEssence(
     final again = await showGameDialog<bool>(
       ctx,
       title: l.igToEssence,
-      icon: Icons.warning_amber_rounded,
+      icon: Icons.blur_on_rounded,
       content: Text(
         l.igEssenceVariantAgain(name),
         textAlign: TextAlign.center,
@@ -471,7 +472,7 @@ Future<void> confirmBugToEssence(
 }
 
 /// 등급 올리기 창 — 지금/다음 등급 · 정수 보유/필요 · 물약 0~min(한 번 최대, 보유).
-Future<void> _openGradeUp(
+Future<void> openGradeUp(
   BuildContext ctx,
   WidgetRef r,
   GameData data,
@@ -884,13 +885,19 @@ Future<void> showEssenceVault(BuildContext ctx, WidgetRef ref, GameData data) {
   final l = AppLocalizations.of(ctx);
   final save = ref.read(saveControllerProvider).requireValue;
   final locale = Localizations.localeOf(ctx).languageCode;
-  final entries = save.essence.entries.where((e) => e.value > 0).toList()
-    ..sort((a, b) {
-      final ga = data.speciesById[a.key]?.grade.index ?? 0;
-      final gb = data.speciesById[b.key]?.grade.index ?? 0;
-      if (ga != gb) return gb - ga;
-      return b.value - a.value;
-    });
+  // 종마다 양분 통 · 정수 통(2026-11-14 추출 — 둘 중 하나라도 있는 종).
+  int nut(String id) => save.nutrients[id] ?? 0;
+  int ess(String id) => save.essence[id] ?? 0;
+  final entries =
+      {
+        ...save.essence.keys,
+        ...save.nutrients.keys,
+      }.where((id) => nut(id) > 0 || ess(id) > 0).toList()..sort((a, b) {
+        final ga = data.speciesById[a]?.grade.index ?? 0;
+        final gb = data.speciesById[b]?.grade.index ?? 0;
+        if (ga != gb) return gb - ga;
+        return (nut(b) + ess(b)) - (nut(a) + ess(a));
+      });
   return showGameDialog<void>(
     ctx,
     title: l.igVaultTitle,
@@ -933,19 +940,18 @@ Future<void> showEssenceVault(BuildContext ctx, WidgetRef ref, GameData data) {
                     children: [
                       Expanded(
                         child: Text(
-                          data.speciesById[e.key]?.name.resolve(locale) ??
-                              e.key,
+                          data.speciesById[e]?.name.resolve(locale) ?? e,
                           style: TextStyle(
-                            color: data.speciesById[e.key] == null
+                            color: data.speciesById[e] == null
                                 ? Colors.white
-                                : gradeColor(data.speciesById[e.key]!.grade),
+                                : gradeColor(data.speciesById[e]!.grade),
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                       Text(
-                        '${e.value}',
+                        l.bagSummary(nut(e), ess(e)),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 13,
