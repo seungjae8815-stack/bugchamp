@@ -1468,18 +1468,15 @@ class StorageScreen extends ConsumerWidget {
                                           remainLabel(
                                             l,
                                             Duration(
-                                              // 산란 시간은 어미 희귀도(1.0.22 — 시작할 때와 같은 값).
+                                              // 산란 시간은 **어미** 희귀도 + 스킨 단축(시작할 때 `startBreeding` 과 같은 값).
+                                              // 예전엔 지금 고르는 곤충(아빠)의 희귀도로 보여 줘 일반 아빠 + 전설 엄마가
+                                              // "1시간"이라더니 35시간이 됐다(2026-11-27 채팅 제보).
                                               seconds: researchScaledSeconds(
-                                                data.petConfig!
-                                                    .breedingDuration(
-                                                      bugRarityOf(
-                                                        data,
-                                                        b,
-                                                        data.species(
-                                                          b.speciesId,
-                                                        ),
-                                                      ),
-                                                    ),
+                                                _breedPreviewSeconds(
+                                                  data,
+                                                  save,
+                                                  mother ?? b,
+                                                ),
                                                 data.researchFxOf(save),
                                                 ResearchEffect.breedTime,
                                               ),
@@ -6284,4 +6281,12 @@ Widget _rarityFeedButton(
       ),
     ),
   );
+}
+
+/// 짝짓기 확인 창의 산란 시간 — 어미 희귀도 + 스킨 단축(연구 단축은 호출부가 곱한다).
+int _breedPreviewSeconds(GameData data, SaveGame save, IndividualBug mother) {
+  final sp = data.species(mother.speciesId);
+  final sec = data.petConfig!.breedingDuration(bugRarityOf(data, mother, sp));
+  return data.iapConfig?.skinnedBreedSeconds(sec, save.ownedSkins, sp.id) ??
+      sec;
 }

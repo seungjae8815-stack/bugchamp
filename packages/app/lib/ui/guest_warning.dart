@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/auth_service.dart';
 import '../domain/providers.dart';
 import '../l10n/app_localizations.dart';
+import 'apple_sign_in_button.dart';
 import 'game_dialog.dart';
 
 /// 이 경고를 마지막으로 띄운 날(기기 로컬, yyyy-MM-dd).
@@ -57,7 +58,17 @@ Future<void> maybeWarnGuest(
     ),
     actions: [
       gameDialogButton(l.actionClose, popOnTap(context, false)),
-      gameDialogButton(l.guestNudgeSignIn, popOnTap(context, true)),
+      // iOS 는 Apple 공식 버튼으로(2026-11-27 심사 반려 4 — 일반 버튼이 바로 Apple 로그인을 열었다).
+      if (auth.appleAvailable)
+        SizedBox(
+          width: 240,
+          child: appleSignInButton(
+            l.accountSignInApple,
+            popOnTap(context, true),
+          ),
+        )
+      else
+        gameDialogButton(l.guestNudgeSignIn, popOnTap(context, true)),
     ],
   );
   if (signIn != true || !context.mounted) return;

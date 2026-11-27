@@ -10,6 +10,8 @@ import '../../domain/auth_service.dart';
 import '../../domain/server_sync.dart';
 import '../../domain/update_checker.dart';
 import '../../l10n/app_localizations.dart';
+import '../../domain/marketing_service.dart';
+import '../../ui/apple_sign_in_button.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/nickname_gate.dart';
 import '../app_shell.dart';
@@ -59,6 +61,8 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // 추적 권한(ATT)을 가장 먼저 — 그 뒤에 메타 SDK 를 켠다(2026-11-27 심사 반려 2.1).
+      unawaited(MarketingService.instance.ensureTracking());
       unawaited(
         AudioService.instance.init().then(
           (_) => AudioService.instance.startBgm(),
@@ -396,9 +400,10 @@ class _TitleScreenState extends ConsumerState<TitleScreen> {
             if (showGoogle) const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
-              child: _pill(
+              child: appleSignInButton(
                 l.accountSignInApple,
                 _busy ? null : () => _signIn(apple: true),
+                height: 50,
               ),
             ),
           ],

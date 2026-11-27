@@ -59,6 +59,7 @@ import '../../ui/concept_card.dart';
 import '../../ui/event_badge.dart';
 import '../../ui/format.dart';
 import '../../ui/achievement_title.dart';
+import '../../ui/apple_sign_in_button.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/jelly_confirm.dart';
 import '../../ui/guest_warning.dart';
@@ -8892,11 +8893,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         // Apple 로그인은 iOS 에서만 노출(Apple 4.8 대응).
         // 흰 배경 + 진한 글씨(gameDialogButton 기본 전경색)로 가독성 확보 —
         // 기존 검정 배경은 진한 글씨와 겹쳐 버튼이 안 보였다.
+        // 공식 버튼(2026-11-27 심사 반려 4 — 직접 그린 버튼은 Apple 로고 규정 위반).
         if (auth.appleAvailable && !auth.isSignedIn)
-          gameDialogButton(l.accountSignInApple, () async {
-            Navigator.pop(context);
-            await _signIn(l, ref.read(authServiceProvider).signInWithApple);
-          }, color: const Color(0xFFFFFFFF)),
+          SizedBox(
+            width: 240,
+            child: appleSignInButton(l.accountSignInApple, () async {
+              Navigator.pop(context);
+              await _signIn(l, ref.read(authServiceProvider).signInWithApple);
+            }),
+          ),
         if (auth.isSignedIn)
           gameDialogButton(l.accountSignOut, () async {
             Navigator.pop(context);

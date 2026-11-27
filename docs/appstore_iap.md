@@ -36,7 +36,12 @@
 | 14| `weekly_bundle`    | **소모성** ⚠️ | 주간 묶음 | 2,200 |
 | 15| `research_pass`    | **소모성** ⚠️ | 연구 패스 30일 | 5,500 |
 | 16| `all_pass`         | **소모성** ⚠️ | 올인원 패스 30일 | 16,500 |
+| 17| `growth_fund`      | **비소모성** | 성장 기금 | 11,000 |
+| 18| `piggy_bank`       | **소모성** | 젤리 저금통 | 3,300 |
+| 19| `season_pass`      | **소모성** | 출석 패스 | 5,500 |
 
+> 2026-11-26 추가: 17~19(1.0.29 결제 유도 — 성장 기금은 계정당 1회라 **비소모성**, 저금통은 채울 때마다 · 출석 패스는 바퀴마다 다시 사므로 **소모성**. 앱 `iap.json kind` 와 같다).
+> 2026-11-26 상점에서 숨긴 `weekly_bundle`·`research_pass`·`growth_pass` 는 **그대로 둔다**(판매 중단하지 않음 — 산 사람 복원·올인원 지급이 같은 id 를 쓴다).
 > 2026-10-25 추가: 15~16(연구 패스·올인원 패스, 1.0.26 — 둘 다 30일 기간제라 소모성).
 > 2026-10-08 추가: 11~14(요정·스킬 상품). 입문 패키지 2종은 계정당 1회라 **비소모성**,
 > 성장 패스(30일)·주간 묶음(주 1회)은 다시 사야 하므로 **소모성** — 앱도 그 방식으로 산다
@@ -77,6 +82,9 @@
 | `growth_pass` | 30일 동안 접속한 날마다 요정 가루·만능 조각·가속기 | 30 days: daily fairy dust, skill shards & accelerator | 30日間ログインした日ごとに妖精の粉・かけら・加速器 |
 | `research_pass` | 30일: 꺼 둔 사이 표본 모음·연구 시간 −15% | 30 days: samples while closed, research −15% | 30日間:閉じている間もサンプル・研究時間−15% |
 | `all_pass` | 30일: 곤충학자·무한 버프·성장·연구 패스 묶음 | 30 days: Entomologist, Buff, Growth, Research | 30日間:昆虫学者・無限バフ・成長・研究パス |
+| `growth_fund` | 보스를 모을수록 젤리 · 9번에 걸쳐 모두 2,000개 (계정당 1회) | Earn jelly as you collect bosses: 2,000 over 9 steps | ボスを集めるほどゼリー・9回で合計2,000個（1回限り） |
+| `piggy_bank` | 매일 젤리 15개씩 쌓여요(최대 400) · 200개부터 살 수 있어요 | Fills with 15 jelly a day (max 400) · buy from 200 | 毎日ゼリー15個ずつ貯まる（最大400）・200個から購入可 |
+| `season_pass` | 출석 28번 동안 출석마다 젤리 10(7번째 30) + 추가 보상 | For 28 check-ins: 10 jelly each (30 every 7th) + extras | 出席28回の間、出席ごとにゼリー10（7回目は30）＋追加報酬 |
 | `weekly_bundle` | 2시간 가속기 3·속성석 2·희귀 만능 조각 20 (주 1회) | 3 2h accelerators, 2 stones, 20 Rare shards (weekly) | 2時間加速器3・属性石2・希少の万能かけら20(週1回) |
 | `skin_gold_rhino` | 장수풍뎅이 계열 황금빛·재료 +30%·부화 시간 −25% 등 | Golden rhino beetles, +30% materials, faster hatching | カブトムシ系が黄金色に・素材+30%・孵化時間−25%など |
 | `skin_albino_stag` | 사슴벌레 계열 알비노·재료 +30%·부화 시간 −25% 등 | Albino stag beetles, +30% materials, faster hatching | クワガタ系がアルビノに・素材+30%・孵化時間−25%など |

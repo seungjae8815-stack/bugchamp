@@ -28,7 +28,7 @@
 • 오늘 할 일: 매일 보상을 한곳에서
 • 추출로 희귀도·등급 올리기
 • 연구소 교리·키스톤
-• 상점 매일 선물, 왕중왕전 대진표
+• 첫 스킬 무료, 상점 새 단장
 </ko-KR>
 <en-US>
 📅 Attendance & Lab update
@@ -37,7 +37,7 @@
 • Today's To-Do: daily rewards
 • Extract to raise rarity & grade
 • Lab doctrines & keystones
-• Daily shop gift, tournament bracket
+• First skill free, new shop layout
 </en-US>
 <ja-JP>
 📅 出席簿・研究所アップデート
@@ -46,7 +46,7 @@
 • 今日のやること：毎日の報酬をまとめて
 • 抽出で希少度・等級アップ
 • 研究所に教え・キーストーン
-• 毎日ギフト、王中王戦トーナメント表
+• 最初のスキル無料、ショップ一新
 </ja-JP>
 ```
 
@@ -70,6 +70,8 @@
 - 심연 연구를 젤리로 바로 끝낼 수 있어요. 대신 높은 레벨일수록 연구 시간이 길어졌어요
 - 상점: 매일 받는 선물, 첫 결제 선물, 새 난이도에 처음 들어서면 48시간 동안 젤리 팩 +30%, 성장 기금, 젤리 저금통, 출석 패스
 - 젤리가 모자랄 때 그 창에서 바로 젤리 팩을 살 수 있어요
+- 첫 스킬: 일반 스킬 하나를 무료로 골라 바로 열 수 있어요
+- 상점을 묶음별로 정리하고, 요정·스킬 탭에서도 입문 패키지를 볼 수 있어요
 - 왕중왕전 대진표를 가지 모양 그림으로 볼 수 있어요
 - 홈 아이콘과 창 그림을 새로 단장했어요
 ```
@@ -85,6 +87,8 @@ Attendance and a deeper Lab
 - Abyss research can now be finished instantly with jelly. In return, higher levels take longer than before
 - Shop: a daily gift, a first purchase gift, +30% jelly from jelly packs for 48 hours after you first reach a new difficulty, plus the Growth Fund, Jelly Piggy Bank and Attendance Pass
 - Buy a jelly pack right from the "Not enough jelly" window
+- First skill: pick any Common skill and unlock it for free
+- The shop is now grouped into sections, and starter packs also appear in the Fairy and Skill tabs
 - The King of Kings bracket is now drawn as a tree
 - Refreshed home icons and window art
 ```
@@ -95,11 +99,13 @@ Attendance and a deeper Lab
 
 - 出席簿：1日1回出席して報酬を受け取れます。28回で1周、締め切りがないので休んだ日があっても損はありません
 - 今日のやること：昼・夜の報酬、ミッション、スキルガチャ、ボス掃討を一か所で、1つずつでもまとめてでも受け取れます
-- 抽出：昆虫を抽出して種ごとの養分・精髄の貯蔵にため、好きなときに希少度と等級を上げられます
-- 研究所：系統ボーナス、毎週変わる研究テーマ、ときどきのひらめき、どちらかを選ぶ分かれ道の教え10ペア、共鳴、便利機能を開くキーストーン
+- 抽出：昆虫を抽出して種ごとの養分・エッセンスの袋にため、好きなときに希少度と等級を上げられます
+- 研究所：分野ボーナス、毎週変わる研究テーマ、ときどきのひらめき、どちらかを選ぶ分かれ道の教え10ペア、共鳴、便利機能を開くキーストーン
 - 深淵研究をゼリーですぐ完了できます。そのかわり、高いレベルほど研究時間が長くなりました
 - ショップ：毎日のギフト、初回購入ギフト、新しい難易度に初めて到達してから48時間はゼリーパック+30%、成長基金、ゼリー貯金箱、出席パス
 - ゼリーが足りないとき、その画面からすぐゼリーパックを購入できます
+- 最初のスキル：一般スキルを1つ選んで無料で解放できます
+- ショップをジャンル別に整理し、妖精・スキルタブでも入門パッケージを見られるようにしました
 - 王中王戦のトーナメント表を枝分かれの図で見られます
 - ホームのアイコンとウィンドウの絵を新しくしました
 ```
@@ -145,6 +151,8 @@ Attendance and a deeper Lab
 - 대신 레벨이 오를 때마다 연구 시간이 늘어나는 폭이 커졌어요(1.3배 → 1.6배). 높은 레벨은 예전보다 오래 걸려요
 
 [ 그 밖에 ]
+- 첫 스킬: 스킬 탭에서 일반 스킬 하나를 무료로 골라 바로 열어요(계정당 한 번)
+- 패스 매일 보상(곤충학자 패스 젤리 · 성장 몫)과 깜짝 선물 자동 수령이 앱을 켜 둔 채 날이 바뀌거나 돌아왔을 때도 들어와요
 - 왕중왕전 대진표를 가지 모양 그림으로 볼 수 있어요
 - 젤리가 모자랄 때 그 창에서 바로 젤리 팩을 살 수 있어요
 - 홈 아이콘과 창 그림을 새로 단장했어요
@@ -159,26 +167,28 @@ Update 1.0.29 — Attendance, Today's To-Do & Crossroad Doctrines
 Update 1.0.29 is here. Older versions must update to play.
 
 [ Daily ]
-- Today's To-Do: lunch/dinner rewards, missions, free skill draw and boss sweeps in one place
+- Today's To-Do: daily rewards, missions, skill draw and sweeps in one place
 - Attendance: check in once a day (see the Attendance & shop notice)
 
 [ Extract ]
-- Extract bugs into per-species stores, then Raise rarity or grade anytime (needs internet)
+- Extract bugs into stores, raise rarity or grade anytime (online)
 
 [ Lab ]
 - Branch bonus: whole branch at Lv10/20/30 → +5/10/15% (not duel stats)
 - Weekly theme −20% time, occasional inspiration −50%
-- 10 Crossroad Doctrine pairs: pick a side. Switching takes 4 h (no effect meanwhile). Online only
+- 10 Crossroad Doctrine pairs: pick a side; switching takes 4 h
 - Resonance: two researches from different branches at Lv20
-- Keystones: whole branch at Lv15 unlocks auto upgrade, bulk extract, lineup presets and more
+- Keystones: whole branch at Lv15 unlocks convenience features
 
 [ Abyss research ]
 - Finish instantly with jelly
 - In return, each level takes longer (x1.3 → x1.6 per level)
 
 [ Other ]
+- First skill: unlock any Common skill for free (once)
+- Pass dailies and gift auto-claim now work while the app stays open
 - King of Kings bracket as a tree
-- Buy jelly packs right in the Not enough jelly window
+- Buy jelly right from the Not enough jelly window
 - Refreshed icons and window art
 ```
 
@@ -195,21 +205,23 @@ Update 1.0.29 is here. Older versions must update to play.
 - 出席簿：1日1回出席して報酬を受け取れます。詳しくは「出席簿・ショップのご案内」をご覧ください
 
 [ 抽出 ]
-- 昆虫の詳細の「抽出」でその種の養分・精髄の貯蔵にためておき、等級・希少度の横の「上げる」で好きなときに上げられます
+- 昆虫の詳細の「抽出」でその種の養分・エッセンスの袋にためておき、等級・希少度の横の「上げる」で好きなときに上げられます
 - 抽出にはインターネット接続が必要です
 
 [ 研究所 ]
-- 系統ボーナス：1つの系統の研究がすべてLv10・20・30以上になると、その系統の効果が5・10・15%上がります(決闘の能力値は対象外)
-- 研究テーマ：毎週1つの系統がテーマになり、その週に始めるその系統の研究は時間−20%。ときどきひらめきで−50%
+- 分野ボーナス：1つの分野の研究がすべてLv10・20・30以上になると、その分野の効果が5・10・15%上がります(決闘の能力値は対象外)
+- 研究テーマ：毎週1つの分野がテーマになり、その週に始めるその分野の研究は時間−20%。ときどきひらめきで−50%
 - 分かれ道の教え10ペア：どちらか一方を選びます。最初はすぐ有効、切り替えは4時間後に有効です(その間そのペアの効果はありません)。選ぶときはインターネット接続が必要です
-- 共鳴：別の系統の研究2つがLv20になると自動で有効になります
-- キーストーン：1つの系統の研究がすべてLv15になると、自動強化・一括抽出・出陣プリセット・星強化の自動開始・毎日の無料を自動受け取りが系統ごとに1つ開きます
+- 共鳴：別の分野の研究2つがLv20になると自動で有効になります
+- キーストーン：1つの分野の研究がすべてLv15になると、自動強化・一括抽出・出陣プリセット・星強化の自動開始・毎日の無料を自動受け取りが分野ごとに1つ開きます
 
 [ 深淵研究 ]
 - ゼリーですぐ完了できます
 - そのかわり、レベルごとの研究時間の伸びが大きくなりました(1.3倍 → 1.6倍)。高いレベルは以前より時間がかかります
 
 [ そのほか ]
+- 最初のスキル：スキルタブで一般スキルを1つ無料で解放できます(アカウントにつき1回)
+- パスの毎日の報酬とギフトの自動受け取りが、アプリを開いたまま日付が変わったときや戻ったときにも届きます
 - 王中王戦のトーナメント表を枝分かれの図で見られます
 - ゼリーが足りないとき、その画面からすぐゼリーパックを購入できます
 - ホームのアイコンとウィンドウの絵を新しくしました
@@ -239,6 +251,7 @@ Update 1.0.29 is here. Older versions must update to play.
 [ 새 상품 ]
 - 성장 기금(계정당 1회): 모은 사냥터 보스 수에 따라 9번에 걸쳐 젤리 2,000. 이미 모은 보스 몫은 사는 즉시 받아요
 - 젤리 저금통: 하루 15개씩 최대 400개까지 저절로 쌓여요. 200개 이상일 때 사면 쌓인 만큼 받고, 0개부터 다시 쌓여요. 처음에는 계정을 만든 날부터 센 만큼 쌓여 있어요
+- 주간 묶음 · 연구 패스 · 요정·스킬 성장 패스는 상점에서 내렸어요. 이미 산 효과는 그대로이고, 연구·성장 패스는 올인원 패스에 들어 있어요
 
 출석과 성장 기금 받기는 인터넷에 연결되어 있어야 해요.
 ```
@@ -253,17 +266,18 @@ Attendance, shop gifts and new items (1.0.29)
 
 [ Attendance ]
 - Check in once a day (resets 00:00 KST). Free rewards for everyone
-- A round is 28 of your own check-ins, not calendar days. No deadline: missed days cost nothing
-- Attendance Pass: +10 jelly (30 on every 7th) and extras per check-in in your current round. Earlier check-ins pay out at once. Not carried to the next round
+- A round is 28 of your check-ins, not days. No deadline
+- Attendance Pass: +10 jelly (30 every 7th) + extras per check-in this round. Earlier check-ins pay out at once
 
 [ Shop gifts ]
 - Today's free gift: 10 fairy dust, once a day
-- First purchase gift (once): 1 rare fairy egg, 2 two-hour accelerators, 20 rare wild shards. Paid before this update? You get it on your next purchase
+- First purchase gift (once): 1 rare fairy egg, 2 two-hour accelerators, 20 rare wild shards. Also for past buyers, on the next purchase
 - New difficulty bonus: jelly packs +30% for 48 h after you first enter Normal or higher. Packs with first-purchase 2x left give 2x only
 
 [ New items ]
 - Growth Fund (once): 2,000 jelly in 9 steps as you collect zone bosses. Reached steps pay out at once
-- Jelly Piggy Bank: saves 15 jelly a day up to 400. Buy at 100+ to collect it all
+- Jelly Piggy Bank: saves 15 jelly a day up to 400. Buy at 200+ to collect it all
+- Weekly Bundle, Research and Growth Pass left the shop (still in the All-in-One Pass)
 ```
 
 #### 日本語 — タイトル
@@ -288,6 +302,7 @@ Attendance, shop gifts and new items (1.0.29)
 [ 新商品 ]
 - 成長基金(アカウントにつき1回)：集めた狩場ボスの数に応じて、9回に分けて合計ゼリー2,000。達成済みの分は購入後すぐ受け取れます
 - ゼリー貯金箱：毎日15個ずつ最大400個まで自動で貯まり、200個以上のとき購入すると中身をすべて受け取れます。受け取った後は0個からまた貯まります。最初はアカウントを作った日から数えた分が貯まっています
+- 週間セット・研究パス・妖精・スキル成長パスはショップから外しました。購入済みの効果はそのまま、研究・成長パスはオールインワンパスに含まれます
 
 出席と基金の受け取りにはインターネット接続が必要です。
 ```

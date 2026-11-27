@@ -1,7 +1,9 @@
 import 'dart:io' show Platform;
 
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:facebook_app_events/facebook_app_events.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 
 /// Meta(인스타·페북) 앱 설치 광고 측정.
 ///
@@ -22,7 +24,41 @@ class MarketingService {
 
   bool get _supported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
-  /// 앱 시작 시 1회. 실패해도 게임은 그대로 돌아야 하므로 절대 던지지 않는다.
+  Future<void>? _tracking;
+
+  /// iOS 추적 권한(ATT)을 **먼저** 묻고, 그 답으로 메타 SDK 를 켠다 — 여러 곳에서 불러도 한 번만.
+  /// (2026-11-27 App Store 심사 반려 2.1: 알림 권한 창과 같은 때 불러 ATT 창이 안 떴고,
+  /// 메타 자동 이벤트가 `main` 에서 권한보다 먼저 돌았다. Info.plist 자동 이벤트도 꺼 두고 여기서 켠다.)
+  /// 알림 권한은 이게 끝난 뒤에 묻는다(`AppShell`) — 시스템 창이 겹치면 iOS 가 ATT 를 조용히 건너뛴다.
+  Future<void> ensureTracking() => _tracking ??= _askThenInit();
+
+  Future<void> _askThenInit() async {
+    if (!kIsWeb && Platform.isIOS) {
+      try {
+        // 앱이 완전히 활성화된 뒤여야 창이 뜬다(비활성 상태에서 부르면 iOS 가 무시한다).
+        for (var i = 0; i < 40; i++) {
+          if (WidgetsBinding.instance.lifecycleState ==
+              AppLifecycleState.resumed) {
+            break;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        var st = await AppTrackingTransparency.trackingAuthorizationStatus;
+        if (st == TrackingStatus.notDetermined) {
+          st = await AppTrackingTransparency.requestTrackingAuthorization();
+        }
+        await _fb.setAdvertiserTracking(
+          enabled: st == TrackingStatus.authorized,
+        );
+      } catch (e) {
+        debugPrint('[ua] ATT 실패(무시): $e');
+      }
+    }
+    await init();
+  }
+
+  /// 메타 SDK 켜기 — [ensureTracking] 이 부른다. 실패해도 게임은 그대로 돌아야 하므로 절대 던지지 않는다.
   Future<void> init() async {
     if (!_supported || _ready) return;
     try {

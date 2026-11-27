@@ -3,13 +3,11 @@ import '../domain/pass_expiry.dart';
 import '../domain/guild_service.dart' show kGuildOpen, guildHasRequestsProvider;
 import 'guild/guild_screen.dart';
 import 'dart:async';
-import 'dart:io' show Platform;
-import 'package:app_tracking_transparency/app_tracking_transparency.dart';
+import '../domain/marketing_service.dart';
 import 'package:core_models/core_models.dart'
     show kMaxOfflineAccrual, LifeStage, MaterialKind;
 import 'package:core_run/core_run.dart' show seasonStartAt;
 import 'package:core_save/core_save.dart' show abyssRankFloorOf, abyssWeekId;
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,17 +80,18 @@ class _AppShellState extends ConsumerState<AppShell>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _setupNotifications();
+      // 알림 권한은 추적 권한(ATT) 창이 끝난 뒤에 — 시스템 창이 겹치면 iOS 가 ATT 를 건너뛴다(2026-11-27 심사 반려 2.1).
+      unawaited(
+        MarketingService.instance.ensureTracking().then((_) {
+          if (mounted) _setupNotifications();
+        }),
+      );
       // 사운드 초기화 + 배경음 시작(설정 on 일 때).
       unawaited(
         AudioService.instance.init().then(
           (_) => AudioService.instance.startBgm(),
         ),
       );
-      // ATT(앱 추적 투명성) 프롬프트 — iOS 요건. 광고 초기화와 무관하게 **앱 시작 시
-      // 항상** 띄운다(예전엔 광고 프로바이더 안에 있어 지연 로딩→심사에서 프롬프트
-      // 미표시로 반려됨). 앱이 완전히 활성화된 뒤 호출해야 프롬프트가 뜬다.
-      unawaited(_requestTrackingIfNeeded());
       // ⚠️ 버전/점검 게이트·서버 동기화·닉네임은 **[TitleScreen] 이 이미 끝냈다.**
       //    여기로 되돌리지 말 것 — 게임 화면 위에 차단 다이얼로그가 얹히고,
       //    동기화 전에 닉네임을 묻는 경합이 다시 생긴다.
@@ -112,22 +111,6 @@ class _AppShellState extends ConsumerState<AppShell>
       unawaited(showWeeklySummaryOnStart(context, ref));
       unawaited(showRankPopupOnStart(context, ref));
     });
-  }
-
-  /// ATT 권한 요청(iOS). 추적 데이터 수집 전에 반드시 한 번 띄워야 한다.
-  /// 첫 프레임 직후 앱이 foreground-active 가 되도록 잠깐 대기한 뒤 호출한다 —
-  /// 너무 이르면 iOS 가 프롬프트를 조용히 무시한다.
-  Future<void> _requestTrackingIfNeeded() async {
-    if (kIsWeb || !Platform.isIOS) return;
-    try {
-      await Future<void>.delayed(const Duration(milliseconds: 600));
-      final status = await AppTrackingTransparency.trackingAuthorizationStatus;
-      if (status == TrackingStatus.notDetermined) {
-        await AppTrackingTransparency.requestTrackingAuthorization();
-      }
-    } catch (e) {
-      debugPrint('ATT 요청 실패(무시): $e');
-    }
   }
 
   @override
