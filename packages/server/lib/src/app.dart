@@ -3539,7 +3539,9 @@ Handler buildHandler({
         // 이미 지급된 거래(멱등)·운영 지급(`/admin/grant` — 접속 중인 유저의 최근 진행을 잃게 하지 않는다)은 올리지 않는다.
         final granted = r.extra['alreadyGranted'] == true
             ? r.save!
-            : r.save!.copyWith(saveRev: save.saveRev + 1);
+            : r.save!.copyWith(
+                saveRev: save.saveRev + GameActions.serverRevJump,
+              );
         await store.save(user.id, granted.toJson());
         return _json({'save': granted.toJson(), ...r.extra});
       } on StateStoreException catch (e) {

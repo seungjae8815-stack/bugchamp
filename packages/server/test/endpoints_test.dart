@@ -5,6 +5,7 @@ import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 import 'package:core_save/core_save.dart';
 import 'package:http/http.dart' as http;
+import 'package:server/src/actions.dart';
 import 'package:server/src/app.dart';
 import 'package:server/src/game_config.dart';
 import 'package:server/src/guild_mission_store.dart';
@@ -404,7 +405,7 @@ void main() {
       expect(first.redeemedPurchases, contains('ios:T1'));
       expect(first.redeemedPurchases, isNot(contains('receipt-A')));
       // 새 지급은 저장 횟수를 올린다(2026-11-25) — 응답이 끊겨도 낡은 업로드가 지급분을 덮지 못하게.
-      expect(first.saveRev, before.saveRev + 1);
+      expect(first.saveRev, before.saveRev + GameActions.serverRevJump);
       fake.saves['user-1'] = first.toJson();
       final r2 = await post(h, '/purchase', {
         'productId': 'jelly_m',

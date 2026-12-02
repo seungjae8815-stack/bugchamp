@@ -467,7 +467,7 @@ void main() {
       final r = actions.offerClaim(base, kind: 'season');
       expect(r.isOk, isTrue);
       expect(seasonDays(r.save!, '1'), 1);
-      expect(r.save!.saveRev, base.saveRev + 1);
+      expect(r.save!.saveRev, base.saveRev + GameActions.serverRevJump);
       expect(
         actions.offerClaim(r.save!, kind: 'season').error,
         'nothing_to_claim',

@@ -152,7 +152,9 @@ class GameActions {
     };
     if (next == null) return const ActionResult.fail('nothing_to_claim');
     // 저장 횟수를 올린다(교리와 같은 이유 — 응답 전 옛 업로드가 받은 몫을 덮지 못하게 `stale_save`).
-    return ActionResult.ok(next.copyWith(saveRev: save.saveRev + 1));
+    return ActionResult.ok(
+      next.copyWith(saveRev: save.saveRev + GameActions.serverRevJump),
+    );
   }
 
   /// 세이브 편집으로 위조하지 못하게 **서버가 소유하는** 필드들.
@@ -3999,6 +4001,11 @@ class GameActions {
       stored.activeSession.isNotEmpty &&
       stored.activeSession != session;
 
+  /// 서버가 세이브에 무언가를 넣었을 때(보상·지급·교리) 저장 횟수를 올리는 폭(2026-11-30 강군 님 — 왕중왕전 준우승 보상 2회 유실).
+  /// 앱은 **로컬 저장마다** 횟수를 1씩 올려서 +1 로는 다음 업로드가 이미 더 컸다 — 응답을 채택하지 않는 경로
+  /// (서버 행동 직전 업로드)에서 지급분이 그대로 덮였다. 크게 올려 그 업로드를 `stale_save` 로 막고 앱이 저장본을 채택하게 한다.
+  static const int serverRevJump = 1000000;
+
   /// 낡은 기기의 업로드인가(2026-11-12) — 저장 횟수(`rev`)가 저장본보다 **낮으면** 그 횟수, 아니면 null.
   ///
   /// 저장본의 횟수는 받은 업로드 중 가장 큰 값이다. 이 계정의 최신 진행을 가진 기기는 늘 그 이상이고
@@ -6431,7 +6438,7 @@ class GameActions {
     var out = save.copyWith(
       clearKotkEntry: true,
       kotkDoneWeek: week,
-      saveRev: save.saveRev + 1,
+      saveRev: save.saveRev + GameActions.serverRevJump,
     );
     // 성적 보상(2026-11-12 사장님 확정, battle.json → kotk.rewards) — 서버가 저장본에 바로 넣는다(앱은 응답 `kotk` 로 채택).
     final rw = placement == null
@@ -7574,7 +7581,7 @@ class GameActions {
     if (!r.isOk) return ActionResult.fail(r.error!);
     // 저장 횟수를 올린다(`kotkApply` 와 같은 이유 — 응답 전 옛 업로드가 젤리·교리를 덮지 못하게 `stale_save`).
     return ActionResult.ok(
-      r.save!.copyWith(saveRev: save.saveRev + 1),
+      r.save!.copyWith(saveRev: save.saveRev + GameActions.serverRevJump),
       extra: {'jelly': r.extra['jelly']},
     );
   }
@@ -7588,7 +7595,7 @@ class GameActions {
     final r = finishAbyssLabNow(save, rc, now().toUtc());
     if (r.save == null) return ActionResult.fail(r.error!);
     return ActionResult.ok(
-      r.save!.copyWith(saveRev: save.saveRev + 1),
+      r.save!.copyWith(saveRev: save.saveRev + GameActions.serverRevJump),
       extra: {'jelly': r.jelly},
     );
   }

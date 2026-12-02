@@ -251,7 +251,7 @@ void main() {
       pair: 'lineup',
       doctrine: 'vanguard',
     );
-    expect(r.save!.saveRev, 4);
+    expect(r.save!.saveRev, 3 + GameActions.serverRevJump);
     // 행동 전 세이브(옛 rev)를 다시 올리면 `/save` 가 낡은 업로드로 막는다.
     expect(GameActions.staleUploadRev(r.save!, open.toJson()), 3);
 
@@ -269,7 +269,7 @@ void main() {
     final fin = actions.abyssLabFinish(lab);
     expect(fin.isOk, isTrue, reason: fin.error);
     expect(fin.save!.abyssLabLevels[d.id], 1);
-    expect(fin.save!.saveRev, lab.saveRev + 1);
+    expect(fin.save!.saveRev, lab.saveRev + GameActions.serverRevJump);
     expect(fin.extra['jelly'], greaterThan(0));
   });
 }

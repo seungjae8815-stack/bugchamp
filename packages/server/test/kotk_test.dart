@@ -40,7 +40,12 @@ void main() {
     expect(out.kotkEntryWeek, isNull);
     expect(out.kotkDoneWeek, 'w1');
     // 서버가 보상을 넣은 저장본이 앞서가야 앱의 낡은 업로드가 덮지 못한다(stale_save).
-    expect(out.saveRev, base.saveRev + 1);
+    expect(out.saveRev, base.saveRev + GameActions.serverRevJump);
+    // 앱은 로컬 저장마다 횟수를 올린다 — 보상 뒤 조금 더 저장한 업로드도 낡은 것으로 막혀야 한다(2026-11-30 보상 유실).
+    expect(
+      GameActions.staleUploadRev(out, {'rev': base.saveRev + 500}),
+      isNotNull,
+    );
     // 표본은 칸을 차지하지 않는다.
     expect(out.storageUsed, 2);
   });
