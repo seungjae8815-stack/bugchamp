@@ -2283,7 +2283,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tierResetBody =>
-      'レベル・能力強化・ゴールド・素材（キチン・ミネラル・樹液）・狩り場\n\nモンスターは強くなりますが報酬も増えます。ランキングは難易度が優先なので、レベルが低くても上位に上がります。';
+      'レベル・能力強化・ゴールド・素材（キチン・ミネラル・樹液）・狩場\n\nモンスターは強くなりますが報酬も増えます。ランキングは難易度が優先なので、レベルが低くても上位に上がります。';
 
   @override
   String get breedPreviewTitle => '子どもの予想';
@@ -2318,7 +2318,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String tabLocked(int n) {
-    return '狩り場のボスをあと$n体倒すと解放されます';
+    return '狩場のボスをあと$n体倒すと解放されます';
   }
 
   @override

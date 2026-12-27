@@ -580,9 +580,10 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
             ),
             Text(
               sp.name.resolve(locale),
-              maxLines: 1,
+              maxLines: 2,
+              textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: _text, fontSize: 10),
+              style: const TextStyle(color: _text, fontSize: 10, height: 1.1),
             ),
           ],
         ),
@@ -2020,16 +2021,20 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
-                      duelStoneLabel(l, kind),
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _text,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12.5,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        duelStoneLabel(l, kind),
+                        style: const TextStyle(
+                          color: _text,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ),
                   ),
+                  const SizedBox(width: 4),
                   Text(
                     l.duelStoneOwned('$n'),
                     key: ValueKey('duelStone:${kind.key}:count'),

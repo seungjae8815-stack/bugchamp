@@ -3079,13 +3079,13 @@ abstract class AppLocalizations {
   /// No description provided for @chapterClearTitle.
   ///
   /// In en, this message translates to:
-  /// **'Zone cleared! 🎉'**
+  /// **'Hunting ground cleared! 🎉'**
   String get chapterClearTitle;
 
   /// 사냥터 1~10 클리어 창(마지막 사냥터는 chapterClearMsg — 난이도 정복)
   ///
   /// In en, this message translates to:
-  /// **'Zone {zone} boss {boss} defeated! The next zone is open.'**
+  /// **'Hunting Ground {zone} boss {boss} defeated! The next one is open.'**
   String chapterClearZoneMsg(int zone, String boss);
 
   /// No description provided for @chapterClearMsg.

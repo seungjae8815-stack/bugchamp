@@ -1599,11 +1599,13 @@ class StorageScreen extends ConsumerWidget {
               const SizedBox(height: 4),
               Text(
                 sp.name.resolve(locale),
-                maxLines: 1,
+                maxLines: 2,
+                textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 11.5,
+                  height: 1.15,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -3165,7 +3167,7 @@ class StorageScreen extends ConsumerWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 64,
+            width: 86,
             child: Text(
               k,
               style: const TextStyle(color: Color(0xAAFFFFFF), fontSize: 12),

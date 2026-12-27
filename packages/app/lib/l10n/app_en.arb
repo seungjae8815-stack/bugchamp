@@ -1105,8 +1105,8 @@
   "roadmapFinalBoss": "Final boss",
   "roadmapEnter": "Resume",
   "roadmapReplay": "Replay",
-  "chapterClearTitle": "Zone cleared! 🎉",
-  "chapterClearZoneMsg": "Zone {zone} boss {boss} defeated! The next zone is open.",
+  "chapterClearTitle": "Hunting ground cleared! 🎉",
+  "chapterClearZoneMsg": "Hunting Ground {zone} boss {boss} defeated! The next one is open.",
   "@chapterClearZoneMsg": {
     "description": "사냥터 1~10 클리어 창(마지막 사냥터는 chapterClearMsg — 난이도 정복)",
     "placeholders": {"zone": {"type": "int"}, "boss": {"type": "String"}}

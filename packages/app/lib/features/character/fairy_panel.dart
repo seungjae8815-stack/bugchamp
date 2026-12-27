@@ -1004,11 +1004,14 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     fairyEggImage(g, size: 34),
-                    Text(
-                      '${fairyGradeLabel(l, g)} ×${counts[g]}',
-                      style: TextStyle(
-                        color: fairyGradeColor(g),
-                        fontSize: 10.5,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '${fairyGradeLabel(l, g)} ×${counts[g]}',
+                        style: TextStyle(
+                          color: fairyGradeColor(g),
+                          fontSize: 10.5,
+                        ),
                       ),
                     ),
                   ],

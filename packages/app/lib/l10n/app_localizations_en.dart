@@ -1763,11 +1763,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roadmapReplay => 'Replay';
 
   @override
-  String get chapterClearTitle => 'Zone cleared! 🎉';
+  String get chapterClearTitle => 'Hunting ground cleared! 🎉';
 
   @override
   String chapterClearZoneMsg(int zone, String boss) {
-    return 'Zone $zone boss $boss defeated! The next zone is open.';
+    return 'Hunting Ground $zone boss $boss defeated! The next one is open.';
   }
 
   @override

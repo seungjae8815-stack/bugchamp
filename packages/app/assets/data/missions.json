@@ -16,7 +16,7 @@
         {"id":"nb1_dexDiscover","kind":"dexDiscover","goal":3,"desc":{"ko":"곤충 3종 발견","en":"Discover 3 species","ja":"昆虫3種を発見"}}
       ]},
       {"grant": {"skillGradeShards": {"rare": 10}}, "goals": [
-        {"id":"nb2_bosses","kind":"bosses","goal":1,"desc":{"ko":"사냥터 보스 1마리 처치","en":"Beat a hunting-ground boss","ja":"狩り場のボス1体を倒す"}},
+        {"id":"nb2_bosses","kind":"bosses","goal":1,"desc":{"ko":"사냥터 보스 1마리 처치","en":"Beat a hunting-ground boss","ja":"狩場のボス1体を倒す"}},
         {"id":"nb2_pets","kind":"pets","goal":3,"desc":{"ko":"곤충 3마리를 펫으로 장착","en":"Equip 3 pet bugs","ja":"昆虫3匹をペットに装着"}}
       ]},
       {"grant": {"jelly": 10}, "goals": [
@@ -25,7 +25,7 @@
       ]},
       {"grant": {"skillGradeShards": {"rare": 15}}, "goals": [
         {"id":"nb4_train","kind":"train","goal":5,"desc":{"ko":"곤충 한 마리 수련 Lv.5","en":"Train a bug to Lv.5","ja":"昆虫1匹を修練Lv.5に"}},
-        {"id":"nb4_bosses","kind":"bosses","goal":2,"desc":{"ko":"사냥터 보스 2마리 처치","en":"Beat 2 hunting-ground bosses","ja":"狩り場のボス2体を倒す"}}
+        {"id":"nb4_bosses","kind":"bosses","goal":2,"desc":{"ko":"사냥터 보스 2마리 처치","en":"Beat 2 hunting-ground bosses","ja":"狩場のボス2体を倒す"}}
       ]},
       {"grant": {"jelly": 10}, "goals": [
         {"id":"nb5_duel","kind":"duel","goal":1,"desc":{"ko":"결투 1번 하기","en":"Fight 1 duel","ja":"決闘を1回する"}},
@@ -33,10 +33,10 @@
       ]},
       {"grant": {"skillGradeShards": {"rare": 20}}, "goals": [
         {"id":"nb6_researchTotal","kind":"researchTotal","goal":1,"desc":{"ko":"연구 1개 끝내기","en":"Finish 1 research","ja":"研究を1個完了"}},
-        {"id":"nb6_bosses","kind":"bosses","goal":4,"desc":{"ko":"사냥터 보스 4마리 처치","en":"Beat 4 hunting-ground bosses","ja":"狩り場のボス4体を倒す"}}
+        {"id":"nb6_bosses","kind":"bosses","goal":4,"desc":{"ko":"사냥터 보스 4마리 처치","en":"Beat 4 hunting-ground bosses","ja":"狩場のボス4体を倒す"}}
       ]},
       {"grant": {"jelly": 30}, "goals": [
-        {"id":"nb7_bosses","kind":"bosses","goal":5,"desc":{"ko":"사냥터 보스 5마리 처치","en":"Beat 5 hunting-ground bosses","ja":"狩り場のボス5体を倒す"}},
+        {"id":"nb7_bosses","kind":"bosses","goal":5,"desc":{"ko":"사냥터 보스 5마리 처치","en":"Beat 5 hunting-ground bosses","ja":"狩場のボス5体を倒す"}},
         {"id":"nb7_dexDiscover","kind":"dexDiscover","goal":12,"desc":{"ko":"곤충 12종 발견","en":"Discover 12 species","ja":"昆虫12種を発見"}}
       ]}
     ]
@@ -53,9 +53,9 @@
     "shop": [
       {"id": "egg", "price": 150, "limit": 3, "bossEggs": 1, "name": {"ko": "보스 알", "en": "Boss egg", "ja": "ボスの卵"}},
       {"id": "potion", "price": 80, "limit": 3, "potions": 1, "name": {"ko": "성장물약", "en": "Growth potion", "ja": "成長ポーション"}},
-      {"id": "shard", "price": 150, "limit": 2, "grant": {"skillGradeShards": {"rare": 10}}, "name": {"ko": "희귀 만능 조각", "en": "Rare wild shards", "ja": "レア万能の欠片"}},
+      {"id": "shard", "price": 150, "limit": 2, "grant": {"skillGradeShards": {"rare": 10}}, "name": {"ko": "희귀 만능 조각", "en": "Rare wild shards", "ja": "レア万能のかけら"}},
       {"id": "acc", "price": 80, "limit": 5, "grant": {"fairyAccelerators": {"acc2h": 1}}, "name": {"ko": "요정 2시간 가속기", "en": "Fairy 2h accelerator", "ja": "妖精2時間加速器"}},
-      {"id": "fossil", "price": 50, "limit": 5, "fossil": 100, "name": {"ko": "화석 조각", "en": "Fossil shards", "ja": "化石の欠片"}}
+      {"id": "fossil", "price": 50, "limit": 5, "fossil": 100, "name": {"ko": "화석 조각", "en": "Fossil shards", "ja": "化石のかけら"}}
     ]
   },
   "swapJelly": 5,

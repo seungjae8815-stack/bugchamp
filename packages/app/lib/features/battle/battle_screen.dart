@@ -2726,15 +2726,22 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      sp.name.resolve(locale),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        shadows: [Shadow(color: Colors.black, blurRadius: 3)],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          sp.name.resolve(locale),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            shadows: [
+                              Shadow(color: Colors.black, blurRadius: 3),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 2),
