@@ -365,6 +365,12 @@ class _AppShellState extends ConsumerState<AppShell>
     if (_notifAsked || !_notifSetup || save == null) return;
     if (save.maxTierReached == 0 && save.bestStage <= 1) return;
     _notifAsked = true;
+    // 첫 보스 클리어 창을 덮지 않게 그 창들이 끝난 뒤에 묻는다(2026-12-27 에뮬 점검).
+    await Future<void>.delayed(const Duration(seconds: 3));
+    while (StartupPopupGate.busy) {
+      await StartupPopupGate.whenIdle();
+    }
+    if (!mounted) return;
     // 시스템 권한 창이 떠 있는 동안 편지함 자동 열기·새 곤충 팝업이 겹치지 않게 관문을 잡는다
     // (2026-11-12 에뮬 점검 — 첫 실행에 권한 창과 편지함이 한꺼번에 떴다).
     StartupPopupGate.hold();

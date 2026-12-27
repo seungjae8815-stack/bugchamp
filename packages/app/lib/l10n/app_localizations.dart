@@ -3148,6 +3148,12 @@ abstract class AppLocalizations {
   /// **'Claim again'**
   String get dailyClaimMore;
 
+  /// No description provided for @dailyMoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can claim the same reward one more time.'**
+  String get dailyMoreBody;
+
   /// No description provided for @dailyLockedUntil.
   ///
   /// In en, this message translates to:

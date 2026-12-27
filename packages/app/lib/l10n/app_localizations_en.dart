@@ -1803,6 +1803,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dailyClaimMore => 'Claim again';
 
   @override
+  String get dailyMoreBody => 'You can claim the same reward one more time.';
+
+  @override
   String dailyLockedUntil(int hour) {
     return 'from $hour:00';
   }

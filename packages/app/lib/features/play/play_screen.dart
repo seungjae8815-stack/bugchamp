@@ -6056,6 +6056,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           chapters.indexWhere((c) => c.id == cleared.last.chapter.id) + 1;
       if (zone >= 4) shown = await _askReviewOnce();
       if (!shown && zone >= 2 && mounted) shown = await _offerStarterOnce();
+      // 첫 보스 뒤에는 알림 권한 창이 이어진다 — 게스트 경고는 다음 보스부터(홈에 늘 띠가 있다, 2026-12-27).
+      if (zone <= 1) shown = true;
     }
     if (!mounted || shown) return;
     // 게스트면 진척 지점에서 데이터 유실을 상기시킨다(하루 1회 상한은 내부에서).
@@ -6881,9 +6883,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final save = ref.read(saveControllerProvider).value;
     final locale = Localizations.localeOf(context).languageCode;
     AudioService.instance.sfxRare();
+    // 한꺼번에 여러 종이면 마지막 하나만 창으로(2026-12-27 — 창이 연달아 떴다).
     // 처음 3종까지만 창으로 — 그 뒤 새 종은 화면을 막지 않는 안내로(2026-11-12 에뮬 점검: 15분에 8번 창이 떠
     // 플레이·자동 보스 도전이 자주 멈췄다). 첫 이색은 귀해서 계속 창으로 알린다.
-    if (!d.variant && save != null && save.dex.length > 3) {
+    if (!d.variant &&
+        save != null &&
+        (save.dex.length > 3 ||
+            DiscoveryFeed.instance.pending.value.isNotEmpty)) {
       showCenterToast(
         context,
         '${l.discoveryNewTitle} ${species.name.resolve(locale)} · '
@@ -7335,7 +7341,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         right: -2,
         size: 9,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           decoration: BoxDecoration(
             color: ready ? const Color(0x33EBA52F) : const Color(0x22000000),
             borderRadius: BorderRadius.circular(8),
@@ -7354,6 +7360,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     color: _onScene,
                     fontWeight: FontWeight.w800,
                     fontSize: 11,
+                    height: 1.15,
                   ),
                 ),
               ),
@@ -7427,13 +7434,17 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     ),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(
-                        missionLabel(l, def.type),
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: _onScene,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 10.5,
+                      // 잘리면("몬스터 …") 무슨 미션인지 모른다 — 줄여서 다 보여 준다.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          missionLabel(l, def.type),
+                          style: const TextStyle(
+                            color: _onScene,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10.5,
+                          ),
                         ),
                       ),
                     ),
@@ -8596,7 +8607,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         title: l.giftAdMoreTitle,
         iconWidget: dialogIcon('gift'),
         content: Text(
-          l.giftAdMoreBody,
+          l.dailyMoreBody,
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: Color(0xD9FFFFFF),
@@ -8606,11 +8617,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         ),
         actions: [
           gameDialogButton(
-            l.giftAdMoreLater,
+            l.actionClose,
             () => Navigator.pop(ctx, false),
             primary: false,
           ),
-          gameDialogButton(l.giftAdMoreYes, () => Navigator.pop(ctx, true)),
+          gameDialogButton(l.dailyClaimMore, () => Navigator.pop(ctx, true)),
         ],
       );
       if (more == true && ctx.mounted) await claimBonus();

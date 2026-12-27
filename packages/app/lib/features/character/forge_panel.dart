@@ -1441,7 +1441,7 @@ Future<bool> showForgeResult(
             showCenterToast(context, l.starReady);
           }
         }, primary: false),
-      gameDialogButton(l.forgeResultKeep, () async {
+      gameDialogButton(cur == null ? l.equipAction : l.forgeResultKeep, () async {
         // 같은 등급이면 별을 이어받는다(2026-10-12 사장님 확정, core_save `starsCarryOver`) — 다른 등급이면
         // 별·별 재료·강화 중인 투자가 사라지므로 경고한다. 어느 쪽이든 한 번 더 묻는다.
         final old = cur;

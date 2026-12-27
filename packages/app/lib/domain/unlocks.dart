@@ -33,7 +33,7 @@ List<String> newlyUnlocked(GameData data, SaveGame save, int bosses) => [
         e.key,
 ];
 
-/// 이미 쓰고 있는 탭인가 — 잠그지도 "NEW" 를 달지도 않는다. 요정 알만 있어도(결제 상품·정예 드롭) 쓰는 것이다.
+/// 이미 쓰고 있는 탭인가 — 잠그지 않는다. 요정 알만 있어도(결제 상품·정예 드롭) 연다.
 bool _tabInUse(SaveGame save, String key) => switch (key) {
   'tab:research' =>
     save.researchLevels.isNotEmpty || save.researchSlots.isNotEmpty,
@@ -47,7 +47,11 @@ bool _tabInUse(SaveGame save, String key) => switch (key) {
 /// 새로 열린 뒤 아직 안 써 본 것인가("NEW" 표시) — 강화는 한 번 사면, 탭은 한 번 열어 보면 꺼진다.
 bool isNewUnlock(GameData data, SaveGame save, String key) =>
     save.topTier == 0 &&
-    !_tabInUse(save, key) &&
+    // 알만 있는 것은 아직 안 써 본 것이다 — 첫 보스가 알을 줘서 요정 탭 NEW 가 안 떴다(2026-12-27 에뮬 점검).
+    (!_tabInUse(save, key) ||
+        (key == 'tab:fairy' &&
+            save.fairy.fairies.isEmpty &&
+            save.fairy.nest == null)) &&
     (data.runConfig?.unlockBosses[key] ?? 0) > 0 &&
     bossesToUnlock(data, save, key) == 0;
 

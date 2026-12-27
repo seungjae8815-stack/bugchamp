@@ -640,6 +640,9 @@ class KeepWordsKo extends AppLocalizationsKo {
       keepWords(super.chapterClearMsg(difficulty, boss));
 
   @override
+  String get dailyMoreBody => keepWords(super.dailyMoreBody);
+
+  @override
   String dailyLockedUntil(int hour) => keepWords(super.dailyLockedUntil(hour));
 
   @override

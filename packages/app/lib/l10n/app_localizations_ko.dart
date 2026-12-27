@@ -1759,6 +1759,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dailyClaimMore => '한 번 더 받기';
 
   @override
+  String get dailyMoreBody => '방금 받은 만큼 한 번 더 받을 수 있어요.';
+
+  @override
   String dailyLockedUntil(int hour) {
     return '$hour시부터';
   }

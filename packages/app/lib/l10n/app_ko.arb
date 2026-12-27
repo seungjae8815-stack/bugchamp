@@ -620,6 +620,7 @@
   "dailyClaim": "받기",
   "dailyClaimedToday": "오늘 받음",
   "dailyClaimMore": "한 번 더 받기",
+  "dailyMoreBody": "방금 받은 만큼 한 번 더 받을 수 있어요.",
   "dailyLockedUntil": "{hour}시부터",
   "dailyRewardSnack": "일일보상을 받았어요!",
   "giftSectionTitle": "깜짝 선물 (3시간 내 수령)",
