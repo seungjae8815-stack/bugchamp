@@ -12,20 +12,20 @@
     "days": [
       {"grant": {"skillGradeShards": {"rare": 5}}, "goals": [
         {"id":"nb1_gear","kind":"gear","goal":1,"desc":{"ko":"모루에서 만든 장비 1개 착용","en":"Wear 1 gear made at the anvil","ja":"金床で作った装備を1つつける"}},
-        {"id":"nb1_pets","kind":"pets","goal":1,"desc":{"ko":"곤충 1마리를 펫으로 장착","en":"Equip 1 pet bug(s)","ja":"昆虫1匹をペットに装着"}},
+        {"id":"nb1_pets","kind":"pets","goal":1,"desc":{"ko":"곤충 1마리를 펫으로 장착","en":"Equip a pet bug","ja":"昆虫1匹をペットに装着"}},
         {"id":"nb1_dexDiscover","kind":"dexDiscover","goal":3,"desc":{"ko":"곤충 3종 발견","en":"Discover 3 species","ja":"昆虫3種を発見"}}
       ]},
       {"grant": {"skillGradeShards": {"rare": 10}}, "goals": [
-        {"id":"nb2_bosses","kind":"bosses","goal":1,"desc":{"ko":"사냥터 보스 1마리 처치","en":"Beat 1 hunting-ground boss(es)","ja":"狩り場のボス1体を倒す"}},
-        {"id":"nb2_pets","kind":"pets","goal":3,"desc":{"ko":"곤충 3마리를 펫으로 장착","en":"Equip 3 pet bug(s)","ja":"昆虫3匹をペットに装着"}}
+        {"id":"nb2_bosses","kind":"bosses","goal":1,"desc":{"ko":"사냥터 보스 1마리 처치","en":"Beat a hunting-ground boss","ja":"狩り場のボス1体を倒す"}},
+        {"id":"nb2_pets","kind":"pets","goal":3,"desc":{"ko":"곤충 3마리를 펫으로 장착","en":"Equip 3 pet bugs","ja":"昆虫3匹をペットに装着"}}
       ]},
       {"grant": {"jelly": 10}, "goals": [
         {"id":"nb3_gear","kind":"gear","goal":4,"desc":{"ko":"장비 4부위 착용","en":"Wear gear in 4 slots","ja":"装備を4部位につける"}},
-        {"id":"nb3_skills","kind":"skills","goal":1,"desc":{"ko":"스킬 1개 열기","en":"Unlock 1 skill(s)","ja":"スキルを1個解放"}}
+        {"id":"nb3_skills","kind":"skills","goal":1,"desc":{"ko":"스킬 1개 열기","en":"Unlock a skill","ja":"スキルを1個解放"}}
       ]},
       {"grant": {"skillGradeShards": {"rare": 15}}, "goals": [
         {"id":"nb4_train","kind":"train","goal":5,"desc":{"ko":"곤충 한 마리 수련 Lv.5","en":"Train a bug to Lv.5","ja":"昆虫1匹を修練Lv.5に"}},
-        {"id":"nb4_bosses","kind":"bosses","goal":2,"desc":{"ko":"사냥터 보스 2마리 처치","en":"Beat 2 hunting-ground boss(es)","ja":"狩り場のボス2体を倒す"}}
+        {"id":"nb4_bosses","kind":"bosses","goal":2,"desc":{"ko":"사냥터 보스 2마리 처치","en":"Beat 2 hunting-ground bosses","ja":"狩り場のボス2体を倒す"}}
       ]},
       {"grant": {"jelly": 10}, "goals": [
         {"id":"nb5_duel","kind":"duel","goal":1,"desc":{"ko":"결투 1번 하기","en":"Fight 1 duel","ja":"決闘を1回する"}},
@@ -33,10 +33,10 @@
       ]},
       {"grant": {"skillGradeShards": {"rare": 20}}, "goals": [
         {"id":"nb6_researchTotal","kind":"researchTotal","goal":1,"desc":{"ko":"연구 1개 끝내기","en":"Finish 1 research","ja":"研究を1個完了"}},
-        {"id":"nb6_bosses","kind":"bosses","goal":4,"desc":{"ko":"사냥터 보스 4마리 처치","en":"Beat 4 hunting-ground boss(es)","ja":"狩り場のボス4体を倒す"}}
+        {"id":"nb6_bosses","kind":"bosses","goal":4,"desc":{"ko":"사냥터 보스 4마리 처치","en":"Beat 4 hunting-ground bosses","ja":"狩り場のボス4体を倒す"}}
       ]},
       {"grant": {"jelly": 30}, "goals": [
-        {"id":"nb7_bosses","kind":"bosses","goal":5,"desc":{"ko":"사냥터 보스 5마리 처치","en":"Beat 5 hunting-ground boss(es)","ja":"狩り場のボス5体を倒す"}},
+        {"id":"nb7_bosses","kind":"bosses","goal":5,"desc":{"ko":"사냥터 보스 5마리 처치","en":"Beat 5 hunting-ground bosses","ja":"狩り場のボス5体を倒す"}},
         {"id":"nb7_dexDiscover","kind":"dexDiscover","goal":12,"desc":{"ko":"곤충 12종 발견","en":"Discover 12 species","ja":"昆虫12種を発見"}}
       ]}
     ]

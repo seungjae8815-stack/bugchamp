@@ -489,36 +489,54 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
                               : _honey,
                         ),
                         const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            def.name.resolve(locale),
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: owned ? Colors.white : Colors.white60,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13,
+                        // 이름 + 등급을 한 칸으로 — 따로 두면 빈 칸(Spacer)이 자리를 절반 가져가
+                        // 영어·일본어 이름이 "Lurin…" 으로 잘렸다(2026-12-27 에뮬 점검).
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              children: [
+                                Text(
+                                  def.name.resolve(locale),
+                                  style: TextStyle(
+                                    color: owned
+                                        ? Colors.white
+                                        : Colors.white60,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  '${gradeLabel(l, def.grade)} · '
+                                  '${def.isActive ? l.skillKindActive : l.skillKindPassive}',
+                                  style: TextStyle(
+                                    color: color,
+                                    fontSize: 10.5,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          '${gradeLabel(l, def.grade)} · '
-                          '${def.isActive ? l.skillKindActive : l.skillKindPassive}',
-                          style: TextStyle(color: color, fontSize: 10.5),
-                        ),
-                        const Spacer(),
-                        Text(
-                          !owned
-                              ? l.skillLocked
-                              : maxed
-                              ? l.skillMaxLevel
-                              : 'Lv.$lv',
-                          style: TextStyle(
-                            color: owned ? _honey : Colors.white38,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 11.5,
+                        if (!owned)
+                          Icon(
+                            Icons.lock_rounded,
+                            size: 14,
+                            color: Colors.white38,
+                            semanticLabel: l.skillLocked,
+                          )
+                        else
+                          Text(
+                            maxed ? l.skillMaxLevel : 'Lv.$lv',
+                            style: const TextStyle(
+                              color: _honey,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 11.5,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 2),

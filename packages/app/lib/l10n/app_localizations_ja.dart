@@ -1988,7 +1988,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String petBonus(String atk, String hp) {
-    return 'ペットボーナス・攻撃 +$atk% ・体力 +$hp%';
+    return '攻撃 +$atk% · 体力 +$hp%';
   }
 
   @override
@@ -2221,11 +2221,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get hatchTidyAutoSub => '昆虫学者パス特典';
 
   @override
-  String get hatchAutoSwitch => '自動ふ化';
+  String get hatchAutoSwitch => '自動孵化';
 
   @override
   String get hatchTidyAutoPassBody =>
-      'ふ化した虫を同じ種のいちばんレアな虫に自動で食べさせます。\n昆虫学者パスがあるとオンにできます。';
+      '孵化した虫を同じ種のいちばんレアな虫に自動で食べさせます。\n昆虫学者パスがあるとオンにできます。';
 
   @override
   String get incubatorHintManual => '空のカプセルをタップして卵を入れ、完了したらタップして受け取りましょう';
@@ -2566,7 +2566,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get worldBossTeam => '出撃する虫';
 
   @override
-  String get worldBossNoAdult => '戦うには成虫が必要です。ふ化器で虫を育てましょう。';
+  String get worldBossNoAdult => '戦うには成虫が必要です。孵化器で虫を育てましょう。';
 
   @override
   String worldBossAttack(int left, int max) {
@@ -4262,7 +4262,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get charTabSkills => 'スキル';
 
   @override
-  String get forgeGradeButton => '工房グレード';
+  String get forgeGradeButton => '工房等級';
 
   @override
   String get statHp => '体力';
@@ -9687,7 +9687,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get kotkRules =>
-      '毎週昆虫1匹で参加します。日曜9時に受付が締まると戦闘力上位32匹がトーナメントを戦います（1試合 = 先に2勝）。\n優勝できなかった昆虫（準優勝も含む）は標本になり、決闘・大会・ペット・交配・食べさせる素材に二度と使えません — 負けた昆虫は消耗します（採集箱の枠は使いません）。トーナメントに入れなければそのままです。\n結果は日曜9時に出て、運営の確認を経て月曜9時に確定します（標本・報酬）。\nベスト16以上は殿堂に残ります。';
+      '毎週昆虫1匹で参加します。日曜9時に受付が締まると戦闘力上位32匹がトーナメントを戦います（1試合 = 先に2勝）。\n優勝できなかった昆虫（準優勝も含む）は標本になり、決闘・大会・ペット・ペアリング・食べさせる素材に二度と使えません — 負けた昆虫は消耗します（採集箱の枠は使いません）。トーナメントに入れなければそのままです。\n結果は日曜9時に出て、運営の確認を経て月曜9時に確定します（標本・報酬）。\nベスト16以上は殿堂に残ります。';
 
   @override
   String get kotkOpen => '受付中 · 日曜9時締切';
@@ -9722,7 +9722,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String kotkConfirmBody(String name) {
-    return '参加する昆虫: $name\n優勝できなければ（準優勝も含む）この昆虫は標本になり、決闘・大会・ペット・交配・食べさせる素材に二度と使えません。元に戻せません。\n上位32匹に入れなければそのままです。';
+    return '参加する昆虫: $name\n優勝できなければ（準優勝も含む）この昆虫は標本になり、決闘・大会・ペット・ペアリング・食べさせる素材に二度と使えません。元に戻せません。\n上位32匹に入れなければそのままです。';
   }
 
   @override
@@ -9832,7 +9832,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tipPetBody =>
-      '採集箱の昆虫をペットとして装備すると、狩りで一緒に戦って攻撃・体力が上がります。卵はふ化器で自動的にふ化します。';
+      '採集箱の昆虫をペットとして装備すると、狩りで一緒に戦って攻撃・体力が上がります。卵は孵化器で自動的に孵化します。';
 
   @override
   String get tipGearTitle => '装備を作ろう';
@@ -9931,7 +9931,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'ペアリング — 同じ種のオス・メスの成虫で卵を得ます。親の属性・気質を受け継ぎます。';
 
   @override
-  String get tabTourStorageHatch => 'ふ化器 — 卵が自動で入ってふ化します。新しくふ化した虫はここで見られます。';
+  String get tabTourStorageHatch => '孵化器 — 卵が自動で入って孵化します。新しく孵化した虫はここで見られます。';
 
   @override
   String get tabTourBattleTicket => '決闘チケットです。1試合に1枚 — 時間で回復し、1日に数回は無料で補充できます。';
@@ -9983,7 +9983,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabTourFairyCompanion => '同行中の妖精です。連れている妖精の効果が狩りに付きます。';
 
   @override
-  String get tabTourFairyNest => '巣 — 妖精の卵を入れてふ化させます。';
+  String get tabTourFairyNest => '巣 — 妖精の卵を入れて孵化させます。';
 
   @override
   String get tabTourFairyGacha => '妖精の卵ガチャ — ゼリーで妖精の卵を引きます。';
@@ -10357,7 +10357,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get todayTitle => '今日のやること';
+  String get todayTitle => 'やること';
 
   @override
   String get todaySub => '毎日受け取るものを一か所にまとめました。バフは自分でオンにします。';

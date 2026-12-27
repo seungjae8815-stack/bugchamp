@@ -739,7 +739,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabStore.
   ///
   /// In en, this message translates to:
-  /// **'Store'**
+  /// **'Shop'**
   String get tabStore;
 
   /// No description provided for @adNotReady.
@@ -1675,7 +1675,7 @@ abstract class AppLocalizations {
   /// No description provided for @bossIntroAuto.
   ///
   /// In en, this message translates to:
-  /// **'Keep auto challenge on? When the gauge fills, you\'ll challenge the boss on your own shortly. You can change this anytime in Settings.'**
+  /// **'Keep auto challenge on? When the gauge fills, the boss fight starts by itself after a moment. You can change this anytime in Settings.'**
   String get bossIntroAuto;
 
   /// No description provided for @bossIntroOk.
@@ -2047,7 +2047,7 @@ abstract class AppLocalizations {
   /// No description provided for @dexClaim.
   ///
   /// In en, this message translates to:
-  /// **'Claim {n} dex reward(s)'**
+  /// **'Claim dex rewards ({n})'**
   String dexClaim(Object n);
 
   /// No description provided for @dexClaimedSnack.
@@ -4135,7 +4135,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabLocked.
   ///
   /// In en, this message translates to:
-  /// **'Beat {n} more hunting-ground boss(es) to unlock'**
+  /// **'Opens after more hunting-ground bosses: {n} to go'**
   String tabLocked(int n);
 
   /// No description provided for @badgeNew.
@@ -4285,13 +4285,13 @@ abstract class AppLocalizations {
   /// No description provided for @festivalLeft.
   ///
   /// In en, this message translates to:
-  /// **'{n} day(s) left'**
+  /// **'Days left: {n}'**
   String festivalLeft(int n);
 
   /// No description provided for @festivalShopOnly.
   ///
   /// In en, this message translates to:
-  /// **'Tasks are over · {n} day(s) left to exchange'**
+  /// **'Tasks are over · Days left to exchange: {n}'**
   String festivalShopOnly(int n);
 
   /// No description provided for @festivalSub.
@@ -4633,7 +4633,7 @@ abstract class AppLocalizations {
   /// No description provided for @bossEggWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Your storage is full — {n} boss egg(s) waiting\nThey come in when there\'s room'**
+  /// **'Your storage is full — boss eggs waiting: {n}\nThey come in when there\'s room'**
   String bossEggWaiting(String n);
 
   /// No description provided for @hatchOrderLabel.
@@ -6211,7 +6211,7 @@ abstract class AppLocalizations {
   /// No description provided for @pvpTicketSettling.
   ///
   /// In en, this message translates to:
-  /// **'Settling\nNew season Mon 09:00'**
+  /// **'Settling\nNew season Mon 09:00 KST'**
   String get pvpTicketSettling;
 
   /// No description provided for @pvpTicketFullLabel.
@@ -8707,7 +8707,7 @@ abstract class AppLocalizations {
   /// No description provided for @leagueZoneHint.
   ///
   /// In en, this message translates to:
-  /// **'Closes every Sunday 09:00 · in leagues of {min}+ players, top {up}% promote · bottom {down}% demote'**
+  /// **'Closes every Sunday 09:00 KST · in leagues of {min}+ players, top {up}% promote · bottom {down}% demote'**
   String leagueZoneHint(int min, int up, int down);
 
   /// No description provided for @duelSquadTitle.
@@ -9073,7 +9073,7 @@ abstract class AppLocalizations {
   /// No description provided for @leagueInfoRank.
   ///
   /// In en, this message translates to:
-  /// **'Weekly rank rewards (closes Sun 09:00)'**
+  /// **'Weekly rank rewards (closes Sun 09:00 KST)'**
   String get leagueInfoRank;
 
   /// No description provided for @leagueInfoSeason.
@@ -17209,7 +17209,7 @@ abstract class AppLocalizations {
   /// No description provided for @todayTitle.
   ///
   /// In en, this message translates to:
-  /// **'Today\'s To-Do'**
+  /// **'To-Do'**
   String get todayTitle;
 
   /// No description provided for @todaySub.

@@ -361,7 +361,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabCraft => 'Craft';
 
   @override
-  String get tabStore => 'Store';
+  String get tabStore => 'Shop';
 
   @override
   String get adNotReady =>
@@ -926,7 +926,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bossIntroAuto =>
-      'Keep auto challenge on? When the gauge fills, you\'ll challenge the boss on your own shortly. You can change this anytime in Settings.';
+      'Keep auto challenge on? When the gauge fills, the boss fight starts by itself after a moment. You can change this anytime in Settings.';
 
   @override
   String get bossIntroOk => 'Got it';
@@ -1156,7 +1156,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dexClaim(Object n) {
-    return 'Claim $n dex reward(s)';
+    return 'Claim dex rewards ($n)';
   }
 
   @override
@@ -2375,7 +2375,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String tabLocked(int n) {
-    return 'Beat $n more hunting-ground boss(es) to unlock';
+    return 'Opens after more hunting-ground bosses: $n to go';
   }
 
   @override
@@ -2472,12 +2472,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String festivalLeft(int n) {
-    return '$n day(s) left';
+    return 'Days left: $n';
   }
 
   @override
   String festivalShopOnly(int n) {
-    return 'Tasks are over · $n day(s) left to exchange';
+    return 'Tasks are over · Days left to exchange: $n';
   }
 
   @override
@@ -2703,7 +2703,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String bossEggWaiting(String n) {
-    return 'Your storage is full — $n boss egg(s) waiting\nThey come in when there\'s room';
+    return 'Your storage is full — boss eggs waiting: $n\nThey come in when there\'s room';
   }
 
   @override
@@ -3658,7 +3658,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pvpTicketSettling => 'Settling\nNew season Mon 09:00';
+  String get pvpTicketSettling => 'Settling\nNew season Mon 09:00 KST';
 
   @override
   String get pvpTicketFullLabel => 'Full';
@@ -5217,7 +5217,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String leagueZoneHint(int min, int up, int down) {
-    return 'Closes every Sunday 09:00 · in leagues of $min+ players, top $up% promote · bottom $down% demote';
+    return 'Closes every Sunday 09:00 KST · in leagues of $min+ players, top $up% promote · bottom $down% demote';
   }
 
   @override
@@ -5430,7 +5430,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get leagueInfoRank => 'Weekly rank rewards (closes Sun 09:00)';
+  String get leagueInfoRank => 'Weekly rank rewards (closes Sun 09:00 KST)';
 
   @override
   String get leagueInfoSeason => 'Season-end reward';
@@ -10633,7 +10633,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get todayTitle => 'Today\'s To-Do';
+  String get todayTitle => 'To-Do';
 
   @override
   String get todaySub =>

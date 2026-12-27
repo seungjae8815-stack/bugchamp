@@ -192,7 +192,7 @@
   "cloudUnavailable": "Backup unavailable — no online connection",
   "cloudAnonWarning": "You're on a temporary device account, so deleting the app also loses the backup. Sign in to keep your progress across devices.",
   "tabCraft": "Craft",
-  "tabStore": "Store",
+  "tabStore": "Shop",
   "adNotReady": "No ad is ready right now. Please try again in a moment",
   "adDismissed": "Watch the full ad to get the reward",
   "adFailed": "Couldn't load the ad",
@@ -639,7 +639,7 @@
   },
   "bossIntroTitle": "A boss appeared!",
   "bossIntroBody": "Defeat it to move on to the next hunting ground.",
-  "bossIntroAuto": "Keep auto challenge on? When the gauge fills, you'll challenge the boss on your own shortly. You can change this anytime in Settings.",
+  "bossIntroAuto": "Keep auto challenge on? When the gauge fills, the boss fight starts by itself after a moment. You can change this anytime in Settings.",
   "bossIntroOk": "Got it",
   "settingsGameplay": "Gameplay",
   "settingsAutoBoss": "Auto boss challenge",
@@ -815,7 +815,7 @@
   },
   "dexMaxPotential": "Best potential",
   "dexNotFound": "You haven't met this bug yet. Go find one!",
-  "dexClaim": "Claim {n} dex reward(s)",
+  "dexClaim": "Claim dex rewards ({n})",
   "dexClaimedSnack": "Dex reward! {gold} gold · {jelly} jelly",
   "dexTabBugs": "Bugs",
   "dexTabBosses": "Bosses",
@@ -1469,7 +1469,7 @@
   "upgradeLockedMore": "Beat bosses to unlock {n} more upgrades",
   "@upgradeLockedMore": { "placeholders": { "n": { "type": "int" } } },
   "unlockedNew": "Newly unlocked!",
-  "tabLocked": "Beat {n} more hunting-ground boss(es) to unlock",
+  "tabLocked": "Opens after more hunting-ground bosses: {n} to go",
   "@tabLocked": { "placeholders": { "n": { "type": "int" } } },
   "badgeNew": "NEW",
   "duelChestTitle": "Daily duel chest",
@@ -1503,9 +1503,9 @@
   "dexTabSets": "Sets",
   "dexSetsHint": "Complete a set's goals with every bug in it for a permanent hunting bonus. Each stage makes it bigger.",
   "festivalTitle": "Forest Festival",
-  "festivalLeft": "{n} day(s) left",
+  "festivalLeft": "Days left: {n}",
   "@festivalLeft": {"placeholders": {"n": {"type": "int"}}},
-  "festivalShopOnly": "Tasks are over · {n} day(s) left to exchange",
+  "festivalShopOnly": "Tasks are over · Days left to exchange: {n}",
   "@festivalShopOnly": {"placeholders": {"n": {"type": "int"}}},
   "festivalSub": "Finish tasks to earn acorns, then trade them in the exchange. Tasks reset daily at midnight (KST). Leftover acorns don't carry over to the next festival.",
   "festivalTasks": "Today's tasks",
@@ -1586,7 +1586,7 @@
   "hatchCompareWorse": "Yours is as good or better (avg {a})",
   "@hatchCompareWorse": {"placeholders": {"a": {"type": "String"}}},
   "bossEggGot": "You got a boss egg!",
-  "bossEggWaiting": "Your storage is full — {n} boss egg(s) waiting\nThey come in when there's room",
+  "bossEggWaiting": "Your storage is full — boss eggs waiting: {n}\nThey come in when there's room",
   "@bossEggWaiting": { "placeholders": { "n": { "type": "String" } } },
   "hatchOrderLabel": "Auto-hatch order",
   "hatchOrderFast": "Fastest",
@@ -2320,7 +2320,7 @@
       }
     }
   },
-  "pvpTicketSettling": "Settling\nNew season Mon 09:00",
+  "pvpTicketSettling": "Settling\nNew season Mon 09:00 KST",
   "pvpTicketFullLabel": "Full",
   "pvpTicketNone": "You need a duel ticket to fight. Charge one below.",
   "pvpTicketAdBtn": "Free refill +{amount}",
@@ -3891,7 +3891,7 @@
     }
   },
   "leagueResultInactive": "You skipped duels last week, so you moved down one league",
-  "leagueZoneHint": "Closes every Sunday 09:00 · in leagues of {min}+ players, top {up}% promote · bottom {down}% demote",
+  "leagueZoneHint": "Closes every Sunday 09:00 KST · in leagues of {min}+ players, top {up}% promote · bottom {down}% demote",
   "@leagueZoneHint": {
     "placeholders": {
       "min": {
@@ -4062,7 +4062,7 @@
       }
     }
   },
-  "leagueInfoRank": "Weekly rank rewards (closes Sun 09:00)",
+  "leagueInfoRank": "Weekly rank rewards (closes Sun 09:00 KST)",
   "leagueInfoSeason": "Season-end reward",
   "leagueInfoAll": "Rewards by league",
   "leagueInfoCurrent": "Now",
@@ -9084,7 +9084,7 @@
       }
     }
   },
-  "todayTitle": "Today's To-Do",
+  "todayTitle": "To-Do",
   "todaySub": "Everything you collect daily, in one place. Turn buffs on yourself.",
   "todayOpensAt": "Opens at {h}:00",
   "@todayOpensAt": {

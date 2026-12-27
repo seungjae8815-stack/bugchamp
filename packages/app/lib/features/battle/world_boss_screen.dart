@@ -517,6 +517,7 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
                           cfg.teamMax,
                         ),
                   child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       for (final id in team)
                         if (data.speciesById[byId[id]!.speciesId]
@@ -531,11 +532,20 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
                                   sex: byId[id]!.sex,
                                   fallback: bugAvatar(sp, size: 46),
                                 ),
-                                Text(
-                                  sp.name.resolve(lang),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _b.copyWith(fontSize: 11),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 3,
+                                  ),
+                                  child: Text(
+                                    sp.name.resolve(lang),
+                                    maxLines: 2,
+                                    textAlign: TextAlign.center,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: _b.copyWith(
+                                      fontSize: 11,
+                                      height: 1.15,
+                                    ),
+                                  ),
                                 ),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,

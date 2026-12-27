@@ -21,7 +21,7 @@
    },
    "desc": {
     "ko": "젤리 400\n부화기 슬롯 +1\n2시간 가속기 3\n(계정당 1회)",
-    "en": "400 jelly\n+1 incubator slot\n3 2h accelerators\n(once)",
+    "en": "400 jelly\n+1 incubator slot\n2h accelerator ×3\n(once)",
     "ja": "ゼリー400\n孵化器スロット+1\n2時間加速器3\n（1回限り）"
    },
    "image": "starter_pack"
@@ -40,7 +40,7 @@
    "desc": {
     "ko": "오프라인 16시간\n방치 골드 2배\n매일 젤리 20\n깜짝선물 자동 수령·항상 2배\n부화한 곤충 자동 정리",
     "en": "16h offline cap\n2× idle gold\n20 jelly daily\nSurprise gifts auto-claimed & always doubled\nHatched bugs tidied up automatically",
-    "ja": "オフライン16時間\n放置ゴールド2倍\n毎日ゼリー20\nサプライズギフト自動受取・常に2倍\nふ化した虫を自動で整理"
+    "ja": "オフライン16時間\n放置ゴールド2倍\n毎日ゼリー20\nサプライズギフト自動受取・常に2倍\n孵化した虫を自動で整理"
    },
    "image": "idle_pass",
    "iosId": "idle_pass_c"
@@ -264,7 +264,7 @@
     "en": "Fairy Starter Pack",
     "ja": "妖精入門パック"
    },
-   "desc": {"ko": "영웅 요정으로 바로 시작해요\n영웅 요정 알 1 · 희귀 요정 알 3\n8시간 가속기 3 · 속성석 3 · 요정 가루 300\n게임 안 젤리 가격으로 600개 어치 이상 (계정당 1회)", "en": "Start with an Epic fairy right away\n1 Epic + 3 Rare fairy eggs\n3 8h accelerators · 3 attribute stones · 300 fairy dust\nWorth 600+ jelly at in-game prices (once)", "ja": "すぐに英雄の妖精から始められます\n英雄の妖精の卵1・希少の妖精の卵3\n8時間加速器3・属性石3・妖精の粉300\nゲーム内価格でゼリー600個分以上（1回限り）"},
+   "desc": {"ko": "영웅 요정으로 바로 시작해요\n영웅 요정 알 1 · 희귀 요정 알 3\n8시간 가속기 3 · 속성석 3 · 요정 가루 300\n게임 안 젤리 가격으로 600개 어치 이상 (계정당 1회)", "en": "Start with an Epic fairy right away\n1 Epic + 3 Rare fairy eggs\n3 8h accelerators · 3 attribute stones · 300 fairy dust\nWorth 600+ jelly at in-game prices (once)", "ja": "すぐに英雄の妖精から始められます\n英雄の妖精の卵1・レアの妖精の卵3\n8時間加速器3・属性石3・妖精の粉300\nゲーム内価格でゼリー600個分以上（1回限り）"},
    "image": "fairy_starter"
   },
   {
@@ -284,7 +284,7 @@
     "en": "Skill Starter Pack",
     "ja": "スキル入門パック"
    },
-   "desc": {"ko": "사자마자 희귀 스킬 하나를 바로 열어요\n희귀 만능 조각 100 (희귀 스킬 아무거나 해금)\n영웅 만능 조각 30 (계정당 1회)", "en": "Unlock a Rare skill the moment you buy\n100 Rare wild shards (unlocks any Rare skill)\n30 Epic wild shards (once)", "ja": "購入してすぐ希少スキルを1つ解放\n希少の万能かけら100（希少スキルをどれでも解放）\n英雄の万能かけら30（1回限り）"},
+   "desc": {"ko": "사자마자 희귀 스킬 하나를 바로 열어요\n희귀 만능 조각 100 (희귀 스킬 아무거나 해금)\n영웅 만능 조각 30 (계정당 1회)", "en": "Unlock a Rare skill the moment you buy\n100 Rare wild shards (unlocks any Rare skill)\n30 Epic wild shards (once)", "ja": "購入してすぐレアスキルを1つ解放\nレアの万能かけら100（レアスキルをどれでも解放）\n英雄の万能かけら30（1回限り）"},
    "image": "skill_starter"
   },
   {
@@ -301,7 +301,7 @@
    "desc": {
     "ko": "30일 동안 접속한 날마다\n요정 가루 20\n희귀 만능 조각 2\n30분 가속기 1",
     "en": "Each day you log in for 30 days:\n20 fairy dust\n2 Rare wild shards\nOne 30m accelerator",
-    "ja": "30日間ログインした日ごとに\n妖精の粉20\n希少の万能かけら2\n30分加速器1"
+    "ja": "30日間ログインした日ごとに\n妖精の粉20\nレアの万能かけら2\n30分加速器1"
    },
    "image": "growth_pass"
   },
@@ -363,8 +363,8 @@
    },
    "desc": {
     "ko": "2시간 가속기 3\n속성석 2(체력·공격)\n희귀 만능 조각 20\n(주 1회, 월요일 09시 초기화)",
-    "en": "3 2h accelerators\n2 attribute stones (HP, Attack)\n20 Rare wild shards\n(once a week, resets Monday 09:00 KST)",
-    "ja": "2時間加速器3\n属性石2（体力・攻撃）\n希少の万能かけら20\n（週1回、月曜9時リセット）"
+    "en": "2h accelerator ×3\n2 attribute stones (HP, Attack)\n20 Rare wild shards\n(once a week, resets Monday 09:00 KST)",
+    "ja": "2時間加速器3\n属性石2（体力・攻撃）\nレアの万能かけら20\n（週1回、月曜9時リセット）"
    },
    "image": "weekly_bundle"
   },

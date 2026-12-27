@@ -316,7 +316,8 @@ class DexScreen extends ConsumerWidget {
                         ),
                         Text(
                           sp.name.resolve(locale),
-                          maxLines: 1,
+                          maxLines: 3,
+                          textAlign: TextAlign.center,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
@@ -785,7 +786,8 @@ class DexScreen extends ConsumerWidget {
             const SizedBox(height: 3),
             Text(
               found ? sp.name.resolve(locale) : '???',
-              maxLines: 1,
+              maxLines: 2,
+              textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: found ? Colors.white : const Color(0x66FFFFFF),

@@ -468,7 +468,7 @@ class _KotkScreenState extends ConsumerState<KotkScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 58,
+                    width: 76,
                     child: Text(
                       _place(l, row.place),
                       style: _b.copyWith(

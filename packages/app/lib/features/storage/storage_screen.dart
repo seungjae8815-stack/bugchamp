@@ -2772,18 +2772,25 @@ class StorageScreen extends ConsumerWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (cost > 0) ...[jellyIcon(size: 12), const SizedBox(width: 3)],
-              Text(
-                cost > 0 ? '$cost' : l.firstFreeInstant,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 11.5,
+          // 영어 "First one free" 가 캡슐 폭을 넘쳤다(2026-12-27) — 넘칠 때만 줄인다.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (cost > 0) ...[
+                  jellyIcon(size: 12),
+                  const SizedBox(width: 3),
+                ],
+                Text(
+                  cost > 0 ? '$cost' : l.firstFreeInstant,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 11.5,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 1),
           Text(
