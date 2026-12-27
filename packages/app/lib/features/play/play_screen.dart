@@ -3004,15 +3004,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       'assets/images/regions/${_config.regionForStage(_stage).id}.webp',
                 ),
               ),
-              // 좌측 오버레이: 퀘스트 진행 + 재화 목록 (레퍼런스 차용)
-              Positioned(
-                left: 8,
-                top: 8,
-                child: _questAndResources(
-                  l,
-                  ref.watch(saveControllerProvider).requireValue,
-                ),
-              ),
               // 상단 중앙 오버레이: 스테이지 배너
               Positioned(top: 8, left: 0, right: 0, child: _stageOverlay(l)),
               // 출석부(2026-11-24 사장님) — 버프 줄 위, 시즌 중에만.
@@ -3270,6 +3261,17 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       ),
                     ],
                   ),
+                ),
+              ),
+
+              // 좌측 오버레이: 퀘스트 진행 + 재화 목록 (레퍼런스 차용)
+              // 캐릭터 **다음에** 그린다 — 화면이 낮은 폰에서 체력바가 글자를 가렸다(2026-12-27 실기).
+              Positioned(
+                left: 8,
+                top: 8,
+                child: _questAndResources(
+                  l,
+                  ref.watch(saveControllerProvider).requireValue,
                 ),
               ),
 
