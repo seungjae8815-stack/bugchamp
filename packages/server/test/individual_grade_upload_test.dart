@@ -699,7 +699,9 @@ void main() {
       ]).toJson();
       expect(on.mergeSave(s, raise).save!.bugs.first.legacySynthUps, 1);
       // 처음 올린 업로드 — 저장본 합성 2 · 올라온 3 · 적은 ls 2 는 그대로, 3 은 2 로.
-      final s2 = stored([bug('b', pot: 3, su: 2, ng: false)]);
+      final s2 = stored([
+        bug('b', pot: 3, su: 2, ng: false),
+      ]).copyWith(essence: {'stag_dorcus': g.upgradeCost(3)});
       final first = stored([
         bug('b', pot: 4, su: 3, ng: false, ls: 3),
       ]).toJson();
@@ -719,6 +721,83 @@ void main() {
           .copyWith(bugs: [], essence: {'longhorn_relict': 100000})
           .toJson();
       expect(on.mergeSave(s, up).save!.essence['longhorn_relict'], v);
+    });
+  });
+
+  group('정수를 내지 않은 등급 올리기(2026-12-27)', () {
+    const sp = 'stag_dorcus';
+    const max8 = [100, 100, 100, 100, 100, 100, 100, 100];
+    int toLegend() =>
+        [for (var p = 1; p < 5; p++) g.upgradeCost(p)].reduce((a, b) => a + b);
+    SaveGame merge(SaveGame s, SaveGame c) => on.mergeSave(s, c.toJson()).save!;
+
+    test('등급만 적어 올리면 저장본으로 — 정수는 그대로', () {
+      final s = stored([bug('a')]).copyWith(essence: {sp: 3});
+      final out = merge(s, s.copyWith(bugs: [bug('a', su: 4, rolls: max8)]));
+      expect(out.bugs.first.potential, 1);
+      expect(out.bugs.first.synthUps, 0);
+      expect(out.bugs.first.rolls, isNull);
+      expect(out.essence[sp], 3);
+    });
+
+    test('새 id 로 올린 전설 · 뽑기 출신도 정수가 있어야 한다', () {
+      final s = stored([bug('a')]);
+      final out = merge(
+        s,
+        s.copyWith(
+          bugs: [bug('a'), bug('n', su: 4), bug('g', su: 2, pot: 5, gc: true)],
+        ),
+      );
+      expect(out.bugs.firstWhere((b) => b.id == 'n').potential, 1);
+      expect(out.bugs.firstWhere((b) => b.id == 'g').potential, 3);
+    });
+
+    test('정상 올리기 — 앱과 같은 함수로 여러 번 올려도 깎이지 않는다', () {
+      final rng = Random(7);
+      final s = stored([
+        bug('a'),
+        for (var i = 0; i < 5; i++) bug('f$i'),
+      ]).copyWith(essence: {sp: toLegend() - 5});
+      // 재료 5마리를 정수로 바꾸고(1성 = 희귀도 가치만큼) 바로 전설까지 올린 업로드 하나.
+      var c = convertToEssence(
+        s,
+        [for (var i = 0; i < 5; i++) 'f$i'],
+        g,
+        byId(on),
+        rarity: on.config.pet.bugRarity,
+      ).save!;
+      for (var i = 0; i < 4; i++) {
+        c = gradeUp(c, 'a', g, byId(on), rng).save!;
+      }
+      final r = on.mergeSave(s, c.toJson());
+      expect(r.extra['clampReasons'] ?? const [], isNot(contains('grade')));
+      expect(r.save!.bugs.first.potential, 5);
+      expect(r.save!.bugs.first.rolls, c.bugs.first.rolls);
+      expect(r.save!.essence[sp], c.essence[sp]);
+    });
+
+    test('곤충에 모은 등급 양분으로 낸 올리기도 인정한다', () {
+      final s = stored([bug('a').copyWith(gradeWorth: g.upgradeCost(1))]);
+      final c = gradeUp(s, 'a', g, byId(on), Random(1)).save!;
+      expect(merge(s, c).bugs.first.potential, 2);
+    });
+
+    test('일부만 냈으면 낼 수 있는 곤충만 — 되돌린 곤충에 낸 정수는 돌려준다', () {
+      final one = g.upgradeCost(1);
+      final s = stored([bug('a'), bug('b')]).copyWith(essence: {sp: one + 1});
+      final out = merge(
+        s,
+        s.copyWith(bugs: [bug('a', su: 1), bug('b', su: 1)], essence: const {}),
+      );
+      expect(out.bugs.map((b) => b.potential), [2, 1]);
+      expect(out.essence[sp], 1);
+    });
+
+    test('올리지 않고 능력치 롤만 바꿔 보내면 저장본 롤', () {
+      const mine = [10, 20, 30, 40, 50, 60, 70, 80];
+      final s = stored([bug('a', su: 1, rolls: mine)]);
+      final out = merge(s, stored([bug('a', su: 1, rolls: max8)]));
+      expect(out.bugs.first.rolls, mine);
     });
   });
 

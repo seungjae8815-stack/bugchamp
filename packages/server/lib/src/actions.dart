@@ -2345,6 +2345,8 @@ class GameActions {
     final spent = diff > 0 ? diff : 0;
     var unseen = spent * kUnseenEssencePerJelly;
     var changed = false;
+    // 등급 올리기 값 검사([_revertUnpaidGradeUps])가 쓸 종마다 들어온 정수 — 아래에서 `allow` 가 줄기 전에 적어 둔다.
+    final income = Map<String, int>.from(allow);
     if (absorbed) {
       // 종마다 등급 양분 증가분을 허용치에서 먼저 뺀다. 모자라면 그 종 곤충의 등급 양분 증가를 저장본으로 되돌린다.
       final oldById = {for (final b in stored.bugs) b.id: b};
@@ -2365,6 +2367,7 @@ class GameActions {
         final extra = min(unseen, e.value - room);
         if (e.value <= room + extra) {
           unseen -= extra;
+          income[e.key] = (income[e.key] ?? 0) + extra;
           allow[e.key] = 0;
           continue;
         }
@@ -2391,6 +2394,7 @@ class GameActions {
       if (e.value <= cap) continue;
       final extra = min(unseen, e.value - cap);
       unseen -= extra;
+      income[e.key] = (income[e.key] ?? 0) + extra;
       if (e.value > cap + extra) {
         bag[e.key] = cap + extra;
         changed = true;
@@ -2399,6 +2403,7 @@ class GameActions {
       }
     }
     if (changed) out = out.copyWith(essence: bag);
+    out = _revertUnpaidGradeUps(stored, out, income, unseen, notes);
 
     // 물약.
     final today = dailyDateKey(t.toUtc());
@@ -2488,6 +2493,97 @@ class GameActions {
       );
     }
     return (save: out, clamped: clamped, detail: notes.join(' · '));
+  }
+
+  /// 정수를 내지 않은 등급 올리기를 되돌린다(2026-12-27 — `su` 와 포텐셜만 적어 올리면 공짜 전설이 됐다).
+  /// 종마다 저장본 정수·등급 양분 + [income](이번에 사라진 곤충 가치) ≥ 남은 정수·등급 양분 + 올리기 비용이어야 한다.
+  /// 모자라면 곤충 단위로 되돌리고, 되돌린 곤충에 실제로 낸 몫은 정수 통으로 돌려준다(정상 유저가 잃지 않게).
+  /// [unseen] = 젤리로 바로 부화해 서버가 못 본 곤충 몫의 여유. 서버에 처음 올리는 계정은 견줄 저장본이 없어 보지 않는다.
+  SaveGame _revertUnpaidGradeUps(
+    SaveGame stored,
+    SaveGame out,
+    Map<String, int> income,
+    int unseen,
+    List<String> notes,
+  ) {
+    if (stored.saveRev == 0 && stored.bugs.isEmpty && stored.dex.isEmpty) {
+      return out;
+    }
+    final cfg = config.pet.individualGrade;
+    final old = {for (final b in stored.bugs) b.id: b};
+    // 곤충마다 이번에 올린 단계의 비용(새 곤충은 태생 등급부터) · 종마다 남아 있는 곤충의 등급 양분 변화.
+    final costs = <String, int>{};
+    final species = <String>{};
+    final worthUsed = <String, int>{};
+    for (final b in out.bugs) {
+      final o = old[b.id];
+      if (o != null) {
+        worthUsed[b.speciesId] =
+            (worthUsed[b.speciesId] ?? 0) + o.gradeWorth - b.gradeWorth;
+      }
+      var cost = 0;
+      for (
+        var p = max(1, o?.potential ?? b.bornPotential);
+        p < b.potential;
+        p++
+      ) {
+        cost += cfg.upgradeCost(p);
+      }
+      if (cost > 0) {
+        costs[b.id] = cost;
+        species.add(b.speciesId);
+      }
+    }
+    if (costs.isEmpty) return out;
+    final room = {
+      for (final sid in species)
+        sid:
+            (stored.essence[sid] ?? 0) -
+            (out.essence[sid] ?? 0) +
+            (worthUsed[sid] ?? 0) +
+            (income[sid] ?? 0),
+    };
+    final refund = <String, int>{};
+    final bugs = <IndividualBug>[];
+    for (final b in out.bugs) {
+      final cost = costs[b.id];
+      if (cost == null) {
+        bugs.add(b);
+        continue;
+      }
+      final left = max(0, room[b.speciesId]!);
+      final extra = max(0, cost - left);
+      if (extra <= unseen) {
+        unseen -= extra;
+        room[b.speciesId] = left + extra - cost;
+        bugs.add(b);
+        continue;
+      }
+      refund[b.speciesId] = (refund[b.speciesId] ?? 0) + cost;
+      final o = old[b.id];
+      final j = b.toJson()
+        ..remove('su')
+        ..remove('rl')
+        ..remove('ls')
+        ..remove('lru');
+      bugs.add(
+        IndividualBug.fromJson({
+          ...j,
+          'potential': o?.potential ?? max(1, b.bornPotential),
+          if (o != null)
+            for (final k in const ['su', 'rl', 'ls', 'lru'])
+              if (o.toJson()[k] != null) k: o.toJson()[k],
+        }),
+      );
+      notes.add('등급 올리기 ${b.speciesId} 비용 $cost / 낸 정수 $left');
+    }
+    if (refund.isEmpty) return out;
+    final bag = Map<String, int>.from(out.essence);
+    for (final e in refund.entries) {
+      final back = min(e.value, max(0, room[e.key]!));
+      if (back > 0) bag[e.key] = (bag[e.key] ?? 0) + back;
+    }
+    return out.copyWith(bugs: bugs, essence: bag);
   }
 
   /// 같은 곤충 id 의 개체 등급 필드를 저장본과 맞춘다(2026-10-12 출시 전 점검 — 위조로 정수를 부풀리는 길).
@@ -2715,9 +2811,14 @@ class GameActions {
       // 능력치 롤(`rl`)은 **횟수가 앞선 쪽**의 것이다(2026-10-24 문의 "굴리기는 사라지고 능력치는 원래대로").
       // 굴리기 뒤의 저장본에 옛 상태(굴리기 전)의 앱이 다시 올리면 su·lru 는 위에서 저장본으로 되돌리면서 롤만
       // 클라이언트(굴리기 전) 것을 두어, 횟수는 쓴 것으로 남고 올린 능력치는 사라졌다. 롤은 su·lru 가 오를 때만
-      // 바뀌므로 저장본 횟수가 더 크면 저장본 롤이 그 횟수의 결과다. 클라이언트가 같거나 앞서면 클라이언트 롤.
+      // 바뀌므로 저장본 횟수가 더 크면 저장본 롤이 그 횟수의 결과다. 클라이언트가 앞서면 클라이언트 롤.
+      // 횟수가 같은데 롤만 다르면 저장본 롤(2026-12-27 — 올리지 않고 만점 롤을 적어 보내던 길).
+      final sameCount =
+          o.synthUps == b.synthUps && o.legacyRollUps == b.legacyRollUps;
       final staleRolls =
-          o.synthUps > b.synthUps || o.legacyRollUps > b.legacyRollUps;
+          o.synthUps > b.synthUps ||
+          o.legacyRollUps > b.legacyRollUps ||
+          (sameCount && '${o.rolls}' != '${b.rolls}');
       final rolls = staleRolls ? o.rolls : b.rolls;
       int? ls;
       if (ng) {

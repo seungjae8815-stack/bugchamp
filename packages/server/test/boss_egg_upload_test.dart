@@ -122,7 +122,25 @@ void main() {
     });
 
     test('부화하자마자 올린 등급·뽑기 알은 깎이지 않는다', () {
-      expect(up(used, wild('n', 3, su: 2)).potential, 3);
+      // 1 → 3 등급에 낼 정수가 저장본에 있었다(내지 않은 올리기는 되돌린다).
+      final g = actions.config.pet.individualGrade;
+      final paid = used.copyWith(
+        essence: {wild('n', 1).speciesId: g.upgradeCost(1) + g.upgradeCost(2)},
+      );
+      final got = actions
+          .mergeSave(
+            paid,
+            paid
+                .copyWith(
+                  bugs: [...paid.bugs, wild('n', 3, su: 2)],
+                  essence: const {},
+                )
+                .toJson(),
+          )
+          .save!
+          .bugs
+          .firstWhere((b) => b.id == 'n');
+      expect(got.potential, 3);
       expect(up(used, egg('g')).potential, 3);
     });
 
