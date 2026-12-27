@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
-import 'package:core_save/core_save.dart' show SaveGame;
+import 'package:core_save/core_save.dart' show SaveGame, abyssWeekId;
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../ui/format.dart' show keepWords;
@@ -80,6 +80,15 @@ class GameData {
   /// 이 세이브의 연구 효과 — 레벨 + 켜진 교리(`rsD`) + 공명(2026-11-16). 화면·컨트롤러는 이것을 쓴다.
   ResearchEffects researchFxOf(SaveGame s) =>
       researchFx(s.researchLevels, s.researchDoctrines);
+
+  /// 이번 주 뽑기에서 잘 나오는 종(2026-12-27) — 뽑기·상점 표시·확률 공개가 같은 값을 쓴다. 꺼져 있으면 null.
+  Species? gachaPickup(DateTime now) => petConfig?.gachaPickupOf(
+    abyssWeekId(now, battleConfig ?? const BattleConfig()),
+    [
+      for (final sp in allSpecies)
+        if (sp.availableAt(now)) sp,
+    ],
+  );
 
   /// 미션 설정 (에셋 로드 시 채워짐. 일부 테스트에선 null).
   final MissionConfig? missionConfig;

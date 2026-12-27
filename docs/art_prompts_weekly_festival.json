@@ -1,0 +1,14 @@
+{
+ "title": "숲 축제 · 도토리 · 도감 세트 · 이번 주 곤충 (시트 1장 = 아이콘 4개)",
+ "saveDir": "C:\\Users\\김승재\\Downloads",
+ "intro": "한 장에 4개를 묶었습니다. 위치가 순서와 다르게 나와도 괜찮습니다 — 보고 맞춰 잘라 넣습니다. 세이지 배경은 색으로 지웁니다. 도토리가 가장 급합니다(축제 창·버튼에 계속 나옵니다).",
+ "items": [
+  {
+   "title": "도토리 · 숲 축제 입구 · 도감 세트 · 이번 주 곤충",
+   "ref": "../packages/app/assets/images/materials/jelly.webp",
+   "note": "자를 순서: top-left = 도토리 (ui/icon/acorn) · top-right = 숲 축제 (ui/icon/festival) · bottom-left = 도감 세트 (ui/icon/dex_set) · bottom-right = 이번 주 곤충 배지 (ui/icon/gacha_pickup) — 18~30px 로 작게 보인다(어두운 바탕).",
+   "prompt": "Use the attached image only as the art style reference. Do NOT copy its subject. Make a sprite sheet of 4 separate small game icons, four icons in a 2x2 grid (top row 2, bottom row 2). These four icons will be shown very small (about 22 pixels) on a dark background: use very simple bold shapes, minimal inner detail and bright saturated colors. top-left: \"Acorn currency\": one plump glossy golden-brown acorn with a chunky textured cap and one tiny green leaf on the stem, slightly tilted; top-right: \"Forest festival\": a round red-and-cream paper lantern hanging from a short twig with two green leaves, warm golden glow inside; bottom-left: \"Bug collection set\": three small framed wooden specimen tiles fanned out like cards, the front tile showing a simple dark stag beetle silhouette, honey gold edges; bottom-right: \"Bug of the week\": a bright honey-gold rosette ribbon badge with a simple dark rhinoceros beetle silhouette in the center and two short ribbon tails. Every icon is fully separate with wide empty space around it, nothing touches or crosses the center lines. Thick clean dark-brown outlines, soft glossy cel shading, same light from the top-left. Flat solid sage green background (#9CAF88) everywhere, no gradient, no shadow on the background. No text, no letters, no numbers, no watermark, no frames around the cells. Square image.",
+   "file": "sheet_festival.png"
+  }
+ ]
+}

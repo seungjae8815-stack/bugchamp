@@ -80,7 +80,10 @@ class CeilingData {
     pet: PetConfig.fromJson(_readData('pets.json')),
     items: ItemConfig.fromJson(_readData('items.json')),
     dex: DexConfig.fromJson(_readData('dex.json')),
-    speciesCount: (_readData('species.json')['species'] as List).length,
+    // 나중에 열리는 종은 뺀다 — 도감 보너스가 처음 20종 몫까지만이라(bonusSpeciesCap) 곡선 기준이 그대로다.
+    speciesCount: (_readData('species.json')['species'] as List)
+        .where((s) => (s as Map)['wildFromTier'] == null)
+        .length,
     forge: ForgeConfig.fromJson(_readData('forge.json')),
     training: TrainingConfig.fromJson(
       _readData('battle.json')['training'] as Map<String, dynamic>?,

@@ -148,6 +148,28 @@ class GameActions {
         t,
         fairy: config.fairy,
       ),
+      // 신규 7일 미션(2026-12-26) — 받은 날도 `ofr` 에 적는다.
+      'newbie' => claimNewbie(
+        save,
+        config.mission?.newbie ?? const NewbieConfig(),
+        config.battle,
+        t,
+        fairy: config.fairy,
+        conquerLevel: config.dex?.conquerLevel ?? 1,
+      ),
+      // 복귀 선물(2026-12-27) — 받을 표시는 업로드 병합이 저장본의 마지막 접속으로 적는다.
+      'comeback' => claimComeback(save, _comeback, t, fairy: config.fairy),
+      'duelChest' => claimDuelChest(save, config.battle, t),
+      // 숲 축제(2026-12-27) — 도토리 받기 · `festival:<물건 id>` = 교환.
+      'festival' => claimFestival(save, _festival, config.battle, t),
+      final k when k.startsWith('festival:') => buyFestival(
+        save,
+        _festival,
+        config.battle,
+        t,
+        k.substring('festival:'.length),
+        fairy: config.fairy,
+      ),
       _ => null,
     };
     if (next == null) return const ActionResult.fail('nothing_to_claim');
@@ -156,6 +178,12 @@ class GameActions {
       next.copyWith(saveRev: save.saveRev + GameActions.serverRevJump),
     );
   }
+
+  FestivalConfig get _festival =>
+      config.mission?.festival ?? const FestivalConfig();
+
+  ComebackConfig get _comeback =>
+      config.gift?.comeback ?? const ComebackConfig();
 
   /// 세이브 편집으로 위조하지 못하게 **서버가 소유하는** 필드들.
   /// 트로피·시즌기록(랭킹), IAP 지급물(결제)·부화기 슬롯(IAP). 업로드 때
@@ -313,6 +341,8 @@ class GameActions {
   /// 세이브 기능 수준(`feat`)별로 **그 수준에서 새로 생긴, 기기가 쓰는 필드**.
   /// 서버 소유 필드는 [_serverOwnedKeys] 가 따로 지킨다.
   static const _fieldsSinceFeat = {
+    // 받을 보스 알 · 자동 부화 끄기(2026-12-26).
+    32: ['bE', 'hM'],
     14: [
       'duelTraining',
       'trainingJob',
@@ -1062,6 +1092,18 @@ class GameActions {
     return sum;
   }
 
+  /// 이번 업로드에서 **젤리 없이** 받았을 수 있는 뽑기 알 — 꺼낸 보스 알(받을 알이 줄어든 만큼 + 새 보스) · 첫 뽑기 1회 무료.
+  int _freeGachaEggs(SaveGame stored, SaveGame client) =>
+      max(
+        0,
+        bossEggBudget(stored, client, config.run, config.roadmap) -
+            client.bossEggs,
+      ) +
+      (firstFreeAvailable(stored, 'gacha') &&
+              client.firstFreeUsed.contains('gacha')
+          ? 1
+          : 0);
+
   int _dexFossilAllowance(SaveGame stored, Map<String, dynamic> clientJson) {
     final dex = config.dex;
     if (dex == null || dex.bossMilestones.isEmpty) return 0;
@@ -1631,17 +1673,60 @@ class GameActions {
     };
   }
 
+  /// 사냥터 보스 도감 칸의 id(난이도 4 × 11).
+  late final Set<String> _bossIds = {
+    for (final x in bossDexSlots(config.run)) x.id,
+  };
+
+  /// 정상 앱이 만들지 않는 목록 값을 먼저 걸러 낸다(2026-12-26 보안 점검).
+  /// - `bossDex` 의 모르는 id — 새 보스 수로 여는 허용치(연구 표본·스킬 조각·요정)가 끝없이 늘었다.
+  /// - 같은 id 의 곤충 — 한 마리를 복제해 다음 업로드에서 정수로 바꿀 수 있었다. 첫 번째만 남긴다.
+  /// - `hF`·`hN` — 가진 곤충 id 만, `hN` 은 최대 [kHatchNewMax](세이브 부풀리기 방지).
+  Map<String, dynamic> _sanitizeIds(Map<String, dynamic> j) {
+    final out = Map<String, dynamic>.from(j);
+    final boss = j['bossDex'];
+    if (boss is List) out['bossDex'] = boss.where(_bossIds.contains).toList();
+    final bugs = j['bugs'];
+    if (bugs is List) {
+      final seen = <String>{};
+      out['bugs'] = [
+        for (final b in bugs)
+          if (b is! Map || seen.add('${b['id']}')) b,
+      ];
+      for (final k in const ['hF', 'hN']) {
+        final v = j[k];
+        if (v is! List) continue;
+        final ids = {for (final x in v) '$x'}.where(seen.contains).toList();
+        out[k] = k == 'hN' && ids.length > kHatchNewMax
+            ? ids.sublist(ids.length - kHatchNewMax)
+            : ids;
+      }
+    }
+    return out;
+  }
+
   ActionResult mergeSave(SaveGame stored, Map<String, dynamic> incomingJson) {
     // 암컷 크기 마이그레이션(2026-10-24 §12 암수) — 저장본이 아직 안 옮겨졌으면 **먼저** 한 번 옮긴다
     // (구버전 되돌리기·도감 병합이 모두 암컷 범위 mm 를 전제한다. 멱등).
     stored = migrateFemaleSizes(stored, _speciesLookup);
+    // 복귀 선물 — `lastSeen` 을 지금으로 바꾸기 전에 쉰 날을 잰다(`ofr` 는 서버 소유라 저장본 값이 남는다).
+    stored = markComeback(stored, _comeback, now().toUtc());
+    // 숲 축제 — 오늘 미션 수의 기준을 이번 업로드를 합치기 전 저장본으로 잰다.
+    stored = noteFestivalDay(stored, _festival, config.battle, now().toUtc());
     // 구버전 앱(1.0.13 이하)은 1.0.14 필드를 모른다 — 키 없이 올리면 기본값이 저장본을 덮어
     // 훈련소 기록·이번 주 심연 층이 사라졌다. 그 필드만 저장본 값으로 채워 넣고 진행한다.
     // 연구 칸은 결투에 실린다 — 꼴이 틀린 값(숫자 아닌 레벨 등)은 먼저 걸러 봉투·파싱이 깨지지 않게.
+    // 저장본에 이미 든 모르는 보스 id 도 뺀다 — 새 보스 수를 `bossDex.length` 차이로 세는 곳들이 어긋나지 않게.
+    final known = _bossIds;
+    if (!known.containsAll(stored.bossDex)) {
+      stored = stored.copyWith(bossDex: stored.bossDex.intersection(known));
+    }
     final clientJson = _restoreKotkLocked(
       stored,
       _sanitizeResearchJson(
-        _keepFieldsOldAppDoesNotKnow(stored, incomingJson, _speciesLookup),
+        _sanitizeIds(
+          _keepFieldsOldAppDoesNotKnow(stored, incomingJson, _speciesLookup),
+        ),
       ),
     );
     final t = now().toUtc();
@@ -2196,6 +2281,7 @@ class GameActions {
         rarity: config.pet.bugRarity,
         newRarityAllowance: ryAllowance,
         fodderUsed: fodderUsed,
+        bornOne: _wildAlwaysCommon,
         oldRarityRule: clientFeat < kRarityFeedFeat,
         // 줄어든 젤리 ÷ 뽑기 가격 + 여유 [kGachaSlackPerUpload] — 같은 업로드 구간에 젤리를 벌면(선물 2배·미션)
         // 순감소가 줄어 10회 뽑기의 마지막 알 표식이 벗겨졌다(2026-10-17 출시 전 점검). 정상 앱은 뽑기가 아니면
@@ -2208,9 +2294,14 @@ class GameActions {
                             client.materialCount(MaterialKind.jelly),
                       ) ~/
                       config.pet.gachaJellyCost +
+                  // 젤리 없이 받은 뽑기 알 — 보스 첫 처치 · 첫 뽑기 1회 무료(2026-12-26).
+                  _freeGachaEggs(stored, client) +
                   kGachaSlackPerUpload,
       ),
     );
+    // 받을 보스 알은 저장본 + 새로 모은 보스까지만.
+    final eggBudget = bossEggBudget(stored, client, config.run, config.roadmap);
+    if (out.bossEggs > eggBudget) out = out.copyWith(bossEggs: eggBudget);
     // 무엇을 되돌렸나 — 운영 요약에 싣는다(2026-10-13, 사유만으로는 정상 유저인지 알 수 없었다).
     final notes = <String>[];
     if (!identical(out, client)) {
@@ -2426,6 +2517,14 @@ class GameActions {
   /// 새 곤충 뽑기 표식 `gc` 허용치의 업로드당 여유([_enforceGrade]).
   static const kGachaSlackPerUpload = 2;
 
+  /// 야생·짝짓기 등급이 늘 일반인가(`pets.json → individualGrade.wildWeights` = 100% 일반).
+  bool get _wildAlwaysCommon {
+    final g = config.pet.individualGrade;
+    return g.enabled &&
+        g.wildWeights.isNotEmpty &&
+        g.wildWeights.skip(1).every((w) => w <= 0);
+  }
+
   static SaveGame guardGradeBugFields(
     SaveGame stored,
     SaveGame client, {
@@ -2438,7 +2537,12 @@ class GameActions {
     bool oldRarityRule = false,
     // 새 id 에 붙일 수 있는 뽑기 출신 표식 수(결제 알 `iap-` 제외) — null 이면 검사하지 않는다.
     int? newGachaAllowance,
+    // 새 야생·짝짓기 곤충은 태생 1성(2026-12-26 — 야생 등급이 100% 일반일 때만 켠다).
+    bool bornOne = false,
   }) {
+    // 서버에 처음 올리는 계정 — 오프라인으로만 하던 유저의 옛 곤충(표식 `ng` 없음)은 그대로 받는다.
+    final firstUpload =
+        stored.saveRev == 0 && stored.bugs.isEmpty && stored.dex.isEmpty;
     final old = {for (final b in stored.bugs) b.id: b};
     var changed = false;
     var ryUsed = 0;
@@ -2500,6 +2604,19 @@ class GameActions {
           } else {
             changed = true;
             b = IndividualBug.fromJson(b.toJson()..remove('gc'));
+          }
+        }
+        // 뽑기 출신이 아닌 새 곤충은 태생 1성(2026-12-26 사장님 확정) — 5성을 적어 올려 정수로 바꾸던 길.
+        // 올린 단계(`su`)는 남긴다: 부화하자마자 등급을 올린 뒤 올라오는 업로드가 정상으로 있다.
+        if (bornOne && !b.fromGacha && (b.newGen || !firstUpload)) {
+          final su = b.synthUps.clamp(0, 4);
+          if (b.potential > 1 + su || !b.newGen) {
+            changed = true;
+            b = IndividualBug.fromJson({
+              ...b.toJson()..remove('ls'),
+              'potential': min(b.potential, 1 + su),
+              'ng': true,
+            });
           }
         }
         // 새 곤충의 놓친 굴리기 횟수 — 놓친 굴리기가 없는 곤충(켜진 뒤 생김)엔 붙을 수 없다.
@@ -2946,7 +3063,9 @@ class GameActions {
     final newGacha = client.bugs
         .where((b) => b.fromGacha && !had.contains(b.id))
         .length;
-    used += newGacha * max(0, config.pet.gachaJellyCost);
+    used +=
+        max(0, newGacha - _freeGachaEggs(stored, client)) *
+        max(0, config.pet.gachaJellyCost);
     return used;
   }
 
@@ -5002,6 +5121,7 @@ class GameActions {
       iap: config.iap,
       bugFind: stats.bugFind,
       materialFind: stats.materialFind,
+      seconds: prog.accrued.inMilliseconds / 1000.0,
       now: t,
       rng: rng,
       newId: _uuid.v4,

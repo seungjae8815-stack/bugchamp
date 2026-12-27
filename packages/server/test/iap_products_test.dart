@@ -475,6 +475,28 @@ void main() {
       expect(actions.offerClaim(base, kind: 'nope').error, 'nothing_to_claim');
     });
 
+    test('신규 7일 미션 — 서버가 주고 받은 기록은 업로드로 지울 수 없다', () {
+      final start = DateTime.parse('${cfg.mission!.newbie.from}T03:00:00Z');
+      clock = start;
+      final s = SaveGame.initial(createdAt: start).copyWith(
+        lastSeen: start,
+        equippedBugIds: ['a'],
+        equippedItems: {
+          EquipSlot.values.first: EquipItem(
+            slot: EquipSlot.values.first,
+            tier: 0,
+            options: const [],
+          ),
+        },
+        dex: {for (var i = 0; i < 3; i++) 's$i': const DexEntry()},
+      );
+      final r = actions.offerClaim(s, kind: 'newbie').save!;
+      expect(newbieClaimed(r), {1});
+      expect(actions.offerClaim(r, kind: 'newbie').error, 'nothing_to_claim');
+      final wiped = r.toJson()..remove('ofr');
+      expect(newbieClaimed(actions.mergeSave(r, wiped).save!), {1});
+    });
+
     test('기금은 산 사람만 · 기록(ofr)은 업로드로 만들거나 지울 수 없다', () {
       expect(actions.offerClaim(base, kind: 'fund').error, 'nothing_to_claim');
       final bought = actions

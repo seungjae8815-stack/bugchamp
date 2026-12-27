@@ -1,7 +1,10 @@
 import 'package:core_models/core_models.dart';
+import 'package:core_run/core_run.dart';
+import 'package:core_save/core_save.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/game_data.dart';
 import '../../domain/audio_service.dart';
 import '../../domain/providers.dart';
 import '../../domain/save_controller.dart';
@@ -9,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/art.dart';
 import '../../ui/colors.dart';
 import '../../ui/game_dialog.dart';
+import '../../ui/labels.dart';
 import '../../ui/bug_grade.dart';
 import '../../ui/skins.dart';
 import 'grade_panel.dart';
@@ -43,6 +47,39 @@ int _revealAvg(IndividualBug bug, Species sp, List<int>? preview) {
     ];
   }
   return (v.fold<int>(0, (a, e) => a + e) / v.length).round();
+}
+
+/// 같은 종으로 이미 가진 곤충과의 비교(2026-12-26) — 남길지 먹일지 바로 알 수 있게.
+/// 알·표본·[unseen](이번에 부화했지만 아직 안 본 곤충)은 빼고, 가장 높은 희귀도와 평균을 돌려준다. 없으면 null.
+({Grade rarity, int avg})? hatchRival(
+  SaveGame save,
+  GameData data,
+  IndividualBug bug,
+  Species sp,
+  DateTime now, {
+  Set<String> unseen = const {},
+}) {
+  final pet = data.petConfig;
+  ({Grade rarity, int avg})? best;
+  for (final b in save.bugs) {
+    if (b.id == bug.id ||
+        b.speciesId != bug.speciesId ||
+        unseen.contains(b.id) ||
+        save.retiredBugs.contains(b.id)) {
+      continue;
+    }
+    final stage = pet == null
+        ? b.stage
+        : effectiveStage(b.stage, b.stageSince, now, pet);
+    if (stage == LifeStage.egg) continue;
+    final r = bugRarityOf(data, b, sp);
+    final a = _revealAvg(b, sp, null);
+    best = (
+      rarity: best == null || r.index > best.rarity.index ? r : best.rarity,
+      avg: best == null || a > best.avg ? a : best.avg,
+    );
+  }
+  return best;
 }
 
 Future<void> showHatchReveal(
@@ -81,6 +118,16 @@ Future<void> showHatchReveal(
       content: _RevealBody(
         bug: bug,
         species: sp,
+        rarity: bugRarityOf(data, bug, sp),
+        rival: hatchRival(
+          save,
+          data,
+          bug,
+          sp,
+          ref.read(clockProvider).now().toUtc(),
+          unseen: {...bugIds.skip(i + 1), ...save.hatchNew},
+        ),
+        showRival: previewRolls == null,
         skin: bugView(ref.read(skinOfProvider), bug),
         previewRolls: previewRolls,
         animate: animate,
@@ -170,12 +217,18 @@ class _RevealBody extends StatefulWidget {
   const _RevealBody({
     required this.bug,
     required this.species,
+    required this.rarity,
+    this.rival,
+    this.showRival = false,
     this.skin,
     this.previewRolls,
     this.animate = true,
   });
   final IndividualBug bug;
   final Species species;
+  final Grade rarity;
+  final ({Grade rarity, int avg})? rival;
+  final bool showRival;
   final SkinView? skin;
   final List<int>? previewRolls;
 
@@ -261,6 +314,17 @@ class _RevealBodyState extends State<_RevealBody>
               fallback: bugAvatar(widget.species, size: 64),
               skin: widget.skin,
             ),
+            const SizedBox(height: 4),
+            // 자동 부화(2026-12-26)는 어떤 알이었는지 모른 채 본다 — 이름과 희귀도를 함께.
+            Text(
+              '${gradeLabel(l, widget.rarity)} · ${widget.species.name.resolve(Localizations.localeOf(context).languageCode)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: gradeColor(widget.rarity),
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
             const SizedBox(height: 8),
             for (var i = 0; i < rows.length; i++)
               _bar(rows[i].$1, rows[i].$2, ((t - i)).clamp(0.0, 1.0)),
@@ -278,6 +342,7 @@ class _RevealBodyState extends State<_RevealBody>
                       fontWeight: FontWeight.w900,
                     ),
                   ),
+                  if (widget.showRival) _compare(l, avg),
                   if (avg >= _greatAvg)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
@@ -296,6 +361,35 @@ class _RevealBodyState extends State<_RevealBody>
           ],
         );
       },
+    );
+  }
+
+  /// 가진 같은 종과 비교 한 줄 — 희귀도가 다르면 희귀도가 먼저다(먹이기의 목표가 그쪽이라).
+  Widget _compare(AppLocalizations l, int avg) {
+    final r = widget.rival;
+    final rarity = r == null ? 0 : widget.rarity.index - r.rarity.index;
+    final diff = r == null ? 0 : avg - r.avg;
+    final better = r == null || rarity > 0 || (rarity == 0 && diff > 0);
+    final text = r == null
+        ? l.hatchCompareFirst
+        : rarity > 0
+        ? l.hatchCompareRarer(gradeLabel(l, r.rarity))
+        : rarity < 0
+        ? l.hatchCompareLessRare(gradeLabel(l, r.rarity))
+        : diff > 0
+        ? l.hatchCompareBetter('${r.avg}', '$avg')
+        : l.hatchCompareWorse('${r.avg}');
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: better ? const Color(0xFF9CCC65) : const Color(0xB3FFFFFF),
+          fontSize: 12.5,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     );
   }
 

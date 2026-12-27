@@ -1089,6 +1089,10 @@ class _GachaCard extends ConsumerWidget {
               ),
             ),
           ],
+          if (_pickup(ref) case final sp?) ...[
+            const SizedBox(height: 8),
+            _pickupRow(context, ref, l, cfg, sp),
+          ],
           const SizedBox(height: 10),
           SizedBox(
             width: double.infinity,
@@ -1099,7 +1103,9 @@ class _GachaCard extends ConsumerWidget {
                 backgroundColor: const Color(0xFF8E4DA8),
               ),
               child: Text(
-                l.gachaDraw(cfg.gachaJellyCost),
+                firstFreeAvailable(save, 'gacha')
+                    ? l.firstFreeInstant
+                    : l.gachaDraw(cfg.gachaJellyCost),
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
@@ -1118,6 +1124,82 @@ class _GachaCard extends ConsumerWidget {
                 l.gachaDrawMany('10', '${cfg.gachaJellyCost * 10}'),
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 이번 주 곤충(2026-12-27) 한 줄 — 그림 · 확률 · 바뀔 때까지 남은 시간.
+  Widget _pickupRow(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l,
+    PetConfig cfg,
+    Species sp,
+  ) {
+    final now = ref.read(clockProvider).now().toUtc();
+    final battle =
+        ref.read(gameDataProvider).requireValue.battleConfig ??
+        const BattleConfig();
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0x33EBA52F),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: kHoney),
+      ),
+      child: Row(
+        children: [
+          bugStageImage(
+            sp.id,
+            LifeStage.adult,
+            size: 52,
+            fallback: bugAvatar(sp, size: 44),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    gameIcon(
+                      'gacha_pickup',
+                      size: 18,
+                      fallback: Icons.star_rounded,
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        l.gachaPickupTitle(
+                          sp.name.resolve(
+                            Localizations.localeOf(context).languageCode,
+                          ),
+                        ),
+                        style: const TextStyle(
+                          color: kHoney,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  l.gachaPickupSub(
+                    (cfg.gachaPickupChance * 100).toStringAsFixed(0),
+                    remainLabel(l, seasonEndAt(now, battle).difference(now)),
+                  ),
+                  style: const TextStyle(
+                    color: Color(0xDDFFFFFF),
+                    fontSize: 11.5,
+                    height: 1.35,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1282,7 +1364,8 @@ class _GachaCard extends ConsumerWidget {
       showCenterToast(context, l.gachaStorageFull);
       return;
     }
-    if (save.materialCount(MaterialKind.jelly) < cfg.gachaJellyCost) {
+    final cost = firstFreeCost(save, 'gacha', cfg.gachaJellyCost);
+    if (save.materialCount(MaterialKind.jelly) < cost) {
       showCenterToast(context, l.notEnoughJelly);
       return;
     }
@@ -1292,7 +1375,7 @@ class _GachaCard extends ConsumerWidget {
       title: l.gachaPickTitle,
       iconWidget: dialogAsset('assets/images/ui/gacha_card_back.webp'),
       barrierDismissible: false,
-      content: _GachaPicker(cost: cfg.gachaJellyCost, hint: l.gachaPickHint),
+      content: _GachaPicker(cost: cost, hint: l.gachaPickHint),
       // 바깥을 눌러 닫히지 않는 창이라 아이폰(뒤로가기 없음)은 카드를 골라 젤리를 써야만 나갈 수 있었다
       // (2026-10-19 점검). 젤리는 카드를 고른 뒤에 빠지므로 닫으면 아무것도 쓰지 않는다.
       // 고른 카드가 떠오르는 0.9초 사이에 닫아도 창이 사라지며 연출이 멈춰 두 번 닫히지 않는다.
@@ -2078,6 +2161,14 @@ const _grantStyle = TextStyle(
   fontWeight: FontWeight.w800,
 );
 
+/// 이번 주 뽑기에서 잘 나오는 종(꺼져 있으면 null).
+Species? _pickup(WidgetRef ref) {
+  final data = ref.watch(gameDataProvider).requireValue;
+  return data.petConfig?.bugRarity.enabled == true
+      ? data.gachaPickup(ref.read(clockProvider).now().toUtc())
+      : null;
+}
+
 /// 곤충 알 뽑기 확률 공개 — 등급(종마다) · 포텐셜 · 이색 · 천장. 숫자는 pets.json 에서.
 void _showEggOdds(
   BuildContext context,
@@ -2108,6 +2199,9 @@ void _showEggOdds(
       .where((s) => rarityOn || s.grade == g)
       .length
       .clamp(1, 999);
+  final now = ref.read(clockProvider).now().toUtc();
+  final pickup = rarityOn ? data.gachaPickup(now) : null;
+  final kinds = data.allSpecies.where((s) => s.availableAt(now)).length;
   const head = TextStyle(
     color: kHoney,
     fontSize: 13,
@@ -2125,19 +2219,52 @@ void _showEggOdds(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // 이번 주 곤충이 켜져 있으면 종 확률이 고르지 않다 — 따로 적는다.
+            if (pickup != null) ...[
+              Text(l.eggOddsKindHead, style: head),
+              const SizedBox(height: 4),
+              Text(
+                l.eggOddsPickup(
+                  pickup.name.resolve(
+                    Localizations.localeOf(context).languageCode,
+                  ),
+                  pct(cfg.gachaPickupChance),
+                ),
+                style: body.copyWith(color: kHoney),
+              ),
+              Text(
+                l.eggOddsPickupRest(
+                  kinds - 1,
+                  pct((1 - cfg.gachaPickupChance) / (kinds - 1)),
+                ),
+                style: body,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l.eggOddsPickupNote,
+                style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+              ),
+              const SizedBox(height: 10),
+            ],
             Text(
-              ig.enabled ? l.eggOddsSpeciesHead : l.eggOddsGradeHead,
+              pickup != null
+                  ? l.eggOddsRarityHead
+                  : ig.enabled
+                  ? l.eggOddsSpeciesHead
+                  : l.eggOddsGradeHead,
               style: head,
             ),
             const SizedBox(height: 4),
             for (final g in Grade.values.reversed)
               if ((gw[g] ?? 0) > 0 && gTotal > 0)
                 Text(
-                  l.eggOddsGradeLine(
-                    gradeLabel(l, g),
-                    pct(gw[g]! / gTotal),
-                    pct(gw[g]! / gTotal / speciesOf(g)),
-                  ),
+                  pickup != null
+                      ? '${gradeLabel(l, g)}  ${pct(gw[g]! / gTotal)}%'
+                      : l.eggOddsGradeLine(
+                          gradeLabel(l, g),
+                          pct(gw[g]! / gTotal),
+                          pct(gw[g]! / gTotal / speciesOf(g)),
+                        ),
                   style: body.copyWith(color: gradeColor(g)),
                 ),
             const SizedBox(height: 10),

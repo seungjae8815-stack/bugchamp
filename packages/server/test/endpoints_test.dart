@@ -60,7 +60,7 @@ class _Fake extends http.BaseClient {
   Map<String, dynamic>? lastSaved;
 
   /// 수동 전투 세션 — 수와 수 사이에 살아남아야 한다.
-  final Map<String, Map<String, dynamic>> sessions = {};
+  Map<String, Map<String, dynamic>> sessions = {};
   final List<(String, Object?)> patched = [];
 
   @override
@@ -287,6 +287,7 @@ void main() {
     Map<String, Map<String, dynamic>> otherSaves = const {},
     Map<String, Object?> rpc = const {},
     int minSaveFeat = 0,
+    Map<String, Map<String, dynamic>>? sessions,
   }) {
     fake = _Fake(
       {if (serverHasSave) 'user-1': (save ?? mySave).toJson(), ...otherSaves},
@@ -296,6 +297,7 @@ void main() {
       mail: mail,
       codes: codes,
     );
+    if (sessions != null) fake.sessions = sessions;
     return buildHandler(
       config: ServerConfig(
         supabaseUrl: _url,
@@ -627,6 +629,180 @@ void main() {
           .cast<Map<String, dynamic>>();
       expect(foe[0]['variant'], 'rainbow');
       expect(foe[1]['skin'], 'gold');
+    });
+
+    test('결투를 끝내면 상대에게 방어 기록이 남고, 하루 3번이면 결투 상자가 열린다', () async {
+      const foeId = '11111111-2222-3333-4444-555555555555';
+      var me = me3;
+      final sessions = <String, Map<String, dynamic>>{};
+      Future<Map<String, dynamic>> call(String path, Object body) async {
+        final h = handler(
+          save: me,
+          defenders: {foeId: foeDefenders['foe-1']!},
+          otherSaves: {foeId: foeSave.toJson()},
+          rpc: {
+            ...leagueRpc,
+            'pvp_league_range': [
+              {'user_id': foeId, 'rank': 1, 'nickname': '상대', 'trophies': 10},
+            ],
+          },
+          sessions: sessions,
+        );
+        final res = await post(h, path, body, token: makeToken());
+        final j = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+        if (j['save'] case final Map<String, dynamic> s) {
+          // 다친 곤충을 바로 낫게 해서 세 경기를 이어서 본다.
+          me = SaveGame.fromJson({...s, 'injured': <String, dynamic>{}});
+        }
+        return {...j, 'status': res.statusCode};
+      }
+
+      final fossil0 = me.materials[MaterialKind.fossil] ?? 0;
+      var won = 0;
+      for (var fight = 0; fight < 3; fight++) {
+        expect(
+          (await call('/offer/claim', {'kind': 'duelChest'}))['error'],
+          'nothing_to_claim',
+        );
+        final offer = await call('/duel/offer', {});
+        final slot = (offer['slots'] as List)
+            .cast<Map<String, dynamic>>()
+            .firstWhere((s) => s['userId'] == foeId);
+        final start = await call('/duel/start', {
+          'teamBugIds': ['m1', 'm2', 'm3'],
+          'offerId': offer['offerId'],
+          'pick': slot['i'],
+        });
+        expect(start['status'], 200, reason: '$start');
+        var done = false;
+        for (var bout = 0; bout < 5 && !done; bout++) {
+          final r = await call('/duel/throw', {
+            'sessionId': start['sessionId'],
+            'launch': 0.5,
+          });
+          expect(r['status'], 200, reason: '$r');
+          done = r['done'] == true;
+          if (done) won += r['winsA'] as int;
+        }
+        expect(done, isTrue);
+        // 야생 상대는 방어 기록이 없으므로 실제 유저 줄만 쌓인다.
+        final h = handler(
+          otherSaves: {foeId: foeSave.toJson()},
+          sessions: sessions,
+        );
+        final log =
+            (jsonDecode(
+                      await (await get(
+                        h,
+                        '/duel/defense',
+                        token: makeToken(claims: _claimsFor(foeId)),
+                      )).readAsString(),
+                    )
+                    as Map)['log']
+                as List;
+        expect(log, hasLength(fight + 1));
+        expect((log.first['w'] as int) + (log.first['l'] as int), isPositive);
+      }
+      // 종별 승수(도감 세트) — 내가 이긴 판 수와 같다.
+      expect(speciesDuelWins(me).values.fold(0, (a, n) => a + n), won);
+      final got = await call('/offer/claim', {'kind': 'duelChest'});
+      expect(got['status'], 200, reason: '$got');
+      expect(me.materials[MaterialKind.fossil], greaterThan(fossil0));
+      expect(
+        (await call('/offer/claim', {'kind': 'duelChest'}))['error'],
+        'nothing_to_claim',
+      );
+    });
+
+    group('월드 보스(2026-12-27)', () {
+      Map<String, Object?> view({num hits = 1, num damage = 1500000}) => {
+        'goal': 5000000,
+        'damage': damage,
+        'people': 3,
+        'myDamage': 9000,
+        'myHits': hits,
+        'dayHits': 1,
+        'myRank': 1,
+        'top': <Object?>[],
+      };
+
+      test('공격 — 화석을 받고 저장 횟수가 뛴다 · 다친 곤충도 나간다', () async {
+        final h = handler(
+          save: me3.copyWith(injured: {'m1': _t.add(const Duration(hours: 9))}),
+          rpc: {
+            'world_boss_hit': {'ok': true, 'damage': 9000, 'dayHits': 1},
+          },
+        );
+        final res = await post(h, '/worldboss/attack', {
+          'bugIds': ['m1', 'm2'],
+        }, token: makeToken());
+        final j = jsonDecode(await res.readAsString()) as Map<String, dynamic>;
+        expect(res.statusCode, 200, reason: '$j');
+        expect(j['dealt'], 9000);
+        final s = SaveGame.fromJson(j['save'] as Map<String, dynamic>);
+        expect(
+          s.materialCount(MaterialKind.fossil) -
+              me3.materialCount(MaterialKind.fossil),
+          gameConfig.battle.worldBoss.attackFossil,
+        );
+        expect(worldBossHitsToday(s, gameConfig.battle, _t), 1);
+        expect(s.saveRev, greaterThan(me3.saveRev));
+      });
+
+      test('오늘 다 쳤으면 409 · 마릿수가 틀리면 400 · 남의 곤충은 거절', () async {
+        final h = handler(
+          save: me3,
+          rpc: {
+            'world_boss_hit': {'ok': false},
+          },
+        );
+        Future<int> call(List<String> ids) async => (await post(
+          h,
+          '/worldboss/attack',
+          {'bugIds': ids},
+          token: makeToken(),
+        )).statusCode;
+        expect(await call(['m1']), 409);
+        expect(await call([]), 400);
+        expect(await call(['m1', 'm1']), 400);
+        expect(await call(['m1', 'm2', 'm3', 'm4']), 400);
+        expect(await call(['none']), 400);
+        expect(fake.lastSaved, isNull);
+      });
+
+      test('상자 — 공격한 사람만, 한 번만 받는다', () async {
+        final none = await post(
+          handler(save: me3, rpc: {'world_boss_view': view(hits: 0)}),
+          '/worldboss/claim',
+          {},
+          token: makeToken(),
+        );
+        expect(none.statusCode, 409);
+        final res = await post(
+          handler(save: me3, rpc: {'world_boss_view': view()}),
+          '/worldboss/claim',
+          {},
+          token: makeToken(),
+        );
+        expect(res.statusCode, 200);
+        final s = SaveGame.fromJson(
+          (jsonDecode(await res.readAsString()) as Map)['save']
+              as Map<String, dynamic>,
+        );
+        // 가짜 DB 가 이번 주·지난주에 같은 값을 준다 — 첫 상자(화석 100)가 주마다 하나.
+        expect(
+          s.materialCount(MaterialKind.fossil) -
+              me3.materialCount(MaterialKind.fossil),
+          200,
+        );
+        final again = await post(
+          handler(save: s, rpc: {'world_boss_view': view()}),
+          '/worldboss/claim',
+          {},
+          token: makeToken(),
+        );
+        expect(again.statusCode, 409);
+      });
     });
 
     // 스킨 뱃지(2026-10-08) — 산 **곤충 스킨**만 이름 옆에 보인다(아레나 테마 제외).

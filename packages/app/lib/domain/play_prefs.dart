@@ -23,6 +23,8 @@ class PlayPrefs {
   static const _kTour = 'play.tourDone';
   static const _kTourNew = 'play.tourEligible';
   static const _kTabTours = 'play.tabToursSeen';
+  static const _kTabsOpened = 'play.tabsOpened';
+  static const _kTrialDuel = 'play.trialDuelDone';
 
   /// 게이지(100마리)가 차면 자동으로 보스에 도전한다. 기본 켬.
   final ValueNotifier<bool> autoBoss = ValueNotifier(true);
@@ -46,8 +48,14 @@ class PlayPrefs {
   /// 첫 실행 둘러보기를 실제로 본 기기(새 계정) — 탭 첫 방문 안내는 이 기기에만 띄운다(기존 유저 귀찮지 않게).
   bool tourEligible = false;
 
+  /// 체험 결투(새 곤충 발견 창의 버튼)를 해 봤는가 — 기기마다 한 번.
+  bool trialDuelDone = false;
+
   /// 탭 첫 방문 안내를 본 탭 번호.
   Set<int> tabToursSeen = {};
+
+  /// 한 번이라도 열어 본 탭 번호 — 새로 열린 탭의 "NEW" 를 끈다(2026-12-27).
+  Set<int> tabsOpened = {};
 
   /// 곤충 상세의 "성장·능력치 자세히"를 펼쳐 둘지 — 유저가 고른 적 없으면 null(진행도로 정한다,
   /// [bugDetailMoreDefault]). 한 번 펼치거나 접으면 그 선택을 기억한다.
@@ -71,6 +79,11 @@ class PlayPrefs {
       tipGearShown = p.getBool(_kTipGear) ?? false;
       tourDone = p.getBool(_kTour) ?? false;
       tourEligible = p.getBool(_kTourNew) ?? false;
+      trialDuelDone = p.getBool(_kTrialDuel) ?? false;
+      tabsOpened = {
+        for (final t in p.getStringList(_kTabsOpened) ?? const <String>[])
+          ?int.tryParse(t),
+      };
       tabToursSeen = {
         for (final v in p.getStringList(_kTabTours) ?? const <String>[])
           ?int.tryParse(v),
@@ -101,6 +114,11 @@ class PlayPrefs {
     await _prefs?.setBool(_kBuffSheet, true);
   }
 
+  Future<void> markTrialDuelDone() async {
+    trialDuelDone = true;
+    await _prefs?.setBool(_kTrialDuel, true);
+  }
+
   Future<void> markTipPetShown() async {
     tipPetShown = true;
     await _prefs?.setBool(_kTipPet, true);
@@ -119,6 +137,14 @@ class PlayPrefs {
   Future<void> markTourEligible() async {
     tourEligible = true;
     await _prefs?.setBool(_kTourNew, true);
+  }
+
+  /// [tab] 을 열어 봤다. 처음이면 true.
+  bool markTabOpened(int tab) {
+    if (tab == 0 || tabsOpened.contains(tab)) return false;
+    tabsOpened = {...tabsOpened, tab};
+    _prefs?.setStringList(_kTabsOpened, [for (final t in tabsOpened) '$t']);
+    return true;
   }
 
   Future<void> markTabTourSeen(int tab) async {
@@ -146,6 +172,7 @@ class PlayPrefs {
     tourDone = false;
     tourEligible = false;
     tabToursSeen = {};
+    tabsOpened = {};
     loaded = false;
     _prefs = null;
   }

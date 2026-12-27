@@ -423,6 +423,22 @@ class StateStore {
     }
   }
 
+  /// 월드 보스(2026-12-27) DB 함수 부르기 — `world_boss_view` · `world_boss_hit`.
+  Future<Map<String, dynamic>> worldBossRpc(
+    String fn,
+    Map<String, Object?> args,
+  ) async {
+    final res = await _http.post(
+      Uri.parse('$supabaseUrl/rest/v1/rpc/$fn'),
+      headers: _headers,
+      body: jsonEncode(args),
+    );
+    if (res.statusCode != 200) {
+      throw StateStoreException('월드 보스 실패($fn): ${res.statusCode} ${res.body}');
+    }
+    return Map<String, dynamic>.from(jsonDecode(res.body) as Map);
+  }
+
   /// 종별 최대 크기 기록(2026-11-10) — [sizes] = {종 id: mm}. 오를 때만 갱신(SQL 이 판단).
   Future<void> submitSpeciesSizes({
     required String userId,

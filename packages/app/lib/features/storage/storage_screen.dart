@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Element;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/red_dots.dart';
@@ -23,6 +23,7 @@ import '../../ui/grade_rarity_rows.dart';
 import '../../ui/concept_card.dart';
 import '../../ui/format.dart';
 import '../../ui/game_dialog.dart';
+import '../shop/craft_screen.dart' show StoreHintLine;
 import '../../ui/jelly_confirm.dart';
 import '../../ui/safe_grid.dart';
 import '../../ui/labels.dart';
@@ -1462,6 +1463,9 @@ class StorageScreen extends ConsumerWidget {
                                   b,
                                   LifeStage.adult,
                                   confirm: l.breedingConfirm,
+                                  preview: picking
+                                      ? null
+                                      : _childOdds(l, data, save, mother!, b),
                                   extra: picking
                                       ? null
                                       : l.breedingTimeInfo(
@@ -1716,6 +1720,8 @@ class StorageScreen extends ConsumerWidget {
     if (cfg == null) return;
     showModalBottomSheet<void>(
       context: context,
+      // 자동 부화 줄(새로 부화 · 정리 · 순서)이 늘어 작은 폰에서 넘친다 — 내용 높이만큼 열고 넘치면 스크롤.
+      isScrollControlled: true,
       backgroundColor: const Color(0xF2141F0E),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -1732,104 +1738,228 @@ class StorageScreen extends ConsumerWidget {
             final incing = save.incubating.entries.toList()
               ..sort((a, b) => a.value.compareTo(b.value));
 
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      gameImage(
-                        'assets/images/ui/icon/incubator.webp',
-                        width: 26,
-                        height: 26,
-                        fallback: const Text(
-                          '🥚',
-                          style: TextStyle(fontSize: 20),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        l.incubatorTitle,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 17,
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        l.incubatorSlots(used, cap),
-                        style: const TextStyle(
-                          color: _honey,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  // 캡슐 슬롯(확장 전엔 1개만 열림).
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (var i = 0; i < cfg.incubatorSlotsMax; i++)
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 5),
-                            child: _capsule(
-                              ctx,
-                              r,
-                              data,
-                              cfg,
-                              save,
-                              l,
-                              locale,
-                              now,
-                              slotIndex: i,
-                              occupant: (i < cap && i < incing.length)
-                                  ? incing[i]
-                                  : null,
-                            ),
+            return SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        gameImage(
+                          'assets/images/ui/icon/incubator.webp',
+                          width: 26,
+                          height: 26,
+                          fallback: const Text(
+                            '🥚',
+                            style: TextStyle(fontSize: 20),
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        Text(
+                          l.incubatorTitle,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 17,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          l.incubatorSlots(used, cap),
+                          style: const TextStyle(
+                            color: _honey,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    // 캡슐 슬롯(확장 전엔 1개만 열림).
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        for (var i = 0; i < cfg.incubatorSlotsMax; i++)
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                              ),
+                              child: _capsule(
+                                ctx,
+                                r,
+                                data,
+                                cfg,
+                                save,
+                                l,
+                                locale,
+                                now,
+                                slotIndex: i,
+                                occupant: (i < cap && i < incing.length)
+                                    ? incing[i]
+                                    : null,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    // 자동 부화 켜기·끄기(2026-12-26 사장님) — 끄면 예전처럼 손으로 넣고 꺼낸다(부화할 알을 직접 고른다).
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          l.hatchAutoSwitch,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Switch(
+                          key: const ValueKey('hatchAutoSwitch'),
+                          value: !save.hatchManual,
+                          onChanged: (v) => r
+                              .read(saveControllerProvider.notifier)
+                              .setHatchManual(!v),
+                        ),
+                      ],
+                    ),
+                    if (save.hatchManual) ...[
+                      // 완료가 2개 이상이면 한 번에 — 캡슐을 하나씩 두드리게 하는 건
+                      // 확장 슬롯을 팔아 놓고 그만큼 손가락 노동을 파는 셈이다.
+                      Builder(
+                        builder: (_) {
+                          final now2 = r.read(clockProvider).now().toUtc();
+                          final doneIds = [
+                            for (final e in incing)
+                              if (!now2.isBefore(e.value)) e.key,
+                          ];
+                          if (doneIds.length < 2) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Center(
+                              child: FilledButton.icon(
+                                onPressed: () async {
+                                  final got = <String>[];
+                                  for (final id in doneIds) {
+                                    if (await r
+                                        .read(saveControllerProvider.notifier)
+                                        .collectIncubated(id)) {
+                                      got.add(id);
+                                    }
+                                  }
+                                  if (got.isEmpty) return;
+                                  AudioService.instance.sfxHatch();
+                                  if (ctx.mounted) {
+                                    _snack(
+                                      ctx,
+                                      l.incubatorCollectAllDone(got.length),
+                                    );
+                                    // 부화 공개 연출(2026-10-14) — 차례로, 모두 건너뛰기 가능.
+                                    await showHatchReveal(ctx, r, got);
+                                  }
+                                },
+                                icon: gameIcon(
+                                  'hatch_collect',
+                                  size: 20,
+                                  fallback: Icons.done_all_rounded,
+                                  color: Colors.white,
+                                ),
+                                label: Text(
+                                  l.incubatorCollectAll(doneIds.length),
+                                ),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: _honey,
+                                  foregroundColor: kHoneyInk,
+                                  textStyle: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      // 빈 칸이 있고 기다리는 알이 있으면 좋은 알부터 한 번에(1.0.22 출시 점검 — 칸마다 눌러 고르고 확인했다).
+                      Builder(
+                        builder: (_) {
+                          final now2 = r.read(clockProvider).now().toUtc();
+                          final free = cap - used;
+                          if (free <= 0) return const SizedBox.shrink();
+                          final waiting = _waitingEggs(data, cfg, save, now2);
+                          if (waiting.isEmpty) return const SizedBox.shrink();
+                          final n = math.min(free, waiting.length);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Center(
+                              child: FilledButton.icon(
+                                key: const ValueKey('incubatorAutoPlace'),
+                                onPressed: () async {
+                                  final ctrl = r.read(
+                                    saveControllerProvider.notifier,
+                                  );
+                                  var placed = 0;
+                                  for (final b in waiting.take(n)) {
+                                    if (await ctrl.placeInIncubator(b.id)) {
+                                      placed++;
+                                    }
+                                  }
+                                  if (placed > 0 && ctx.mounted) {
+                                    _snack(
+                                      ctx,
+                                      l.incubatorAutoPlaced('$placed'),
+                                    );
+                                  }
+                                },
+                                icon: gameIcon(
+                                  'egg_place',
+                                  size: 20,
+                                  fallback: Icons.egg_rounded,
+                                  color: Colors.white,
+                                ),
+                                label: Text(l.incubatorAutoPlace('$n')),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFF2E6DA4),
+                                  textStyle: const TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ],
-                  ),
-                  const SizedBox(height: 14),
-                  // 완료가 2개 이상이면 한 번에 — 캡슐을 하나씩 두드리게 하는 건
-                  // 확장 슬롯을 팔아 놓고 그만큼 손가락 노동을 파는 셈이다.
-                  Builder(
-                    builder: (_) {
-                      final now2 = r.read(clockProvider).now().toUtc();
-                      final doneIds = [
-                        for (final e in incing)
-                          if (!now2.isBefore(e.value)) e.key,
-                      ];
-                      if (doneIds.length < 2) return const SizedBox.shrink();
-                      return Padding(
+                    // 자동 부화(2026-12-26) — 넣기·꺼내기는 스스로 한다. 여기서는 새로 부화한 곤충을 보고 순서를 고른다.
+                    if (save.hatchNew.isNotEmpty)
+                      Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Center(
                           child: FilledButton.icon(
+                            key: const ValueKey('hatchNewView'),
                             onPressed: () async {
-                              final got = <String>[];
-                              for (final id in doneIds) {
-                                if (await r
-                                    .read(saveControllerProvider.notifier)
-                                    .collectIncubated(id)) {
-                                  got.add(id);
-                                }
-                              }
-                              if (got.isEmpty) return;
+                              final ids = [...save.hatchNew];
+                              final ctrl = r.read(
+                                saveControllerProvider.notifier,
+                              );
                               AudioService.instance.sfxHatch();
+                              await showHatchReveal(ctx, r, ids);
+                              // 다 본 뒤 정리할 것이 있으면 바로 묻는다 — 목록을 먼저 비우면 정리할 수 없다.
                               if (ctx.mounted) {
-                                _snack(
-                                  ctx,
-                                  l.incubatorCollectAllDone(got.length),
-                                );
-                                // 부화 공개 연출(2026-10-14) — 차례로, 모두 건너뛰기 가능.
-                                await showHatchReveal(ctx, r, got);
+                                final now = r
+                                    .read(saveControllerProvider)
+                                    .value;
+                                final n = now == null
+                                    ? 0
+                                    : _tidyCount(now, cfg, data.speciesById);
+                                if (n > 0) await _tidyHatched(ctx, r, l, n);
                               }
+                              await ctrl.clearHatchNew(ids);
                             },
                             icon: gameIcon(
                               'hatch_collect',
@@ -1837,7 +1967,9 @@ class StorageScreen extends ConsumerWidget {
                               fallback: Icons.done_all_rounded,
                               color: Colors.white,
                             ),
-                            label: Text(l.incubatorCollectAll(doneIds.length)),
+                            label: Text(
+                              l.hatchNewView('${save.hatchNew.length}'),
+                            ),
                             style: FilledButton.styleFrom(
                               backgroundColor: _honey,
                               foregroundColor: kHoneyInk,
@@ -1847,67 +1979,156 @@ class StorageScreen extends ConsumerWidget {
                             ),
                           ),
                         ),
-                      );
-                    },
-                  ),
-                  // 빈 칸이 있고 기다리는 알이 있으면 좋은 알부터 한 번에(1.0.22 출시 점검 — 칸마다 눌러 고르고 확인했다).
-                  Builder(
-                    builder: (_) {
-                      final now2 = r.read(clockProvider).now().toUtc();
-                      final free = cap - used;
-                      if (free <= 0) return const SizedBox.shrink();
-                      final waiting = _waitingEggs(data, cfg, save, now2);
-                      if (waiting.isEmpty) return const SizedBox.shrink();
-                      final n = math.min(free, waiting.length);
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Center(
-                          child: FilledButton.icon(
-                            key: const ValueKey('incubatorAutoPlace'),
-                            onPressed: () async {
-                              final ctrl = r.read(
-                                saveControllerProvider.notifier,
-                              );
-                              var placed = 0;
-                              for (final b in waiting.take(n)) {
-                                if (await ctrl.placeInIncubator(b.id)) {
-                                  placed++;
-                                }
-                              }
-                              if (placed > 0 && ctx.mounted) {
-                                _snack(ctx, l.incubatorAutoPlaced('$placed'));
-                              }
-                            },
-                            icon: gameIcon(
-                              'egg_place',
-                              size: 20,
-                              fallback: Icons.egg_rounded,
-                              color: Colors.white,
-                            ),
-                            label: Text(l.incubatorAutoPlace('$n')),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF2E6DA4),
-                              textStyle: const TextStyle(
-                                fontWeight: FontWeight.w900,
+                      ),
+                    // 한 번에 정리 — 한 마리씩 먹이던 일을 한 번에(같은 종 가장 귀한 곤충에게). 정리할 것이 있을 때만.
+                    Builder(
+                      builder: (_) {
+                        final n = _tidyCount(save, cfg, data.speciesById);
+                        if (n == 0) return const SizedBox.shrink();
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Center(
+                            child: FilledButton.icon(
+                              key: const ValueKey('hatchTidy'),
+                              onPressed: () => _tidyHatched(ctx, r, l, n),
+                              icon: gameIcon(
+                                'extract',
+                                size: 20,
+                                fallback: Icons.auto_awesome_rounded,
+                                color: Colors.white,
+                              ),
+                              label: Text(l.hatchTidyBtn('$n')),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: const Color(0xFF2E6DA4),
+                                textStyle: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                           ),
+                        );
+                      },
+                    ),
+                    // 자동 정리 — 곤충학자 패스 혜택(깜짝선물 자동 수령과 같은 결). 패스가 없으면 패스 구매 창(누른 때만).
+                    // 자동 부화를 껐으면 숨긴다 — 손으로 받은 곤충은 받을 때 바로 보여 줘서 정리할 목록이 없다.
+                    if (!save.hatchManual)
+                      Builder(
+                        builder: (_) {
+                          final pass = save.passActive(now);
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  '${l.hatchTidyAuto} · ${l.hatchTidyAutoSub}',
+                                  maxLines: 2,
+                                  style: const TextStyle(
+                                    color: Color(0xCCFFFFFF),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              Switch(
+                                key: const ValueKey('hatchTidyAuto'),
+                                value: pass && save.hatchTidyAuto,
+                                onChanged: (v) {
+                                  if (!pass) {
+                                    // 사장님 확정(2026-12-26) — 패스가 없으면 그 자리에서 살 수 있게 창을 띄운다(유저가 누른 때만).
+                                    showGameDialog<void>(
+                                      ctx,
+                                      title: l.hatchTidyAuto,
+                                      iconWidget: gameIcon(
+                                        'extract',
+                                        size: 40,
+                                        fallback: Icons.auto_awesome_rounded,
+                                      ),
+                                      content: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            l.hatchTidyAutoPassBody,
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 13,
+                                              height: 1.4,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          const StoreHintLine(
+                                            productId: 'idle_pass',
+                                          ),
+                                        ],
+                                      ),
+                                      actions: [
+                                        gameDialogButton(
+                                          l.actionClose,
+                                          () => Navigator.of(
+                                            ctx,
+                                            rootNavigator: true,
+                                          ).pop(),
+                                          primary: false,
+                                        ),
+                                      ],
+                                    );
+                                    return;
+                                  }
+                                  r
+                                      .read(saveControllerProvider.notifier)
+                                      .setHatchTidyAuto(v);
+                                },
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    if (!save.hatchManual)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              l.hatchOrderLabel,
+                              style: const TextStyle(
+                                color: Color(0xCCFFFFFF),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            for (final rare in const [false, true]) ...[
+                              const SizedBox(width: 6),
+                              ChoiceChip(
+                                key: ValueKey('hatchOrder$rare'),
+                                label: Text(
+                                  rare ? l.hatchOrderRare : l.hatchOrderFast,
+                                ),
+                                selected: save.hatchRare == rare,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) => r
+                                    .read(saveControllerProvider.notifier)
+                                    .setHatchRare(rare),
+                              ),
+                            ],
+                          ],
                         ),
-                      );
-                    },
-                  ),
-                  Center(
-                    child: Text(
-                      l.incubatorHint,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0x99FFFFFF),
-                        fontSize: 11.5,
-                        height: 1.3,
+                      ),
+                    Center(
+                      child: Text(
+                        save.hatchManual
+                            ? l.incubatorHintManual
+                            : l.incubatorHint,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0x99FFFFFF),
+                          fontSize: 11.5,
+                          height: 1.3,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           },
@@ -2014,20 +2235,11 @@ class StorageScreen extends ConsumerWidget {
     } else {
       final bug = _findBug(save, occupant.key);
       final sp = bug == null ? null : data.species(bug.speciesId);
-      // 스킨으로 줄어든 시간을 총시간으로 쓴다 — 원래 시간을 쓰면 바가
-      // 끝까지 안 찬 채로 부화가 끝난다.
-      final total = sp == null
+      // 줄어든 시간(스킨·연구·신규 단축)을 총시간으로 쓴다 — 원래 시간을 쓰면 막 넣은 알의 바가 이미 차 있다.
+      // shortcut: 신규 단축의 마지막(5번째) 알은 넣는 순간 단축이 끝나 원래 시간으로 그린다 — 넣은 시각을 저장하게 되면 고친다.
+      final total = bug == null || sp == null
           ? 1
-          : researchScaledSeconds(
-              data.iapConfig?.skinnedIncubateSeconds(
-                    cfg.incubateDuration(bugRarityOf(data, bug!, sp)),
-                    save.ownedSkins,
-                    sp.id,
-                  ) ??
-                  cfg.incubateDuration(bugRarityOf(data, bug!, sp)),
-              data.researchFxOf(save),
-              ResearchEffect.hatchTime,
-            );
+          : _incubateSeconds(data, save, bug, sp);
       final rem = occupant.value.difference(now);
       done = rem <= Duration.zero;
       fill = total > 0 ? (1 - rem.inSeconds / total).clamp(0.0, 1.0) : 1.0;
@@ -2267,6 +2479,61 @@ class StorageScreen extends ConsumerWidget {
     );
   }
 
+  /// 한 번에 정리하면 먹일 마릿수.
+  int _tidyCount(
+    SaveGame save,
+    PetConfig cfg,
+    Map<String, Species> speciesById,
+  ) => (hatchTidy(save, cfg, speciesById).extra['fed'] as num?)?.toInt() ?? 0;
+
+  /// 한 번에 정리(확인 → 실행 → 안내) — 부화기 창의 버튼.
+  Future<void> _tidyHatched(
+    BuildContext ctx,
+    WidgetRef r,
+    AppLocalizations l,
+    int n,
+  ) async {
+    final ok = await showGameDialog<bool>(
+      ctx,
+      title: l.hatchTidyTitle,
+      iconWidget: gameIcon(
+        'extract',
+        size: 40,
+        fallback: Icons.auto_awesome_rounded,
+      ),
+      content: Text(
+        l.hatchTidyBody('$n'),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+      ),
+      actions: [
+        gameDialogButton(
+          l.actionCancel,
+          () => Navigator.of(ctx, rootNavigator: true).pop(false),
+          primary: false,
+        ),
+        gameDialogButton(
+          l.hatchTidyTitle,
+          () => Navigator.of(ctx, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (ok != true || !ctx.mounted) return;
+    final res = await r.read(saveControllerProvider.notifier).tidyHatched();
+    if (!ctx.mounted) return;
+    showCenterToast(
+      ctx,
+      res.isOk
+          ? l.hatchTidyDone(
+              '${res.extra['fed']}',
+              '${(res.extra['ups'] as Map?)?.length ?? 0}',
+            )
+          : res.error == 'offline'
+          ? l.rarityNeedOnline
+          : l.igGradeFailed,
+    );
+  }
+
   /// 젤리 즉시 부화(확인 → 실행 → 효과음·안내). 캡슐 아래 버튼과 곤충 상세의 부화기 버튼이 함께 쓴다.
   Future<void> _instantHatch(
     BuildContext ctx,
@@ -2288,7 +2555,12 @@ class StorageScreen extends ConsumerWidget {
       return;
     }
     AudioService.instance.sfxHatch();
-    if (ctx.mounted) _snack(ctx, l.incubatorReady);
+    // 자동 부화가 바로 꺼낸다 — 이 곤충은 여기서 공개하고 "새로 부화" 목록에서 뺀다.
+    await r.read(saveControllerProvider.notifier).clearHatchNew([bugId]);
+    if (ctx.mounted) {
+      _snack(ctx, l.incubatorReady);
+      await showHatchReveal(ctx, r, [bugId]);
+    }
   }
 
   /// 곤충 상세(알)의 부화기 버튼 — 장착 자리에 놓인다(2026-10-14 사장님 확정).
@@ -2417,6 +2689,18 @@ class StorageScreen extends ConsumerWidget {
         onTap: place,
       );
     }
+    // 칸이 찼다 — 자동 부화가 차례대로 넣는다. 이 알을 먼저 넣고 싶으면 고른다(칸 확장은 부화기 창에서).
+    if (!save.hatchManual) {
+      final pinned = save.hatchFirst.contains(bug.id);
+      return btn(
+        key: const ValueKey('eggHatchFirst'),
+        label: pinned ? l.hatchFirstOn : l.hatchFirstPick,
+        sub: pinned ? l.hatchFirstCancel : l.hatchFirstSub,
+        bg: pinned ? const Color(0xFFE08A2E) : const Color(0xFF2E6DA4),
+        onTap: () => ctrl.toggleHatchFirst(bug.id),
+      );
+    }
+    // 자동 부화를 껐다 — 예전처럼 칸 확장 · 가득 참 안내.
     if (save.incubatorCapacity < cfg.incubatorSlotsMax) {
       final cost = cfg.incubatorExpandCost(save.incubatorCapacity);
       return btn(
@@ -2774,6 +3058,79 @@ class StorageScreen extends ConsumerWidget {
   /// 알 위에 얹는 작은 이름표(특성·이색). 알 그림이 42px 뿐이라 글자를
   /// 8px 까지 줄이고 테두리를 넣어 배경과 안 섞이게 한다.
   /// 곤충(알·성충) 상세 + 확인 버튼 — 짝짓기·부화 시작 공용. 확인이면 true.
+  /// 짝짓기 자식 예상(2026-12-27) — 수령할 때 굴리는 `BreedingSlot.hatch` 와 같은 확률(순혈·잡종 교리 포함).
+  List<(String, String)> _childOdds(
+    AppLocalizations l,
+    GameData data,
+    SaveGame save,
+    IndividualBug mother,
+    IndividualBug father,
+  ) {
+    final cfg = data.petConfig!;
+    final fx = data.researchFxOf(save);
+    double inherit(double p) =>
+        researchScaledChance(p, fx, ResearchEffect.inheritChance);
+    String pct(double p) => '${(p * 100).toStringAsFixed(p < 0.1 ? 1 : 0)}%';
+    String line<T>(Map<T, double> odds, String Function(T) label) => [
+      for (final e in odds.entries) '${label(e.key)} ${pct(e.value)}',
+    ].join(' · ');
+    final traits = IndividualBug.traitOdds(
+      mother.trait,
+      father.trait,
+      cfg.breedingTraitInherit,
+    );
+    return [
+      (
+        l.bugInfoElement,
+        line(
+          IndividualBug.inheritOdds(
+            mother.element,
+            father.element,
+            inherit(cfg.breedingElementInherit),
+            Element.values.length,
+          ),
+          (e) => elementLabel(l, e),
+        ),
+      ),
+      (
+        l.bugInfoTemperament,
+        line(
+          IndividualBug.inheritOdds(
+            mother.temperament,
+            father.temperament,
+            inherit(cfg.breedingTemperamentInherit),
+            Temperament.values.length,
+          ),
+          (e) => temperamentLabel(l, e),
+        ),
+      ),
+      (
+        l.breedPreviewTrait,
+        traits.isEmpty
+            ? l.breedPreviewNewTrait(
+                pct(
+                  researchScaledChance(
+                    cfg.breedingTraitNew,
+                    fx,
+                    ResearchEffect.traitChance,
+                  ),
+                ),
+              )
+            : line(traits, (e) => traitLabel(l, e)),
+      ),
+      (
+        l.breedPreviewShiny,
+        pct(
+          mother.variant != BugVariant.none || father.variant != BugVariant.none
+              ? cfg.variantBreedParentChance
+              : cfg.variantBreedChance,
+        ),
+      ),
+      (l.bugInfoSize, l.breedPreviewSize),
+      (l.breedPreviewRarity, l.breedPreviewRandom),
+    ];
+  }
+
   Future<bool> _confirmBug(
     BuildContext ctx,
     GameData data,
@@ -2782,6 +3139,7 @@ class StorageScreen extends ConsumerWidget {
     LifeStage stage, {
     required String confirm,
     String? extra,
+    List<(String, String)>? preview,
     SkinView? skin,
   }) async {
     final l = AppLocalizations.of(ctx);
@@ -2885,6 +3243,19 @@ class StorageScreen extends ConsumerWidget {
                   : l.bugSize(bug.sizeMm.toStringAsFixed(1)),
             ),
           ),
+          if (preview != null) ...[
+            const Divider(color: Color(0x44FFFFFF), height: 18),
+            Text(
+              l.breedPreviewTitle,
+              style: const TextStyle(
+                color: kHoney,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            for (final (k, v) in preview) row(k, val(v)),
+          ],
           if (extra != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -4384,23 +4755,8 @@ class StorageScreen extends ConsumerWidget {
     Species sp,
   ) {
     final cfg = data.petConfig!;
-    // 부화 시간은 곤충 희귀도(1.0.22 — 꺼져 있으면 종 희귀도). 컨트롤러 `placeInIncubator` 와 같은 값.
-    final g = bugRarityOf(data, bug, sp);
     // 신규 부화 단축(2026-11-12) — 컨트롤러 `placeInIncubator` 와 같은 함수.
-    return beginnerHatchSeconds(
-      save,
-      cfg,
-      researchScaledSeconds(
-        data.iapConfig?.skinnedIncubateSeconds(
-              cfg.incubateDuration(g),
-              save.ownedSkins,
-              sp.id,
-            ) ??
-            cfg.incubateDuration(g),
-        data.researchFxOf(save),
-        ResearchEffect.hatchTime,
-      ),
-    );
+    return beginnerHatchSeconds(save, cfg, hatchBaseSeconds(data, save, bug));
   }
 
   static String _mmss(Duration d) =>

@@ -1,0 +1,63 @@
+========================================
+알·부화기 변경 안내 (다음 업데이트 공지에 넣을 초안 · 우편 보상 없음)
+========================================
+
+[한국어]
+[ 알과 부화기 ]
+- 자동 부화: 부화기에 자리가 나면 알이 저절로 들어가고, 다 되면 저절로 부화해요. 앱을 꺼 둔 동안에도 이어져요
+- 직접 고르고 싶으면 부화기 창에서 자동 부화를 끌 수 있어요. 켜 둔 채로 알마다 '먼저 부화하기'를 눌러도 돼요
+- 한 번에 정리: 새로 부화한 곤충을 같은 종 곤충에게 한 번에 먹여요
+- 보스 알: 사냥터 보스를 처음 잡으면 알을 하나 받아요. 절반의 확률로 알 뽑기와 같은 알이 나와요
+- 첫 알 뽑기 1회는 무료예요
+- 사냥에서 떨어지는 알이 크게 줄었어요. 받을 희귀도를 높게 정해 둔 분은 알과 방생 재료가 특히 많이 줄어요
+- 곤충 감각 강화의 효과가 최대 13배에서 3배로 줄었어요. 이미 올린 레벨은 그대로예요
+- 이미 잡은 보스의 알은 드리지 않아요
+- 난이도가 높을수록 주운 알이 조금 더 귀하고, 가 본 난이도가 높을수록 부화가 빨라요
+
+[ 새로 생긴 것 ]
+- 월드 보스: 매주 새로운 거대 보스를 모두가 함께 공격해요. 하루 2번 공격할 수 있고, 피해가 쌓이면 참가한 모두가 상자를 받아요
+- 새로운 곤충 10종: 헤라클레스장수풍뎅이, 기라파톱사슴벌레 등이 보통 난이도부터 야생에 나타나요. 알 뽑기에서는 처음부터 만날 수 있어요
+- 이번 주 곤충: 알 뽑기에서 매주 한 종이 25% 확률로 나와요. 다른 곤충이 나올 확률은 그만큼 낮아져요
+- 도감 세트: 한 무리의 곤충을 모두 키우면 사냥 보너스를 받아요. 등급을 올리고 결투에서 이기면 보너스가 3단계까지 커져요
+- 대물 도장: 최대 크기에 가까운 곤충을 얻으면 도감에 도장이 찍혀요
+- 숲 축제: 매일 할 일로 도토리를 모아 교환소에서 바꿔요
+
+[English]
+[ Eggs & Incubator ]
+- Auto-hatch: eggs go into free incubator slots and hatch on their own, even while the app is closed
+- Want to choose yourself? Turn auto-hatch off in the incubator, or tap 'Hatch this first' on an egg
+- Tidy up: feed newly hatched bugs to a bug of the same species all at once
+- Boss egg: beat a hunting-ground boss for the first time to get an egg. Half the time it is the same as a gacha egg
+- Your first egg draw is free
+- Far fewer eggs now drop while hunting. If you only accept high rarities, you will see a much bigger drop in eggs and release materials
+- The Bug Sense upgrade now tops out at 3x instead of 13x. Your levels are unchanged
+- Bosses you have already beaten do not give an egg
+- Higher difficulties drop slightly rarer eggs, and the higher you have reached, the faster eggs hatch
+
+[ New ]
+- World Boss: everyone fights one giant boss each week. Attack twice a day, and all participants share the chests as damage adds up
+- 10 new species: the Hercules Beetle, Giraffe Stag Beetle and more appear in the wild from Normal, and in the Egg Draw right away
+- Bug of the week: one species has a 25% chance in every egg draw, changing weekly. Other species are a little less likely
+- Collection sets: raise every bug in a group for a hunting bonus. Raise their grades and win duels with them to grow it through 3 stages
+- Giant stamp: get a bug close to its maximum size to earn a stamp in the dex
+- Forest Festival: collect acorns from daily tasks and trade them in the exchange
+
+[日本語]
+[ 卵とふ化器 ]
+- 自動ふ化：ふ化器に空きができると卵が自動で入り、時間になると自動でふ化します。アプリを閉じている間も続きます
+- 自分で選びたいときは、ふ化器の画面で自動ふ化をオフにできます。オンのまま卵ごとに「先に孵化させる」を選ぶこともできます
+- まとめて整理：新しくふ化した虫を、同じ種の虫にまとめて食べさせます
+- ボスの卵：狩り場のボスを初めて倒すと卵を1個もらえます。半分の確率で卵ガチャと同じ卵が出ます
+- 最初の卵ガチャ1回は無料です
+- 狩りで落ちる卵が大きく減りました。受け取るレア度を高く設定している方は、卵と放生の素材が特に大きく減ります
+- 「虫の勘」の強化の効果が最大13倍から3倍になりました。上げたレベルはそのままです
+- すでに倒したボスの卵はもらえません
+- 難易度が高いほど拾える卵が少し珍しくなり、到達した難易度が高いほどふ化が早くなります
+
+[ 新しく追加 ]
+- ワールドボス：毎週、巨大なボスにみんなで挑みます。1日2回攻撃でき、ダメージがたまると参加した全員が宝箱をもらえます
+- 新しい昆虫10種：ヘラクレスオオカブト、ギラファノコギリクワガタなどが難易度「ふつう」から野生に現れます。卵ガチャでは最初から出会えます
+- 今週の昆虫：卵ガチャで毎週1種が25%の確率で出ます。その分、ほかの昆虫の確率は下がります
+- 図鑑セット：同じグループの昆虫をすべて制覇すると狩りのボーナスがもらえます。等級を上げて決闘で勝つと、ボーナスが3段階まで大きくなります
+- 大物スタンプ：最大サイズに近い昆虫を手に入れると図鑑にスタンプが付きます
+- 森のお祭り：毎日のお題でどんぐりを集め、交換所で交換できます

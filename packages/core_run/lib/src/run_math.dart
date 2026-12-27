@@ -242,10 +242,19 @@ int rewardGold(
   return (chance: 1.0, amountMult: p);
 }
 
-double materialAmountMult(RunConfig c, int depth) =>
-    c.materialAmountGrowth <= 1.0
-    ? 1.0
-    : math.pow(c.materialAmountGrowth, depth).toDouble();
+double materialAmountMult(RunConfig c, int depth, {int tier = 0}) {
+  if (c.materialFollowsGold && c.zoneMode) {
+    final base = c.zoneTier(0)?.goldAt(1);
+    final here = c.zoneTier(tier)?.goldAt(c.zoneOf(depth + 1));
+    if (base != null && here != null && base > 0) {
+      final m = c.materialTierMult;
+      return here / base * (m.isEmpty ? 1.0 : m[tier.clamp(0, m.length - 1)]);
+    }
+  }
+  return c.materialAmountGrowth <= 1.0
+      ? 1.0
+      : math.pow(c.materialAmountGrowth, depth).toDouble();
+}
 
 int rewardXp(RunConfig c, int depth, {bool boss = false, bool parked = false}) {
   final base =
@@ -967,6 +976,57 @@ OfflineReport computeOfflineReward({
   );
 }
 
+/// 접속 중 처치 한 번의 알 확률. [seconds] = 직전 처치 뒤 켜 둔 시간, [discovered] = 도감에서 발견한 종 수.
+/// 알 예산이 켜지면 시간당 개수가 처치 속도와 무관하게 같다(확률 = 시간당 목표 × 지난 시간).
+double eggChanceOnline(
+  RunConfig c, {
+  required double bugFind,
+  required double seconds,
+  required int discovered,
+}) {
+  if (!c.eggBudgetOn) return c.bugDropChance * bugFind;
+  final boost = discovered < c.eggEarlySpecies ? c.eggEarlyMult : 1.0;
+  return math.min(1.0, c.eggsPerHourOnline * bugFind * boost * seconds / 3600);
+}
+
+/// 방치 토막([seconds] 동안 [clears] 번 처치)에서 기대하는 알 수 — 정산 굴림과 복귀 창 어림이 같은 값을 쓴다.
+double idleEggsExpected(
+  RunConfig c, {
+  required double bugFind,
+  required double seconds,
+  required double clears,
+}) => c.eggBudgetOn
+    ? c.eggsPerHourOffline * bugFind * seconds / 3600
+    : clears * math.min(1.0, c.bugDropChance * bugFind);
+
+/// 난이도 [tier] 에서 주울 알의 id(2026-12-27) — 난이도 표([BugRarityConfig.wildWeightsAt])로 희귀도를 먼저 정하고
+/// 그 희귀도가 나오는 id 를 고른다. 희귀도는 id 로 정해지므로 따로 저장하지 않는다(보스 알과 같은 방식).
+String wildBugId(
+  BugRarityConfig rarity,
+  int tier,
+  math.Random rng,
+  String Function() newId,
+) {
+  final weights = rarity.wildWeightsAt(tier);
+  if (!rarity.enabled || identical(weights, rarity.wildWeights)) return newId();
+  final want = BugRarityConfig.pickWith(weights, rng.nextDouble());
+  var id = newId();
+  // 가장 드문 전설(1%)도 4,000번이면 못 찾을 일이 없다 — 끝없이 돌지 않게 막아 둔 값.
+  for (
+    var i = 0;
+    i < 4000 &&
+        BugRarityConfig.pickWith(
+              rarity.wildWeights,
+              IndividualBug.rarityRollOf(id),
+            ) !=
+            want;
+    i++
+  ) {
+    id = newId();
+  }
+  return id;
+}
+
 /// 야생 드롭 하나 — 종과 그 곤충의 희귀도(방치 정산·실시간 처치·채집망 공용, 앱·서버 같은 함수).
 ///
 /// - 곤충 희귀도가 꺼져 있으면 옛 규칙: [pickDropSpecies](희귀도 가중치 → 종), 희귀도 = 종 희귀도.
@@ -980,6 +1040,7 @@ OfflineReport computeOfflineReward({
   required RunConfig run,
   required PetConfig pet,
   required String id,
+  int topTier = 0,
   DateTime? now,
   bool pity = false,
 }) {
@@ -987,14 +1048,17 @@ OfflineReport computeOfflineReward({
   if (!br.enabled) {
     final sp = pickDropSpecies(
       rng,
-      all,
+      [
+        for (final s in all)
+          if (s.wildFromTier <= topTier) s,
+      ],
       weights: run.dropGradeWeights,
       now: now,
       minGrade: pity ? Grade.rare : null,
     );
     return sp == null ? null : (species: sp, rarity: sp.grade, fixed: null);
   }
-  final sp = pickDropSpecies(rng, all, now: now);
+  final sp = pickWildSpecies(rng, all, run: run, topTier: topTier, now: now);
   if (sp == null) return null;
   if (pity) {
     final g = br.pityRarityOf(id);
@@ -1008,6 +1072,30 @@ OfflineReport computeOfflineReward({
     ),
     fixed: null,
   );
+}
+
+/// 야생에서 나올 종(2026-12-27) — 나중에 열리는 종([Species.wildFromTier])은 합쳐서 [RunConfig.newSpeciesDropShare] 만큼만.
+/// 그냥 섞으면 종이 는 만큼 기존 종이 덜 나와 같은 종을 먹이는 성장이 느려진다. [topTier] = 가 본 최고 난이도.
+Species? pickWildSpecies(
+  math.Random rng,
+  List<Species> all, {
+  required RunConfig run,
+  required int topTier,
+  DateTime? now,
+}) {
+  final base = <Species>[], later = <Species>[];
+  for (final s in all) {
+    if (now != null && !s.availableAt(now)) continue;
+    if (s.wildFromTier == 0) {
+      base.add(s);
+    } else if (s.wildFromTier <= topTier) {
+      later.add(s);
+    }
+  }
+  final useLater =
+      later.isNotEmpty &&
+      (base.isEmpty || rng.nextDouble() < run.newSpeciesDropShare);
+  return pickDropSpecies(rng, useLater ? later : base);
 }
 
 /// 드롭할 종을 고른다 — **등급 가중치**를 먼저 굴리고 그 등급 안에서 균등.

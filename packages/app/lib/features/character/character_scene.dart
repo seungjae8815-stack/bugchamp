@@ -303,10 +303,20 @@ class _CharacterSceneState extends ConsumerState<CharacterScene>
     ({Species species, Grade rarity, Grade? fixed})? drop;
     var id = '';
     for (var tries = 0; tries < 30; tries++) {
-      id = _uuid.v4();
+      id = pet == null
+          ? _uuid.v4()
+          : wildBugId(pet.bugRarity, save?.difficultyTier ?? 0, _rng, _uuid.v4);
       drop = (run == null || pet == null)
           ? null
-          : pickWildDrop(_rng, src, run: run, pet: pet, id: id, now: now);
+          : pickWildDrop(
+              _rng,
+              src,
+              run: run,
+              pet: pet,
+              id: id,
+              topTier: save?.topTier ?? 0,
+              now: now,
+            );
       if (drop == null || save == null || save.acceptsGrade(drop.rarity)) {
         break;
       }

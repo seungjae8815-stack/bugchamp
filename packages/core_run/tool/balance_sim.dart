@@ -135,7 +135,7 @@ void _computeBuffUptime() {
     final off = _offlineHoursPerDay <= 0
         ? 0.0
         : math.min(1.0, n * math.max(0.0, dur - len) / _offlineHoursPerDay);
-    out[k] = (on: on, off: off);
+    out[k] = (on: on * _engage, off: off * _engage);
   }
   _buffUptime = out;
 }
@@ -192,6 +192,12 @@ double _gearPolish = 0;
 bool _printThreat = false;
 int _gearStars = 0;
 
+/// `--engage=0.5` — **얼마나 챙기는 유저인가**(2026-12-23 사장님: 표의 기준 = "모든 콘텐츠를 절반쯤 챙긴 유저").
+/// 1 = 예전 평균 유저(버프를 접속마다 다 켜고 · 선물·일일보상을 다 받고 · 방치 8시간을 다 회수하고 · 펫·도감·스킬·요정을
+/// 가정 곡선대로 키운다). E 면 버프 가동률·탭 부스트 덤·선물·일일보상·그 밖 정액·방치 회수 시간이 E 배,
+/// 펫·도감·스킬·요정 곡선은 **E 배 느리게**(같은 날 E 배만큼만 진행). 장비는 공방 모델이 수입·시간을 따라가서 따로 깎지 않는다.
+double _engage = 1.0;
+
 /// 탭 부스트 — **활동 시간에만** 걸리는 평균 배율.
 ///
 /// ⚠️ `boostSpeedFactor = 1.0` 이라 데미지와 공속에 **둘 다** 실린다
@@ -223,6 +229,7 @@ int _tierRuns = 1;
 
 /// `--mat-cost-growth=` 로 모든 업그레이드의 재료비 증가율을 덮어쓴다(탐색용).
 double? _matCostGrowth;
+bool _matLogOn = false;
 
 /// `--mat-base-mult=` 로 재료 기본비용을 일괄 배수한다(탐색용).
 double _matBaseMult = 1.0;
@@ -355,6 +362,8 @@ void main(List<String> args) {
       24 - _activeHoursPerDay,
     );
   }
+  _offlineHoursPerDay *= _engage;
+  _tapBoostAvg = 1 + (_tapBoostAvg - 1) * _engage;
   _computeBuffUptime();
   if (opts.fitZones != null) {
     // ── 사냥터 표 맞추기 ──
@@ -1177,7 +1186,11 @@ void _printIncomeLog(_Player sim) {
     for (final i in picks) {
       final r = sim.incomeLog[i];
       final total =
-          r.online + r.offline + r.giftGold + r.dailyGold + _otherBonusGold;
+          r.online +
+          r.offline +
+          r.giftGold +
+          r.dailyGold +
+          _otherBonusGold * _engage;
       final perMin = r.online / (_activeHoursPerDay * 60);
       final giftPerHour = r.giftGold / _activeHoursPerDay;
       final onlineHour = r.online / _activeHoursPerDay;
@@ -1605,7 +1618,8 @@ class _Player {
   );
   PowerParts? _ceilPetsCache;
 
-  double get _petFill => _targets.curveAt('petFillByDay', elapsedDays);
+  double get _petFill =>
+      _targets.curveAt('petFillByDay', elapsedDays * _engage);
 
   /// 펫 공격 배율 — 최고치 배율까지 채움만큼.
   double get petAttackMult =>
@@ -1617,7 +1631,7 @@ class _Player {
 
   int get dexConquered =>
       (_ceilingData.speciesCount *
-              _targets.curveAt('dexFillByDay', elapsedDays))
+              _targets.curveAt('dexFillByDay', elapsedDays * _engage))
           .round();
 
   // ── 장비: 공방 규칙으로 계산 ──
@@ -1791,6 +1805,20 @@ class _Player {
       evadeBudget: config.evadeBudgetGear,
     );
     s = _ceilingData.dex.apply(s, dexConquered, dexConquered);
+    // 도감 세트 — 어느 종을 먼저 정복할지 모르므로 "세트가 다 찼을 확률"만큼(정복 비율 ^ 종 수) 기댓값으로 얹는다.
+    // 상한 쪽 어림: 정복만으로 마지막 단계(`setStages` share 1)까지 받는 것으로 친다 — 실제는 이보다 약하다.
+    s = applySpeciesPassives(s, {
+      for (final e in _ceilingData.dex.sets)
+        if (e.id != 'world') // 나중에 열리는 종 세트는 곡선 밖(경험치)
+          e.stat:
+              e.value *
+              math
+                  .pow(
+                    math.min(1.0, dexConquered / _ceilingData.speciesCount),
+                    e.species.length,
+                  )
+                  .toDouble(),
+    });
     s = _applySkills(s, activeAvg: activeAvg);
     s = _applyFairy(s, activeAvg: activeAvg);
     s = _applyGuild(s);
@@ -1826,7 +1854,8 @@ class _Player {
   // ── 캐릭터 스킬(§2.8): 날짜별 가정 곡선(balance_targets.json → skillFillByDay) ──
   // 로드아웃 순서대로 열린 칸만큼 끼고, 채움만큼 레벨을 올린다. 패시브는 상시(앱과 같은
   // 함수), 액티브는 **온라인만** 평균 가동률 — 방치 정산에는 스킬이 없다.
-  double get skillFill => _targets.curveAt('skillFillByDay', elapsedDays);
+  double get skillFill =>
+      _targets.curveAt('skillFillByDay', elapsedDays * _engage);
 
   CharacterStats _applySkills(CharacterStats s, {bool activeAvg = true}) {
     final cfg = _skillConfig;
@@ -1896,7 +1925,7 @@ class _Player {
     if (_noFairy || cfg == null || pts == null) return null;
     List? cur;
     for (final p in pts) {
-      if (((p as List)[0] as num) <= elapsedDays) cur = p;
+      if (((p as List)[0] as num) <= elapsedDays * _engage) cur = p;
     }
     if (cur == null) return null;
     final g = (cur[1] as num).toInt();
@@ -2251,8 +2280,8 @@ class _Player {
         final units = _giftAlwaysDouble
             ? giftCount * avgMult
             : giftCount + gifts.freeDoubleDaily * (avgMult - 1);
-        giftGold = giftEach * units * giftResearch;
-        giftMats = eachMats * units * giftResearch;
+        giftGold = giftEach * units * giftResearch * _engage;
+        giftMats = eachMats * units * giftResearch * _engage;
       }
     }
 
@@ -2276,6 +2305,8 @@ class _Player {
             3;
       }
     }
+    dailyGold *= _engage;
+    dailyMats *= _engage;
     // 서버 상한(`GameActions._huntCap`)과의 여유 — 봉투 = 강화·레벨만 반영한 전력 × 공격 100 ·
     // 효율 30, 지금 자리. (서버는 가 본 최고 난이도 최종 사냥터와 큰 쪽이라 실제 여유는 이보다 크거나 같다.)
     final bare = _baseStats;
@@ -2306,7 +2337,7 @@ class _Player {
     );
     final app = hunt(capMin);
     return (
-      gold: giftGold + dailyGold + _otherBonusGold,
+      gold: giftGold + dailyGold + _otherBonusGold * _engage,
       mats: giftMats + dailyMats,
       giftGold: giftGold,
       dailyGold: dailyGold,
@@ -2886,6 +2917,7 @@ class _Player {
         if (_zoneKills >= config.bossUnlockKills && _bossBeatable(stage)) {
           final z = config.zoneOf(stage);
           if (z <= config.zonesPerTier) {
+            _matLog(z);
             _bossKillsAcc++; // 처음 잡는 사냥터 보스(최종 뒤 캠페인 끝 표시는 세지 않는다)
             if (z == config.zonesPerTier) {
               skillBossLog.add(skillBossShare());
@@ -3173,7 +3205,7 @@ class _Player {
                 stats.materialFind *
                 _buffMult(true, (x) => x.materialFind) *
                 1.5 *
-                materialAmountMult(config, prevStage - 1)
+                materialAmountMult(config, prevStage - 1, tier: _tier)
           : 0.0;
       for (final k in const [
         MaterialKind.chitin,
@@ -3197,6 +3229,35 @@ class _Player {
       xp -= xpForNextLevel(level);
       level++;
     }
+  }
+
+  /// `--mat-log` — 사냥터 보스를 잡을 때마다 재료 사정을 한 줄(재료 비용을 맞출 때 본다):
+  /// 재료 줄 7개의 레벨 · 들고 있는 재료 · 그 사냥터에서 번 재료 · 강화가 막힌 이유(재료 %).
+  int _mlGold = 0, _mlMat = 0;
+  double _mlEarned = 0, _mlGoldEarned = 0;
+  void _matLog(int z) {
+    if (!_matLogOn) return;
+    final earned = earnedMaterials[MaterialKind.chitin] ?? 0;
+    final lv = [
+      for (final k in config.upgrades.keys)
+        if (_spec(k).materialKind != null) '${k.name}${levels[k] ?? 0}',
+    ].join(' ');
+    final tot = _mlGold + _mlMat;
+    stdout.writeln(
+      '  [mat] $_tier·${z.toString().padLeft(2)} | ${elapsedDays.toStringAsFixed(1).padLeft(5)}일'
+      ' | 재료 막힘 ${(tot == 0 ? 0 : _mlMat / tot * 100).toStringAsFixed(0).padLeft(3)}%'
+      ' | 번 ${_short(earned - _mlEarned).padLeft(7)}'
+      ' | 골드 100당 ${((earned - _mlEarned) / math.max(1, _goldEarned - _mlGoldEarned) * 100).toStringAsFixed(2)}'
+      ' | 보상 x${stats.rewardMultiplier.toStringAsFixed(1)} 재료 x${stats.materialFind.toStringAsFixed(1)}'
+      ' | 든 ${[
+        for (final k in const [MaterialKind.chitin, MaterialKind.mineral, MaterialKind.sap]) _short(math.max(0, materials[k] ?? 0)),
+      ].join("·")}'
+      ' | $lv',
+    );
+    _mlEarned = earned;
+    _mlGoldEarned = _goldEarned;
+    _mlGold = 0;
+    _mlMat = 0;
   }
 
   /// 재료비 — `--mat-cost-growth=` 가 있으면 그 증가율로 계산한다(탐색용).
@@ -3241,8 +3302,10 @@ class _Player {
       if (best == null) {
         if (matBlocked) {
           _blockMat++;
+          _mlMat++;
         } else if (goldBlocked) {
           _blockGold++;
+          _mlGold++;
         }
         return;
       }
@@ -3578,6 +3641,15 @@ _Opts _parseArgs(List<String> args) {
     final ah = RegExp(r'^--active-hours=(.+)$').firstMatch(a);
     if (ah != null) {
       _activeHoursPerDay = double.parse(ah.group(1)!);
+      continue;
+    }
+    if (a == '--mat-log') {
+      _matLogOn = true;
+      continue;
+    }
+    final en = RegExp(r'^--engage=(.+)$').firstMatch(a);
+    if (en != null) {
+      _engage = double.parse(en.group(1)!);
       continue;
     }
     final tb = RegExp(r'^--boost=(.+)$').firstMatch(a);

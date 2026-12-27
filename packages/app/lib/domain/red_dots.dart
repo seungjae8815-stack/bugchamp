@@ -40,7 +40,11 @@ class RedDots {
     this.researchIdle = false,
     this.researchDone = false,
     this.shopFree = false,
+    this.duelChest = false,
   });
+
+  /// 매일 결투 상자를 받을 수 있음(2026-12-27).
+  final bool duelChest;
 
   /// 상점 오늘의 무료 선물을 아직 안 받음(2026-11-18).
   final bool shopFree;
@@ -104,7 +108,8 @@ class RedDots {
   bool get skillsTab => skills;
   bool get storageTab =>
       incubator || breeding || dex || breakthroughBugs.isNotEmpty;
-  bool get battleTab => ticketFree || ticketFull || league || training;
+  bool get battleTab =>
+      ticketFree || ticketFull || league || training || duelChest;
 
   /// 연구소 탭(연구 완료·칸 놀고 있음).
   bool get researchTab => researchIdle || researchDone;
@@ -230,13 +235,6 @@ RedDots computeRedDots({
   final pet = data.petConfig;
   LifeStage stageOf(IndividualBug b) =>
       pet == null ? b.stage : effectiveStage(b.stage, b.stageSince, now, pet);
-  final incubDone = save.incubating.values.any(due);
-  final waitingEgg =
-      save.incubating.length < save.incubatorCapacity &&
-      save.bugs.any(
-        (b) =>
-            !save.incubating.containsKey(b.id) && stageOf(b) == LifeStage.egg,
-      );
   final breedDone = save.breeding.any((b) => due(b.endsAt));
   var breedIdle = false;
   // 채집함이 가득이면 산란한 알을 받을 수 없다 — 빈 칸을 재촉하지 않는다.
@@ -334,7 +332,18 @@ RedDots computeRedDots({
     skillFreePick: skillFreePick,
     forge: forge,
     starUp: starUp,
-    incubator: incubDone || waitingEgg,
+    // 자동 부화(2026-12-26) — 넣기·꺼내기는 스스로 한다. 점은 "새로 부화한 곤충을 아직 안 봤다"일 때만.
+    // 자동 부화를 껐으면 예전처럼 "끝난 알 · 빈 칸에 넣을 알"로도 켠다.
+    incubator:
+        save.hatchNew.isNotEmpty ||
+        (save.hatchManual &&
+            (save.incubating.values.any(due) ||
+                (save.incubating.length < save.incubatorCapacity &&
+                    save.bugs.any(
+                      (b) =>
+                          !save.incubating.containsKey(b.id) &&
+                          b.stage == LifeStage.egg,
+                    )))),
     breeding: breedDone || breedIdle,
     dex: dex,
     breakthroughBugs: breakthroughBugs,
@@ -342,6 +351,7 @@ RedDots computeRedDots({
     ticketFull: ticketFull,
     league: league,
     training: training,
+    duelChest: duelChestReady(save, battle, now),
     researchIdle: researchIdle,
     researchDone: researchDone,
     shopFree:

@@ -53,7 +53,7 @@ import 'run_math.dart';
       ResearchEffect.exchangeGain,
     ),
     materialsEach: researchScaledAmount(
-      (_materialsEach(c, stats, stage, kills) * trades).round(),
+      (_materialsEach(c, stats, stage, tier, kills) * trades).round(),
       research,
       ResearchEffect.exchangeGain,
     ),
@@ -80,7 +80,7 @@ import 'run_math.dart';
   final h = _hunt(c, stats, stage, tier, abyssFloor, efficiency, minutes / 60);
   return (
     gold: h.gold.round(),
-    materialsEach: _materialsEach(c, stats, stage, h.kills).round(),
+    materialsEach: _materialsEach(c, stats, stage, tier, h.kills).round(),
   );
 }
 
@@ -115,10 +115,14 @@ double _materialsEach(
   RunConfig c,
   CharacterStats stats,
   int stage,
+  int tier,
   double kills,
 ) {
   final drop = materialDrop(c, stats.materialFind);
   final perKill =
-      drop.chance * 1.5 * materialAmountMult(c, stage - 1) * drop.amountMult;
+      drop.chance *
+      1.5 *
+      materialAmountMult(c, stage - 1, tier: tier) *
+      drop.amountMult;
   return kills * perKill / 3;
 }

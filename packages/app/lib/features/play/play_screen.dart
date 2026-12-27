@@ -13,11 +13,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import 'pet_attackers.dart';
+import 'festival_sheet.dart';
+import 'newbie_sheet.dart';
 import 'today_sheet.dart';
 import 'offline_reward_table.dart';
 import 'abyss_imprint_dialog.dart';
 import 'achievements_dialog.dart';
 import 'buff_wait_dialog.dart';
+import '../battle/trial_duel.dart';
 import '../shop/attendance_sheet.dart';
 import '../shop/craft_screen.dart' show StoreProductCard;
 import '../../domain/pass_expiry.dart';
@@ -74,6 +77,7 @@ import '../battle/duel_capture_screen.dart';
 import '../storage/skin_gallery.dart';
 import '../storage/hatch_reveal.dart';
 import '../battle/kotk_screen.dart';
+import '../battle/world_boss_screen.dart';
 import '../event/event_screen.dart';
 import '../storage/specimen_box.dart';
 import '../../ui/weekly_summary.dart' show WeeklyStats;
@@ -85,6 +89,7 @@ import '../../ui/tier_label.dart';
 import '../../ui/colors.dart';
 import '../../ui/avatar.dart';
 import '../../domain/red_dots.dart';
+import '../../domain/unlocks.dart';
 import '../../ui/red_dot.dart';
 
 const _uuid = Uuid();
@@ -781,6 +786,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     });
     // 패스 만료 안내(2026-10-25) — 다른 시작 팝업(방치 보상 등)이 닫힌 뒤.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_comebackGift());
       if (mounted) unawaited(_passExpiryNoticeOnce());
     });
     // 1.0.21 업데이트 직후 한 번 — 장착해 둔 알을 내렸으면 펫을 다시 채우고 알린다 · 무료 다시 찍기 선물을 알린다.
@@ -974,7 +980,96 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     setState(() {
       _resyncTeamHp(stats.maxHp, _split?.playerHpMult ?? 1.0);
     });
-    unawaited(_showOfflineReward(report));
+    await _showOfflineReward(report);
+    if (mounted) unawaited(_comebackGift());
+  }
+
+  /// 복귀 선물(2026-12-27, core_save `comeback.dart`) — 방치 보상 창 다음에. 안 받고 닫으면 다음에 켤 때 다시 뜬다.
+  Future<void> _comebackGift() async {
+    await StartupPopupGate.whenIdle();
+    final save = ref.read(saveControllerProvider).value;
+    final cfg = _data.giftConfig?.comeback;
+    if (!mounted || save == null || cfg == null) return;
+    final gift = comebackReady(save, cfg);
+    if (gift == null) return;
+    StartupPopupGate.hold();
+    try {
+      final l = AppLocalizations.of(context);
+      final chips = [
+        if (gift.bossEggs > 0)
+          (
+            gameIcon('egg_place', size: 34, fallback: Icons.egg_rounded),
+            gift.bossEggs,
+          ),
+        ...grantChips(gift.grant),
+      ];
+      final go = await showGameDialog<bool>(
+        context,
+        title: l.comebackTitle,
+        iconWidget: gameIcon('first_gift', size: 44),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l.comebackBody(gift.days),
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 18,
+              runSpacing: 8,
+              children: [
+                for (final (icon, n) in chips)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      icon,
+                      const SizedBox(width: 4),
+                      Text(
+                        '×$n',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            if (gift.bossEggs > 0) ...[
+              const SizedBox(height: 12),
+              Text(
+                l.comebackEggNote,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 11),
+              ),
+            ],
+          ],
+        ),
+        actions: [gameDialogButton(l.dailyClaim, popOnTap(context, true))],
+      );
+      if (go != true || !mounted) return;
+      final err = await ref
+          .read(saveControllerProvider.notifier)
+          .claimOffer('comeback');
+      if (!mounted) return;
+      showCenterToast(
+        context,
+        err == null
+            ? l.comebackClaimed
+            : err == 'nothing_to_claim'
+            ? l.todayNothing
+            : l.fairyRerollNetwork,
+      );
+    } finally {
+      StartupPopupGate.release();
+    }
   }
 
   // 유리 깨짐 균열 패턴을 한 번 생성(시드 고정 → 프레임마다 안 흔들림).
@@ -2012,21 +2107,44 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     // 필터 → 칸 순으로 판정한다.
     Grade? released;
     String? releasedSpeciesId;
-    final bugChance = _isBoss ? 1.0 : _config.bugDropChance * stats.bugFind;
+    // 알 예산(2026-12-26): 시간당 개수가 정해져 있다 — 확률 = 시간당 목표 × 직전 처치 뒤 지난 시간.
+    // 보스는 **처음 잡을 때만** 확정(다시 잡으면 일반 확률 — 보스를 돌려 알을 캐지 못하게). 꺼져 있으면 옛 규칙.
+    // 보스 알(`bossEggGachaChance`)이 켜지면 확정 알은 처치 기록(`advanceZone`)이 준다 — 여기서 또 주지 않는다.
+    final budget = _config.eggBudgetOn;
+    final sureBoss =
+        _isBoss &&
+        (_config.bossEggGachaChance <= 0 || save.inAbyss) &&
+        (!budget ||
+            !_config.zoneMode ||
+            !collectedBosses(save, _config, _data.roadmapConfig).contains(
+              _config.bossArtId(save.difficultyTier, _config.zoneOf(_stage)),
+            ));
+    final bugChance = sureBoss
+        ? 1.0
+        : eggChanceOnline(
+            _config,
+            bugFind: stats.bugFind,
+            seconds: _killSeconds,
+            discovered: save.dexDiscovered,
+          );
     // 희귀 천장(§2.1) — 순수 RNG 만 두면 운 나쁜 유저는 전설을 영영 못 본다.
     // 천장에 닿으면 **드롭 확률 관문도 건너뛰고** 희귀+ 를 강제로 준다.
     // 확률만 강제하고 관문을 남기면 천장 뒤에도 수십 마리를 더 잡아야 한다.
-    var pity = save.rarePity + 1;
+    // 알 예산이 켜지면 천장은 **알 수**로 세고 드롭을 강제하지 않는다(다음 알이 희귀 이상).
+    var pity = save.rarePity + (budget ? 0 : 1);
     var dropRarePlus = false; // 받았거나 필터로 재료가 된 희귀+ (곤충 희귀도)
     final pityDue =
-        _config.rarePityKills > 0 && save.rarePity >= _config.rarePityKills;
-    if (pityDue || _rng.nextDouble() < bugChance) {
+        _config.rarePityAt > 0 && save.rarePity >= _config.rarePityAt;
+    if ((pityDue && !budget) || _rng.nextDouble() < bugChance) {
+      if (budget) pity++;
       // 등급 가중치 + 한정 종(기간)을 한 함수가 처리한다 — 앱과 서버가
       // **같은 함수**를 써야 "화면에선 전설인데 정산은 일반"이 안 생긴다.
       final now = _clock.now().toUtc();
       // 곤충 희귀도(1.0.22)는 id 롤이라 id 를 먼저 만든다 — 방치 정산(`rollIdleDrops`)과 같은 함수.
-      final id = _uuid.v4();
       final petCfg = _data.petConfig;
+      final id = petCfg == null || pityDue
+          ? _uuid.v4()
+          : wildBugId(petCfg.bugRarity, save.difficultyTier, _rng, _uuid.v4);
       final drop = petCfg == null
           ? null
           : pickWildDrop(
@@ -2035,6 +2153,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               run: _config,
               pet: petCfg,
               id: id,
+              topTier: save.topTier,
               now: now,
               pity: pityDue,
             );
@@ -2108,7 +2227,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       // 쌓이기만 하고(골드 병목) 후반엔 반대로 재료가 병목이 된다.
       final amount =
           (1 + _rng.nextInt(2)) *
-          materialAmountMult(_config, depth) *
+          materialAmountMult(
+            _config,
+            depth,
+            tier: ref.read(saveControllerProvider).requireValue.difficultyTier,
+          ) *
           drop.amountMult;
       mats[kind] = math.max(1, amount.round());
     }
@@ -2303,7 +2426,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           return;
         }
         final next = _config.zoneStartStage(zone + 1);
-        unawaited(_advanceZoneWithShards());
+        unawaited(_advancing = _advanceZoneWithShards());
         _stage = next;
         _stageMax = math.max(_stageMax, _stage);
         _habitatIndex = 0;
@@ -2466,6 +2589,85 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _spawn();
   }
 
+  /// 난이도 진입 안내(2026-12-27) — 글로만 적혀 있던 "그대로 남는 것"을 내 숫자로 보여 준다.
+  Widget _tierKeepList(AppLocalizations l, SaveGame s) {
+    final research = s.researchLevels.values.fold<int>(0, (a, b) => a + b);
+    final keep = [
+      if (s.bugs.isNotEmpty) l.tierKeepBugs(s.bugs.length),
+      if (s.equippedItems.isNotEmpty) l.tierKeepGear(s.equippedItems.length),
+      if (s.dex.isNotEmpty) l.tierKeepDex(s.dex.length),
+      if (s.skillLevels.isNotEmpty) l.tierKeepSkill(s.skillLevels.length),
+      if (research > 0) l.tierKeepResearch(research),
+      l.tierKeepRest,
+    ];
+    // 난이도가 높을수록 귀한 알 · 빠른 부화(2026-12-27) — 바로 아래 난이도와 비교해 보여 준다.
+    final rarity = _data.petConfig?.bugRarity;
+    String pct(double v) =>
+        v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+    double legend(int tier) {
+      final w = rarity!.wildWeightsAt(tier);
+      return w.last / w.fold(0.0, (a, b) => a + b) * 100;
+    }
+
+    final to = s.topTier;
+    final more = [
+      if (_data.allSpecies.any(
+        (x) => x.wildFromTier > 0 && x.wildFromTier == to,
+      ))
+        l.tierNewBugs,
+      if (rarity != null && to > 0 && rarity.wildWeightsByTier.isNotEmpty)
+        l.tierMoreRarity(pct(legend(to - 1)), pct(legend(to))),
+      if (rarity != null && rarity.hatchMultAt(to) < rarity.hatchMultAt(to - 1))
+        l.tierMoreHatch(
+          pct(((1 - rarity.hatchMultAt(to)) * 100).roundToDouble()),
+        ),
+    ];
+    const body = TextStyle(color: Color(0xDDFFFFFF), fontSize: 13, height: 1.4);
+    Widget head(String t, Color c) => Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: Text(
+        t,
+        style: TextStyle(color: c, fontSize: 13.5, fontWeight: FontWeight.w900),
+      ),
+    );
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        head(l.tierKeepTitle, const Color(0xFF9BE07A)),
+        for (final t in keep)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 1),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('✓ ', style: TextStyle(color: Color(0xFF9BE07A))),
+                Expanded(child: Text(t, style: body)),
+              ],
+            ),
+          ),
+        if (more.isNotEmpty) ...[
+          head(l.tierMoreTitle, kHoney),
+          for (final t in more) Text('· $t', style: body),
+        ],
+        head(l.tierResetTitle, kHoney),
+        Text(l.tierResetBody, style: body),
+        if (_data.iapConfig case final iap?
+            when iapTierBonusEndsAt(s, iap) != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              l.tierBonusNote(
+                '${iap.tierBonusHours}',
+                '${iap.tierBonusJellyPct}',
+              ),
+              style: body,
+            ),
+          ),
+      ],
+    );
+  }
+
   /// 캠페인 끝(= 그 난이도의 최종 보스)을 깼을 때.
   ///
   /// 사냥터 구조(2026-09-14 사장님 지시): **깨는 즉시 다음 난이도로 넘어간다.**
@@ -2477,6 +2679,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   /// 2026-08-30). 배율은 JSON 이라 언제든 바뀌는데 문구에 박아 두면 거짓이
   /// 되고, 유저는 숫자보다 체감으로 판단한다.
   Future<void> _showTierClear(AppLocalizations l, SaveGame save) async {
+    // 안내는 [_tierKeepList] — 내가 가져가는 것을 숫자로 먼저 보여 준다.
     final tier = save.difficultyTier;
     final last = tier >= kTierCount - 1;
     if (!last) {
@@ -2504,19 +2707,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         context,
         title: l.tierClearTitle(tierName(l, tier)),
         iconWidget: dialogIcon('tier_clear'),
-        content: Text(
-          [
-            l.tierNextBody,
-            if (_data.iapConfig case final iap?
-                when iapTierBonusEndsAt(moved, iap) != null)
-              l.tierBonusNote(
-                '${iap.tierBonusHours}',
-                '${iap.tierBonusJellyPct}',
-              ),
-          ].join('\n\n'),
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xDDFFFFFF), height: 1.45),
-        ),
+        content: _tierKeepList(l, moved),
         actions: [gameDialogButton(l.actionClose, popOnTap(context))],
       );
       if (!mounted) return;
@@ -2828,8 +3019,29 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               Positioned(
                 right: 0,
                 top: 0,
-                child: _attendanceBtn(
-                  ref.watch(saveControllerProvider).requireValue,
+                child: Row(
+                  children: [
+                    // 숲 축제(2026-12-27) — 열려 있을 때만(왼쪽 미션 칸에 더 쌓으면 캐릭터를 덮는다).
+                    if (festivalNow(_data, _clock.now()) != null)
+                      _sceneBtn(
+                        label: l.festivalTitle,
+                        ready: festivalReady(
+                          _data,
+                          ref.watch(saveControllerProvider).requireValue,
+                          _clock.now(),
+                        ),
+                        icon: gameIcon(
+                          'festival',
+                          size: 28,
+                          fallback: Icons.celebration_rounded,
+                        ),
+                        onTap: () => showFestivalSheet(context),
+                      ),
+                    _attendanceBtn(
+                      l,
+                      ref.watch(saveControllerProvider).requireValue,
+                    ),
+                  ],
                 ),
               ),
               // 버프 — **사냥 화면 오른쪽에 세로 한 줄**(사장님 지시 2026-09-01).
@@ -3398,7 +3610,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         _ => null,
       };
       if (t != null) text[kind] = t;
-      if (_fightUpgrades.contains(kind) && basePower > 0) {
+      if (_fightUpgrades.contains(kind) &&
+          basePower > 0 &&
+          _upgradeOpen(save, kind)) {
         final one = statsAt(kind, level + 1);
         final score =
             (power(one) / basePower - 1) /
@@ -3500,8 +3714,16 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     );
   }
 
+  /// 이 강화 줄이 보이나 — 이미 찍은 줄은 늘 보인다([bossesToUnlock]).
+  bool _upgradeOpen(SaveGame save, UpgradeKind k) =>
+      save.upgradeLevel(k) > 0 || bossesToUnlock(_data, save, k.key) == 0;
+
   Widget _upgradePanel(AppLocalizations l, SaveGame save) {
-    final kinds = _config.upgrades.keys.toList();
+    final kinds = [
+      for (final k in _config.upgrades.keys)
+        if (_upgradeOpen(save, k)) k,
+    ];
+    final hidden = _config.upgrades.length - kinds.length;
     final fx = _upgradeFx(l, save);
     return Container(
       decoration: const BoxDecoration(
@@ -3553,8 +3775,21 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              itemCount: kinds.length,
+              itemCount: kinds.length + (hidden > 0 ? 1 : 0),
               itemBuilder: (context, i) {
+                if (i == kinds.length) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Text(
+                      l.upgradeLockedMore(hidden),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0x99FFFFFF),
+                        fontSize: 12,
+                      ),
+                    ),
+                  );
+                }
                 final kind = kinds[i];
                 final capCost = save.abyssUnlocked
                     ? upgradeCapStepCost(_config, save, kind)
@@ -3576,6 +3811,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                   onBuy: () => unawaited(_buyUpgrade(l, kind)),
                   effect: fx.text[kind],
                   recommended: fx.best == kind,
+                  isNew:
+                      save.upgradeLevel(kind) == 0 &&
+                      isNewUnlock(_data, save, kind.key),
                 );
               },
             ),
@@ -3691,6 +3929,34 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       ).push(MaterialPageRoute<void>(builder: (_) => const KotkScreen())),
     ),
   );
+
+  /// 월드 보스 입구(2026-12-27) — 첫 성충이 생기면 보인다. 오늘 공격이 남았으면 빨간 점.
+  Widget _worldBossBanner(AppLocalizations l, SaveGame save) {
+    final data = ref.watch(gameDataProvider).value;
+    final battle = data?.battleConfig;
+    final now = ref.read(clockProvider).now().toUtc();
+    if (battle == null ||
+        !battle.worldBoss.enabled ||
+        worldBossAdults(save, data?.petConfig, now).isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: RedDotBadge(
+        show:
+            !seasonClosed(now, battle) &&
+            worldBossHitsToday(save, battle, now) <
+                battle.worldBoss.attacksPerDay,
+        child: _hudBanner(
+          worldBossIcon(size: 24),
+          l.worldBossTitle,
+          () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const WorldBossScreen()),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _hudBanner(Widget icon, String title, VoidCallback onTap) =>
       GestureDetector(
@@ -3916,6 +4182,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       ],
                     ),
                     _kotkBanner(l),
+                    _worldBossBanner(l, save),
                   ],
                 ),
               ),
@@ -3935,21 +4202,38 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   /// 오른쪽 칸의 폭을 정하고, 그만큼 왼쪽(닉네임·전투력)이 좁아져 **둘 다
   /// 잘렸다**(2026-09-01 지적, 세 번째). 자리를 다투지 않게 아예 분리한다.
   /// 출석부 버튼 — 오늘 출석 전이면 빨간 점. 시즌 밖이면 그리지 않는다.
-  Widget _attendanceBtn(SaveGame save) {
+  Widget _attendanceBtn(AppLocalizations l, SaveGame save) {
     final iap = _data.iapConfig;
     final battle = _data.battleConfig ?? const BattleConfig();
     final now = _clock.now().toUtc();
     if (iap == null || seasonPassId(save, iap, now) == null) {
       return const SizedBox.shrink();
     }
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return _sceneBtn(
+      label: l.attendanceTitle,
+      ready: seasonCanCheckIn(save, iap, battle, now),
+      icon: attendanceIcon(size: 28),
       onTap: () => showAttendanceSheet(context),
+    );
+  }
+
+  /// 사냥 화면 오른쪽 위 그림 버튼(출석부 · 숲 축제).
+  Widget _sceneBtn({
+    required String label,
+    required bool ready,
+    required Widget icon,
+    required VoidCallback onTap,
+  }) => Semantics(
+    button: true,
+    label: label,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
       // 그림은 그대로 두고 누르는 범위만 넓힌다(왼쪽·위 여백 — 바로 아래가 버프 줄).
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 4, 4),
         child: RedDotBadge(
-          show: seasonCanCheckIn(save, iap, battle, now),
+          show: ready,
           top: -2,
           right: -2,
           size: 9,
@@ -3961,12 +4245,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               color: const Color(0x55101A0A),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: attendanceIcon(size: 28),
+            child: icon,
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 
   Widget _buffColumn(AppLocalizations l, SaveGame save) {
     final now = _clock.now().toUtc();
@@ -5599,9 +5883,29 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
 
   /// 보스 처치 기록 + 스킬 조각(§2.8). 받은 조각을 한 줄로 알린다 —
   /// 모르고 지나가면 스킬 화면에 가 볼 이유가 생기지 않는다.
+  /// 보스 알 안내(2026-12-26)는 사냥터 클리어 창에 싣는다 — 띠 안내로 띄우면 바로 뒤의 스킬 조각 안내가 덮었다.
+  String? _bossEggNote;
+  List<String> _newUnlocks = const [];
+  Future<void>? _advancing;
   Future<void> _advanceZoneWithShards() async {
     final ctrl = ref.read(saveControllerProvider.notifier);
+    final owed = ref.read(saveControllerProvider).value?.bossEggs ?? 0;
+    final firstBoss = ref.read(saveControllerProvider).value?.bossDex.length;
     final shards = await ctrl.advanceZone();
+    // 보스 알 — 첫 처치면 받았거나(채집함) 자리가 없어 기다린다.
+    if (mounted) {
+      final s = ref.read(saveControllerProvider).requireValue;
+      if (_config.bossEggGachaChance > 0 && s.bossDex.length != firstBoss) {
+        final l = AppLocalizations.of(context);
+        _bossEggNote = s.bossEggs > owed
+            ? l.bossEggWaiting('${s.bossEggs}')
+            : l.bossEggGot;
+      }
+      // 이번 보스로 새로 열린 강화·탭(2026-12-27) — 클리어 창에 그림과 이름으로.
+      if (s.bossDex.length != firstBoss) {
+        _newUnlocks = newlyUnlocked(_data, s, s.bossDex.length);
+      }
+    }
     // 보스 재처치 결투석(오행 1% · 기질 0.5%).
     if (mounted) _duelStonePops(ctrl.lastDuelStones);
     // 성장물약(개체 등급 — 보스 첫 처치 확정 · 재처치 확률).
@@ -5719,10 +6023,25 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         tier ?? ref.read(saveControllerProvider).requireValue.difficultyTier;
     await ctrl.reachStage(stage, tier: t);
     final cleared = await ctrl.grantChapterClears(tier: t);
+    await _advancing; // 보스 알을 받았는지 정해진 뒤에 창을 띄운다
     if (!mounted) return;
+    var eggNote = _bossEggNote;
+    _bossEggNote = null;
+    var unlocked = _newUnlocks;
+    _newUnlocks = const [];
+    // 펫·장비 첫 안내가 이 창들 바로 뒤에 이어 뜨지 않게 미룬다(2026-12-26 에뮬 점검 — 연달아 셋).
+    _tipT = 120;
+    if (cleared.isEmpty && eggNote != null) showCenterToast(context, eggNote);
     for (final c in cleared) {
       AudioService.instance.sfxLevelUp(); // 챕터 돌파 — 스테이지 클리어보다 큰 마디
-      await _showChapterClearDialog(c.chapter, c.gold);
+      await _showChapterClearDialog(
+        c.chapter,
+        c.gold,
+        eggNote: eggNote,
+        unlocked: unlocked,
+      );
+      eggNote = null;
+      unlocked = const [];
       if (!mounted) return;
     }
     // 챕터를 깬 직후 = 기분 좋은 순간. 리뷰는 **여기서 계정당 한 번만** 묻는다
@@ -5949,7 +6268,86 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     return true;
   }
 
-  Future<void> _showChapterClearDialog(RoadmapChapter ch, int gold) {
+  /// "새로 열렸어요" 칸(2026-12-27) — 이번 보스로 열린 강화·탭을 그림과 이름으로.
+  Widget _unlockedBox(AppLocalizations l, List<String> keys) {
+    Widget item(Widget icon, String name) => SizedBox(
+      width: 76,
+      child: Column(
+        children: [
+          icon,
+          const SizedBox(height: 3),
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 11.5,
+              height: 1.2,
+            ),
+          ),
+        ],
+      ),
+    );
+    Widget tab(String art, IconData fallback) => tabImage(
+      art,
+      size: 40,
+      fallback: Icon(fallback, color: kHoney, size: 32),
+    );
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+      decoration: BoxDecoration(
+        color: const Color(0x339BE07A),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF9BE07A)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            l.unlockedNew,
+            style: const TextStyle(
+              color: Color(0xFF9BE07A),
+              fontWeight: FontWeight.w900,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 8,
+            children: [
+              // 탭이 먼저 — 다른 쪽에 있어 스스로는 찾기 어렵다.
+              if (keys.contains('tab:fairy'))
+                item(tab('fairy', Icons.flutter_dash_rounded), l.navFairy),
+              if (keys.contains('tab:research'))
+                item(tab('research', Icons.science_rounded), l.navResearch),
+              for (final k in _config.upgrades.keys)
+                if (keys.contains(k.key))
+                  item(
+                    upgradeImage(
+                      k,
+                      size: 40,
+                      fallback: Icon(_statIcon(k), color: kHoney, size: 32),
+                    ),
+                    _statLabel(l, k),
+                  ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showChapterClearDialog(
+    RoadmapChapter ch,
+    int gold, {
+    String? eggNote,
+    List<String> unlocked = const [],
+  }) {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
     final save = ref.read(saveControllerProvider).requireValue;
@@ -6007,6 +6405,27 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           ),
           const SizedBox(height: 8),
           gameRewardList(context, gold: gold, materials: ch.rewardMaterials),
+          if (eggNote != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                gameIcon('egg_place', size: 30, fallback: Icons.egg_rounded),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    eggNote,
+                    style: const TextStyle(
+                      color: kHoney,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (unlocked.isNotEmpty) _unlockedBox(l, unlocked),
         ],
       ),
       actions: [gameDialogButton(l.actionClose, popOnTap(context))],
@@ -6472,7 +6891,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       );
       return;
     }
-    await showGameDialog<void>(
+    // 체험 결투(2026-12-23) — 기기마다 한 번, 새 종 발견 창에서. 결투는 성충 3마리가 있어야 열려 첫 접속엔 못 봤다.
+    final trial = d.newSpecies && !PlayPrefs.instance.trialDuelDone;
+    final tryDuel = await showGameDialog<bool>(
       context,
       title: d.newSpecies ? l.discoveryNewTitle : l.discoveryVariantTitle,
       iconWidget: bugStageImage(
@@ -6509,7 +6930,42 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13),
             ),
           ],
+          if (trial) ...[
+            const SizedBox(height: 8),
+            Text(
+              l.trialDuelHint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: kHoney, fontSize: 12.5),
+            ),
+          ],
         ],
+      ),
+      actions: [
+        gameDialogButton(
+          l.discoveryOk,
+          popOnTap(context, null),
+          primary: !trial,
+        ),
+        if (trial) gameDialogButton(l.trialDuelButton, popOnTap(context, true)),
+      ],
+    );
+    if (tryDuel != true || !mounted) return;
+    unawaited(PlayPrefs.instance.markTrialDuelDone());
+    final won = await playTrialDuel(context, _data, species.id);
+    if (won == null || !mounted) return;
+    await showGameDialog<void>(
+      context,
+      title: won ? l.battleWin : l.battleLose,
+      iconWidget: bugStageImage(
+        species.id,
+        LifeStage.adult,
+        size: 72,
+        fallback: bugAvatar(species, size: 64),
+      ),
+      content: Text(
+        l.trialDuelAfter,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 13),
       ),
       actions: [gameDialogButton(l.discoveryOk, popOnTap(context, null))],
     );
@@ -6829,6 +7285,21 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 missions[mcfg.activeIndex(save.missionClaims)],
               ),
             ),
+          if (newbieToday(_data, save, _clock.now()) > 0)
+            _questChip(
+              // 다음에 할 일 하나(2026-12-27) — 받을 것이 있거나 오늘 몫을 다 했으면 창 이름.
+              label:
+                  newbieNextGoal(
+                    _data,
+                    save,
+                    _clock.now(),
+                  )?.desc[Localizations.localeOf(context).languageCode] ??
+                  l.newbieTitle,
+              icon: 'mission',
+              fallback: Icons.flag_rounded,
+              ready: newbieReady(_data, save, _clock.now()).isNotEmpty,
+              onTap: () => showNewbieSheet(context),
+            ),
           _todayEntry(l, save),
         ],
       ),
@@ -6837,10 +7308,27 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
 
   /// "오늘 할 일" 버튼(2026-11-16 사장님) — 받을 것이 있으면 빨간 점.
   Widget _todayEntry(AppLocalizations l, SaveGame save) {
-    final ready = todayItems(_data, save, _clock.now()).any((e) => e.ready);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return _questChip(
+      label: l.todayTitle,
+      icon: 'today',
+      fallback: Icons.checklist_rounded,
+      ready: todayItems(_data, save, _clock.now()).any((e) => e.ready),
       onTap: () => showTodaySheet(context, onBuffs: () => _showBuffSheet(l)),
+    );
+  }
+
+  /// 미션 칸 아래 한 줄 버튼(오늘 할 일 · 신규 7일 미션) — 받을 것이 있으면 빨간 점.
+  Widget _questChip({
+    required String label,
+    required String icon,
+    required IconData fallback,
+    required bool ready,
+    required VoidCallback onTap,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
       child: RedDotBadge(
         show: ready,
         bottom: -2,
@@ -6855,17 +7343,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           ),
           child: Row(
             children: [
-              gameIcon(
-                'today',
-                size: 15,
-                fallback: Icons.checklist_rounded,
-                color: _honey,
-              ),
+              gameIcon(icon, size: 15, fallback: fallback, color: _honey),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  l.todayTitle,
-                  maxLines: 1,
+                  label,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: _onScene,
@@ -6878,8 +7361,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 
   Widget _missionRow(
     AppLocalizations l,
@@ -11074,6 +11557,7 @@ class _UpgradeRow extends StatelessWidget {
     required this.onBuy,
     this.effect,
     this.recommended = false,
+    this.isNew = false,
     this.capCost,
     this.crystals = 0,
     this.onCapBreak,
@@ -11096,6 +11580,9 @@ class _UpgradeRow extends StatelessWidget {
 
   /// 이번 구매가 사냥에서 바꾸는 것(몬스터 타수·보스 시간·한 대 피해·수입) — [_PlayScreenState._upgradeFx].
   final String? effect;
+
+  /// 보스를 잡아 새로 열렸고 아직 안 산 줄.
+  final bool isNew;
 
   /// 보스를 이기는 힘(버티는 힘 × 때리는 힘)을 골드당 가장 많이 올리는 줄.
   final bool recommended;
@@ -11171,6 +11658,7 @@ class _UpgradeRow extends StatelessWidget {
                   top: -1,
                   child: Icon(Icons.info, size: 13, color: Color(0xCCFFD977)),
                 ),
+                if (isNew) const Positioned(left: 0, top: 0, child: NewBadge()),
                 // 추천 — 아이콘 아래 배지(제목 줄을 비워 두려고, 2026-11-12).
                 if (recommended)
                   Positioned(

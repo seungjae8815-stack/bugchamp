@@ -157,6 +157,9 @@ CharacterStats huntStatsUncapped(
       save.dexDiscovered,
       save.dexConqueredWith(dex.conquerLevel),
     );
+    if (dex.sets.isNotEmpty) {
+      s = applySpeciesPassives(s, dex.setBonus(dexSetStages(save, dex)));
+    }
   }
   return s;
 }

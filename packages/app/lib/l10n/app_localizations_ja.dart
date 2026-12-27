@@ -637,7 +637,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String offlineBugsBlocked(int count) {
-    return '空きがなくて\n卵$count個を逃しました';
+    return '採集箱がいっぱいで\n新しい卵を受け取れませんでした';
   }
 
   @override
@@ -2185,7 +2185,482 @@ class AppLocalizationsJa extends AppLocalizations {
   String get incubatorNoEggs => '孵化する卵がありません';
 
   @override
-  String get incubatorHint => '空のカプセルをタップして卵を入れ、完了したらタップして受け取りましょう';
+  String get incubatorHint =>
+      '卵は枠が空くと自動で入り、時間が来ると自動で孵化します。\n先に見たい卵は採集箱で「先に孵化させる」を押してください。';
+
+  @override
+  String hatchNewView(String n) {
+    return '新しく孵化した虫 $n匹を見る';
+  }
+
+  @override
+  String hatchTidyBtn(String n) {
+    return 'まとめて整理（$n匹）';
+  }
+
+  @override
+  String get hatchTidyTitle => 'まとめて整理';
+
+  @override
+  String hatchTidyBody(String n) {
+    return '新しく孵化した虫$n匹を、同じ種のいちばんレアな虫に食べさせます。\n初めての種、よりレアに生まれた虫、ガチャの虫、色違いは残します。';
+  }
+
+  @override
+  String hatchTidyDone(String n, String ups) {
+    return '$n匹を整理しました · レア度が上がった虫 $ups匹';
+  }
+
+  @override
+  String get hatchTidyAuto => '孵化したら自動で整理';
+
+  @override
+  String get hatchTidyAutoSub => '昆虫学者パス特典';
+
+  @override
+  String get hatchAutoSwitch => '自動ふ化';
+
+  @override
+  String get hatchTidyAutoPassBody =>
+      'ふ化した虫を同じ種のいちばんレアな虫に自動で食べさせます。\n昆虫学者パスがあるとオンにできます。';
+
+  @override
+  String get incubatorHintManual => '空のカプセルをタップして卵を入れ、完了したらタップして受け取りましょう';
+
+  @override
+  String get newbieTitle => '新人7日ミッション';
+
+  @override
+  String get newbieSub => '1日に1つずつ開きます。期限はないのでゆっくりどうぞ';
+
+  @override
+  String newbieDayN(String n) {
+    return '$n日目';
+  }
+
+  @override
+  String get newbieGot => '受取済み';
+
+  @override
+  String get newbieLocked => 'まだ開いていません';
+
+  @override
+  String get tierKeepTitle => 'そのまま引き継ぐもの';
+
+  @override
+  String tierKeepBugs(int n) {
+    return '昆虫$n匹（訓練・等級もそのまま）';
+  }
+
+  @override
+  String tierKeepGear(int n) {
+    return '装備中の装備$n個';
+  }
+
+  @override
+  String tierKeepDex(int n) {
+    return '図鑑$n種';
+  }
+
+  @override
+  String tierKeepSkill(int n) {
+    return '解放済みスキル$n個';
+  }
+
+  @override
+  String tierKeepResearch(int n) {
+    return '研究レベル合計$n';
+  }
+
+  @override
+  String get tierKeepRest => 'ゼリー・化石・妖精';
+
+  @override
+  String get tierResetTitle => '最初から上げ直すもの';
+
+  @override
+  String get tierResetBody =>
+      'レベル・能力強化・ゴールド・素材（キチン・ミネラル・樹液）・狩り場\n\nモンスターは強くなりますが報酬も増えます。ランキングは難易度が優先なので、レベルが低くても上位に上がります。';
+
+  @override
+  String get breedPreviewTitle => '子どもの予想';
+
+  @override
+  String get breedPreviewTrait => '特性';
+
+  @override
+  String breedPreviewNewTrait(String p) {
+    return '新しい特性 $p';
+  }
+
+  @override
+  String get breedPreviewShiny => '色違い';
+
+  @override
+  String get breedPreviewSize => '両親の平均前後';
+
+  @override
+  String get breedPreviewRarity => '希少度';
+
+  @override
+  String get breedPreviewRandom => '両親に関係なく新しく決まります';
+
+  @override
+  String upgradeLockedMore(int n) {
+    return 'ボスを倒すと強化があと$n種解放されます';
+  }
+
+  @override
+  String get unlockedNew => '新しく解放！';
+
+  @override
+  String tabLocked(int n) {
+    return '狩り場のボスをあと$n体倒すと解放されます';
+  }
+
+  @override
+  String get badgeNew => 'NEW';
+
+  @override
+  String get duelChestTitle => '毎日の決闘箱';
+
+  @override
+  String get duelChestClaim => '受け取る';
+
+  @override
+  String get duelChestGot => '決闘箱を開けました！';
+
+  @override
+  String get duelChestDone => '今日の箱は受け取りました。また明日開けられます。';
+
+  @override
+  String duelChestHint(int n) {
+    return '今日の決闘を$n回終えると開きます。負けても数えます。';
+  }
+
+  @override
+  String get defenseLogTitle => '防衛記録';
+
+  @override
+  String get defenseLogSub =>
+      '他のプレイヤーがあなたの防衛チームに挑んだ直近20試合です。出場昆虫がそのまま防衛チームになります。';
+
+  @override
+  String get defenseLogEmpty => 'まだ挑戦してきたプレイヤーはいません。';
+
+  @override
+  String get defenseHeld => '防衛成功';
+
+  @override
+  String get defenseLost => '防衛失敗';
+
+  @override
+  String agoMinutes(int n) {
+    return '$n分前';
+  }
+
+  @override
+  String agoHours(int n) {
+    return '$n時間前';
+  }
+
+  @override
+  String agoDays(int n) {
+    return '$n日前';
+  }
+
+  @override
+  String gachaPickupTitle(String name) {
+    return '今週の昆虫 · $name';
+  }
+
+  @override
+  String gachaPickupSub(String p, String left) {
+    return '1回ごとに$p%の確率で出ます · $left後に交代';
+  }
+
+  @override
+  String get eggOddsRarityHead => '希少度';
+
+  @override
+  String get eggOddsKindHead => '昆虫の種類';
+
+  @override
+  String eggOddsPickup(String name, String p) {
+    return '今週の昆虫 $name $p%';
+  }
+
+  @override
+  String eggOddsPickupRest(int n, String p) {
+    return 'ほかの$n種はそれぞれ$p%';
+  }
+
+  @override
+  String get eggOddsPickupNote =>
+      '今週の昆虫は毎週月曜午前9時(韓国時間)に替わります。希少度・等級・色違いの確率は変わりません。';
+
+  @override
+  String get dexTabSets => 'セット';
+
+  @override
+  String get dexSetsHint =>
+      'セットの昆虫すべてで条件を満たすと、狩りのボーナスを永続で獲得します。段階が上がるほどボーナスも大きくなります。';
+
+  @override
+  String get festivalTitle => '森のお祭り';
+
+  @override
+  String festivalLeft(int n) {
+    return '残り$n日';
+  }
+
+  @override
+  String festivalShopOnly(int n) {
+    return 'お題は終了 · 交換は残り$n日';
+  }
+
+  @override
+  String get festivalSub =>
+      'お題をこなしてどんぐりを集め、交換所で交換しましょう。お題は毎日0時(韓国時間)に更新されます。余ったどんぐりは次のお祭りに持ち越せません。';
+
+  @override
+  String get festivalTasks => '今日のお題';
+
+  @override
+  String get festivalShop => '交換所';
+
+  @override
+  String festivalStock(int n) {
+    return '残り$n回';
+  }
+
+  @override
+  String get festivalSoldOut => '交換済み';
+
+  @override
+  String get festivalGot => 'どんぐりを受け取りました';
+
+  @override
+  String festivalBought(String name) {
+    return '$nameを受け取りました';
+  }
+
+  @override
+  String get festivalNeed => 'どんぐりが足りません';
+
+  @override
+  String get festivalEggNote => 'ボスの卵は採集箱に空きができると届きます';
+
+  @override
+  String get tierMoreTitle => '新しい難易度で良くなること';
+
+  @override
+  String tierMoreRarity(String a, String b) {
+    return '拾った卵が伝説の希少度になる確率 $a% → $b%';
+  }
+
+  @override
+  String tierMoreHatch(String p) {
+    return '孵化時間 $p%短縮';
+  }
+
+  @override
+  String guideRarityTier(String rows) {
+    return '難易度が高いほど拾える卵は珍しく、到達した難易度が高いほど孵化が早くなります。\n$rows';
+  }
+
+  @override
+  String dexSetStage(int n) {
+    return '$n段階';
+  }
+
+  @override
+  String dexSetGoal1(int level) {
+    return '制覇する（修練Lv$level）';
+  }
+
+  @override
+  String dexSetGoal(String grade, int wins) {
+    return '$grade等級以上・決闘$wins勝ずつ';
+  }
+
+  @override
+  String dexSetGoalMax(String grade, int wins) {
+    return '$grade等級・決闘$wins勝ずつ';
+  }
+
+  @override
+  String dexSetNext(String goal) {
+    return '次の段階：すべて$goal';
+  }
+
+  @override
+  String dexSetWins(int now, int need) {
+    return '$now/$need勝';
+  }
+
+  @override
+  String get dexSetDone => '最後まで達成しました！';
+
+  @override
+  String get dexDuelWins => '決闘で勝った回数';
+
+  @override
+  String get dexBig => '大物';
+
+  @override
+  String get dexBigStamp => '大物スタンプ';
+
+  @override
+  String dexBigNeed(int pct) {
+    return '最大サイズの$pct%以上';
+  }
+
+  @override
+  String get dexNotFoundLater =>
+      'まだ出会っていない虫です。難易度「ふつう」に入ると野生に現れます。虫の卵ガチャなら今でも出会えます。';
+
+  @override
+  String get tierNewBugs => '新しい虫が野生に現れます';
+
+  @override
+  String get worldBossTitle => 'ワールドボス';
+
+  @override
+  String get worldBossOffline => 'ワールドボスを読み込めませんでした。接続を確認してください。';
+
+  @override
+  String get worldBossRetry => '再試行';
+
+  @override
+  String get worldBossGot => '宝箱を受け取りました！';
+
+  @override
+  String get worldBossClosed => '今週のボスは終了 · 月曜に新しいボス';
+
+  @override
+  String get worldBossBadBug => '今は出せない虫がいます';
+
+  @override
+  String worldBossPick(int n) {
+    return '出す虫を選ぶ（最大$n匹）';
+  }
+
+  @override
+  String get worldBossWeakTag => '弱点';
+
+  @override
+  String worldBossWeak(String element) {
+    return '弱点 $element';
+  }
+
+  @override
+  String worldBossLeft(String time) {
+    return '残り $time';
+  }
+
+  @override
+  String get worldBossTeam => '出撃する虫';
+
+  @override
+  String get worldBossNoAdult => '戦うには成虫が必要です。ふ化器で虫を育てましょう。';
+
+  @override
+  String worldBossAttack(int left, int max) {
+    return '攻撃する（今日 $left/$max）';
+  }
+
+  @override
+  String worldBossNote(int n) {
+    return '攻撃すると化石を$n個もらえます。虫はけがをしません。';
+  }
+
+  @override
+  String get worldBossBoxTitle => 'みんなで開ける宝箱';
+
+  @override
+  String get worldBossBoxNote =>
+      '全員のダメージがたまると宝箱が開きます。今週一度でも攻撃すれば、開いた宝箱をすべてもらえます。';
+
+  @override
+  String get worldBossClaim => '開いた宝箱を受け取る';
+
+  @override
+  String worldBossRank(int n) {
+    return 'ダメージ順位（参加$n人）';
+  }
+
+  @override
+  String get worldBossRankEmpty => 'まだ誰も攻撃していません。最初の一撃をどうぞ！';
+
+  @override
+  String get comebackTitle => 'おかえりなさい！';
+
+  @override
+  String comebackBody(int days) {
+    return '$days日以上お待ちしていました。再スタートに使えるプレゼントです。';
+  }
+
+  @override
+  String get comebackEggNote => '卵は採集箱に入ります。半分の確率で卵ガチャと同じ卵が出ます';
+
+  @override
+  String get comebackClaimed => '復帰プレゼントを受け取りました！';
+
+  @override
+  String get newbieClaimed => '新人ミッションの報酬を受け取りました！';
+
+  @override
+  String get hatchCompareFirst => 'この種は初めてです';
+
+  @override
+  String hatchCompareRarer(String g) {
+    return '手持ちよりレアです（今の最高 $g）';
+  }
+
+  @override
+  String hatchCompareLessRare(String g) {
+    return '手持ちの方がレアです（最高 $g）';
+  }
+
+  @override
+  String hatchCompareBetter(String a, String b) {
+    return '手持ちより良いです（平均 $a → $b）';
+  }
+
+  @override
+  String hatchCompareWorse(String a) {
+    return '手持ちの方が良いか同じです（平均 $a）';
+  }
+
+  @override
+  String get bossEggGot => 'ボスの卵を1個受け取りました！';
+
+  @override
+  String bossEggWaiting(String n) {
+    return '採集箱がいっぱいでボスの卵$n個が待っています\n空きができると入ります';
+  }
+
+  @override
+  String get hatchOrderLabel => '自動孵化の順番';
+
+  @override
+  String get hatchOrderFast => '早い順';
+
+  @override
+  String get hatchOrderRare => 'レア順';
+
+  @override
+  String get hatchFirstPick => '先に孵化させる';
+
+  @override
+  String get hatchFirstSub => '枠が空いたらこの卵から入れます';
+
+  @override
+  String get hatchFirstOn => '先に孵化を予約中';
+
+  @override
+  String get hatchFirstCancel => 'タップで取り消し';
 
   @override
   String incubatorCollectAll(int n) {
@@ -2757,6 +3232,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get discoveryOk => 'やった！';
+
+  @override
+  String get trialDuelHint => '成虫になるとこう戦います — 一戦やってみますか？';
+
+  @override
+  String get trialDuelButton => '決闘を体験';
+
+  @override
+  String get trialDuelAfter =>
+      '今のは成虫での体験です。捕まえた虫を成虫まで育てると、下の「戦闘」タブで他のプレイヤーと戦えます。';
 
   @override
   String rarityAutoFeedBody(String ups, String fodder) {
@@ -6154,7 +6639,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guideLifeBody =>
-      '卵 → 幼虫 → さなぎ → 成虫の順に育ちます。卵は孵化器に入れると幼虫になり、幼虫からは時間が経つと自然に成虫になります。修練・ペアリング・決闘は成虫だけができます。カマキリ・バッタの仲間・タガメはさなぎにならず脱皮で育ちます(卵 → 若虫 → 脱皮中 → 成虫)。';
+      '卵 → 幼虫 → さなぎ → 成虫の順に育ちます。卵は自動で孵化器に入って幼虫になり、幼虫からは時間が経つと自然に成虫になります。修練・ペアリング・決闘は成虫だけができます。カマキリ・バッタの仲間・タガメはさなぎにならず脱皮で育ちます(卵 → 若虫 → 脱皮中 → 成虫)。';
 
   @override
   String get guideDuelTitle => '決闘';
@@ -9344,7 +9829,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tipPetBody =>
-      '採集箱の昆虫をペットとして装備すると、狩りで一緒に戦って攻撃・体力が上がります。卵はふ化器で育てます。';
+      '採集箱の昆虫をペットとして装備すると、狩りで一緒に戦って攻撃・体力が上がります。卵はふ化器で自動的にふ化します。';
 
   @override
   String get tipGearTitle => '装備を作ろう';
@@ -9363,26 +9848,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tourStage => '今いる狩場です。モンスターを100体倒すとボスに挑戦でき、ボスを倒すと次の狩場が開きます。';
 
   @override
-  String get tourBuffs => 'バフです。オンにするとゴールド・攻撃が大きく上がります。無料なので必ずオンにしましょう。';
-
-  @override
-  String get tourMail =>
-      'メールボックスです。昼・夜のデイリー報酬とサプライズギフトが届きます。ギフトは3時間以内に受け取りましょう。';
-
-  @override
   String get tourMission => 'ミッションです。達成したらタップして報酬を受け取りましょう。';
-
-  @override
-  String get tourStorage => '採集箱 — 捕まえた昆虫が集まります。卵をふ化させ、昆虫をペットに装備すると一緒に戦います。';
-
-  @override
-  String get tourBattle => '決闘 — 育てた昆虫3匹でほかのプレイヤーと戦います。';
-
-  @override
-  String get tourShop => 'ショップ — ゼリー・パッケージ・昆虫の卵ガチャがあります。';
-
-  @override
-  String get tourSwitch => 'タップすると装備・スキル・妖精・研究所タブに切り替わります。';
 
   @override
   String get tourNext => '次へ';
@@ -9462,7 +9928,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'ペアリング — 同じ種のオス・メスの成虫で卵を得ます。親の属性・気質を受け継ぎます。';
 
   @override
-  String get tabTourStorageHatch => 'ふ化器 — 卵を入れてふ化させます。終わったらタップして受け取ります。';
+  String get tabTourStorageHatch => 'ふ化器 — 卵が自動で入ってふ化します。新しくふ化した虫はここで見られます。';
 
   @override
   String get tabTourBattleTicket => '決闘チケットです。1試合に1枚 — 時間で回復し、1日に数回は無料で補充できます。';

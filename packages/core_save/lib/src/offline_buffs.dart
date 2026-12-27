@@ -193,9 +193,14 @@ OfflineGain expectedOfflineGain(
   var bugs = 0.0, rare = 0.0, mats = 0.0;
   var fStones = 0.0, dStones = 0.0, potions = 0.0;
   for (final p in plan.parts) {
-    final bugP = math.min(1.0, run.bugDropChance * p.stats.bugFind);
-    bugs += p.clears * bugP * share.accepted;
-    rare += p.clears * bugP * share.rareAccepted;
+    final eggs = idleEggsExpected(
+      run,
+      bugFind: p.stats.bugFind,
+      seconds: p.span.length.inMilliseconds / 1000.0,
+      clears: p.clears,
+    );
+    bugs += eggs * share.accepted;
+    rare += eggs * share.rareAccepted;
     final md = materialDrop(run, p.stats.materialFind);
     final perDrop =
         (math.max(1, (1 * md.amountMult).round()) +
@@ -258,10 +263,10 @@ OfflineGain expectedOfflineGain(
   if (present.isEmpty) return (accepted: 0, rareAccepted: 0);
   final w = <Grade, double>{};
   if (rarity != null && rarity.enabled) {
-    // 곤충 희귀도(1.0.22) — 희귀도는 종이 아니라 곤충 롤(야생 표, `pickWildDrop` 과 같은 몫).
+    // 곤충 희귀도(1.0.22) — 희귀도는 종이 아니라 곤충 롤(난이도별 야생 표, `wildBugId` 와 같은 몫).
+    final table = rarity.wildWeightsAt(save.difficultyTier);
     for (final g in Grade.values) {
-      if (g.index < rarity.wildWeights.length)
-        w[g] = rarity.wildWeights[g.index];
+      if (g.index < table.length) w[g] = table[g.index];
     }
   } else if (run.dropGradeWeights.isEmpty) {
     for (final s in species) {

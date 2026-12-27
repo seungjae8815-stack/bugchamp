@@ -236,9 +236,10 @@ String bugFamily(String speciesId) {
     'longhorn_whitespot',
     'longhorn_oak',
     'longhorn_relict',
+    'jewel_beetle', // 비단벌레 애벌레도 나무속을 파는 길쭉한 모양
   };
   const mantis = {'mantis_jumping', 'mantis_widebelly', 'mantis_giant'};
-  const ortho = {'grasshopper_longheaded', 'katydid'};
+  const ortho = {'grasshopper_longheaded', 'katydid', 'cricket_field'};
   if (borer.contains(speciesId)) return 'borer';
   if (mantis.contains(speciesId)) return 'mantis';
   if (ortho.contains(speciesId)) return 'ortho';

@@ -11,6 +11,7 @@ import '../../domain/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/element_wheel.dart';
 import '../../ui/labels.dart';
+import '../../ui/tier_label.dart';
 import '../../ui/colors.dart';
 import '../../ui/format.dart' show formatShortDuration;
 import '../battle/training_screen.dart' show duelRoleLabel, trainSlotLabel;
@@ -258,6 +259,19 @@ class GuideScreen extends ConsumerWidget {
                 rarityOdds(pet.bugRarity.gachaWeights),
               ),
             ),
+            if (pet.bugRarity.wildWeightsByTier.isNotEmpty)
+              _p(
+                l.guideRarityTier(
+                  [
+                    for (
+                      var t = 1;
+                      t <= pet.bugRarity.wildWeightsByTier.length;
+                      t++
+                    )
+                      '${tierName(l, t)}: ${rarityOdds(pet.bugRarity.wildWeightsAt(t))}',
+                  ].join('\n'),
+                ),
+              ),
             _p(
               l.guideRarityEffect(
                 _rangePct(pet.bugRarity.huntMult),

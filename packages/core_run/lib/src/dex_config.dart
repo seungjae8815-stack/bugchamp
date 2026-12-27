@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:core_models/core_models.dart';
 import 'package:meta/meta.dart';
 
 import 'character_stats.dart';
+import 'enums.dart';
 
 /// 도감(§2.1) 보상 설정 (assets/data/dex.json, §6).
 ///
@@ -25,8 +28,55 @@ class DexConfig {
     this.attackPerConquer = 0,
     this.hpPerConquer = 0,
     this.rewardPerDiscover = 0,
+    this.bonusSpeciesCap = 1 << 30,
     this.conquerLevel = 1,
+    this.sets = const [],
+    this.setStages = const [DexSetStage(potential: 0, wins: 0, share: 1)],
+    this.bigSizeRatio = 0.95,
   });
+
+  /// 도감 세트의 단계(2026-12-27 사장님 확정) — 앞 단계부터 차례로. 정복은 모든 단계의 바탕 조건이다.
+  final List<DexSetStage> setStages;
+
+  /// "대물" 도장 — 종 최대 크기의 이 비율 이상(암수 따로, 표시만).
+  final double bigSizeRatio;
+
+  /// 한 종이 채운 세트 단계(0 = 아직). [potential] 은 도감의 역대 최고, [wins] 는 그 종이 직접 이긴 결투 판 수.
+  int setStageOf({
+    required bool conquered,
+    required int potential,
+    required int wins,
+  }) {
+    if (!conquered) return 0;
+    var n = 0;
+    for (final s in setStages) {
+      if (potential < s.potential || wins < s.wins) break;
+      n++;
+    }
+    return n;
+  }
+
+  /// 세트 [s] 가 [stage] 단계일 때의 보너스.
+  double setValueAt(DexSet s, int stage) => stage <= 0
+      ? 0
+      : s.value *
+            setStages[stage > setStages.length
+                    ? setStages.length - 1
+                    : stage - 1]
+                .share;
+
+  /// 도감 세트(2026-12-27) — 한 무리의 종이 모두 같은 단계에 닿으면 영구 보너스.
+  final List<DexSet> sets;
+
+  /// 종마다 채운 단계([stages], [setStageOf])로 받는 세트 보너스 합 — `applySpeciesPassives` 로 곱해 얹는다.
+  Map<UpgradeKind, double> setBonus(Map<String, int> stages) {
+    final out = <UpgradeKind, double>{};
+    for (final s in sets) {
+      final v = setValueAt(s, s.stageOf(stages));
+      if (v > 0) out[s.stat] = (out[s.stat] ?? 0) + v;
+    }
+    return out;
+  }
 
   /// 발견(한 번이라도 보유) 마일스톤.
   final List<DexMilestone> discoverMilestones;
@@ -60,6 +110,9 @@ class DexConfig {
   /// (2026-10-14 — 더하면 강화로 자란 골드 배율에 묽어져 후반에 +0.3% 였다).
   final double rewardPerDiscover;
 
+  /// 종 수 비례 보너스(공격·체력·골드)는 이 수까지만 센다(2026-12-27 — 종이 늘어도 상한이 그대로다).
+  final int bonusSpeciesCap;
+
   /// [discovered]종 발견 · [conquered]종 정복 상태에서 **받을 수 있는** 마일스톤 중
   /// 아직 안 받은 것들([claimed] 에 없는 것).
   List<DexMilestone> claimable(
@@ -85,6 +138,8 @@ class DexConfig {
   /// 부화기를 돌려 키운 결과다. 시간을 쓴 쪽에 보상이 가야 한다.
   CharacterStats apply(CharacterStats s, int discovered, int conquered) {
     if (discovered <= 0 && conquered <= 0) return s;
+    discovered = math.min(discovered, bonusSpeciesCap);
+    conquered = math.min(conquered, bonusSpeciesCap);
     final hpMult = 1 + hpPerConquer * conquered;
     return CharacterStats(
       attack: s.attack * (1 + attackPerConquer * conquered),
@@ -115,7 +170,23 @@ class DexConfig {
     attackPerConquer: (json['attackPerConquer'] as num?)?.toDouble() ?? 0,
     hpPerConquer: (json['hpPerConquer'] as num?)?.toDouble() ?? 0,
     rewardPerDiscover: (json['rewardPerDiscover'] as num?)?.toDouble() ?? 0,
+    bonusSpeciesCap: (json['bonusSpeciesCap'] as num?)?.toInt() ?? 1 << 30,
     conquerLevel: (json['conquerLevel'] as num?)?.toInt() ?? 1,
+    sets: [
+      for (final e in (json['sets'] as List?) ?? const [])
+        ?DexSet.fromJson(e as Map<String, dynamic>),
+    ],
+    setStages: json['setStages'] is List
+        ? [
+            for (final e in json['setStages'] as List)
+              DexSetStage(
+                potential: ((e as Map)['potential'] as num?)?.toInt() ?? 0,
+                wins: (e['wins'] as num?)?.toInt() ?? 0,
+                share: (e['share'] as num).toDouble(),
+              ),
+          ]
+        : const [DexSetStage(potential: 0, wins: 0, share: 1)],
+    bigSizeRatio: (json['bigSizeRatio'] as num?)?.toDouble() ?? 0.95,
   );
 
   static List<DexMilestone> _milestones(Object? raw, String prefix) {
@@ -140,6 +211,58 @@ class DexConfig {
     }
     out.sort((a, b) => a.count.compareTo(b.count));
     return out;
+  }
+}
+
+/// 도감 세트 단계 하나 — 세트의 모든 종이 정복 + 개체 등급 [potential] 이상 + 결투 [wins]승이면 보너스의 [share] 배.
+@immutable
+class DexSetStage {
+  const DexSetStage({
+    required this.potential,
+    required this.wins,
+    required this.share,
+  });
+
+  final int potential;
+  final int wins;
+  final double share;
+}
+
+/// 도감 세트 하나(`dex.json → sets`). 공격·체력은 쓰지 않는다 — 전 종 정복 보너스(공격 +30%·체력 +40%)가 이미 상한이다.
+@immutable
+class DexSet {
+  const DexSet({
+    required this.id,
+    required this.name,
+    required this.species,
+    required this.stat,
+    required this.value,
+  });
+
+  final String id;
+  final LocalizedText name;
+  final List<String> species;
+  final UpgradeKind stat;
+
+  /// 마지막 단계의 보너스.
+  final double value;
+
+  /// 세트의 단계 = 가장 뒤처진 종의 단계.
+  int stageOf(Map<String, int> stages) => species.isEmpty
+      ? 0
+      : species.map((id) => stages[id] ?? 0).reduce((a, b) => a < b ? a : b);
+
+  /// 능력치 키가 틀리면 null(게임이 죽지 않게 — 오타는 데이터 테스트가 잡는다).
+  static DexSet? fromJson(Map<String, dynamic> j) {
+    final stat = UpgradeKind.fromKeyOrNull(j['stat'] as String? ?? '');
+    if (stat == null) return null;
+    return DexSet(
+      id: j['id'] as String,
+      name: LocalizedText.fromJson(j['name'] as Map<String, dynamic>),
+      species: (j['species'] as List).cast<String>(),
+      stat: stat,
+      value: (j['value'] as num).toDouble(),
+    );
   }
 }
 

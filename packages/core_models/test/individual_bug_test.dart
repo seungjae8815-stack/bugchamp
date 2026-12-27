@@ -318,6 +318,70 @@ void main() {
       expect(breed(rng, traitNew: 1.0).trait, BugTrait.none);
     });
 
+    test('부모가 같으면 확률과 상관없이 확정 — 화면의 "반드시"', () {
+      final rng = Random(41);
+      for (var i = 0; i < 300; i++) {
+        final e = breed(
+          rng,
+          momEl: Element.fire,
+          dadEl: Element.fire,
+          momTemp: Temperament.cunning,
+          dadTemp: Temperament.cunning,
+          momTrait: BugTrait.noble,
+          dadTrait: BugTrait.noble,
+          elIn: 0.8,
+          tempIn: 0.65,
+          traitIn: 0.55,
+        );
+        expect(
+          (e.element, e.temperament, e.trait),
+          (Element.fire, Temperament.cunning, BugTrait.noble),
+        );
+      }
+    });
+
+    test('자식 예상(inheritOdds·traitOdds)이 실제로 굴린 비율과 같다', () {
+      final rng = Random(43);
+      const n = 40000;
+      var fire = 0, water = 0, noble = 0, vital = 0, one = 0;
+      for (var i = 0; i < n; i++) {
+        final e = breed(
+          rng,
+          momEl: Element.fire,
+          dadEl: Element.water,
+          momTrait: BugTrait.noble,
+          dadTrait: BugTrait.vital,
+          elIn: 0.8,
+          traitIn: 0.55,
+        );
+        if (e.element == Element.fire) fire++;
+        if (e.element == Element.water) water++;
+        if (e.trait == BugTrait.noble) noble++;
+        if (e.trait == BugTrait.vital) vital++;
+        if (breed(rng, momTrait: BugTrait.noble, traitIn: 0.55).trait ==
+            BugTrait.noble) {
+          one++;
+        }
+      }
+      final el = IndividualBug.inheritOdds(
+        Element.fire,
+        Element.water,
+        0.8,
+        Element.values.length,
+      );
+      final tr = IndividualBug.traitOdds(BugTrait.noble, BugTrait.vital, 0.55);
+      final single = IndividualBug.traitOdds(
+        BugTrait.noble,
+        BugTrait.none,
+        0.55,
+      );
+      expect(fire / n, closeTo(el[Element.fire]!, 0.01));
+      expect(water / n, closeTo(el[Element.water]!, 0.01));
+      expect(noble / n, closeTo(tr[BugTrait.noble]!, 0.01));
+      expect(vital / n, closeTo(tr[BugTrait.vital]!, 0.01));
+      expect(one / n, closeTo(single[BugTrait.noble]!, 0.01));
+    });
+
     test('야생 롤은 항상 특성 없음 — 특성은 짝짓기의 표식이다', () {
       final rng = Random(37);
       for (var i = 0; i < 200; i++) {

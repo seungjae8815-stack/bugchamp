@@ -40,8 +40,24 @@ void main() {
       expect(root['schemaVersion'], 1);
     });
 
-    test('정확히 20종', () {
-      expect(species.length, 20);
+    test('처음 20종 + 보통부터 나오는 10종', () {
+      expect(species.where((s) => s.wildFromTier == 0).length, 20);
+      expect(species.where((s) => s.wildFromTier == 1).length, 10);
+    });
+
+    test('그림이 없는 종은 아래 목록뿐이다 — 출시 전에 비운다', () {
+      // 그림을 넣을 때마다 여기서 지운다. 비어 있지 않으면 출시하지 않는다(그 종이 이모지로 보인다).
+      const pendingArt = <String>{};
+      bool has(String p) => File('assets/images/$p').existsSync();
+      final missing = {
+        for (final s in species)
+          if (!has('duel/duel_${s.id}.webp')) s.id,
+      };
+      expect(missing, pendingArt);
+      // 옆모습은 30종 모두 있다.
+      for (final s in species) {
+        expect(has('bugs/${s.id}_adult_1.webp'), isTrue, reason: s.id);
+      }
     });
 
     test('id 중복 없음', () {
@@ -62,6 +78,7 @@ void main() {
         'mantis_widebelly',
         'grasshopper_longheaded',
         'katydid',
+        'cricket_field',
         'water_bug_giant',
       };
       for (final s in species) {
@@ -89,9 +106,13 @@ void main() {
       }
     });
 
-    test('암컷 범위는 둘 다 있고 min < max, 장수꽃무지만 없음 (2026-10-24 §12)', () {
+    test('암컷 범위는 둘 다 있고 min < max, 장수꽃무지·물방개·비단벌레만 없음 (2026-10-24 §12)', () {
       for (final s in species) {
-        if (s.id == 'chafer_flower') {
+        if (const {
+          'chafer_flower',
+          'diving_beetle',
+          'jewel_beetle',
+        }.contains(s.id)) {
           expect(s.femaleSizeMinMm, isNull, reason: s.id);
           expect(s.femaleSizeMaxMm, isNull, reason: s.id);
         } else {
@@ -130,16 +151,16 @@ void main() {
       }
     });
 
-    test('등급 분포 = 일반6·고급5·희귀4·영웅3·전설2', () {
+    test('등급 분포 = 일반8·고급7·희귀6·영웅5·전설4', () {
       final byGrade = <Grade, int>{};
       for (final s in species) {
         byGrade[s.grade] = (byGrade[s.grade] ?? 0) + 1;
       }
-      expect(byGrade[Grade.common], 6);
-      expect(byGrade[Grade.uncommon], 5);
-      expect(byGrade[Grade.rare], 4);
-      expect(byGrade[Grade.epic], 3);
-      expect(byGrade[Grade.legendary], 2);
+      expect(byGrade[Grade.common], 8);
+      expect(byGrade[Grade.uncommon], 7);
+      expect(byGrade[Grade.rare], 6);
+      expect(byGrade[Grade.epic], 5);
+      expect(byGrade[Grade.legendary], 4);
     });
 
     test('세 주특기 모두 등장', () {
@@ -275,10 +296,12 @@ void main() {
       }
     });
 
-    test('마지막 마일스톤은 도감 완성(전 종)이다', () {
-      expect(cfg.discoverMilestones.last.count, speciesCount);
-      expect(cfg.conquerMilestones.last.count, speciesCount);
-      expect(cfg.variantMilestones.last.count, speciesCount);
+    test('마지막 마일스톤·영구 보너스 상한은 처음 20종 몫이다(2026-12-27 — 종이 늘어도 그대로)', () {
+      expect(speciesCount, greaterThanOrEqualTo(20));
+      expect(cfg.discoverMilestones.last.count, 20);
+      expect(cfg.conquerMilestones.last.count, 20);
+      expect(cfg.variantMilestones.last.count, 20);
+      expect(cfg.bonusSpeciesCap, 20);
     });
 
     test('도감 젤리는 축마다 전부 채웠을 때만 10(2026-11-12 사장님 확정)', () {
@@ -301,6 +324,47 @@ void main() {
           expect(list[i].gold, greaterThan(list[i - 1].gold));
         }
       }
+    });
+
+    test('도감 세트 — 모든 종이 정확히 한 세트에 있고 능력치 키가 맞고 공격·체력·확률은 없다', () {
+      final raw = _readJson('assets/data/dex.json')['sets'] as List;
+      expect(cfg.sets.length, raw.length, reason: '모르는 stat 은 조용히 버려진다');
+      final ids = [for (final s in cfg.sets) ...s.species]..sort();
+      final all = [
+        for (final s
+            in _readJson('assets/data/species.json')['species'] as List)
+          (s as Map)['id'] as String,
+      ]..sort();
+      expect(ids, all);
+      for (final s in cfg.sets) {
+        expect(
+          const {
+            UpgradeKind.attack,
+            UpgradeKind.maxHp,
+            UpgradeKind.crit,
+            UpgradeKind.evade,
+          },
+          isNot(contains(s.stat)),
+          reason: s.id,
+        );
+        expect(s.value, inInclusiveRange(0.01, 0.10), reason: s.id);
+        // 한 종이라도 모자라면 보너스 없음 · 세트 단계 = 가장 뒤처진 종.
+        final top = cfg.setStages.length;
+        final all = {for (final id in s.species) id: top};
+        expect(cfg.setBonus({...all}..remove(s.species.first)), isEmpty);
+        expect(cfg.setBonus(all), {s.stat: s.value});
+        expect(cfg.setBonus({...all, s.species.first: 1}), {
+          s.stat: s.value * cfg.setStages.first.share,
+        });
+      }
+      // 단계가 오를수록 어렵고 세다 · 마지막 단계가 value 그대로.
+      for (var i = 1; i < cfg.setStages.length; i++) {
+        final a = cfg.setStages[i - 1], b = cfg.setStages[i];
+        expect(b.potential, greaterThan(a.potential));
+        expect(b.wins, greaterThan(a.wins));
+        expect(b.share, greaterThan(a.share));
+      }
+      expect(cfg.setStages.last.share, 1.0);
     });
 
     test('전 종 정복 보너스가 과하지 않다 — 도감이 진행의 지름길이 되면 안 된다', () {

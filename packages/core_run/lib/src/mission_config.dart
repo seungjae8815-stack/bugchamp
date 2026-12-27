@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:core_models/core_models.dart';
 import 'package:meta/meta.dart';
+import 'achievement_config.dart';
+import 'festival_config.dart';
+import 'iap_config.dart';
 
 /// 미션 1종 정의 (JSON). 완료 시 클릭 수집 → 보상. 반복(티어)형.
 @immutable
@@ -107,7 +110,18 @@ const String kMissionSwapKey = '_swap';
 /// 미션 설정 전체 (assets/data/missions.json 에서 로드).
 @immutable
 class MissionConfig {
-  const MissionConfig({required this.missions, this.swapJelly = 0});
+  const MissionConfig({
+    required this.missions,
+    this.swapJelly = 0,
+    this.newbie = const NewbieConfig(),
+    this.festival = const FestivalConfig(),
+  });
+
+  /// 숲 축제(2026-12-27).
+  final FestivalConfig festival;
+
+  /// 신규 7일 미션(2026-12-26).
+  final NewbieConfig newbie;
 
   final List<MissionDef> missions;
 
@@ -131,5 +145,44 @@ class MissionConfig {
         .map(MissionDef.fromJson)
         .toList(),
     swapJelly: (json['swapJelly'] as num?)?.toInt() ?? 0,
+    newbie: json['newbie'] is Map<String, dynamic>
+        ? NewbieConfig.fromJson(json['newbie'] as Map<String, dynamic>)
+        : const NewbieConfig(),
+    festival: json['festival'] is Map<String, dynamic>
+        ? FestivalConfig.fromJson(json['festival'] as Map<String, dynamic>)
+        : const FestivalConfig(),
+  );
+}
+
+/// 신규 7일 미션 한 칸 — 목표를 모두 채우면 [grant] 를 받는다(목표는 업적과 같은 판정).
+class NewbieDay {
+  const NewbieDay({required this.goals, required this.grant});
+
+  final List<AchievementDef> goals;
+  final IapGrant grant;
+
+  factory NewbieDay.fromJson(Map<String, dynamic> json) => NewbieDay(
+    goals: [
+      for (final g in (json['goals'] as List).cast<Map<String, dynamic>>())
+        AchievementDef.fromJson(g),
+    ],
+    grant: IapGrant.fromJson(json['grant'] as Map<String, dynamic>),
+  );
+}
+
+/// 신규 7일 미션(`missions.json → newbie`). [from] = 이 날짜(기준 시간대)부터 만든 계정만.
+class NewbieConfig {
+  const NewbieConfig({this.from = '', this.days = const []});
+
+  final String from;
+  final List<NewbieDay> days;
+
+  factory NewbieConfig.fromJson(Map<String, dynamic> json) => NewbieConfig(
+    from: json['from'] as String? ?? '',
+    days: [
+      for (final d
+          in (json['days'] as List? ?? const []).cast<Map<String, dynamic>>())
+        NewbieDay.fromJson(d),
+    ],
   );
 }

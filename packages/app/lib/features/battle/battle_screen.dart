@@ -31,6 +31,7 @@ import '../../ui/skin_badges.dart';
 import '../../ui/skins.dart';
 import 'board_preview.dart';
 import 'duel_arena_screen.dart';
+import 'duel_daily.dart';
 import 'duel_bug_build.dart';
 import 'duel_driver.dart';
 import 'league_board_screen.dart';
@@ -716,6 +717,26 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                           shadows: [Shadow(color: Colors.black, blurRadius: 4)],
                         ),
                       ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () => unawaited(showDefenseLog(context)),
+                        style: TextButton.styleFrom(
+                          foregroundColor: _honey,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: gameIcon(
+                          'role_defense',
+                          size: 18,
+                          fallback: Icons.shield_rounded,
+                        ),
+                        label: Text(
+                          l.defenseLogTitle,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -797,6 +818,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                   ],
                 ),
               ),
+              const DuelChestBar(),
               // ── 리그 순위표(내 줄·전투 시작 버튼은 하단 고정) ──
               Expanded(
                 child: tourMark(

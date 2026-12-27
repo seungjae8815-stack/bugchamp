@@ -758,6 +758,233 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get incubatorHint => keepWords(super.incubatorHint);
 
   @override
+  String hatchNewView(String n) => keepWords(super.hatchNewView(n));
+
+  @override
+  String hatchTidyBtn(String n) => keepWords(super.hatchTidyBtn(n));
+
+  @override
+  String hatchTidyBody(String n) => keepWords(super.hatchTidyBody(n));
+
+  @override
+  String hatchTidyDone(String n, String ups) =>
+      keepWords(super.hatchTidyDone(n, ups));
+
+  @override
+  String get hatchTidyAutoPassBody => keepWords(super.hatchTidyAutoPassBody);
+
+  @override
+  String get incubatorHintManual => keepWords(super.incubatorHintManual);
+
+  @override
+  String get newbieSub => keepWords(super.newbieSub);
+
+  @override
+  String newbieDayN(String n) => keepWords(super.newbieDayN(n));
+
+  @override
+  String tierKeepBugs(int n) => keepWords(super.tierKeepBugs(n));
+
+  @override
+  String tierKeepGear(int n) => keepWords(super.tierKeepGear(n));
+
+  @override
+  String tierKeepDex(int n) => keepWords(super.tierKeepDex(n));
+
+  @override
+  String tierKeepSkill(int n) => keepWords(super.tierKeepSkill(n));
+
+  @override
+  String tierKeepResearch(int n) => keepWords(super.tierKeepResearch(n));
+
+  @override
+  String get tierResetBody => keepWords(super.tierResetBody);
+
+  @override
+  String breedPreviewNewTrait(String p) =>
+      keepWords(super.breedPreviewNewTrait(p));
+
+  @override
+  String get breedPreviewRandom => keepWords(super.breedPreviewRandom);
+
+  @override
+  String upgradeLockedMore(int n) => keepWords(super.upgradeLockedMore(n));
+
+  @override
+  String tabLocked(int n) => keepWords(super.tabLocked(n));
+
+  @override
+  String get duelChestDone => keepWords(super.duelChestDone);
+
+  @override
+  String duelChestHint(int n) => keepWords(super.duelChestHint(n));
+
+  @override
+  String get defenseLogSub => keepWords(super.defenseLogSub);
+
+  @override
+  String get defenseLogEmpty => keepWords(super.defenseLogEmpty);
+
+  @override
+  String agoMinutes(int n) => keepWords(super.agoMinutes(n));
+
+  @override
+  String agoHours(int n) => keepWords(super.agoHours(n));
+
+  @override
+  String agoDays(int n) => keepWords(super.agoDays(n));
+
+  @override
+  String gachaPickupTitle(String name) =>
+      keepWords(super.gachaPickupTitle(name));
+
+  @override
+  String gachaPickupSub(String p, String left) =>
+      keepWords(super.gachaPickupSub(p, left));
+
+  @override
+  String eggOddsPickup(String name, String p) =>
+      keepWords(super.eggOddsPickup(name, p));
+
+  @override
+  String eggOddsPickupRest(int n, String p) =>
+      keepWords(super.eggOddsPickupRest(n, p));
+
+  @override
+  String get eggOddsPickupNote => keepWords(super.eggOddsPickupNote);
+
+  @override
+  String get dexSetsHint => keepWords(super.dexSetsHint);
+
+  @override
+  String festivalLeft(int n) => keepWords(super.festivalLeft(n));
+
+  @override
+  String festivalShopOnly(int n) => keepWords(super.festivalShopOnly(n));
+
+  @override
+  String get festivalSub => keepWords(super.festivalSub);
+
+  @override
+  String festivalStock(int n) => keepWords(super.festivalStock(n));
+
+  @override
+  String festivalBought(String name) => keepWords(super.festivalBought(name));
+
+  @override
+  String get festivalEggNote => keepWords(super.festivalEggNote);
+
+  @override
+  String tierMoreRarity(String a, String b) =>
+      keepWords(super.tierMoreRarity(a, b));
+
+  @override
+  String tierMoreHatch(String p) => keepWords(super.tierMoreHatch(p));
+
+  @override
+  String guideRarityTier(String rows) => keepWords(super.guideRarityTier(rows));
+
+  @override
+  String dexSetStage(int n) => keepWords(super.dexSetStage(n));
+
+  @override
+  String dexSetGoal1(int level) => keepWords(super.dexSetGoal1(level));
+
+  @override
+  String dexSetGoal(String grade, int wins) =>
+      keepWords(super.dexSetGoal(grade, wins));
+
+  @override
+  String dexSetGoalMax(String grade, int wins) =>
+      keepWords(super.dexSetGoalMax(grade, wins));
+
+  @override
+  String dexSetNext(String goal) => keepWords(super.dexSetNext(goal));
+
+  @override
+  String dexSetWins(int now, int need) =>
+      keepWords(super.dexSetWins(now, need));
+
+  @override
+  String dexBigNeed(int pct) => keepWords(super.dexBigNeed(pct));
+
+  @override
+  String get dexNotFoundLater => keepWords(super.dexNotFoundLater);
+
+  @override
+  String get tierNewBugs => keepWords(super.tierNewBugs);
+
+  @override
+  String get worldBossOffline => keepWords(super.worldBossOffline);
+
+  @override
+  String get worldBossClosed => keepWords(super.worldBossClosed);
+
+  @override
+  String get worldBossBadBug => keepWords(super.worldBossBadBug);
+
+  @override
+  String worldBossPick(int n) => keepWords(super.worldBossPick(n));
+
+  @override
+  String worldBossWeak(String element) =>
+      keepWords(super.worldBossWeak(element));
+
+  @override
+  String worldBossLeft(String time) => keepWords(super.worldBossLeft(time));
+
+  @override
+  String get worldBossNoAdult => keepWords(super.worldBossNoAdult);
+
+  @override
+  String worldBossAttack(int left, int max) =>
+      keepWords(super.worldBossAttack(left, max));
+
+  @override
+  String worldBossNote(int n) => keepWords(super.worldBossNote(n));
+
+  @override
+  String get worldBossBoxNote => keepWords(super.worldBossBoxNote);
+
+  @override
+  String worldBossRank(int n) => keepWords(super.worldBossRank(n));
+
+  @override
+  String get worldBossRankEmpty => keepWords(super.worldBossRankEmpty);
+
+  @override
+  String comebackBody(int days) => keepWords(super.comebackBody(days));
+
+  @override
+  String get comebackEggNote => keepWords(super.comebackEggNote);
+
+  @override
+  String get newbieClaimed => keepWords(super.newbieClaimed);
+
+  @override
+  String hatchCompareRarer(String g) => keepWords(super.hatchCompareRarer(g));
+
+  @override
+  String hatchCompareLessRare(String g) =>
+      keepWords(super.hatchCompareLessRare(g));
+
+  @override
+  String hatchCompareBetter(String a, String b) =>
+      keepWords(super.hatchCompareBetter(a, b));
+
+  @override
+  String hatchCompareWorse(String a) => keepWords(super.hatchCompareWorse(a));
+
+  @override
+  String get bossEggGot => keepWords(super.bossEggGot);
+
+  @override
+  String bossEggWaiting(String n) => keepWords(super.bossEggWaiting(n));
+
+  @override
+  String get hatchFirstSub => keepWords(super.hatchFirstSub);
+
+  @override
   String incubatorCollectAll(int n) => keepWords(super.incubatorCollectAll(n));
 
   @override
@@ -1034,6 +1261,12 @@ class KeepWordsKo extends AppLocalizationsKo {
   @override
   String discoveryDexProgress(int n, int total) =>
       keepWords(super.discoveryDexProgress(n, total));
+
+  @override
+  String get trialDuelHint => keepWords(super.trialDuelHint);
+
+  @override
+  String get trialDuelAfter => keepWords(super.trialDuelAfter);
 
   @override
   String rarityAutoFeedBody(String ups, String fodder) =>
@@ -4293,25 +4526,7 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get tourStage => keepWords(super.tourStage);
 
   @override
-  String get tourBuffs => keepWords(super.tourBuffs);
-
-  @override
-  String get tourMail => keepWords(super.tourMail);
-
-  @override
   String get tourMission => keepWords(super.tourMission);
-
-  @override
-  String get tourStorage => keepWords(super.tourStorage);
-
-  @override
-  String get tourBattle => keepWords(super.tourBattle);
-
-  @override
-  String get tourShop => keepWords(super.tourShop);
-
-  @override
-  String get tourSwitch => keepWords(super.tourSwitch);
 
   @override
   String get missionGuideHunt => keepWords(super.missionGuideHunt);

@@ -76,7 +76,11 @@ void mountGuildRoutes(
     switch (it.kind) {
       case 'materials':
         final each =
-            (materialAmountMult(run, save.stageNumber) *
+            (materialAmountMult(
+                      run,
+                      save.stageNumber,
+                      tier: save.difficultyTier,
+                    ) *
                     run.exchangeKillsPerHour *
                     it.hours /
                     3)

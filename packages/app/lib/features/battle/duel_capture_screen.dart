@@ -76,6 +76,98 @@ class _Scene {
 }
 
 const _scenes = <_Scene>[
+  // 2026-12 릴스 맞히기 편 — 승자·결말을 묶지 않는다(맞히기는 누가 이겨도 성립).
+  // 예전처럼 '불리한 쪽이 특정 결말로' 묶으면 4000판 안에 없어 재생이 안 됐다(n02·n04 등).
+  _Scene(
+    '왕사슴벌레 88 vs 넓적사슴벌레 88',
+    _Shot('stag_giant', 88, Element.metal, Temperament.steadfast),
+    _Shot('stag_flat', 88, Element.wood, Temperament.aggressive),
+    arena: Element.earth,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '톱사슴벌레 72 vs 넓적사슴벌레 86',
+    _Shot('stag_saw', 72, Element.earth, Temperament.aggressive),
+    _Shot('stag_flat', 86, Element.metal, Temperament.steadfast),
+    arena: Element.wood,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '왕사마귀 90 vs 장수말벌 45',
+    _Shot('mantis_giant', 90, Element.wood, Temperament.cautious),
+    _Shot('hornet_giant', 45, Element.fire, Temperament.cunning),
+    arena: Element.fire,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '사슴벌레 76 vs 톱사슴벌레 70',
+    _Shot('stag_miyama', 76, Element.earth, Temperament.aggressive),
+    _Shot('stag_saw', 70, Element.wood, Temperament.fickle),
+    arena: Element.wood,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '장수풍뎅이 80 vs 왕사마귀 88',
+    _Shot('rhino_japanese', 80, Element.fire, Temperament.aggressive),
+    _Shot('mantis_giant', 88, Element.metal, Temperament.cunning),
+    arena: Element.earth,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '장수하늘소 110 vs 왕사슴벌레 85',
+    _Shot('longhorn_relict', 110, Element.wood, Temperament.steadfast),
+    _Shot('stag_giant', 85, Element.metal, Temperament.aggressive),
+    arena: Element.water,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '애사슴벌레 50 vs 톱사슴벌레 68',
+    _Shot('stag_dorcus', 50, Element.water, Temperament.steadfast),
+    _Shot('stag_saw', 68, Element.fire, Temperament.aggressive),
+    arena: Element.water,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '넓적배사마귀 66 vs 장수말벌 44',
+    _Shot('mantis_widebelly', 66, Element.wood, Temperament.aggressive),
+    _Shot('hornet_giant', 44, Element.metal, Temperament.cunning),
+    arena: Element.metal,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '방아깨비 78 vs 왕사마귀 80',
+    _Shot('grasshopper_longheaded', 78, Element.earth, Temperament.fickle),
+    _Shot('mantis_giant', 80, Element.wood, Temperament.aggressive),
+    arena: Element.earth,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '장수풍뎅이 84 vs 넓적사슴벌레 84',
+    _Shot('rhino_japanese', 84, Element.fire, Temperament.steadfast),
+    _Shot('stag_flat', 84, Element.water, Temperament.aggressive),
+    arena: Element.metal,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '물장군 70 vs 장수하늘소 105',
+    _Shot('water_bug_giant', 70, Element.water, Temperament.aggressive),
+    _Shot('longhorn_relict', 105, Element.fire, Temperament.steadfast),
+    arena: Element.water,
+    maxSeconds: 20,
+  ),
+  _Scene(
+    '무지개 사슴벌레 74 vs 두점박이사슴벌레 62',
+    _Shot(
+      'stag_miyama',
+      74,
+      Element.metal,
+      Temperament.aggressive,
+      variant: BugVariant.rainbow,
+    ),
+    _Shot('stag_twospot', 62, Element.wood, Temperament.cautious),
+    arena: Element.wood,
+    maxSeconds: 20,
+  ),
   _Scene(
     '장수풍뎅이 vs 왕사슴벌레',
     _Shot('rhino_japanese', 84, Element.fire, Temperament.aggressive),

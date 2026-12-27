@@ -66,6 +66,7 @@ class Species {
     this.availableFrom,
     this.availableUntil,
     this.gradeScale = 1,
+    this.wildFromTier = 0,
     this.metamorphosis = Metamorphosis.complete,
     this.duelRole,
   });
@@ -143,6 +144,9 @@ class Species {
   /// 싸우도록 리그전으로 맞춘 값(`server/tool/grade_duel_sim.dart --league --fit`). 개체 등급이 켜졌을 때만 쓴다.
   final double gradeScale;
 
+  /// 가 본 최고 난이도가 이 값 이상이어야 야생에 나온다(0 = 처음부터 · 1 = 보통). 알 뽑기는 상관없다.
+  final int wildFromTier;
+
   /// 결투 팀 역할(1.0.21 D3) — 3마리 결투에서 팀 전체에 주는 오라 능력치. 없거나 모르는 값이면 null(오라 없음).
   final DuelRole? duelRole;
 
@@ -187,6 +191,7 @@ class Species {
           ? null
           : DateTime.parse(json['until'] as String).toUtc(),
       gradeScale: (json['gradeScale'] as num?)?.toDouble() ?? 1,
+      wildFromTier: (json['wildFromTier'] as num?)?.toInt() ?? 0,
       metamorphosis: Metamorphosis.fromKey(json['metamorphosis'] as String?),
       duelRole: DuelRole.fromKeyOrNull(json['duelRole'] as String?),
     );
@@ -211,6 +216,7 @@ class Species {
     if (availableUntil != null) 'until': availableUntil!.toIso8601String(),
     if (metamorphosis != Metamorphosis.complete)
       'metamorphosis': metamorphosis.key,
+    if (wildFromTier > 0) 'wildFromTier': wildFromTier,
     if (duelRole != null) 'duelRole': duelRole!.key,
   };
 

@@ -90,6 +90,7 @@ class PetConfig {
     this.variantWildChance = 0,
     this.gachaJellyCost = 0,
     this.gachaVariantChance = 0,
+    this.gachaPickupChance = 0,
     this.gachaEpicPity = 0,
     this.gachaPityGrade = Grade.legendary,
     this.gachaWeights = const {},
@@ -306,6 +307,43 @@ class PetConfig {
 
   /// 뽑기의 이색 확률 — 야생(1/300)보다 훨씬 높다(1/30). 뽑기의 값어치 축.
   final double gachaVariantChance;
+
+  /// 이번 주 곤충(2026-12-27) — 뽑기에서 그 종이 나올 확률. 나머지 종은 남은 몫을 고르게 나눈다. 0 = 끔.
+  /// 희귀도·개체 등급·이색·천장은 그대로다.
+  final double gachaPickupChance;
+
+  /// 이번 주([weekId] = 결투 시즌 시작 날짜 `yyyy-mm-dd`) 뽑기에서 잘 나오는 종. 꺼졌거나 날짜를 못 읽으면 null.
+  /// 종 수와 서로소인 보폭으로 돌아 모든 종이 한 번씩 나온 뒤에야 되풀이된다(심연 주간 변이와 같은 방식).
+  Species? gachaPickupOf(String? weekId, List<Species> pool) {
+    final n = pool.length;
+    final day = weekId == null
+        ? null
+        : DateTime.tryParse('${weekId}T00:00:00Z');
+    if (gachaPickupChance <= 0 || n < 2 || day == null) return null;
+    final week = day.millisecondsSinceEpoch ~/ (7 * 86400000);
+    var step = 7;
+    while (step.gcd(n) != 1) {
+      step++;
+    }
+    return pool[(week * step) % n];
+  }
+
+  /// 뽑기에서 나올 종 하나 — [pickup] 이면 [gachaPickupChance], 나머지는 고르게.
+  Species drawGachaSpecies(
+    math.Random rng,
+    List<Species> pool,
+    Species? pickup,
+  ) {
+    if (pickup == null || pool.length < 2) {
+      return pool[rng.nextInt(pool.length)];
+    }
+    if (rng.nextDouble() < gachaPickupChance) return pickup;
+    final rest = [
+      for (final s in pool)
+        if (s.id != pickup.id) s,
+    ];
+    return rest[rng.nextInt(rest.length)];
+  }
 
   /// N회 뽑을 때마다 [gachaPityGrade] 이상 보장(천장). 0 = 천장 없음.
   final int gachaEpicPity;
@@ -677,6 +715,7 @@ class PetConfig {
       variantWildChance: (json['variantWildChance'] as num?)?.toDouble() ?? 0,
       gachaJellyCost: (json['gachaJellyCost'] as num?)?.toInt() ?? 0,
       gachaVariantChance: (json['gachaVariantChance'] as num?)?.toDouble() ?? 0,
+      gachaPickupChance: (json['gachaPickupChance'] as num?)?.toDouble() ?? 0,
       gachaEpicPity: (json['gachaEpicPity'] as num?)?.toInt() ?? 0,
       gachaPityGrade:
           Grade.fromKeyOrNull(json['gachaPityGrade'] as String? ?? '') ??

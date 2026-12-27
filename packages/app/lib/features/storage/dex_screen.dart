@@ -57,6 +57,10 @@ class DexScreen extends ConsumerWidget {
             variants: save.dexVariants,
           );
 
+    final setStages = cfg == null
+        ? const <String, int>{}
+        : dexSetStages(save, cfg);
+
     final bugGrid = GridView.builder(
       padding: EdgeInsets.fromLTRB(
         12,
@@ -98,8 +102,9 @@ class DexScreen extends ConsumerWidget {
         ),
       );
     }
+    final sets = cfg?.sets ?? const <DexSet>[];
     return DefaultTabController(
-      length: 2,
+      length: sets.isEmpty ? 2 : 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(l.dexTitle),
@@ -112,6 +117,13 @@ class DexScreen extends ConsumerWidget {
               Tab(
                 text: '${l.dexTabBosses} ${bosses.length}/${bossSlots.length}',
               ),
+              if (sets.isNotEmpty)
+                Tab(
+                  text:
+                      '${l.dexTabSets} '
+                      '${sets.fold(0, (a, s) => a + s.stageOf(setStages))}'
+                      '/${sets.length * cfg!.setStages.length}',
+                ),
             ],
           ),
         ),
@@ -131,6 +143,16 @@ class DexScreen extends ConsumerWidget {
                     bosses,
                     bossSlots,
                   ),
+                  if (sets.isNotEmpty)
+                    _setList(
+                      context,
+                      l,
+                      locale,
+                      data.speciesById,
+                      cfg!,
+                      save,
+                      setStages,
+                    ),
                 ],
               ),
             ),
@@ -139,6 +161,214 @@ class DexScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// 도감 세트(2026-12-27) — 다음 단계를 채운 종은 밝게, 아직인 종은 흐리게 + 남은 것.
+  Widget _setList(
+    BuildContext context,
+    AppLocalizations l,
+    String locale,
+    Map<String, Species> byId,
+    DexConfig cfg,
+    SaveGame save,
+    Map<String, int> stages,
+  ) => ListView(
+    padding: EdgeInsets.fromLTRB(
+      12,
+      10,
+      12,
+      12 + MediaQuery.viewPaddingOf(context).bottom,
+    ),
+    children: [
+      Row(
+        children: [
+          gameIcon(
+            'dex_set',
+            size: 24,
+            fallback: Icons.collections_bookmark_rounded,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              l.dexSetsHint,
+              style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 11.5),
+            ),
+          ),
+        ],
+      ),
+      for (final s in cfg.sets) _setCard(l, locale, byId, cfg, save, s, stages),
+    ],
+  );
+
+  Widget _setCard(
+    AppLocalizations l,
+    String locale,
+    Map<String, Species> byId,
+    DexConfig cfg,
+    SaveGame save,
+    DexSet s,
+    Map<String, int> stages,
+  ) {
+    final stage = s.stageOf(stages);
+    final done = stage >= cfg.setStages.length;
+    final next = done ? null : cfg.setStages[stage];
+    // 지금 채우는 단계(다 채웠으면 마지막 단계) 기준으로 종마다 됐는지 본다.
+    final target = done ? stage : stage + 1;
+    bool met(String id) => (stages[id] ?? 0) >= target;
+    final n = s.species.where(met).length;
+    final wins = speciesDuelWins(save);
+    final grade = potentialText(l, next?.potential ?? 1, true);
+    final goal = next == null
+        ? ''
+        : stage == 0
+        ? l.dexSetGoal1(cfg.conquerLevel)
+        : next.potential >= kPotentialMax
+        ? l.dexSetGoalMax(grade, next.wins)
+        : l.dexSetGoal(grade, next.wins);
+    String bonus(int at) => passiveText(
+      l,
+      SpeciesPassive(statKey: s.stat.key, value: cfg.setValueAt(s, at)),
+    );
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: stage > 0 ? const Color(0x33EBA52F) : const Color(0x22000000),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: done ? _honey : const Color(0x22FFFFFF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  s.name.resolve(locale),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              if (stage > 0) ...[
+                Text(
+                  l.dexSetStage(stage),
+                  style: const TextStyle(
+                    color: Color(0xFF9BE07A),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12.5,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                '$n/${s.species.length}',
+                style: const TextStyle(
+                  color: _honey,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          if (stage > 0)
+            Text(
+              '✓ ${bonus(stage)}',
+              style: const TextStyle(
+                color: Color(0xFF9BE07A),
+                fontWeight: FontWeight.w800,
+                fontSize: 12.5,
+              ),
+            ),
+          Text(
+            next == null
+                ? l.dexSetDone
+                : '${l.dexSetNext(goal)}'
+                      ' → ${bonus(target)}',
+            style: const TextStyle(
+              color: Color(0xB3FFFFFF),
+              fontWeight: FontWeight.w700,
+              fontSize: 11.5,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final id in s.species)
+                if (byId[id] case final sp?)
+                  SizedBox(
+                    width: 58,
+                    child: Column(
+                      children: [
+                        Opacity(
+                          opacity: met(id) ? 1 : 0.35,
+                          child: bugStageImage(
+                            id,
+                            LifeStage.adult,
+                            size: 44,
+                            fallback: bugAvatar(sp, size: 40),
+                          ),
+                        ),
+                        Text(
+                          sp.name.resolve(locale),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                          ),
+                        ),
+                        if (next != null && stage == 0)
+                          _need(
+                            'Lv.${save.dex[id]?.maxLevel ?? 0}/${cfg.conquerLevel}',
+                            met(id),
+                          )
+                        else if (next != null) ...[
+                          _need(
+                            save.dex[id] == null
+                                ? '—'
+                                : potentialText(
+                                    l,
+                                    save.dex[id]!.maxPotential,
+                                    true,
+                                  ),
+                            (save.dex[id]?.maxPotential ?? 0) >= next.potential,
+                          ),
+                          _need(
+                            l.dexSetWins(
+                              (wins[id] ?? 0).clamp(0, next.wins),
+                              next.wins,
+                            ),
+                            (wins[id] ?? 0) >= next.wins,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 종 칸 아래 작은 줄 — 채운 조건은 초록, 남은 조건은 꿀색.
+  Widget _need(String text, bool ok) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      ok ? '✓ $text' : text,
+      style: TextStyle(
+        color: ok ? const Color(0xFF9BE07A) : _honey,
+        fontSize: 10,
+        fontWeight: FontWeight.w800,
+      ),
+    ),
+  );
 
   /// 보스 수집 — 난이도마다 11칸. 안 잡은 보스는 **검은 실루엣**(2026-09-15 확정).
   Widget _bossList(
@@ -335,6 +565,9 @@ class DexScreen extends ConsumerWidget {
   }) {
     final discovered = save.dexDiscovered;
     final conquered = save.dexConqueredWith(cfg?.conquerLevel ?? 1);
+    final cap = cfg?.bonusSpeciesCap ?? 0;
+    final conqueredBonus = conquered.clamp(0, cap);
+    final discoveredBonus = discovered.clamp(0, cap);
     return Container(
       color: const Color(0xFF15200D),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -375,9 +608,13 @@ class DexScreen extends ConsumerWidget {
             // 지금 붙어 있는 영구 보너스 — "모으면 세진다"가 숫자로 보여야 한다.
             Text(
               l.dexBonusSummary(
-                (cfg.attackPerConquer * conquered * 100).toStringAsFixed(1),
-                (cfg.hpPerConquer * conquered * 100).toStringAsFixed(1),
-                (cfg.rewardPerDiscover * discovered * 100).toStringAsFixed(1),
+                (cfg.attackPerConquer * conqueredBonus * 100).toStringAsFixed(
+                  1,
+                ),
+                (cfg.hpPerConquer * conqueredBonus * 100).toStringAsFixed(1),
+                (cfg.rewardPerDiscover * discoveredBonus * 100).toStringAsFixed(
+                  1,
+                ),
               ),
               style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 11.5),
             ),
@@ -486,7 +723,11 @@ class DexScreen extends ConsumerWidget {
       size: 54,
       fallback: bugAvatar(sp, size: 46),
     );
-    return GestureDetector(
+    final cfg = ProviderScope.containerOf(
+      context,
+    ).read(gameDataProvider).value?.dexConfig;
+    final big = found && cfg != null && isBigCatch(entry, sp, cfg);
+    final tile = GestureDetector(
       onTap: () => _detail(context, l, locale, sp, entry),
       child: Container(
         padding: const EdgeInsets.all(6),
@@ -600,10 +841,10 @@ class DexScreen extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (conquered)
-                          const Icon(
-                            Icons.verified_rounded,
-                            size: 12,
-                            color: _honey,
+                          gameIcon(
+                            'dex_conquer',
+                            size: 14,
+                            fallback: Icons.verified_rounded,
                           ),
                         if (variant)
                           gameImage(
@@ -622,7 +863,25 @@ class DexScreen extends ConsumerWidget {
         ),
       ),
     );
+    if (!big) return tile;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        tile,
+        Positioned(top: 4, right: 4, child: _bigStamp(l, 24)),
+      ],
+    );
   }
+
+  /// "대물" 도장(2026-12-27) — 최대 크기에 가까운 개체를 잡아 본 종. 표시만(능력치 없음).
+  Widget _bigStamp(AppLocalizations l, double size) => Semantics(
+    label: l.dexBig,
+    child: gameIcon(
+      'dex_big',
+      size: size,
+      fallback: Icons.workspace_premium_rounded,
+    ),
+  );
 
   void _detail(
     BuildContext context,
@@ -633,6 +892,8 @@ class DexScreen extends ConsumerWidget {
   ) {
     final found = entry != null;
     final need = _needLevel(context);
+    final container = ProviderScope.containerOf(context);
+    final dexCfg = container.read(gameDataProvider).value?.dexConfig;
     // 개체 등급(2026-10-11) — 켜지면 "최고 포텐셜 N★" 대신 "최고 등급 이름".
     final gradeOn =
         ProviderScope.containerOf(
@@ -667,7 +928,7 @@ class DexScreen extends ConsumerWidget {
         children: [
           if (!found)
             Text(
-              l.dexNotFound,
+              sp.wildFromTier > 0 ? l.dexNotFoundLater : l.dexNotFound,
               style: const TextStyle(color: Color(0x99FFFFFF), height: 1.4),
             )
           else ...[
@@ -759,6 +1020,17 @@ class DexScreen extends ConsumerWidget {
                 l.dexBestRarity,
                 entry.maxRarity == null ? '—' : gradeLabel(l, entry.maxRarity!),
               ),
+            if (dexCfg != null)
+              _row(
+                l.dexBigStamp,
+                isBigCatch(entry, sp, dexCfg)
+                    ? l.dexConqueredYes
+                    : l.dexBigNeed((dexCfg.bigSizeRatio * 100).round()),
+              ),
+            _row(
+              l.dexDuelWins,
+              '${speciesDuelWins(container.read(saveControllerProvider).requireValue)[sp.id] ?? 0}',
+            ),
             // 미달이면 **얼마나 남았는지** 보여준다 — "아니오"만 뜨면 무엇을
             // 해야 하는지 알 수 없다(수련 레벨이 기준이라는 걸 화면에서 처음 본다).
             _row(

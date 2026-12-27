@@ -9,6 +9,8 @@ class BugRarityConfig {
   const BugRarityConfig({
     this.enabled = false,
     this.wildWeights = const [52, 28, 14, 5, 1],
+    this.wildWeightsByTier = const [],
+    this.hatchTierMult = const [],
     this.gachaWeights = const [0, 25, 30, 28, 17],
     this.huntMult = const [0.90, 1.00, 1.15, 1.35, 1.60],
     this.duelMult = const [1.0, 1.0, 1.0, 1.0, 1.0],
@@ -21,6 +23,24 @@ class BugRarityConfig {
 
   /// 야생·짝짓기 희귀도 확률(일반 → 전설). 업데이트 전 곤충도 이 표로 새로 굴린다(사장님 확정 C안).
   final List<double> wildWeights;
+
+  /// 난이도마다 야생 희귀도 확률(보통부터 — 쉬움은 [wildWeights], 2026-12-27). 희귀도는 여전히 [wildWeights] + id 롤로 정해지고,
+  /// 이 표는 **어떤 id 를 뽑을지**만 정한다([wildBugId]) — 세이브·서버 검사는 그대로다.
+  final List<List<double>> wildWeightsByTier;
+
+  /// 가 본 최고 난이도마다 부화 시간 배율(쉬움부터) — 귀한 알이 늘어 부화기가 막히는 만큼 돌려준다. 비면 1.
+  final List<double> hatchTierMult;
+
+  double hatchMultAt(int topTier) => hatchTierMult.isEmpty
+      ? 1
+      : hatchTierMult[topTier.clamp(0, hatchTierMult.length - 1)];
+
+  /// [tier](0 쉬움 ~ 3 극한)에서 주운 알의 희귀도 확률.
+  List<double> wildWeightsAt(int tier) => tier <= 0 || wildWeightsByTier.isEmpty
+      ? wildWeights
+      : wildWeightsByTier[tier > wildWeightsByTier.length
+            ? wildWeightsByTier.length - 1
+            : tier - 1];
 
   /// 알 뽑기·결제 알(`gc`) 희귀도 확률(일반 → 전설).
   final List<double> gachaWeights;
@@ -135,6 +155,11 @@ class BugRarityConfig {
     return BugRarityConfig(
       enabled: j['enabled'] as bool? ?? false,
       wildWeights: dl('wildWeights', d.wildWeights),
+      hatchTierMult: dl('hatchTierMult', d.hatchTierMult),
+      wildWeightsByTier: [
+        for (final row in (j['wildWeightsByTier'] as List?) ?? const [])
+          [for (final x in row as List) (x as num).toDouble()],
+      ],
       gachaWeights: dl('gachaWeights', d.gachaWeights),
       huntMult: dl('huntMult', d.huntMult),
       duelMult: dl('duelMult', d.duelMult),

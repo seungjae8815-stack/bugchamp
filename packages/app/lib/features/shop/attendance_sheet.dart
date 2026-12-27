@@ -382,7 +382,7 @@ class _AttendanceBodyState extends ConsumerState<_AttendanceBody> {
     required bool pass,
     required bool locked,
   }) {
-    final chips = _chips(g);
+    final chips = grantChips(g);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       decoration: BoxDecoration(
@@ -449,30 +449,30 @@ class _AttendanceBodyState extends ConsumerState<_AttendanceBody> {
       ),
     );
   }
+}
 
-  /// 보상에 든 물건마다 (그림, 수량) — 이미 있는 그림만 쓴다.
-  List<(Widget, int)> _chips(IapGrant g) {
-    const size = 26.0;
-    Widget fairy(String name) => gameImage(
-      'assets/images/fairies/$name.webp',
-      width: size,
-      height: size,
-      fallback: const Icon(Icons.auto_awesome_rounded, color: kHoney, size: 20),
-    );
-    return [
-      if (g.jelly > 0) (jellyIcon(size: size), g.jelly),
-      if (g.fairyDust > 0) (fairy('fairy_dust'), g.fairyDust),
-      for (final e in g.skillGradeShards.entries)
-        (
-          skillShardImage(
-            Grade.fromKeyOrNull(e.key) ?? Grade.rare,
-            size: size,
-            wild: true,
-          ),
-          e.value,
+/// 보상에 든 물건마다 (그림, 수량) — 이미 있는 그림만 쓴다.
+List<(Widget, int)> grantChips(IapGrant g) {
+  const size = 26.0;
+  Widget fairy(String name) => gameImage(
+    'assets/images/fairies/$name.webp',
+    width: size,
+    height: size,
+    fallback: const Icon(Icons.auto_awesome_rounded, color: kHoney, size: 20),
+  );
+  return [
+    if (g.jelly > 0) (jellyIcon(size: size), g.jelly),
+    if (g.fairyDust > 0) (fairy('fairy_dust'), g.fairyDust),
+    for (final e in g.skillGradeShards.entries)
+      (
+        skillShardImage(
+          Grade.fromKeyOrNull(e.key) ?? Grade.rare,
+          size: size,
+          wild: true,
         ),
-      for (final e in g.fairyAccelerators.entries) (fairy(e.key), e.value),
-      for (final e in g.fairyEggs.entries) (fairy('fairy_egg'), e.value),
-    ];
-  }
+        e.value,
+      ),
+    for (final e in g.fairyAccelerators.entries) (fairy(e.key), e.value),
+    for (final e in g.fairyEggs.entries) (fairy('fairy_egg'), e.value),
+  ];
 }

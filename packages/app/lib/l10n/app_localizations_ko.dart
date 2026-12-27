@@ -639,7 +639,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String offlineBugsBlocked(int count) {
-    return '칸이 없어\n알 $count개를 놓쳤어요';
+    return '채집함이 가득 차서\n새 알을 받지 못했어요';
   }
 
   @override
@@ -2190,7 +2190,481 @@ class AppLocalizationsKo extends AppLocalizations {
   String get incubatorNoEggs => '부화할 알이 없어요';
 
   @override
-  String get incubatorHint => '빈 캡슐을 눌러 알을 넣고, 완료되면 눌러 수령하세요';
+  String get incubatorHint =>
+      '알은 칸이 비면 자동으로 들어가고, 다 되면 자동으로 부화해요.\n먼저 보고 싶은 알은 채집함에서 \'먼저 부화하기\'를 누르세요.';
+
+  @override
+  String hatchNewView(String n) {
+    return '새로 부화한 곤충 $n마리 보기';
+  }
+
+  @override
+  String hatchTidyBtn(String n) {
+    return '한 번에 정리 ($n마리)';
+  }
+
+  @override
+  String get hatchTidyTitle => '한 번에 정리';
+
+  @override
+  String hatchTidyBody(String n) {
+    return '새로 부화한 곤충 $n마리를 같은 종의 가장 귀한 곤충에게 먹여요.\n처음 보는 종, 더 귀하게 태어난 곤충, 뽑기 곤충, 이색 곤충은 남겨 둬요.';
+  }
+
+  @override
+  String hatchTidyDone(String n, String ups) {
+    return '$n마리를 정리했어요 · 희귀도가 오른 곤충 $ups마리';
+  }
+
+  @override
+  String get hatchTidyAuto => '부화하면 자동으로 정리';
+
+  @override
+  String get hatchTidyAutoSub => '곤충학자 패스 혜택';
+
+  @override
+  String get hatchAutoSwitch => '자동 부화';
+
+  @override
+  String get hatchTidyAutoPassBody =>
+      '부화한 곤충을 같은 종의 가장 귀한 곤충에게 자동으로 먹여요.\n곤충학자 패스가 있으면 켤 수 있어요.';
+
+  @override
+  String get incubatorHintManual => '빈 캡슐을 눌러 알을 넣고, 완료되면 눌러 수령하세요';
+
+  @override
+  String get newbieTitle => '신규 7일 미션';
+
+  @override
+  String get newbieSub => '하루에 한 칸씩 열려요. 마감이 없으니 천천히 해도 돼요';
+
+  @override
+  String newbieDayN(String n) {
+    return '$n일째';
+  }
+
+  @override
+  String get newbieGot => '받음';
+
+  @override
+  String get newbieLocked => '아직 열리지 않았어요';
+
+  @override
+  String get tierKeepTitle => '그대로 가져가요';
+
+  @override
+  String tierKeepBugs(int n) {
+    return '곤충 $n마리 (훈련·등급도 그대로)';
+  }
+
+  @override
+  String tierKeepGear(int n) {
+    return '끼고 있는 장비 $n개';
+  }
+
+  @override
+  String tierKeepDex(int n) {
+    return '도감 $n종';
+  }
+
+  @override
+  String tierKeepSkill(int n) {
+    return '열어 둔 스킬 $n개';
+  }
+
+  @override
+  String tierKeepResearch(int n) {
+    return '연구 레벨 합 $n';
+  }
+
+  @override
+  String get tierKeepRest => '젤리·화석·요정';
+
+  @override
+  String get tierResetTitle => '처음부터 다시 올려요';
+
+  @override
+  String get tierResetBody =>
+      '레벨 · 능력치 강화 · 골드 · 재료(키틴·미네랄·수액) · 사냥터\n\n몬스터는 더 강해지지만 보상도 커져요. 랭킹은 난이도를 먼저 봐서 레벨이 낮아도 위로 올라가요.';
+
+  @override
+  String get breedPreviewTitle => '자식 예상';
+
+  @override
+  String get breedPreviewTrait => '특성';
+
+  @override
+  String breedPreviewNewTrait(String p) {
+    return '새 특성 $p';
+  }
+
+  @override
+  String get breedPreviewShiny => '이색';
+
+  @override
+  String get breedPreviewSize => '부모 평균 안팎';
+
+  @override
+  String get breedPreviewRarity => '희귀도';
+
+  @override
+  String get breedPreviewRandom => '부모와 상관없이 새로 정해져요';
+
+  @override
+  String upgradeLockedMore(int n) {
+    return '보스를 잡으면 강화 $n종이 더 열려요';
+  }
+
+  @override
+  String get unlockedNew => '새로 열렸어요!';
+
+  @override
+  String tabLocked(int n) {
+    return '사냥터 보스를 $n마리 더 잡으면 열려요';
+  }
+
+  @override
+  String get badgeNew => 'NEW';
+
+  @override
+  String get duelChestTitle => '매일 결투 상자';
+
+  @override
+  String get duelChestClaim => '받기';
+
+  @override
+  String get duelChestGot => '결투 상자를 열었어요!';
+
+  @override
+  String get duelChestDone => '오늘 상자는 받았어요. 내일 또 열려요.';
+
+  @override
+  String duelChestHint(int n) {
+    return '오늘 결투를 $n번 끝내면 열려요. 져도 세요.';
+  }
+
+  @override
+  String get defenseLogTitle => '방어 기록';
+
+  @override
+  String get defenseLogSub => '다른 유저가 내 방어팀에 도전한 최근 20경기예요. 출정 곤충이 그대로 방어팀이에요.';
+
+  @override
+  String get defenseLogEmpty => '아직 도전해 온 유저가 없어요.';
+
+  @override
+  String get defenseHeld => '방어 성공';
+
+  @override
+  String get defenseLost => '방어 실패';
+
+  @override
+  String agoMinutes(int n) {
+    return '$n분 전';
+  }
+
+  @override
+  String agoHours(int n) {
+    return '$n시간 전';
+  }
+
+  @override
+  String agoDays(int n) {
+    return '$n일 전';
+  }
+
+  @override
+  String gachaPickupTitle(String name) {
+    return '이번 주 곤충 · $name';
+  }
+
+  @override
+  String gachaPickupSub(String p, String left) {
+    return '뽑을 때마다 $p% 확률로 나와요 · $left 뒤 바뀌어요';
+  }
+
+  @override
+  String get eggOddsRarityHead => '희귀도';
+
+  @override
+  String get eggOddsKindHead => '곤충 종류';
+
+  @override
+  String eggOddsPickup(String name, String p) {
+    return '이번 주 곤충 $name $p%';
+  }
+
+  @override
+  String eggOddsPickupRest(int n, String p) {
+    return '나머지 $n종 각각 $p%';
+  }
+
+  @override
+  String get eggOddsPickupNote =>
+      '이번 주 곤충은 매주 월요일 오전 9시(한국 시간)에 바뀌어요. 희귀도·등급·이색 확률은 그대로예요.';
+
+  @override
+  String get dexTabSets => '세트';
+
+  @override
+  String get dexSetsHint =>
+      '한 세트의 곤충을 모두 정복하면 사냥 보너스를 영구히 받아요. 단계가 오를수록 보너스가 커져요.';
+
+  @override
+  String get festivalTitle => '숲 축제';
+
+  @override
+  String festivalLeft(int n) {
+    return '$n일 남음';
+  }
+
+  @override
+  String festivalShopOnly(int n) {
+    return '할 일은 끝났어요 · 교환은 $n일 남음';
+  }
+
+  @override
+  String get festivalSub =>
+      '할 일을 하고 받은 도토리를 교환소에서 바꿔요. 할 일은 매일 자정(한국 시간)에 새로 시작해요. 남은 도토리는 다음 축제로 넘어가지 않아요.';
+
+  @override
+  String get festivalTasks => '오늘 할 일';
+
+  @override
+  String get festivalShop => '교환소';
+
+  @override
+  String festivalStock(int n) {
+    return '$n번 남음';
+  }
+
+  @override
+  String get festivalSoldOut => '다 바꿨어요';
+
+  @override
+  String get festivalGot => '도토리를 받았어요';
+
+  @override
+  String festivalBought(String name) {
+    return '$name 받았어요';
+  }
+
+  @override
+  String get festivalNeed => '도토리가 모자라요';
+
+  @override
+  String get festivalEggNote => '보스 알은 채집함에 자리가 나면 들어와요';
+
+  @override
+  String get tierMoreTitle => '새 난이도에서 좋아져요';
+
+  @override
+  String tierMoreRarity(String a, String b) {
+    return '주운 알이 전설 희귀도일 확률 $a% → $b%';
+  }
+
+  @override
+  String tierMoreHatch(String p) {
+    return '부화 시간 $p% 단축';
+  }
+
+  @override
+  String guideRarityTier(String rows) {
+    return '난이도가 높을수록 주운 알이 귀하고, 가 본 난이도가 높을수록 부화가 빨라요.\n$rows';
+  }
+
+  @override
+  String dexSetStage(int n) {
+    return '$n단계';
+  }
+
+  @override
+  String dexSetGoal1(int level) {
+    return '정복하기(수련 $level레벨)';
+  }
+
+  @override
+  String dexSetGoal(String grade, int wins) {
+    return '$grade 등급 이상 · 결투 $wins승씩';
+  }
+
+  @override
+  String dexSetGoalMax(String grade, int wins) {
+    return '$grade 등급 · 결투 $wins승씩';
+  }
+
+  @override
+  String dexSetNext(String goal) {
+    return '다음 단계: 모두 $goal';
+  }
+
+  @override
+  String dexSetWins(int now, int need) {
+    return '$now/$need승';
+  }
+
+  @override
+  String get dexSetDone => '끝까지 채웠어요!';
+
+  @override
+  String get dexDuelWins => '결투에서 이긴 판';
+
+  @override
+  String get dexBig => '대물';
+
+  @override
+  String get dexBigStamp => '대물 도장';
+
+  @override
+  String dexBigNeed(int pct) {
+    return '최대 크기의 $pct% 이상';
+  }
+
+  @override
+  String get dexNotFoundLater =>
+      '아직 만나지 못한 곤충이에요. 보통 난이도에 들어서면 야생에 나타나고, 알 뽑기에서는 지금도 만날 수 있어요.';
+
+  @override
+  String get tierNewBugs => '새로운 곤충이 야생에 나타나요';
+
+  @override
+  String get worldBossTitle => '월드 보스';
+
+  @override
+  String get worldBossOffline => '월드 보스를 불러오지 못했어요. 연결을 확인해 주세요.';
+
+  @override
+  String get worldBossRetry => '다시 시도';
+
+  @override
+  String get worldBossGot => '상자를 받았어요!';
+
+  @override
+  String get worldBossClosed => '이번 주 보스는 끝났어요 · 월요일에 새 보스';
+
+  @override
+  String get worldBossBadBug => '지금은 내보낼 수 없는 곤충이 있어요';
+
+  @override
+  String worldBossPick(int n) {
+    return '내보낼 곤충 (최대 $n마리)';
+  }
+
+  @override
+  String get worldBossWeakTag => '약점';
+
+  @override
+  String worldBossWeak(String element) {
+    return '약점 $element';
+  }
+
+  @override
+  String worldBossLeft(String time) {
+    return '$time 남음';
+  }
+
+  @override
+  String get worldBossTeam => '출전할 곤충';
+
+  @override
+  String get worldBossNoAdult => '다 자란 곤충이 있어야 싸울 수 있어요. 부화기에서 곤충을 키워 보세요.';
+
+  @override
+  String worldBossAttack(int left, int max) {
+    return '공격하기 (오늘 $left/$max)';
+  }
+
+  @override
+  String worldBossNote(int n) {
+    return '공격하면 화석 $n개를 받아요. 곤충은 다치지 않아요.';
+  }
+
+  @override
+  String get worldBossBoxTitle => '모두 함께 여는 상자';
+
+  @override
+  String get worldBossBoxNote =>
+      '모두가 넣은 피해가 쌓이면 상자가 열려요. 이번 주에 한 번이라도 공격하면 열린 상자를 모두 받아요.';
+
+  @override
+  String get worldBossClaim => '열린 상자 받기';
+
+  @override
+  String worldBossRank(int n) {
+    return '피해 순위 (참가 $n명)';
+  }
+
+  @override
+  String get worldBossRankEmpty => '아직 아무도 공격하지 않았어요. 첫 공격을 해 보세요!';
+
+  @override
+  String get comebackTitle => '돌아온 걸 환영해요!';
+
+  @override
+  String comebackBody(int days) {
+    return '$days일 넘게 기다렸어요. 다시 시작할 때 쓸 선물이에요.';
+  }
+
+  @override
+  String get comebackEggNote => '알은 채집함에 들어와요. 절반의 확률로 알 뽑기와 같은 알이 나와요';
+
+  @override
+  String get comebackClaimed => '복귀 선물을 받았어요!';
+
+  @override
+  String get newbieClaimed => '신규 미션 보상을 받았어요!';
+
+  @override
+  String get hatchCompareFirst => '이 종은 처음 가져요';
+
+  @override
+  String hatchCompareRarer(String g) {
+    return '가진 것보다 귀해요 (지금 최고 $g)';
+  }
+
+  @override
+  String hatchCompareLessRare(String g) {
+    return '가진 것이 더 귀해요 (최고 $g)';
+  }
+
+  @override
+  String hatchCompareBetter(String a, String b) {
+    return '가진 것보다 좋아요 (평균 $a → $b)';
+  }
+
+  @override
+  String hatchCompareWorse(String a) {
+    return '가진 것이 더 좋거나 같아요 (평균 $a)';
+  }
+
+  @override
+  String get bossEggGot => '보스 알 1개를 받았어요!';
+
+  @override
+  String bossEggWaiting(String n) {
+    return '채집함이 가득 차서 보스 알 $n개가 기다려요\n자리가 나면 들어와요';
+  }
+
+  @override
+  String get hatchOrderLabel => '자동 부화 순서';
+
+  @override
+  String get hatchOrderFast => '빠른 순';
+
+  @override
+  String get hatchOrderRare => '귀한 순';
+
+  @override
+  String get hatchFirstPick => '먼저 부화하기';
+
+  @override
+  String get hatchFirstSub => '칸이 비면 이 알부터 넣어요';
+
+  @override
+  String get hatchFirstOn => '먼저 부화 예약됨';
+
+  @override
+  String get hatchFirstCancel => '눌러서 취소';
 
   @override
   String incubatorCollectAll(int n) {
@@ -2765,6 +3239,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get discoveryOk => '좋아요!';
+
+  @override
+  String get trialDuelHint => '다 자란 곤충은 이렇게 싸워요 — 한 판 해 볼까요?';
+
+  @override
+  String get trialDuelButton => '결투 체험';
+
+  @override
+  String get trialDuelAfter =>
+      '방금은 다 자란 곤충으로 해 본 체험이에요. 잡은 곤충을 성충까지 키우면 아래 전투 탭에서 다른 사람과 겨룰 수 있어요.';
 
   @override
   String rarityAutoFeedBody(String ups, String fodder) {
@@ -6164,7 +6648,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guideLifeBody =>
-      '알 → 유충 → 번데기 → 성충 순서로 자라요. 알은 부화기에 넣어야 유충이 되고, 유충부터는 시간이 지나면 저절로 성충이 돼요. 수련·짝짓기·결투는 성충만 할 수 있어요. 사마귀·메뚜기류·물장군은 번데기 없이 탈피로 자라요(알 → 약충 → 탈피 중 → 성충).';
+      '알 → 유충 → 번데기 → 성충 순서로 자라요. 알은 부화기에 자동으로 들어가 유충이 되고, 유충부터는 시간이 지나면 저절로 성충이 돼요. 수련·짝짓기·결투는 성충만 할 수 있어요. 사마귀·메뚜기류·물장군은 번데기 없이 탈피로 자라요(알 → 약충 → 탈피 중 → 성충).';
 
   @override
   String get guideDuelTitle => '결투';
@@ -9359,7 +9843,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tipPetBody =>
-      '채집함에서 곤충을 펫으로 장착하면 사냥할 때 함께 싸워서 공격·체력이 올라요. 알은 부화기에 넣어 키워요.';
+      '채집함에서 곤충을 펫으로 장착하면 사냥할 때 함께 싸워서 공격·체력이 올라요. 알은 부화기에서 자동으로 부화해요.';
 
   @override
   String get tipGearTitle => '장비를 만들어 보세요';
@@ -9379,26 +9863,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '지금 있는 사냥터예요. 몬스터 100마리를 잡으면 보스에 도전할 수 있고, 보스를 잡으면 다음 사냥터가 열려요.';
 
   @override
-  String get tourBuffs => '버프예요. 켜 두면 골드·공격이 크게 올라요 — 무료로 켤 수 있으니 꼭 켜 두세요.';
-
-  @override
-  String get tourMail =>
-      '편지함이에요. 점심·저녁 일일 보상과 깜짝 선물이 여기로 와요. 선물은 3시간 안에 받아야 해요.';
-
-  @override
   String get tourMission => '미션이에요. 다 채우면 눌러서 보상을 받아요.';
-
-  @override
-  String get tourStorage => '채집함 — 잡은 곤충이 모여요. 알을 부화시키고, 곤충을 펫으로 장착하면 함께 싸워요.';
-
-  @override
-  String get tourBattle => '결투 — 키운 곤충 3마리로 다른 사람과 겨뤄요.';
-
-  @override
-  String get tourShop => '상점 — 젤리·패키지·곤충 알 뽑기가 있어요.';
-
-  @override
-  String get tourSwitch => '누르면 장비·스킬·요정·연구소 탭으로 바뀌어요.';
 
   @override
   String get tourNext => '다음';
@@ -9479,7 +9944,8 @@ class AppLocalizationsKo extends AppLocalizations {
       '짝짓기 — 같은 종 수컷·암컷 성충으로 알을 얻어요. 부모의 속성·기질을 물려받아요.';
 
   @override
-  String get tabTourStorageHatch => '부화기 — 알을 넣어 부화시켜요. 다 되면 눌러서 받아요.';
+  String get tabTourStorageHatch =>
+      '부화기 — 알이 자동으로 들어가 부화해요. 새로 부화한 곤충은 여기서 봐요.';
 
   @override
   String get tabTourBattleTicket =>

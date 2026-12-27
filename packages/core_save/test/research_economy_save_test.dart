@@ -194,6 +194,7 @@ void main() {
         pet: pets,
         bugFind: 1,
         materialFind: 0,
+        seconds: 3600.0 * 5000, // 알 예산은 시간 기준 — 필터를 볼 만큼 알이 나오게 넉넉히
         now: t0,
         rng: Random(7),
         newId: () => 'f${id++}',

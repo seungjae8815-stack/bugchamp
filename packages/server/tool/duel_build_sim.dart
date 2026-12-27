@@ -20,6 +20,7 @@
 //   dart run tool/duel_build_sim.dart --team-eval                    # 종 배율(gradeScale) 점검 — 3마리 경기·1:1·대회
 //   dart run tool/duel_build_sim.dart --team-fit --rounds=10 --m=20000 --vm=60000
 //   dart run tool/duel_build_sim.dart --team-fit --flat ...            # 1.0.22 곤충 희귀도 — 종끼리 50%
+//   dart run tool/duel_build_sim.dart --team-fit --flat --only=new   # 새로 넣은 종만(기존 종 배율 고정, --event-fit 도)
 //   dart run tool/duel_build_sim.dart --rarity-fit --rm=4000           # 1.0.22 희귀도 결투 배율(전설 대 일반 65%)
 //       # 종 배율을 3마리 경기 "종 출전 승률"로 다시 맞춘다(결과 표를 species.json 에 손으로 옮긴다)
 //
@@ -609,6 +610,9 @@ void _teamFit(
   final evSeeds = opt('ev', 4);
   final gain = optD('gain', 2.0);
   final flat = args.contains('--flat');
+  // --only=new: 기존 종 배율은 그대로 두고 나중에 넣은 종(wildFromTier > 0)만 맞춘다(정규화 없음 — 2026-12-27).
+  final onlyNew = args.contains('--only=new');
+  bool frozen(Species s) => onlyNew && s.wildFromTier == 0;
   // 배율 범위(--min=0.5 --max=3.5) — 한 종이 혼자 튀지 않게(그 종은 목표에 못 닿을 수 있다).
   final lo = optD('min', 0.01), hi = optD('max', 100.0);
   // --temp=cunning 처럼 주면 3마리 경기의 기질을 그것 하나로(--aura 표는 교활 고정이다).
@@ -1069,13 +1073,14 @@ void _teamFit(
     final c =
         actions.eventDuelSpec.statCompress ?? actions.duelParams.statCompress;
     final k = math.log(g) / c;
-    var ev = {for (final sp in species) sp.id: 1.0};
+    var ev = {for (final sp in species) sp.id: frozen(sp) ? ev0[sp.id]! : 1.0};
     stdout.writeln(
       '대회 맞추기: 평균 ${mean.toStringAsFixed(1)}웨이브(배율 없음) · 웨이브 1개 ≈ 배율 ×${math.exp(k).toStringAsFixed(3)}',
     );
     for (var r = 0; r < rounds; r++) {
       final w = eventWaves(scale, ev: ev);
       final dev = species
+          .where((sp) => !frozen(sp))
           .map((sp) => (w[sp.id]! - target(sp)).abs())
           .reduce(math.max);
       stdout.writeln('  ${r + 1}회 전: 목표와 최대 차이 ${dev.toStringAsFixed(1)}웨이브');
@@ -1083,7 +1088,11 @@ void _teamFit(
         for (final sp in species)
           sp.id:
               ev[sp.id]! *
-              math.exp(0.8 * math.pow(0.85, r) * k * (target(sp) - w[sp.id]!)),
+              (frozen(sp)
+                  ? 1
+                  : math.exp(
+                      0.8 * math.pow(0.85, r) * k * (target(sp) - w[sp.id]!),
+                    )),
       };
     }
     ev = {for (final sp in species) sp.id: (ev[sp.id]! * 100).round() / 100};
@@ -1134,18 +1143,24 @@ void _teamFit(
   for (var r = 0; r < rounds; r++) {
     final pr = presence(scale, m, 271828);
     final dev = species
+        .where((s) => !frozen(s))
         .map((s) => (pr[s.id]! - goal(s)).abs())
         .reduce(math.max);
     stdout.writeln('  ${r + 1}회 전: 목표와 최대 차이 ${pct(dev)}');
     final step = gain * math.pow(0.85, r);
     for (final s in species) {
+      if (frozen(s)) continue;
       scale[s.id] = scale[s.id]! * math.exp(step * (goal(s) - pr[s.id]!));
     }
     final lm =
         legs.map((s) => scale[s.id]!).reduce((a, b) => a + b) / legs.length;
     scale = {
       for (final s in species)
-        s.id: (scale[s.id]! * legMean / lm).clamp(lo, hi).toDouble(),
+        s.id: frozen(s)
+            ? s0[s.id]!
+            : (scale[s.id]! * (onlyNew ? 1 : legMean / lm))
+                  .clamp(lo, hi)
+                  .toDouble(),
     };
   }
   // 두 자리로(데이터에 그대로 옮길 값).

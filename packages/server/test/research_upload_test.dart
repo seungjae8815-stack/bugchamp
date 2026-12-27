@@ -614,7 +614,7 @@ void main() {
       s,
       s
           .copyWith(
-            bossDex: {'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8'},
+            bossDex: {for (var z = 1; z <= 8; z++) 'e${'$z'.padLeft(2, '0')}'},
             researchSamples: 50 + 8 * rc.bossFirstDrop,
           )
           .toJson(),

@@ -4,6 +4,7 @@ import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 
 import 'save_game.dart';
+import 'tier_progress.dart';
 
 /// 방치 처치 [rolls]번의 곤충·재료 드롭 결과.
 class IdleDrops {
@@ -47,6 +48,9 @@ IdleDrops rollIdleDrops({
   IapConfig? iap,
   required double bugFind,
   required double materialFind,
+
+  /// 이 굴림이 덮는 방치 시간(초) — 알 예산(`RunConfig.eggBudgetOn`)이 켜지면 알 수가 시간으로 정해진다.
+  required double seconds,
   required DateTime now,
   required Random rng,
   required String Function() newId,
@@ -60,19 +64,34 @@ IdleDrops rollIdleDrops({
   var blocked = 0;
   const regular = kRegularMaterials;
 
+  // 알 예산이 켜지면: 굴림당 확률 = 기대 알 수 ÷ 굴림 수 · 천장은 알 수로 세고 드롭을 강제하지 않는다.
+  final budget = run.eggBudgetOn;
+  final eggP = rolls <= 0
+      ? 0.0
+      : idleEggsExpected(
+              run,
+              bugFind: bugFind,
+              seconds: seconds,
+              clears: rolls.toDouble(),
+            ) /
+            rolls;
   for (var i = 0; i < rolls; i++) {
-    final pityDue = run.rarePityKills > 0 && pity >= run.rarePityKills;
-    pity++;
+    final pityDue = run.rarePityAt > 0 && pity >= run.rarePityAt;
+    if (!budget) pity++;
     if (species.isNotEmpty &&
-        (pityDue || rng.nextDouble() < run.bugDropChance * bugFind)) {
+        ((pityDue && !budget) || rng.nextDouble() < eggP)) {
+      if (budget) pity++;
       // 종·희귀도는 앱 실시간 처치·채집망과 같은 함수(곤충 희귀도 — 1.0.22). id 를 먼저 만든다(희귀도가 id 롤).
-      final id = newId();
+      final id = pityDue
+          ? newId()
+          : wildBugId(pet.bugRarity, save.difficultyTier, rng, newId);
       final drop = pickWildDrop(
         rng,
         species,
         run: run,
         pet: pet,
         id: id,
+        topTier: save.topTier,
         now: now,
         pity: pityDue,
       );

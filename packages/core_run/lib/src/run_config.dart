@@ -302,6 +302,8 @@ class RunConfig {
     this.sceneCatchWindow = 1.4,
     this.sceneCatchCooldown = 25,
     this.materialAmountGrowth = 1.0,
+    this.materialFollowsGold = false,
+    this.materialTierMult = const [],
     this.hpAdaptTargetHits = 0,
     this.threatAdaptTargetPct = 0,
     this.threatAdaptPower = 0.85,
@@ -325,6 +327,7 @@ class RunConfig {
     required this.materialDropChance,
     required this.regions,
     required this.upgrades,
+    this.unlockBosses = const {},
     this.stagesPerRegion = 10,
     this.boostStepPerTap = 0.15,
     this.boostMultMax = 5.0,
@@ -377,6 +380,13 @@ class RunConfig {
     this.achievements = const [],
     this.endParkedRewardMult = 1.0,
     this.rarePityKills = 0,
+    this.eggsPerHourOnline = 0,
+    this.eggsPerHourOffline = 0,
+    this.newSpeciesDropShare = 0,
+    this.eggEarlySpecies = 0,
+    this.eggEarlyMult = 1.0,
+    this.bossEggGachaChance = 0,
+    this.rarePityEggs = 0,
     this.dropGradeWeights = const {},
     this.worldGoldMult = 1.0,
     this.worldBossHpMult = 1.0,
@@ -404,6 +414,17 @@ class RunConfig {
   /// 골드가 남아돈다 — 실측으로 스테이지 400 까지 **재료의 90% 가 미사용**,
   /// 700 부터 뒤집혔다. 재료도 같이 자라게 해서 비율을 일정하게 유지한다.
   final double materialAmountGrowth;
+
+  /// 처치당 재료 수량이 **사냥터 골드 표를 따라간다**(2026-12-24 사장님 — 재료가 늘 남았다).
+  ///
+  /// `1.008^스테이지` 는 난이도를 몰라서, 강화 레벨은 난이도마다 높아지는데 재료는 같은 사냥터면 같은 양이었다
+  /// (쉬움은 남아돌고 · 보통 이후 앞 사냥터는 재료에서 막혔다). 켜면 수량 = 그 자리 골드 ÷ 쉬움 사냥터 1 골드 —
+  /// 재료와 골드의 비율이 어디서나 같아져, 강화 재료 비용을 골드 비용에 비례하게 두면 늘 같은 만큼 모자란다.
+  final bool materialFollowsGold;
+
+  /// [materialFollowsGold] 일 때 난이도마다 곱하는 수량 배율(없으면 1). 이월되는 펫·도감·요정이 골드만 올려서
+  /// 뒤 난이도일수록 골드에 견준 재료가 줄어든다 — 그 몫을 메워 어느 난이도에서나 같은 만큼 모자라게 한다.
+  final List<double> materialTierMult;
 
   /// **접속 중에만** 붙는 골드 보너스(0.5 = +50%).
   ///
@@ -498,6 +519,9 @@ class RunConfig {
   final double materialDropChance;
   final List<RegionConfig> regions;
   final Map<UpgradeKind, UpgradeSpec> upgrades;
+
+  /// 차례로 열기(2026-12-27) — 강화 키 또는 `tab:이름` → 모아야 하는 사냥터 보스 수. 화면만 본다.
+  final Map<String, int> unlockBosses;
 
   /// 지역 1개당 스테이지 수 (넘어가면 다음 지역).
   final int stagesPerRegion;
@@ -798,6 +822,31 @@ class RunConfig {
   /// 희귀 이상으로 보장한다. 0 = 꺼짐.
   final int rarePityKills;
 
+  /// 알 드롭 예산(2026-12-26 사장님 확정, `docs/_proposal_egg_flow.md`) — 야생 알이 **시간 기준**으로 나온다:
+  /// 켜 둔 동안 시간당 [eggsPerHourOnline] · 꺼 둔 동안 [eggsPerHourOffline](× 곤충 찾기). 0 = 꺼짐(옛 처치당 확률).
+  /// 처치당 3% × 곤충 감각(최대 ×13)이던 시절 꺼 둔 8시간에 430~5,600개가 떨어지고 채집함은 50칸이었다.
+  final double eggsPerHourOnline;
+  final double eggsPerHourOffline;
+
+  /// 나중에 열리는 종([Species.wildFromTier])이 합쳐서 야생 알에서 차지하는 몫 — `pickWildSpecies`.
+  final double newSpeciesDropShare;
+
+  /// 신규 부스트 — **도감에서 발견한 종**이 [eggEarlySpecies] 종 미만이면 켜 둔 동안 × [eggEarlyMult].
+  /// 보유 곤충 수로 재면 곤충을 먹여 없애 계속 신규로 남을 수 있다 — 도감은 줄지 않는다.
+  final int eggEarlySpecies;
+  final double eggEarlyMult;
+
+  /// 보스 첫 처치 알이 **뽑기 알**일 확률(나머지는 일반 희귀도). 0 = 꺼짐(옛 규칙 — 야생 알 확정).
+  final double bossEggGachaChance;
+
+  /// 알 예산이 켜졌을 때의 희귀 천장 — 희귀 이상 없이 알이 이만큼 나오면 다음 알이 희귀 이상(드롭을 강제하지는 않는다).
+  final int rarePityEggs;
+
+  bool get eggBudgetOn => eggsPerHourOnline > 0;
+
+  /// 희귀 천장 문턱 — 알 예산이 켜지면 알 수([rarePityEggs]), 아니면 처치 수([rarePityKills]).
+  int get rarePityAt => eggBudgetOn ? rarePityEggs : rarePityKills;
+
   /// 야생 드롭의 **등급 가중치**. 비어 있으면 전 종 균등(구버전 동작).
   ///
   /// 없으면 희소성이 종 개수 비율로만 정해져 전설이 드롭의 10% 가 된다.
@@ -950,6 +999,11 @@ class RunConfig {
           (json['sceneCatchCooldown'] as num?)?.toDouble() ?? 25,
       materialAmountGrowth:
           (json['materialAmountGrowth'] as num?)?.toDouble() ?? 1.0,
+      materialFollowsGold: json['materialFollowsGold'] as bool? ?? false,
+      materialTierMult: [
+        for (final v in (json['materialTierMult'] as List? ?? const []))
+          (v as num).toDouble(),
+      ],
       threatAdaptTargetPct:
           (json['threatAdaptTargetPct'] as num?)?.toDouble() ?? 0,
       threatAdaptPower: (json['threatAdaptPower'] as num?)?.toDouble() ?? 0.85,
@@ -1013,6 +1067,12 @@ class RunConfig {
       boostDecayPerSec: (json['boostDecayPerSec'] as num?)?.toDouble() ?? 0.4,
       boostSpeedFactor: (json['boostSpeedFactor'] as num?)?.toDouble() ?? 1.0,
       upgrades: {for (final u in upgradeList) u.kind: u},
+      unlockBosses: {
+        for (final e
+            in (json['unlockBosses'] as Map<String, dynamic>? ?? const {})
+                .entries)
+          e.key: (e.value as num).toInt(),
+      },
       threatBase: (json['threatBase'] as num?)?.toDouble() ?? 3.0,
       threatGrowth: (json['threatGrowth'] as num?)?.toDouble() ?? 1.12,
       bossThreatMult: (json['bossThreatMult'] as num?)?.toDouble() ?? 4.0,
@@ -1037,6 +1097,14 @@ class RunConfig {
       endParkedRewardMult:
           (json['endParkedRewardMult'] as num?)?.toDouble() ?? 1.0,
       rarePityKills: (json['rarePityKills'] as num?)?.toInt() ?? 0,
+      eggsPerHourOnline: (json['eggsPerHourOnline'] as num?)?.toDouble() ?? 0,
+      eggsPerHourOffline: (json['eggsPerHourOffline'] as num?)?.toDouble() ?? 0,
+      newSpeciesDropShare:
+          (json['newSpeciesDropShare'] as num?)?.toDouble() ?? 0,
+      eggEarlySpecies: (json['eggEarlySpecies'] as num?)?.toInt() ?? 0,
+      eggEarlyMult: (json['eggEarlyMult'] as num?)?.toDouble() ?? 1.0,
+      bossEggGachaChance: (json['bossEggGachaChance'] as num?)?.toDouble() ?? 0,
+      rarePityEggs: (json['rarePityEggs'] as num?)?.toInt() ?? 0,
       dropGradeWeights: {
         if (json['dropGradeWeights'] is Map)
           for (final e in (json['dropGradeWeights'] as Map).entries)

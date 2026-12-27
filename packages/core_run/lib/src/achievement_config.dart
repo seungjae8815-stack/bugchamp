@@ -37,6 +37,12 @@ class AchievementDef {
     // 연구 레벨 합(2026-11-14 — 연구소 다양화 제안 3의 칭호).
     'researchTotal',
     'specimens',
+    // 신규 7일 미션(2026-12-26) — 장착한 펫 · 낀 장비 · 연 스킬 · 가장 높은 수련 레벨 · 결투해 봄(0/1).
+    'pets',
+    'gear',
+    'skills',
+    'train',
+    'duel',
   };
 
   factory AchievementDef.fromJson(Map<String, dynamic> j) {

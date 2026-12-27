@@ -650,13 +650,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String offlineBugsBlocked(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count eggs',
-      one: '1 egg',
-    );
-    return 'No room left —\nyou missed $_temp0';
+    return 'Your storage is full —\nnew eggs couldn\'t come in';
   }
 
   @override
@@ -2247,7 +2241,488 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incubatorHint =>
+      'Eggs go in automatically when a slot is free and hatch on their own.\nWant one sooner? Open the egg in storage and tap \'Hatch this first\'.';
+
+  @override
+  String hatchNewView(String n) {
+    return 'See $n newly hatched';
+  }
+
+  @override
+  String hatchTidyBtn(String n) {
+    return 'Tidy up ($n)';
+  }
+
+  @override
+  String get hatchTidyTitle => 'Tidy up';
+
+  @override
+  String hatchTidyBody(String n) {
+    return 'Feeds $n newly hatched bugs to the rarest bug of the same species.\nFirst-of-a-species, rarer-born, gacha and variant bugs are kept.';
+  }
+
+  @override
+  String hatchTidyDone(String n, String ups) {
+    return 'Tidied $n · $ups went up in rarity';
+  }
+
+  @override
+  String get hatchTidyAuto => 'Tidy up automatically on hatch';
+
+  @override
+  String get hatchTidyAutoSub => 'Entomologist Pass perk';
+
+  @override
+  String get hatchAutoSwitch => 'Auto-hatch';
+
+  @override
+  String get hatchTidyAutoPassBody =>
+      'Newly hatched bugs are fed to the rarest bug of the same species automatically.\nYou can turn this on with the Entomologist Pass.';
+
+  @override
+  String get incubatorHintManual =>
       'Tap an empty capsule to add an egg; tap a ready one to collect.';
+
+  @override
+  String get newbieTitle => '7-Day Starter';
+
+  @override
+  String get newbieSub =>
+      'One set opens each day. No deadline, so take your time';
+
+  @override
+  String newbieDayN(String n) {
+    return 'Day $n';
+  }
+
+  @override
+  String get newbieGot => 'Claimed';
+
+  @override
+  String get newbieLocked => 'Not open yet';
+
+  @override
+  String get tierKeepTitle => 'You keep';
+
+  @override
+  String tierKeepBugs(int n) {
+    return '$n bugs (training and grades too)';
+  }
+
+  @override
+  String tierKeepGear(int n) {
+    return '$n equipped gear';
+  }
+
+  @override
+  String tierKeepDex(int n) {
+    return '$n species in your dex';
+  }
+
+  @override
+  String tierKeepSkill(int n) {
+    return '$n unlocked skills';
+  }
+
+  @override
+  String tierKeepResearch(int n) {
+    return '$n total research levels';
+  }
+
+  @override
+  String get tierKeepRest => 'Jelly, fossils and fairies';
+
+  @override
+  String get tierResetTitle => 'Starts over';
+
+  @override
+  String get tierResetBody =>
+      'Level, stat upgrades, gold, materials (chitin, mineral, sap) and hunting ground.\n\nMonsters get tougher, but rewards grow too. Rankings look at difficulty first, so you move up even at a low level.';
+
+  @override
+  String get breedPreviewTitle => 'What the egg may get';
+
+  @override
+  String get breedPreviewTrait => 'Trait';
+
+  @override
+  String breedPreviewNewTrait(String p) {
+    return 'New trait $p';
+  }
+
+  @override
+  String get breedPreviewShiny => 'Variant';
+
+  @override
+  String get breedPreviewSize => 'Around the parents\' average';
+
+  @override
+  String get breedPreviewRarity => 'Rarity';
+
+  @override
+  String get breedPreviewRandom => 'Rolled fresh, not inherited';
+
+  @override
+  String upgradeLockedMore(int n) {
+    return 'Beat bosses to unlock $n more upgrades';
+  }
+
+  @override
+  String get unlockedNew => 'Newly unlocked!';
+
+  @override
+  String tabLocked(int n) {
+    return 'Beat $n more hunting-ground boss(es) to unlock';
+  }
+
+  @override
+  String get badgeNew => 'NEW';
+
+  @override
+  String get duelChestTitle => 'Daily duel chest';
+
+  @override
+  String get duelChestClaim => 'Claim';
+
+  @override
+  String get duelChestGot => 'Duel chest opened!';
+
+  @override
+  String get duelChestDone =>
+      'You already opened today\'s chest. Come back tomorrow.';
+
+  @override
+  String duelChestHint(int n) {
+    return 'Finish $n duels today to open it. Losses count too.';
+  }
+
+  @override
+  String get defenseLogTitle => 'Defense log';
+
+  @override
+  String get defenseLogSub =>
+      'The last 20 times others challenged your defense team. Your duel squad is your defense team.';
+
+  @override
+  String get defenseLogEmpty => 'No one has challenged you yet.';
+
+  @override
+  String get defenseHeld => 'Defended';
+
+  @override
+  String get defenseLost => 'Lost';
+
+  @override
+  String agoMinutes(int n) {
+    return '${n}m ago';
+  }
+
+  @override
+  String agoHours(int n) {
+    return '${n}h ago';
+  }
+
+  @override
+  String agoDays(int n) {
+    return '${n}d ago';
+  }
+
+  @override
+  String gachaPickupTitle(String name) {
+    return 'This week\'s bug · $name';
+  }
+
+  @override
+  String gachaPickupSub(String p, String left) {
+    return '$p% chance on every draw · changes in $left';
+  }
+
+  @override
+  String get eggOddsRarityHead => 'Rarity';
+
+  @override
+  String get eggOddsKindHead => 'Species';
+
+  @override
+  String eggOddsPickup(String name, String p) {
+    return 'This week\'s bug $name $p%';
+  }
+
+  @override
+  String eggOddsPickupRest(int n, String p) {
+    return 'Each of the other $n species $p%';
+  }
+
+  @override
+  String get eggOddsPickupNote =>
+      'This week\'s bug changes every Monday at 9 AM (KST). Rarity, grade and variant odds stay the same.';
+
+  @override
+  String get dexTabSets => 'Sets';
+
+  @override
+  String get dexSetsHint =>
+      'Complete a set\'s goals with every bug in it for a permanent hunting bonus. Each stage makes it bigger.';
+
+  @override
+  String get festivalTitle => 'Forest Festival';
+
+  @override
+  String festivalLeft(int n) {
+    return '$n day(s) left';
+  }
+
+  @override
+  String festivalShopOnly(int n) {
+    return 'Tasks are over · $n day(s) left to exchange';
+  }
+
+  @override
+  String get festivalSub =>
+      'Finish tasks to earn acorns, then trade them in the exchange. Tasks reset daily at midnight (KST). Leftover acorns don\'t carry over to the next festival.';
+
+  @override
+  String get festivalTasks => 'Today\'s tasks';
+
+  @override
+  String get festivalShop => 'Exchange';
+
+  @override
+  String festivalStock(int n) {
+    return '$n left';
+  }
+
+  @override
+  String get festivalSoldOut => 'Sold out';
+
+  @override
+  String get festivalGot => 'Acorns received';
+
+  @override
+  String festivalBought(String name) {
+    return 'Received $name';
+  }
+
+  @override
+  String get festivalNeed => 'Not enough acorns';
+
+  @override
+  String get festivalEggNote => 'Boss eggs arrive when your storage has room';
+
+  @override
+  String get tierMoreTitle => 'Better in the new difficulty';
+
+  @override
+  String tierMoreRarity(String a, String b) {
+    return 'Legendary rarity from found eggs $a% → $b%';
+  }
+
+  @override
+  String tierMoreHatch(String p) {
+    return 'Hatching takes $p% less time';
+  }
+
+  @override
+  String guideRarityTier(String rows) {
+    return 'Higher difficulties drop rarer eggs, and the higher you\'ve reached, the faster eggs hatch.\n$rows';
+  }
+
+  @override
+  String dexSetStage(int n) {
+    return 'Stage $n';
+  }
+
+  @override
+  String dexSetGoal1(int level) {
+    return 'raised to training Lv$level';
+  }
+
+  @override
+  String dexSetGoal(String grade, int wins) {
+    return '$grade grade or higher · $wins duel wins each';
+  }
+
+  @override
+  String dexSetGoalMax(String grade, int wins) {
+    return '$grade grade · $wins duel wins each';
+  }
+
+  @override
+  String dexSetNext(String goal) {
+    return 'Next stage: every bug $goal';
+  }
+
+  @override
+  String dexSetWins(int now, int need) {
+    return '$now/$need wins';
+  }
+
+  @override
+  String get dexSetDone => 'All stages complete!';
+
+  @override
+  String get dexDuelWins => 'Duel rounds won';
+
+  @override
+  String get dexBig => 'Giant';
+
+  @override
+  String get dexBigStamp => 'Giant stamp';
+
+  @override
+  String dexBigNeed(int pct) {
+    return '$pct% of max size or more';
+  }
+
+  @override
+  String get dexNotFoundLater =>
+      'You have not met this bug yet. It appears in the wild once you reach Normal, and you can already find it in the Egg Draw.';
+
+  @override
+  String get tierNewBugs => 'New species now appear in the wild';
+
+  @override
+  String get worldBossTitle => 'World Boss';
+
+  @override
+  String get worldBossOffline =>
+      'Couldn\'t load the World Boss. Please check your connection.';
+
+  @override
+  String get worldBossRetry => 'Retry';
+
+  @override
+  String get worldBossGot => 'Chests claimed!';
+
+  @override
+  String get worldBossClosed =>
+      'This week\'s boss is over · New boss on Monday';
+
+  @override
+  String get worldBossBadBug => 'One of these bugs can\'t join right now';
+
+  @override
+  String worldBossPick(int n) {
+    return 'Choose bugs (up to $n)';
+  }
+
+  @override
+  String get worldBossWeakTag => 'Weakness';
+
+  @override
+  String worldBossWeak(String element) {
+    return 'Weak to $element';
+  }
+
+  @override
+  String worldBossLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String get worldBossTeam => 'Your team';
+
+  @override
+  String get worldBossNoAdult =>
+      'You need an adult bug to fight. Raise one from the incubator.';
+
+  @override
+  String worldBossAttack(int left, int max) {
+    return 'Attack ($left/$max left today)';
+  }
+
+  @override
+  String worldBossNote(int n) {
+    return 'Each attack gives $n fossils. Your bugs won\'t get hurt.';
+  }
+
+  @override
+  String get worldBossBoxTitle => 'Shared chests';
+
+  @override
+  String get worldBossBoxNote =>
+      'Chests open as everyone\'s damage adds up. Attack at least once this week to get every opened chest.';
+
+  @override
+  String get worldBossClaim => 'Claim opened chests';
+
+  @override
+  String worldBossRank(int n) {
+    return 'Damage ranking ($n players)';
+  }
+
+  @override
+  String get worldBossRankEmpty => 'No one has attacked yet. Be the first!';
+
+  @override
+  String get comebackTitle => 'Welcome back!';
+
+  @override
+  String comebackBody(int days) {
+    return 'We\'ve been waiting for over $days days. Here\'s a gift to get you going again.';
+  }
+
+  @override
+  String get comebackEggNote =>
+      'Eggs go to your storage. Half the time they\'re the same as gacha eggs';
+
+  @override
+  String get comebackClaimed => 'Welcome-back gift received!';
+
+  @override
+  String get newbieClaimed => 'Starter mission reward received!';
+
+  @override
+  String get hatchCompareFirst => 'Your first of this species';
+
+  @override
+  String hatchCompareRarer(String g) {
+    return 'Rarer than yours (best so far: $g)';
+  }
+
+  @override
+  String hatchCompareLessRare(String g) {
+    return 'You own a rarer one ($g)';
+  }
+
+  @override
+  String hatchCompareBetter(String a, String b) {
+    return 'Better than yours (avg $a → $b)';
+  }
+
+  @override
+  String hatchCompareWorse(String a) {
+    return 'Yours is as good or better (avg $a)';
+  }
+
+  @override
+  String get bossEggGot => 'You got a boss egg!';
+
+  @override
+  String bossEggWaiting(String n) {
+    return 'Your storage is full — $n boss egg(s) waiting\nThey come in when there\'s room';
+  }
+
+  @override
+  String get hatchOrderLabel => 'Auto-hatch order';
+
+  @override
+  String get hatchOrderFast => 'Fastest';
+
+  @override
+  String get hatchOrderRare => 'Rarest';
+
+  @override
+  String get hatchFirstPick => 'Hatch this first';
+
+  @override
+  String get hatchFirstSub => 'Goes in as soon as a slot frees up';
+
+  @override
+  String get hatchFirstOn => 'Queued to hatch first';
+
+  @override
+  String get hatchFirstCancel => 'Tap to cancel';
 
   @override
   String incubatorCollectAll(int n) {
@@ -2843,6 +3318,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get discoveryOk => 'Nice!';
+
+  @override
+  String get trialDuelHint =>
+      'This is how a fully grown bug fights — want to try a round?';
+
+  @override
+  String get trialDuelButton => 'Try a duel';
+
+  @override
+  String get trialDuelAfter =>
+      'That was a trial with a fully grown bug. Raise the bugs you catch to adults and you can battle other players in the Battle tab below.';
 
   @override
   String rarityAutoFeedBody(String ups, String fodder) {
@@ -6299,7 +6785,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideLifeBody =>
-      'Egg → Larva → Pupa → Adult. Eggs hatch into larvae only in the incubator. Larvae grow into adults over time. Only adults can be trained, bred and sent to duels. Mantises, grasshoppers and the giant water bug have no pupa — they grow by molting (Egg → Nymph → Molting → Adult).';
+      'Egg → Larva → Pupa → Adult. Eggs go into the incubator automatically and hatch into larvae. Larvae grow into adults over time. Only adults can be trained, bred and sent to duels. Mantises, grasshoppers and the giant water bug have no pupa — they grow by molting (Egg → Nymph → Molting → Adult).';
 
   @override
   String get guideDuelTitle => 'Duels';
@@ -9569,7 +10055,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tipPetBody =>
-      'Equip bugs from your storage as pets — they fight with you and raise your attack and HP. Hatch eggs in the incubator.';
+      'Equip bugs from your storage as pets — they fight with you and raise your attack and HP. Eggs hatch automatically in the incubator.';
 
   @override
   String get tipGearTitle => 'Craft equipment';
@@ -9590,30 +10076,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your current zone. Defeat 100 monsters to challenge the boss — beat it to open the next zone.';
 
   @override
-  String get tourBuffs =>
-      'Buffs. Turn them on for a big gold and attack boost — they are free, so keep them on.';
-
-  @override
-  String get tourMail =>
-      'Mailbox. Lunch and dinner daily rewards and surprise gifts arrive here. Gifts expire after 3 hours.';
-
-  @override
   String get tourMission => 'Missions. Tap to claim the reward when complete.';
-
-  @override
-  String get tourStorage =>
-      'Storage — your caught bugs gather here. Hatch eggs and equip bugs as pets to fight alongside you.';
-
-  @override
-  String get tourBattle =>
-      'Duel — battle other players with three bugs you raised.';
-
-  @override
-  String get tourShop => 'Shop — jelly, packs and bug egg draws.';
-
-  @override
-  String get tourSwitch =>
-      'Tap to switch to the Equipment, Skills, Fairy and Research tabs.';
 
   @override
   String get tourNext => 'Next';
@@ -9707,7 +10170,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabTourStorageHatch =>
-      'Incubator — put eggs in to hatch. Tap to collect when done.';
+      'Incubator — eggs go in and hatch automatically. See your new bugs here.';
 
   @override
   String get tabTourBattleTicket =>

@@ -1,0 +1,14 @@
+{
+ "title": "도감 — 대물 도장 · 정복 도장 (시트 1장 = 아이콘 4개)",
+ "saveDir": "C:\\Users\\김승재\\Downloads",
+ "intro": "도장 두 가지를 두 모양씩 뽑습니다. 받으면 더 잘 보이는 쪽을 골라 잘라 넣습니다.",
+ "items": [
+  {
+   "title": "대물 도장 2가지 · 정복 도장 2가지",
+   "ref": "../packages/app/assets/images/ui/icon/gacha_pickup.webp",
+   "note": "위 줄 = 대물 도장 후보 2개 (ui/icon/dex_big, 도감 칸 오른쪽 위에 24px) · 아래 줄 = 정복 도장 후보 2개 (ui/icon/dex_conquer, 14px). 어두운 바탕에 작게 보입니다.",
+   "prompt": "Use the attached image only as the art style reference. Do NOT copy its subject. Make a sprite sheet of 4 separate small game icons, four icons in a 2x2 grid (top row 2, bottom row 2). These icons will be shown very small (about 14 to 24 pixels) on a dark background: very simple bold shapes, minimal inner detail, bright saturated colors. top-left: \"Giant catch stamp A\": a round bright red wax seal with a big simple cream-colored beetle silhouette that nearly fills the seal; top-right: \"Giant catch stamp B\": a bright golden-yellow short measuring ruler standing upright next to one large glossy red beetle as tall as the ruler; bottom-left: \"Mastered stamp A\": a chunky honey-gold shield with one thick white check mark; bottom-right: \"Mastered stamp B\": a chunky honey-gold round medal with one thick dark-brown check mark and a small green leaf on each side. Every icon is fully separate with wide empty space around it, nothing touches or crosses the center lines. Thick clean dark-brown outlines, soft glossy cel shading, same light from the top-left. No glow around the icons. Flat solid sage green background (#9CAF88) everywhere, no gradient, no shadow on the background. No text, no letters, no numbers, no watermark, no frames around the cells. Square image.",
+   "file": "sheet_dex_stamp.png"
+  }
+ ]
+}

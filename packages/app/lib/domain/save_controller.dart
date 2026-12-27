@@ -493,6 +493,12 @@ class SaveController extends AsyncNotifier<SaveGame> {
   /// 시작할 때만 정산하면, 앱을 내려놨다가 다시 열었을 때 그 시간이 통째로
   /// 사라진다(실제로 그 버그가 있었다).
   SaveGame _applyOffline(SaveGame save, GameData data, DateTime now) {
+    // 복귀 선물 — 쉰 날이 사라지기 전에(정산 뒤 lastSeen 이 지금이 된다). 주는 것은 서버다.
+    save = markComeback(
+      save,
+      data.giftConfig?.comeback ?? const ComebackConfig(),
+      now,
+    );
     final config = data.runConfig;
     if (config == null) return save;
     final elapsed = now.difference(save.lastSeen);
@@ -569,6 +575,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
           iap: iap,
           bugFind: part.stats.bugFind,
           materialFind: part.stats.materialFind,
+          seconds: part.span.length.inMilliseconds / 1000.0,
           now: now,
           rng: rng,
           newId: _devUuid.v4,
@@ -852,6 +859,16 @@ class SaveController extends AsyncNotifier<SaveGame> {
     final now = ref.read(clockProvider).now().toUtc();
     // 대기가 끝난 교리를 켠다(서버 업로드 병합과 같은 [settleDoctrines] — 멱등).
     save = settleDoctrines(save, now);
+    // 숲 축제 — 새 날이면 오늘 미션 수의 기준을 직전 상태로 잡는다(서버 병합과 같은 함수 · 멱등).
+    if (ref.read(gameDataProvider).value case final d?) {
+      save = noteFestivalDay(
+        save,
+        d.missionConfig?.festival ?? const FestivalConfig(),
+        d.battleConfig ?? const BattleConfig(),
+        now,
+        before: state.value,
+      );
+    }
     // 도감(§2.1)도 여기서 갱신한다. 보유 곤충에서 파생되는 **집계**라
     // 획득 지점마다 손으로 기록하면 반드시 한 곳을 빠뜨린다(실시간 처치·
     // 오프라인 정산·짝짓기 수령·서버 세이브 채택 — 경로가 넷이다).
@@ -865,6 +882,31 @@ class SaveController extends AsyncNotifier<SaveGame> {
     final data = ref.read(gameDataProvider).value;
     if (data != null) {
       save = migrateFemaleSizes(save, (id) => data.speciesById[id]);
+    }
+    // 자동 부화(2026-12-26) — 끝난 알을 꺼내고 빈 칸에 다음 알을 넣는다. 저장되는 모든 길에서 한 번에
+    // (실시간 드롭·방치 정산·뽑기·서버 세이브 채택) — 꺼 둔 동안의 연쇄도 여기서 계산된다. 할 일이 없으면 그대로.
+    final petCfg = data?.petConfig;
+    if (data != null && petCfg != null) {
+      // 보스 알(2026-12-26) — 받을 알이 있고 채집함에 자리가 있으면 꺼낸다(자동 부화보다 먼저 — 바로 줄을 선다).
+      if (data.runConfig case final run? when save.bossEggs > 0) {
+        save = dropBossEggs(
+          save,
+          run: run,
+          pet: petCfg,
+          species: data.allSpecies,
+          now: now,
+          rng: math.Random(),
+          newId: const Uuid().v4,
+        );
+      }
+      final before = save;
+      save = autoHatch(
+        save,
+        now: now,
+        pet: petCfg,
+        speciesById: data.speciesById,
+        secondsOf: (egg) => hatchBaseSeconds(data, before, egg),
+      );
     }
     final withDex = _withUpdatedDex(save, now);
     // 장비 옵션 정리(§제련 개편)도 여기서 한다 — 낀 8개 + 모루 10개뿐이라
@@ -890,6 +932,55 @@ class SaveController extends AsyncNotifier<SaveGame> {
     // 신규 유저 이정표(2026-11-09) — 저장 경로 하나에서 보므로 빠지는 길이 없다. 기다리지 않는다.
     unawaited(FunnelLog.instance.observe(stamped));
     await _repo.save(stamped);
+    // 패스 자동 정리(2026-12-26) — 새로 부화한 곤충을 스스로 정리한다(곤충학자 패스 · 설정을 켰을 때).
+    // 정리는 먹이기처럼 서버에 먼저 올리므로 10분에 한 번만 — 업로드가 잦아지면 서버 요금이 선형으로 오른다.
+    if (stamped.hatchTidyAuto &&
+        stamped.hatchNew.isNotEmpty &&
+        stamped.passActive(now) &&
+        !_tidying &&
+        (_autoTidyAt == null ||
+            now.difference(_autoTidyAt!) >= const Duration(minutes: 10))) {
+      _autoTidyAt = now;
+      unawaited(tidyHatched());
+    }
+  }
+
+  bool _tidying = false;
+  DateTime? _autoTidyAt;
+
+  /// 한 번에 정리(core_save `hatchTidy`) — 새로 부화한 곤충을 같은 종 가장 귀한 곤충에게 먹인다.
+  /// 먹이기와 같은 이유로 **먼저 올린다**. 실패: `none`(정리할 것 없음) · `offline` · `busy`.
+  Future<GradeOp> tidyHatched() async {
+    final data = ref.read(gameDataProvider).requireValue;
+    final pet = data.petConfig;
+    if (pet == null) return const GradeOp.fail('off');
+    if (_tidying) return const GradeOp.fail('busy');
+    _tidying = true;
+    try {
+      // 정리할 것이 없으면 올리지 않는다(자동 정리가 헛 업로드를 하지 않게).
+      final plan = hatchTidy(state.requireValue, pet, data.speciesById);
+      if (!plan.isOk) return plan;
+      // 올리는 사이 새로 생긴 곤충은 서버가 모른다 — 먹이면 재료만 잃으므로 이번에는 뺀다.
+      final synced = {for (final b in state.requireValue.bugs) b.id};
+      if (!await _syncBeforeRarityUp()) return const GradeOp.fail('offline');
+      final cur = state.requireValue;
+      final r = hatchTidy(
+        cur.copyWith(hatchNew: cur.hatchNew.where(synced.contains).toList()),
+        pet,
+        data.speciesById,
+      );
+      // 뺀 곤충은 "새로 부화" 목록에 남긴다(사라진 곤충은 저장할 때 목록에서 빠진다).
+      if (r.isOk) await _commit(r.save!.copyWith(hatchNew: cur.hatchNew));
+      return r;
+    } finally {
+      _tidying = false;
+    }
+  }
+
+  /// 부화하면 자동으로 정리할지(곤충학자 패스가 켜져 있을 때만 돈다).
+  Future<void> setHatchTidyAuto(bool on) async {
+    final s = state.requireValue;
+    if (s.hatchTidyAuto != on) await _commit(s.copyWith(hatchTidyAuto: on));
   }
 
   /// 낀 장비·모루의 옵션을 지금 규칙(개수 상한·살아 있는 축)으로 정리한다.
@@ -1084,9 +1175,33 @@ class SaveController extends AsyncNotifier<SaveGame> {
       }
       final r = await server.offerClaim(kind);
       final json = r.save;
+      if (r.error == 'nothing_to_claim' && kind == 'comeback') {
+        // 기기 시계만 앞서 간 경우 — 서버가 아니라고 하면 앱의 표시도 지운다(켤 때마다 창이 뜨지 않게).
+        final s = state.requireValue;
+        await _commit(
+          s.copyWith(offers: {...s.offers}..remove(kOfferComeback)),
+        );
+      }
       if (!r.isOk || json == null) return r.error ?? 'network';
       await adoptServerSave(json);
       return null;
+    });
+  }
+
+  /// 월드 보스 공격([attack] = 곤충 id) · 상자 받기([attack] null). 서버가 처리한 세이브를 채택한다(다른 서버 행동과 같은 순서).
+  Future<ServerResult> worldBossAction({List<String>? attack}) async {
+    const fail = ServerResult.fail('network', 0);
+    final server = ref.read(gameServerProvider);
+    if (!server.available) return fail;
+    return withServerSaveLock(() async {
+      if (!await flushSaveBeforeServerAction(server, () => latestSave)) {
+        return fail;
+      }
+      final r = attack == null
+          ? await server.worldBossClaim()
+          : await server.worldBossAttack(attack);
+      if (r.save case final json?) await adoptServerSave(json);
+      return r;
     });
   }
 
@@ -1413,6 +1528,11 @@ class SaveController extends AsyncNotifier<SaveGame> {
       tier: s.difficultyTier,
       zone: zone,
     );
+    // 보스 알 — 모은 적 없는 보스(옛 클리어 기록 포함)면 받을 알 +1. 저장할 때 자리가 있으면 들어온다.
+    if (run.bossEggGachaChance > 0 &&
+        !collectedBosses(s, run, data?.roadmapConfig).contains(artId)) {
+      next = next.copyWith(bossEggs: next.bossEggs + 1);
+    }
     var shards = const <String, int>{};
     final skillCfg = data?.skillConfig;
     // 되찾기(한계가 있던 채로 잡음)는 재처치 조각을 굴리지 않는다 — 일부러 쓰러졌다 잡는 반복 파밍 차단.
@@ -4065,19 +4185,8 @@ class SaveController extends AsyncNotifier<SaveGame> {
     if (effectiveStage(bug.stage, bug.stageSince, now, cfg) != LifeStage.egg) {
       return false;
     }
-    final sp = data.speciesById[bug.speciesId];
-    if (sp == null) return false;
-    // 스킨 계열 편의 보너스(§2.6 — 시간만, 전투 스탯 아님).
-    final sec = researchScaledSeconds(
-      data.iapConfig?.skinnedIncubateSeconds(
-            cfg.incubateDuration(cfg.rarityOf(bug, sp)),
-            s.ownedSkins,
-            bug.speciesId,
-          ) ??
-          cfg.incubateDuration(cfg.rarityOf(bug, sp)),
-      data.researchFxOf(s),
-      ResearchEffect.hatchTime,
-    );
+    if (data.speciesById[bug.speciesId] == null) return false;
+    final sec = hatchBaseSeconds(data, s, bug);
     // 신규 부화 단축(2026-11-12) — 계정의 처음 몇 번은 짧게(화면 시간 표시와 같은 함수).
     final capped = beginnerHatchSeconds(s, cfg, sec);
     final endsAt = now.add(Duration(seconds: capped));
@@ -4122,20 +4231,23 @@ class SaveController extends AsyncNotifier<SaveGame> {
     if (s.storageCapacity - s.storageUsed < count) {
       return (bugs: const <IndividualBug>[], error: 'storage_full');
     }
-    if (s.materialCount(MaterialKind.jelly) < cfg.gachaJellyCost * count) {
+    // 첫 뽑기 1회 무료(2026-12-26) — 한 번씩 뽑을 때만.
+    final free = count == 1 && firstFreeAvailable(s, 'gacha');
+    if (!free &&
+        s.materialCount(MaterialKind.jelly) < cfg.gachaJellyCost * count) {
       return (bugs: const <IndividualBug>[], error: 'no_jelly');
     }
     final now = ref.read(clockProvider).now().toUtc();
     final rng = math.Random();
     final got = <IndividualBug>[];
     for (var n = 0; n < count; n++) {
-      final one = _gachaOne(s, data, cfg, rng, now);
+      final one = _gachaOne(s, data, cfg, rng, now, free: free);
       if (one == null) break;
       s = one.s;
       got.add(one.bug);
     }
     if (got.isEmpty) return (bugs: const <IndividualBug>[], error: 'off');
-    await _commit(s);
+    await _commit(free ? markFirstFree(s, 'gacha') : s);
     return (bugs: got, error: null);
   }
 
@@ -4145,8 +4257,9 @@ class SaveController extends AsyncNotifier<SaveGame> {
     GameData data,
     PetConfig cfg,
     math.Random rng,
-    DateTime now,
-  ) {
+    DateTime now, {
+    bool free = false,
+  }) {
     final pityDue =
         cfg.gachaEpicPity > 0 && s.gachaPity >= cfg.gachaEpicPity - 1;
 
@@ -4188,7 +4301,12 @@ class SaveController extends AsyncNotifier<SaveGame> {
         if ((rarityOn || sp.grade == grade) && sp.availableAt(now)) sp,
     ];
     if (pool.isEmpty) return null;
-    final sp = pool[rng.nextInt(pool.length)];
+    // 이번 주 곤충(2026-12-27)은 종만 바꾼다 — 희귀도·등급·이색·천장은 그대로.
+    final sp = cfg.drawGachaSpecies(
+      rng,
+      pool,
+      rarityOn ? data.gachaPickup(now) : null,
+    );
     final bug =
         IndividualBug.roll(
           id: const Uuid().v4(),
@@ -4228,7 +4346,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
 
     final mats = Map<MaterialKind, int>.from(s.materials);
     mats[MaterialKind.jelly] =
-        (mats[MaterialKind.jelly] ?? 0) - cfg.gachaJellyCost;
+        (mats[MaterialKind.jelly] ?? 0) - (free ? 0 : cfg.gachaJellyCost);
     return (
       s: s.copyWith(
         materials: mats,
@@ -4248,6 +4366,43 @@ class SaveController extends AsyncNotifier<SaveGame> {
             : (bug.potential >= kPotentialMax ? 0 : s.gachaLegendPity + 1),
       ),
       bug: bug,
+    );
+  }
+
+  /// 알 [bugId] 를 "먼저 부화"로 고르거나 푼다(자동 부화 순서의 맨 앞).
+  Future<void> toggleHatchFirst(String bugId) async {
+    final s = state.requireValue;
+    final next = {...s.hatchFirst};
+    if (!next.remove(bugId)) next.add(bugId);
+    await _commit(s.copyWith(hatchFirst: next));
+  }
+
+  /// 자동 부화 켜기·끄기 — 끄면 예전처럼 손으로 넣고 꺼낸다(부화할 알을 직접 고르고 싶을 때).
+  Future<void> setHatchManual(bool manual) async {
+    final s = state.requireValue;
+    if (s.hatchManual != manual) await _commit(s.copyWith(hatchManual: manual));
+  }
+
+  /// 자동 부화 순서 — 귀한 순([rare]) / 빠른 순.
+  Future<void> setHatchRare(bool rare) async {
+    final s = state.requireValue;
+    if (s.hatchRare != rare) await _commit(s.copyWith(hatchRare: rare));
+  }
+
+  /// 결과 창에서 본 부화 곤충을 "새로 부화" 목록에서 뺀다([ids] 가 없으면 전부).
+  Future<void> clearHatchNew([Iterable<String>? ids]) async {
+    final s = state.requireValue;
+    if (s.hatchNew.isEmpty) return;
+    final drop = ids?.toSet();
+    await _commit(
+      s.copyWith(
+        hatchNew: drop == null
+            ? const []
+            : [
+                for (final id in s.hatchNew)
+                  if (!drop.contains(id)) id,
+              ],
+      ),
     );
   }
 
@@ -6380,6 +6535,13 @@ class SaveController extends AsyncNotifier<SaveGame> {
   /// 닉네임 변경 비용(곤충젤리). 첫 설정은 무료, 이후 변경마다 소비.
   static const int kNicknameChangeCost = 100;
 
+  /// 추천 닉네임을 넣는다(첫 실행, 묻지 않고) — `nicknameSet` 은 그대로 둬서 유저의 첫 변경이 무료다.
+  Future<void> setSuggestedNickname(String name) async {
+    final s = state.requireValue;
+    if (s.nicknameSet || s.nickname != kDefaultNickname) return;
+    await _commit(s.copyWith(nickname: name));
+  }
+
   /// 플레이어 닉네임 변경. 첫 설정(미확정)은 무료, 이후 변경은 젤리 [kNicknameChangeCost] 소비.
   /// 공백은 [RenameResult.noChange], 젤리 부족 시 변경 없이 [RenameResult.notEnoughJelly].
   Future<RenameResult> renamePlayer(String name) async {
@@ -6427,3 +6589,20 @@ enum RenameResult { ok, notEnoughJelly, noChange, sameName }
 final saveControllerProvider = AsyncNotifierProvider<SaveController, SaveGame>(
   SaveController.new,
 );
+
+/// 알 [egg] 의 부화 시간(초) — 곤충 희귀도 · 스킨 계열 편의(§2.6 — 시간만) · 연구까지, 신규 단축 전.
+/// 손으로 넣기(`placeInIncubator`)와 자동 부화(core_save `autoHatch`)가 같은 값을 쓴다.
+int hatchBaseSeconds(GameData data, SaveGame s, IndividualBug egg) {
+  final cfg = data.petConfig!;
+  final sp = data.speciesById[egg.speciesId];
+  final base =
+      (cfg.incubateDuration(sp == null ? Grade.common : cfg.rarityOf(egg, sp)) *
+              cfg.bugRarity.hatchMultAt(s.topTier))
+          .round();
+  return researchScaledSeconds(
+    data.iapConfig?.skinnedIncubateSeconds(base, s.ownedSkins, egg.speciesId) ??
+        base,
+    data.researchFxOf(s),
+    ResearchEffect.hatchTime,
+  );
+}

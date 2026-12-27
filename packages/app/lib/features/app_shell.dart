@@ -7,7 +7,8 @@ import '../domain/marketing_service.dart';
 import 'package:core_models/core_models.dart'
     show kMaxOfflineAccrual, LifeStage, MaterialKind;
 import 'package:core_run/core_run.dart' show seasonStartAt;
-import 'package:core_save/core_save.dart' show abyssRankFloorOf, abyssWeekId;
+import 'package:core_save/core_save.dart'
+    show SaveGame, abyssRankFloorOf, abyssWeekId;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +48,8 @@ import 'storage/specimen_box.dart';
 import 'storage/storage_screen.dart';
 import '../ui/colors.dart';
 import '../domain/red_dots.dart';
+import '../domain/unlocks.dart';
+import '../ui/toast.dart';
 import '../ui/red_dot.dart';
 
 /// 하단 탭 셸(2쪽 · ⇄ 전환 — [kNavPages]). 세이브 로드 완료 후 표시.
@@ -299,6 +302,7 @@ class _AppShellState extends ConsumerState<AppShell>
   bool _tabTourRunning = false;
   Future<void> _maybeTabTour(int tab) async {
     final prefs = PlayPrefs.instance;
+    if (prefs.loaded && prefs.markTabOpened(tab) && mounted) setState(() {});
     if (tab == 0 || _tabTourRunning || !prefs.loaded || !prefs.tourEligible) {
       return;
     }
@@ -341,6 +345,26 @@ class _AppShellState extends ConsumerState<AppShell>
     if (_notifSetup || !mounted) return;
     _notifSetup = true;
     await NotifyPrefs.instance.load();
+    await _askNotifPermission(ref.read(saveControllerProvider).value);
+    if (!mounted) return;
+    await _syncDailyNotifications();
+    // load() 가 값을 바꾼 뒤에 붙인다 — 붙이고 읽으면 위 예약이 한 번 더 돈다.
+    NotifyPrefs.instance.settings.addListener(_onNotifyChanged);
+  }
+
+  bool _notifAsked = false;
+
+  Future<void> _askNotifThenSync(SaveGame? save) async {
+    await _askNotifPermission(save);
+    if (_notifAsked && mounted) await _syncDailyNotifications();
+  }
+
+  /// 알림 권한 창 — **첫 보스를 잡은 계정에만**(2026-12-23 사장님). 첫 실행 2분 안에 창이 4~5개 떠서
+  /// 신규의 37% 가 그 사이 나갔다. 아직 못 잡은 계정은 잡는 순간([build] 의 세이브 감시) 묻는다.
+  Future<void> _askNotifPermission(SaveGame? save) async {
+    if (_notifAsked || !_notifSetup || save == null) return;
+    if (save.maxTierReached == 0 && save.bestStage <= 1) return;
+    _notifAsked = true;
     // 시스템 권한 창이 떠 있는 동안 편지함 자동 열기·새 곤충 팝업이 겹치지 않게 관문을 잡는다
     // (2026-11-12 에뮬 점검 — 첫 실행에 권한 창과 편지함이 한꺼번에 떴다).
     StartupPopupGate.hold();
@@ -349,10 +373,6 @@ class _AppShellState extends ConsumerState<AppShell>
     } finally {
       StartupPopupGate.release();
     }
-    if (!mounted) return;
-    await _syncDailyNotifications();
-    // load() 가 값을 바꾼 뒤에 붙인다 — 붙이고 읽으면 위 예약이 한 번 더 돈다.
-    NotifyPrefs.instance.settings.addListener(_onNotifyChanged);
   }
 
   /// 설정에서 알림 스위치를 바꿨다 → 꺼진 종류는 **이미 걸린 예약까지** 지우고, 켜진 일일 알림은 다시 건다.
@@ -419,6 +439,10 @@ class _AppShellState extends ConsumerState<AppShell>
     final index = ref.watch(tabIndexProvider);
     final saveAsync = ref.watch(saveControllerProvider);
     ref.listen<int>(tabIndexProvider, (_, next) => _maybeTabTour(next));
+    // 미뤄 둔 알림 권한 — 첫 보스를 잡으면 묻고, 허락 전에는 안 걸렸을 일일 알림을 다시 건다.
+    ref.listen(saveControllerProvider, (_, next) {
+      if (!_notifAsked) unawaited(_askNotifThenSync(next.value));
+    });
 
     // 대회 회차 보상(서버가 지급) → 1회 다이얼로그.
     //
@@ -464,6 +488,25 @@ class _AppShellState extends ConsumerState<AppShell>
         (_) => _showPvpRankReward(abyssRank, abyss: true),
       );
     }
+
+    // 차례로 열기(2026-12-27) — 아직 안 열린 탭은 흐리게, 빨간 점도 끈다.
+    final gameData = ref.watch(gameDataProvider).value;
+    final loaded = saveAsync.value;
+    final locked = gameData == null || loaded == null
+        ? const <int, int>{}
+        : lockedTabs(gameData, loaded);
+    // 새로 열린 탭의 "NEW" — 한 번 열어 보면 꺼진다(기기 기록).
+    final prefs = PlayPrefs.instance;
+    final fresh = {
+      if (gameData != null && loaded != null && prefs.loaded)
+        for (final (tab, key) in const [
+          (kFairyTabIndex, 'tab:fairy'),
+          (kResearchTabIndex, 'tab:research'),
+        ])
+          if (!prefs.tabsOpened.contains(tab) &&
+              isNewUnlock(gameData, loaded, key))
+            tab,
+    };
 
     return saveAsync.when(
       loading: () =>
@@ -531,6 +574,8 @@ class _AppShellState extends ConsumerState<AppShell>
             ],
           ),
           bottomNavigationBar: GameNavBar(
+            locked: locked,
+            fresh: fresh,
             // 탭 안에 놓치면 손해인 것이 있으면 그 탭에 빨간 점(2026-10-19 — 예전엔 길드 가입 신청뿐이라
             // 부화가 끝나도 채집함을 열기 전엔 몰랐다). 판정은 `red_dots.dart` 한 곳.
             dots: () {
@@ -539,7 +584,7 @@ class _AppShellState extends ConsumerState<AppShell>
                 ...d.tabDots,
                 // 관리자인데 가입 신청이 쌓여 있으면 길드 아이콘에 빨간 점.
                 if (ref.watch(guildHasRequestsProvider)) kGuildTabIndex,
-              };
+              }.difference(locked.keys.toSet());
             }(),
           ),
         ),
@@ -901,7 +946,18 @@ class _AppShellState extends ConsumerState<AppShell>
 
 /// 하단 탭 줄 — 지금 쪽([navPageProvider])의 탭 5개 + 맨 끝 ⇄ 전환 버튼.
 class GameNavBar extends ConsumerWidget {
-  const GameNavBar({super.key, this.dots = const {}});
+  const GameNavBar({
+    super.key,
+    this.dots = const {},
+    this.locked = const {},
+    this.fresh = const {},
+  });
+
+  /// 새로 열렸고 아직 안 열어 본 탭("NEW").
+  final Set<int> fresh;
+
+  /// 아직 안 열린 탭 → 열리기까지 남은 사냥터 보스 수(`lockedTabs`). 흐리게 보이고 누르면 여는 법을 알린다.
+  final Map<int, int> locked;
 
   /// 빨간 점을 달 탭 번호(양쪽 모두). 다른 쪽에 있는 점은 ⇄ 버튼에 모아 단다.
   final Set<int> dots;
@@ -913,6 +969,10 @@ class GameNavBar extends ConsumerWidget {
     final page = ref.watch(navPageProvider);
     void tap(int i) {
       AudioService.instance.sfxTap();
+      if (locked[i] case final n?) {
+        showCenterToast(context, l.tabLocked(n));
+        return;
+      }
       ref.read(tabIndexProvider.notifier).set(i);
     }
 
@@ -945,12 +1005,16 @@ class GameNavBar extends ConsumerWidget {
                         kShopTabIndex => TourKeys.navShop,
                         _ => null,
                       },
-                      child: _NavTab(
-                        image: (color) => _navArt(i, color),
-                        label: _navLabel(l, i),
-                        active: i == index,
-                        dot: dots.contains(i),
-                        onTap: () => tap(i),
+                      child: Opacity(
+                        opacity: locked.containsKey(i) ? 0.4 : 1,
+                        child: _NavTab(
+                          image: (color) => _navArt(i, color),
+                          label: _navLabel(l, i),
+                          active: i == index,
+                          dot: dots.contains(i),
+                          isNew: fresh.contains(i),
+                          onTap: () => tap(i),
+                        ),
                       ),
                     ),
                   ),
@@ -963,6 +1027,7 @@ class GameNavBar extends ConsumerWidget {
                     label: l.navSwitch,
                     active: false,
                     dot: otherNavPageHasDot(page, dots),
+                    isNew: otherNavPageHasDot(page, fresh),
                     onTap: () {
                       AudioService.instance.sfxTap();
                       ref.read(navPageProvider.notifier).toggle();
@@ -1047,6 +1112,7 @@ class _NavTab extends StatelessWidget {
     required this.active,
     required this.onTap,
     this.dot = false,
+    this.isNew = false,
   });
 
   /// 아이콘(아트 또는 폴백). 색은 고른 탭/아닌 탭에 따라 넘겨준다.
@@ -1054,6 +1120,9 @@ class _NavTab extends StatelessWidget {
   final String label;
   final bool active;
   final VoidCallback onTap;
+
+  /// 새로 열린 탭 — 빨간 점 대신 "NEW".
+  final bool isNew;
 
   /// 아이콘 오른쪽 위 빨간 점(처리할 일이 있다).
   final bool dot;
@@ -1074,7 +1143,9 @@ class _NavTab extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Opacity(opacity: active ? 1 : 0.62, child: image(color)),
-              if (dot)
+              if (isNew)
+                const Positioned(right: -14, top: -4, child: NewBadge())
+              else if (dot)
                 const Positioned(right: -3, top: -2, child: RedDot(size: 9)),
             ],
           ),

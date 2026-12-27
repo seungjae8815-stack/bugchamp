@@ -217,6 +217,16 @@ String _practiceRowId(String userId) {
   return '${hex[0] == 'c' ? 'd' : 'c'}${hex.substring(1)}';
 }
 
+/// 유저마다 하나인 "방어 기록" 줄의 id(2026-12-27) — 위 두 줄과 겹치지 않게 첫 글자를 e/f 로.
+String _defenseRowId(String userId) {
+  final hex = userId.replaceAll('-', '').toLowerCase();
+  if (hex.length != 32) return _newSessionId();
+  return '${hex[0] == 'e' ? 'f' : 'e'}${hex.substring(1)}';
+}
+
+/// 방어 기록에 남기는 최근 경기 수.
+const _kDefenseLogMax = 20;
+
 /// 연습 결투 사이 최소 간격 — 서버 계산을 계속 돌리지 못하게.
 const _kPracticeGap = Duration(seconds: 20);
 
@@ -2617,6 +2627,151 @@ Handler buildHandler({
     /// 상대 후보 5명(2026-09-29 사장님 확정) — 같은 리그 순위에서 내 위 3명·아래 2명,
     /// 모자라면 야생. **점수는 여기서 정해 제안(세션)에 적는다** — 앱이 보내게 두면 누구나 5점이다.
     /// 시작은 이 제안의 한 칸으로만 할 수 있다(`/duel/start` 의 offerId·pick).
+    // ── 월드 보스(2026-12-27 사장님 확정) ───────────────────────────────
+    // 전체 피해·하루 횟수는 DB 함수가 한 번에 센다. 화석·상자는 서버 세이브에 바로 넣는다(기록 = 서버 소유 `ofr`).
+    final wb = cfg.battle.worldBoss;
+    Future<Map<String, dynamic>> wbView(String uid, String week, DateTime t) =>
+        store.worldBossRpc('world_boss_view', {
+          'p_week': week,
+          'p_user': uid,
+          'p_day': seasonDayKey(cfg.battle, t),
+          'p_first': wb.firstGoal,
+          'p_min': wb.minGoal,
+        });
+    double wbNum(Map<String, dynamic> v, String k) =>
+        (v[k] as num?)?.toDouble() ?? 0;
+    // 내가 공격한 주에 열린 상자 수(공격한 적 없으면 0).
+    int wbOpen(Map<String, dynamic> v) => wbNum(v, 'myHits') <= 0
+        ? 0
+        : wb.boxesOpen(wbNum(v, 'damage'), wbNum(v, 'goal'));
+    Future<Map<String, dynamic>> wbStatus(String uid, DateTime t) async {
+      final week = abyssWeekId(t, cfg.battle);
+      final prev = abyssWeekId(t.subtract(const Duration(days: 7)), cfg.battle);
+      final v = await Future.wait([wbView(uid, week, t), wbView(uid, prev, t)]);
+      return {
+        ...v[0],
+        'week': week,
+        'closed': seasonClosed(t, cfg.battle),
+        'closesAt': seasonCloseAt(t, cfg.battle).toUtc().toIso8601String(),
+        'open': wbOpen(v[0]),
+        'prevWeek': prev,
+        'prevOpen': wbOpen(v[1]),
+      };
+    }
+
+    authed.get('/worldboss', (Request req) async {
+      final user = userOf(req);
+      if (!wb.enabled) return _json({'error': 'unavailable'}, status: 503);
+      try {
+        return _json(await wbStatus(user.id, actions.now().toUtc()));
+      } on StateStoreException catch (e) {
+        stderr.writeln('[worldboss] ${user.id}: $e');
+        return _json({'error': 'unavailable'}, status: 503);
+      }
+    });
+
+    authed.post('/worldboss/attack', (Request req) async {
+      final user = userOf(req);
+      final List<String> bugIds;
+      try {
+        final body = jsonDecode(await req.readAsString()) as Map;
+        bugIds = [for (final x in body['bugIds'] as List) '$x'];
+      } catch (_) {
+        return _json({'error': 'bad_request'}, status: 400);
+      }
+      if (!wb.enabled) return _json({'error': 'unavailable'}, status: 503);
+      if (bugIds.isEmpty || bugIds.length > wb.teamMax) {
+        return _json({'error': 'team_size'}, status: 400);
+      }
+      final t = actions.now().toUtc();
+      if (seasonClosed(t, cfg.battle)) {
+        return _json({'error': 'boss_closed'}, status: 409);
+      }
+      try {
+        final save = await loadSave(user.id);
+        if (save == null) return _json({'error': 'no_save'}, status: 409);
+        // 다치지도 지치지도 않는다 — 회복 중·훈련 중인 곤충도 나간다. 표본·위조는 막는다.
+        final built = actions.validateDuelTeam(
+          save,
+          bugIds,
+          speciesById: species,
+          petConfig: cfg.pet,
+          enhance: cfg.enhance,
+          allowInjured: true,
+          teamSize: bugIds.length,
+        );
+        if (built.error != null) {
+          _noteForged(ops, user.id, built.error);
+          return _json({'error': built.error}, status: 400);
+        }
+        final week = abyssWeekId(t, cfg.battle);
+        final hit = await store.worldBossRpc('world_boss_hit', {
+          'p_week': week,
+          'p_user': user.id,
+          'p_nick': save.nickname,
+          'p_avatar': save.avatar,
+          'p_day': seasonDayKey(cfg.battle, t),
+          'p_damage': wb.damage(
+            [
+              for (final b in built.team)
+                (power: _duelPower(b, actions).toDouble(), element: b.element),
+            ],
+            wb.weakOf(week),
+            Random.secure().nextDouble(),
+          ),
+          'p_max_daily': wb.attacksPerDay,
+          'p_cap_share': wb.maxHitShare,
+          'p_first': wb.firstGoal,
+          'p_min': wb.minGoal,
+        });
+        if (hit['ok'] != true)
+          return _json({'error': 'no_attacks'}, status: 409);
+        final next = noteWorldBossHit(
+          save,
+          cfg.battle,
+          t,
+          hits: wbNum(hit, 'dayHits').toInt(),
+        ).copyWith(saveRev: save.saveRev + GameActions.serverRevJump);
+        await store.save(user.id, next.toJson());
+        return _json({'save': next.toJson(), 'dealt': wbNum(hit, 'damage')});
+      } on StateStoreException catch (e) {
+        stderr.writeln('[worldboss/attack] ${user.id}: $e');
+        return _json({'error': 'store_unavailable'}, status: 503);
+      }
+    });
+
+    // 이번 주·지난주에 열린 상자를 모두 받는다.
+    authed.post('/worldboss/claim', (Request req) async {
+      final user = userOf(req);
+      if (!wb.enabled) return _json({'error': 'unavailable'}, status: 503);
+      try {
+        final save = await loadSave(user.id);
+        if (save == null) return _json({'error': 'no_save'}, status: 409);
+        final v = await wbStatus(user.id, actions.now().toUtc());
+        var next = save;
+        for (final (w, o) in [('prevWeek', 'prevOpen'), ('week', 'open')]) {
+          next =
+              claimWorldBossBoxes(
+                next,
+                wb,
+                v[w] as String,
+                v[o] as int,
+                fairy: cfg.fairy,
+              ) ??
+              next;
+        }
+        if (identical(next, save)) {
+          return _json({'error': 'nothing_to_claim'}, status: 409);
+        }
+        next = next.copyWith(saveRev: save.saveRev + GameActions.serverRevJump);
+        await store.save(user.id, next.toJson());
+        return _json({'save': next.toJson()});
+      } on StateStoreException catch (e) {
+        stderr.writeln('[worldboss/claim] ${user.id}: $e');
+        return _json({'error': 'store_unavailable'}, status: 503);
+      }
+    });
+
     // ── 왕중왕전(2026-11-10 사장님 확정) ───────────────────────────────
     // 주마다 곤충 1마리로 참가 → 일요일 09시(결투 시즌 마감)에 접수가 닫히면 대진·결과는 참가 기록의 스냅샷으로
     // 서버가 **늘 같은 결과로** 다시 계산한다(core_battle `runKotk` — cron 없음, 결과 표 없음).
@@ -3081,8 +3236,43 @@ Handler buildHandler({
         // 판 사이엔 세이브가 안 바뀐다 — 싣지 않는다(이그레스).
         return _json(r.result.extra);
       }
-      final scored = await _recordPvpScore(store, actions, uid, r.result.save!);
+      // 매일 결투 상자 · 도감 세트의 종별 승수(2026-12-27) — 여기서만 센다.
+      final scored = await _recordPvpScore(
+        store,
+        actions,
+        uid,
+        noteSpeciesWins(
+          noteDuelDone(r.result.save!, cfg.battle, actions.now().toUtc()),
+          r.session!.myTeamBugIds,
+          r.session!.winners,
+        ),
+      );
       await store.save(uid, scored.toJson());
+      // 상대의 방어 기록 한 줄. shortcut: 같은 사람이 동시에 두 번 공격받으면 한 줄이 빠질 수 있다 — 보상이 걸리면 표로 옮긴다.
+      final foeId = r.session!.foeUserId;
+      if (foeId != null && foeId != uid) {
+        try {
+          final id = _defenseRowId(foeId);
+          final old = await store.loadSession(id);
+          final log = (old?['data'] as Map?)?['log'] as List? ?? const [];
+          await store.saveSession(id, foeId, {
+            'kind': 'defenseLog',
+            'log': [
+              {
+                'at': actions.now().toUtc().toIso8601String(),
+                'by': uid,
+                'name': scored.nickname,
+                // 방어한 쪽에서 본 판 수.
+                'w': r.session!.winsB,
+                'l': r.session!.winsA,
+              },
+              ...log.take(_kDefenseLogMax - 1),
+            ],
+          });
+        } catch (e) {
+          stderr.writeln('[duel/defenseLog] $foeId: $e');
+        }
+      }
       // 길드전 4일차(결투) — 서버가 확정한 승리만 센다.
       final ex = r.result.extra;
       if ((ex['winsA'] as num? ?? 0) > (ex['winsB'] as num? ?? 0)) {
@@ -3094,6 +3284,21 @@ Handler buildHandler({
       }
       return _json({...r.result.extra, 'save': scored.toJson()});
     }
+
+    /// 내 방어 기록(2026-12-27) — 누가 내 방어팀에 도전했고 어떻게 됐나(최근 것부터).
+    authed.get('/duel/defense', (Request req) async {
+      final user = userOf(req);
+      try {
+        final row = await store.loadSession(_defenseRowId(user.id));
+        final data = row?['data'] as Map?;
+        return _json({
+          'log': data?['kind'] == 'defenseLog' ? data!['log'] : const [],
+        });
+      } on StateStoreException catch (e) {
+        stderr.writeln('[duel/defense] ${user.id}: $e');
+        return _json({'error': 'store_unavailable'}, status: 503);
+      }
+    });
 
     /// 연습 결투 시작(2026-11-10, 친구 결투) — 순위표·프로필에서 고른 [opponentId] 의 방어팀과 붙는다.
     /// 티켓·점수·부상·보상이 없고(세션 `practice`), 판 진행은 `/duel/throw`·`/duel/clutch` 그대로.
@@ -3287,6 +3492,7 @@ Handler buildHandler({
           trophiesAtStart: started.extra['trophiesAtStart'] as int,
           trophyPrepaid: started.extra['trophyPrepaid'] as int,
           winPoints: winPoints,
+          foeUserId: slot['userId'] as String?,
           // 연구 레벨 스냅샷 — 시작과 탭 반격 사이에 연구가 끝나도 같은 판이 되게.
           researchLevels: actions.duelResearchLevels(save),
           arena: offer['arena'] is String

@@ -1249,7 +1249,7 @@ abstract class AppLocalizations {
   /// No description provided for @offlineBugsBlocked.
   ///
   /// In en, this message translates to:
-  /// **'No room left —\nyou missed {count, plural, =1{1 egg} other{{count} eggs}}'**
+  /// **'Your storage is full —\nnew eggs couldn\'t come in'**
   String offlineBugsBlocked(int count);
 
   /// No description provided for @fairyRerollPending.
@@ -3925,8 +3925,752 @@ abstract class AppLocalizations {
   /// No description provided for @incubatorHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap an empty capsule to add an egg; tap a ready one to collect.'**
+  /// **'Eggs go in automatically when a slot is free and hatch on their own.\nWant one sooner? Open the egg in storage and tap \'Hatch this first\'.'**
   String get incubatorHint;
+
+  /// No description provided for @hatchNewView.
+  ///
+  /// In en, this message translates to:
+  /// **'See {n} newly hatched'**
+  String hatchNewView(String n);
+
+  /// No description provided for @hatchTidyBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy up ({n})'**
+  String hatchTidyBtn(String n);
+
+  /// No description provided for @hatchTidyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy up'**
+  String get hatchTidyTitle;
+
+  /// No description provided for @hatchTidyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Feeds {n} newly hatched bugs to the rarest bug of the same species.\nFirst-of-a-species, rarer-born, gacha and variant bugs are kept.'**
+  String hatchTidyBody(String n);
+
+  /// No description provided for @hatchTidyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidied {n} · {ups} went up in rarity'**
+  String hatchTidyDone(String n, String ups);
+
+  /// No description provided for @hatchTidyAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy up automatically on hatch'**
+  String get hatchTidyAuto;
+
+  /// No description provided for @hatchTidyAutoSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Entomologist Pass perk'**
+  String get hatchTidyAutoSub;
+
+  /// No description provided for @hatchAutoSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-hatch'**
+  String get hatchAutoSwitch;
+
+  /// No description provided for @hatchTidyAutoPassBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Newly hatched bugs are fed to the rarest bug of the same species automatically.\nYou can turn this on with the Entomologist Pass.'**
+  String get hatchTidyAutoPassBody;
+
+  /// No description provided for @incubatorHintManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an empty capsule to add an egg; tap a ready one to collect.'**
+  String get incubatorHintManual;
+
+  /// No description provided for @newbieTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'7-Day Starter'**
+  String get newbieTitle;
+
+  /// No description provided for @newbieSub.
+  ///
+  /// In en, this message translates to:
+  /// **'One set opens each day. No deadline, so take your time'**
+  String get newbieSub;
+
+  /// No description provided for @newbieDayN.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {n}'**
+  String newbieDayN(String n);
+
+  /// No description provided for @newbieGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed'**
+  String get newbieGot;
+
+  /// No description provided for @newbieLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not open yet'**
+  String get newbieLocked;
+
+  /// No description provided for @tierKeepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You keep'**
+  String get tierKeepTitle;
+
+  /// No description provided for @tierKeepBugs.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} bugs (training and grades too)'**
+  String tierKeepBugs(int n);
+
+  /// No description provided for @tierKeepGear.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} equipped gear'**
+  String tierKeepGear(int n);
+
+  /// No description provided for @tierKeepDex.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} species in your dex'**
+  String tierKeepDex(int n);
+
+  /// No description provided for @tierKeepSkill.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} unlocked skills'**
+  String tierKeepSkill(int n);
+
+  /// No description provided for @tierKeepResearch.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} total research levels'**
+  String tierKeepResearch(int n);
+
+  /// No description provided for @tierKeepRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Jelly, fossils and fairies'**
+  String get tierKeepRest;
+
+  /// No description provided for @tierResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starts over'**
+  String get tierResetTitle;
+
+  /// No description provided for @tierResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Level, stat upgrades, gold, materials (chitin, mineral, sap) and hunting ground.\n\nMonsters get tougher, but rewards grow too. Rankings look at difficulty first, so you move up even at a low level.'**
+  String get tierResetBody;
+
+  /// No description provided for @breedPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What the egg may get'**
+  String get breedPreviewTitle;
+
+  /// No description provided for @breedPreviewTrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Trait'**
+  String get breedPreviewTrait;
+
+  /// No description provided for @breedPreviewNewTrait.
+  ///
+  /// In en, this message translates to:
+  /// **'New trait {p}'**
+  String breedPreviewNewTrait(String p);
+
+  /// No description provided for @breedPreviewShiny.
+  ///
+  /// In en, this message translates to:
+  /// **'Variant'**
+  String get breedPreviewShiny;
+
+  /// No description provided for @breedPreviewSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Around the parents\' average'**
+  String get breedPreviewSize;
+
+  /// No description provided for @breedPreviewRarity.
+  ///
+  /// In en, this message translates to:
+  /// **'Rarity'**
+  String get breedPreviewRarity;
+
+  /// No description provided for @breedPreviewRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolled fresh, not inherited'**
+  String get breedPreviewRandom;
+
+  /// No description provided for @upgradeLockedMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat bosses to unlock {n} more upgrades'**
+  String upgradeLockedMore(int n);
+
+  /// No description provided for @unlockedNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Newly unlocked!'**
+  String get unlockedNew;
+
+  /// No description provided for @tabLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Beat {n} more hunting-ground boss(es) to unlock'**
+  String tabLocked(int n);
+
+  /// No description provided for @badgeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'NEW'**
+  String get badgeNew;
+
+  /// No description provided for @duelChestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily duel chest'**
+  String get duelChestTitle;
+
+  /// No description provided for @duelChestClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim'**
+  String get duelChestClaim;
+
+  /// No description provided for @duelChestGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Duel chest opened!'**
+  String get duelChestGot;
+
+  /// No description provided for @duelChestDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You already opened today\'s chest. Come back tomorrow.'**
+  String get duelChestDone;
+
+  /// No description provided for @duelChestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish {n} duels today to open it. Losses count too.'**
+  String duelChestHint(int n);
+
+  /// No description provided for @defenseLogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Defense log'**
+  String get defenseLogTitle;
+
+  /// No description provided for @defenseLogSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The last 20 times others challenged your defense team. Your duel squad is your defense team.'**
+  String get defenseLogSub;
+
+  /// No description provided for @defenseLogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No one has challenged you yet.'**
+  String get defenseLogEmpty;
+
+  /// No description provided for @defenseHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Defended'**
+  String get defenseHeld;
+
+  /// No description provided for @defenseLost.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get defenseLost;
+
+  /// No description provided for @agoMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}m ago'**
+  String agoMinutes(int n);
+
+  /// No description provided for @agoHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}h ago'**
+  String agoHours(int n);
+
+  /// No description provided for @agoDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}d ago'**
+  String agoDays(int n);
+
+  /// No description provided for @gachaPickupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s bug · {name}'**
+  String gachaPickupTitle(String name);
+
+  /// No description provided for @gachaPickupSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{p}% chance on every draw · changes in {left}'**
+  String gachaPickupSub(String p, String left);
+
+  /// No description provided for @eggOddsRarityHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Rarity'**
+  String get eggOddsRarityHead;
+
+  /// No description provided for @eggOddsKindHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Species'**
+  String get eggOddsKindHead;
+
+  /// No description provided for @eggOddsPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s bug {name} {p}%'**
+  String eggOddsPickup(String name, String p);
+
+  /// No description provided for @eggOddsPickupRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Each of the other {n} species {p}%'**
+  String eggOddsPickupRest(int n, String p);
+
+  /// No description provided for @eggOddsPickupNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s bug changes every Monday at 9 AM (KST). Rarity, grade and variant odds stay the same.'**
+  String get eggOddsPickupNote;
+
+  /// No description provided for @dexTabSets.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets'**
+  String get dexTabSets;
+
+  /// No description provided for @dexSetsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete a set\'s goals with every bug in it for a permanent hunting bonus. Each stage makes it bigger.'**
+  String get dexSetsHint;
+
+  /// No description provided for @festivalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest Festival'**
+  String get festivalTitle;
+
+  /// No description provided for @festivalLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} day(s) left'**
+  String festivalLeft(int n);
+
+  /// No description provided for @festivalShopOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks are over · {n} day(s) left to exchange'**
+  String festivalShopOnly(int n);
+
+  /// No description provided for @festivalSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish tasks to earn acorns, then trade them in the exchange. Tasks reset daily at midnight (KST). Leftover acorns don\'t carry over to the next festival.'**
+  String get festivalSub;
+
+  /// No description provided for @festivalTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s tasks'**
+  String get festivalTasks;
+
+  /// No description provided for @festivalShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Exchange'**
+  String get festivalShop;
+
+  /// No description provided for @festivalStock.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} left'**
+  String festivalStock(int n);
+
+  /// No description provided for @festivalSoldOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold out'**
+  String get festivalSoldOut;
+
+  /// No description provided for @festivalGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Acorns received'**
+  String get festivalGot;
+
+  /// No description provided for @festivalBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Received {name}'**
+  String festivalBought(String name);
+
+  /// No description provided for @festivalNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough acorns'**
+  String get festivalNeed;
+
+  /// No description provided for @festivalEggNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Boss eggs arrive when your storage has room'**
+  String get festivalEggNote;
+
+  /// No description provided for @tierMoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Better in the new difficulty'**
+  String get tierMoreTitle;
+
+  /// No description provided for @tierMoreRarity.
+  ///
+  /// In en, this message translates to:
+  /// **'Legendary rarity from found eggs {a}% → {b}%'**
+  String tierMoreRarity(String a, String b);
+
+  /// No description provided for @tierMoreHatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Hatching takes {p}% less time'**
+  String tierMoreHatch(String p);
+
+  /// No description provided for @guideRarityTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher difficulties drop rarer eggs, and the higher you\'ve reached, the faster eggs hatch.\n{rows}'**
+  String guideRarityTier(String rows);
+
+  /// No description provided for @dexSetStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Stage {n}'**
+  String dexSetStage(int n);
+
+  /// No description provided for @dexSetGoal1.
+  ///
+  /// In en, this message translates to:
+  /// **'raised to training Lv{level}'**
+  String dexSetGoal1(int level);
+
+  /// No description provided for @dexSetGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'{grade} grade or higher · {wins} duel wins each'**
+  String dexSetGoal(String grade, int wins);
+
+  /// No description provided for @dexSetGoalMax.
+  ///
+  /// In en, this message translates to:
+  /// **'{grade} grade · {wins} duel wins each'**
+  String dexSetGoalMax(String grade, int wins);
+
+  /// No description provided for @dexSetNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next stage: every bug {goal}'**
+  String dexSetNext(String goal);
+
+  /// No description provided for @dexSetWins.
+  ///
+  /// In en, this message translates to:
+  /// **'{now}/{need} wins'**
+  String dexSetWins(int now, int need);
+
+  /// No description provided for @dexSetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All stages complete!'**
+  String get dexSetDone;
+
+  /// No description provided for @dexDuelWins.
+  ///
+  /// In en, this message translates to:
+  /// **'Duel rounds won'**
+  String get dexDuelWins;
+
+  /// No description provided for @dexBig.
+  ///
+  /// In en, this message translates to:
+  /// **'Giant'**
+  String get dexBig;
+
+  /// No description provided for @dexBigStamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Giant stamp'**
+  String get dexBigStamp;
+
+  /// No description provided for @dexBigNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% of max size or more'**
+  String dexBigNeed(int pct);
+
+  /// No description provided for @dexNotFoundLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not met this bug yet. It appears in the wild once you reach Normal, and you can already find it in the Egg Draw.'**
+  String get dexNotFoundLater;
+
+  /// No description provided for @tierNewBugs.
+  ///
+  /// In en, this message translates to:
+  /// **'New species now appear in the wild'**
+  String get tierNewBugs;
+
+  /// No description provided for @worldBossTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'World Boss'**
+  String get worldBossTitle;
+
+  /// No description provided for @worldBossOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the World Boss. Please check your connection.'**
+  String get worldBossOffline;
+
+  /// No description provided for @worldBossRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get worldBossRetry;
+
+  /// No description provided for @worldBossGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Chests claimed!'**
+  String get worldBossGot;
+
+  /// No description provided for @worldBossClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This week\'s boss is over · New boss on Monday'**
+  String get worldBossClosed;
+
+  /// No description provided for @worldBossBadBug.
+  ///
+  /// In en, this message translates to:
+  /// **'One of these bugs can\'t join right now'**
+  String get worldBossBadBug;
+
+  /// No description provided for @worldBossPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose bugs (up to {n})'**
+  String worldBossPick(int n);
+
+  /// No description provided for @worldBossWeakTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Weakness'**
+  String get worldBossWeakTag;
+
+  /// No description provided for @worldBossWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak to {element}'**
+  String worldBossWeak(String element);
+
+  /// No description provided for @worldBossLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String worldBossLeft(String time);
+
+  /// No description provided for @worldBossTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Your team'**
+  String get worldBossTeam;
+
+  /// No description provided for @worldBossNoAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'You need an adult bug to fight. Raise one from the incubator.'**
+  String get worldBossNoAdult;
+
+  /// No description provided for @worldBossAttack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack ({left}/{max} left today)'**
+  String worldBossAttack(int left, int max);
+
+  /// No description provided for @worldBossNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each attack gives {n} fossils. Your bugs won\'t get hurt.'**
+  String worldBossNote(int n);
+
+  /// No description provided for @worldBossBoxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared chests'**
+  String get worldBossBoxTitle;
+
+  /// No description provided for @worldBossBoxNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Chests open as everyone\'s damage adds up. Attack at least once this week to get every opened chest.'**
+  String get worldBossBoxNote;
+
+  /// No description provided for @worldBossClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim opened chests'**
+  String get worldBossClaim;
+
+  /// No description provided for @worldBossRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Damage ranking ({n} players)'**
+  String worldBossRank(int n);
+
+  /// No description provided for @worldBossRankEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No one has attacked yet. Be the first!'**
+  String get worldBossRankEmpty;
+
+  /// No description provided for @comebackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back!'**
+  String get comebackTitle;
+
+  /// No description provided for @comebackBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ve been waiting for over {days} days. Here\'s a gift to get you going again.'**
+  String comebackBody(int days);
+
+  /// No description provided for @comebackEggNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs go to your storage. Half the time they\'re the same as gacha eggs'**
+  String get comebackEggNote;
+
+  /// No description provided for @comebackClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome-back gift received!'**
+  String get comebackClaimed;
+
+  /// No description provided for @newbieClaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Starter mission reward received!'**
+  String get newbieClaimed;
+
+  /// No description provided for @hatchCompareFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first of this species'**
+  String get hatchCompareFirst;
+
+  /// No description provided for @hatchCompareRarer.
+  ///
+  /// In en, this message translates to:
+  /// **'Rarer than yours (best so far: {g})'**
+  String hatchCompareRarer(String g);
+
+  /// No description provided for @hatchCompareLessRare.
+  ///
+  /// In en, this message translates to:
+  /// **'You own a rarer one ({g})'**
+  String hatchCompareLessRare(String g);
+
+  /// No description provided for @hatchCompareBetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Better than yours (avg {a} → {b})'**
+  String hatchCompareBetter(String a, String b);
+
+  /// No description provided for @hatchCompareWorse.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours is as good or better (avg {a})'**
+  String hatchCompareWorse(String a);
+
+  /// No description provided for @bossEggGot.
+  ///
+  /// In en, this message translates to:
+  /// **'You got a boss egg!'**
+  String get bossEggGot;
+
+  /// No description provided for @bossEggWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your storage is full — {n} boss egg(s) waiting\nThey come in when there\'s room'**
+  String bossEggWaiting(String n);
+
+  /// No description provided for @hatchOrderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-hatch order'**
+  String get hatchOrderLabel;
+
+  /// No description provided for @hatchOrderFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest'**
+  String get hatchOrderFast;
+
+  /// No description provided for @hatchOrderRare.
+  ///
+  /// In en, this message translates to:
+  /// **'Rarest'**
+  String get hatchOrderRare;
+
+  /// No description provided for @hatchFirstPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Hatch this first'**
+  String get hatchFirstPick;
+
+  /// No description provided for @hatchFirstSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes in as soon as a slot frees up'**
+  String get hatchFirstSub;
+
+  /// No description provided for @hatchFirstOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued to hatch first'**
+  String get hatchFirstOn;
+
+  /// No description provided for @hatchFirstCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to cancel'**
+  String get hatchFirstCancel;
 
   /// No description provided for @incubatorCollectAll.
   ///
@@ -4917,6 +5661,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nice!'**
   String get discoveryOk;
+
+  /// No description provided for @trialDuelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This is how a fully grown bug fights — want to try a round?'**
+  String get trialDuelHint;
+
+  /// No description provided for @trialDuelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a duel'**
+  String get trialDuelButton;
+
+  /// No description provided for @trialDuelAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'That was a trial with a fully grown bug. Raise the bugs you catch to adults and you can battle other players in the Battle tab below.'**
+  String get trialDuelAfter;
 
   /// No description provided for @rarityAutoFeedBody.
   ///
@@ -10520,7 +11282,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideLifeBody.
   ///
   /// In en, this message translates to:
-  /// **'Egg → Larva → Pupa → Adult. Eggs hatch into larvae only in the incubator. Larvae grow into adults over time. Only adults can be trained, bred and sent to duels. Mantises, grasshoppers and the giant water bug have no pupa — they grow by molting (Egg → Nymph → Molting → Adult).'**
+  /// **'Egg → Larva → Pupa → Adult. Eggs go into the incubator automatically and hatch into larvae. Larvae grow into adults over time. Only adults can be trained, bred and sent to duels. Mantises, grasshoppers and the giant water bug have no pupa — they grow by molting (Egg → Nymph → Molting → Adult).'**
   String get guideLifeBody;
 
   /// No description provided for @guideDuelTitle.
@@ -15577,7 +16339,7 @@ abstract class AppLocalizations {
   /// No description provided for @tipPetBody.
   ///
   /// In en, this message translates to:
-  /// **'Equip bugs from your storage as pets — they fight with you and raise your attack and HP. Hatch eggs in the incubator.'**
+  /// **'Equip bugs from your storage as pets — they fight with you and raise your attack and HP. Eggs hatch automatically in the incubator.'**
   String get tipPetBody;
 
   /// No description provided for @tipGearTitle.
@@ -15610,47 +16372,11 @@ abstract class AppLocalizations {
   /// **'Your current zone. Defeat 100 monsters to challenge the boss — beat it to open the next zone.'**
   String get tourStage;
 
-  /// No description provided for @tourBuffs.
-  ///
-  /// In en, this message translates to:
-  /// **'Buffs. Turn them on for a big gold and attack boost — they are free, so keep them on.'**
-  String get tourBuffs;
-
-  /// No description provided for @tourMail.
-  ///
-  /// In en, this message translates to:
-  /// **'Mailbox. Lunch and dinner daily rewards and surprise gifts arrive here. Gifts expire after 3 hours.'**
-  String get tourMail;
-
   /// No description provided for @tourMission.
   ///
   /// In en, this message translates to:
   /// **'Missions. Tap to claim the reward when complete.'**
   String get tourMission;
-
-  /// No description provided for @tourStorage.
-  ///
-  /// In en, this message translates to:
-  /// **'Storage — your caught bugs gather here. Hatch eggs and equip bugs as pets to fight alongside you.'**
-  String get tourStorage;
-
-  /// No description provided for @tourBattle.
-  ///
-  /// In en, this message translates to:
-  /// **'Duel — battle other players with three bugs you raised.'**
-  String get tourBattle;
-
-  /// No description provided for @tourShop.
-  ///
-  /// In en, this message translates to:
-  /// **'Shop — jelly, packs and bug egg draws.'**
-  String get tourShop;
-
-  /// No description provided for @tourSwitch.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to switch to the Equipment, Skills, Fairy and Research tabs.'**
-  String get tourSwitch;
 
   /// No description provided for @tourNext.
   ///
@@ -15793,7 +16519,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabTourStorageHatch.
   ///
   /// In en, this message translates to:
-  /// **'Incubator — put eggs in to hatch. Tap to collect when done.'**
+  /// **'Incubator — eggs go in and hatch automatically. See your new bugs here.'**
   String get tabTourStorageHatch;
 
   /// No description provided for @tabTourBattleTicket.

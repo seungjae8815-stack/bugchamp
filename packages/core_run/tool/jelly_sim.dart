@@ -344,6 +344,17 @@ void main(List<String> args) {
     note: '발견·정복·보스·이색 마일스톤 합 $dexJelly젤리 — 계정당 1회, 90일 환산(÷$dexDays)',
   ));
 
+  // ── 8-2. 신규 7일 미션(2026-12-26) — 계정당 1회. 90일로 나눠 함께 본다.
+  final newbieJelly = missions.newbie.days.fold<int>(
+    0,
+    (a, d) => a + d.grant.jelly,
+  );
+  rows.add((
+    name: '신규 7일(일회성)',
+    perDay: newbieJelly / dexDays,
+    note: '합 $newbieJelly젤리 — 새 계정만 1회, 90일 환산(÷$dexDays)',
+  ));
+
   // ── 9. 사냥터 첫 클리어(roadmap.json → rewardJelly) — **유한**하지만 **난이도마다 따로** 받는다.
   //
   // 기록 키가 난이도별(`chapterClearKey` → `w3@2`)이라 같은 사냥터를 난이도 수만큼 받는다.

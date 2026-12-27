@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:core_models/core_models.dart' show ChatRules;
+import 'package:core_save/core_save.dart' show kDefaultNickname;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -58,12 +59,24 @@ Future<String> _suggestNickname(WidgetRef ref, AppLocalizations l) async {
 /// ("채집가")이 도배되는 것을 막고, 첫 설정은 무료라 비용 문제도 없다.
 Future<void> ensureNicknameSet(BuildContext context, WidgetRef ref) async {
   final save = ref.read(saveControllerProvider).value;
-  if (save == null || save.nicknameSet) return;
+  // 추천 이름이 이미 들어간 계정(`nicknameSet` 은 아직 false — 첫 변경 무료)도 묻지 않는다.
+  if (save == null || save.nicknameSet || save.nickname != kDefaultNickname) {
+    return;
+  }
   final l = AppLocalizations.of(context);
-  // 추천 이름을 미리 채운다(2026-11-09) — 설치한 사람의 약 15% 가 닉네임 단계 전후에서 빠졌다.
-  // 창은 그대로 둔다(기본 이름 도배 방지) — 한 번 누르면 시작되고, 바꾸고 싶으면 지우고 쓴다.
+  // 추천 이름을 **묻지 않고 넣는다**(2026-12-23 사장님) — 신규 539명 중 37% 가 2분 안에 나갔고, 그 구간에
+  // 창이 4~5개 떴다. `nicknameSet` 은 올리지 않아 설정에서 처음 바꿀 때는 무료다(`renamePlayer` 첫 설정 경로).
+  // 추천 이름을 못 만든 경우(검증 실패)에만 아래 창으로 묻는다.
   final suggested = await _suggestNickname(ref, l);
   if (!context.mounted) return;
+  if (suggested.isNotEmpty) {
+    await ref
+        .read(saveControllerProvider.notifier)
+        .setSuggestedNickname(suggested);
+    // ⚠️ 바로 올린다 — 주기 업로드 전에 끄면 다음 실행에 서버의 옛 세이브를 채택하며 이름이 또 바뀐다.
+    await pushSaveNow(ref);
+    return;
+  }
   final controller = TextEditingController(text: suggested);
   var checking = false;
   String? error;

@@ -40,7 +40,9 @@ const int kSaveSchemaVersion = 18;
 ///    같은 1.0.28(출시 전)에 심연 결정 `abC` · 그 주 최고 층 `abWt` · 강화 상한 돌파 `upCap` · 심연 각인 `abI` · 칭호 `ttl` · 심연 포자 `abSp`·심연 연구 `abRL`·`abRS` · 왕중왕전 표본 `rtB`·우승 곤충 `ktC`·최고 성적 `ktB`·반영한 주 `ktW`·참가 주 `ktP`·참가 곤충 `ktE`(모두 서버 소유) · 첫 1회 무료 `ffu` · 신규 부화 횟수 `bgH`(서버가 줄지 않게 합침)(2026-11-10) — 구버전 업로드는 서버가 저장본 값을 지킨다.
 /// 31(2026-11-14, 1.0.29): 양분 통 `nut`(종 id → 희귀도 양분) — 곤충을 **추출**하면 양분 통·정수 통(`essence`)에 함께 쌓인다.
 ///    구버전 업로드는 서버가 저장본 값을 지킨다 · 늘어난 몫은 사라진 같은 종 곤충 가치만큼만(`guardGradeBugFields`).
-const int kSaveFeatureLevel = 31;
+/// 32(2026-12-26): 받을 보스 알 `bE` · 자동 부화 끄기 `hM` — 구버전(1.0.29) 업로드는 서버가 저장본 값을 지킨다
+///    (안 지키면 채집함이 차서 기다리던 보스 알이 사라진다).
+const int kSaveFeatureLevel = 32;
 
 /// 프로필 그림 id 형식(2026-10-10) — `assets/data/avatars.json` 의 id 꼴이자 Supabase `profiles.avatar` 의 SQL 검사와 같다.
 /// 서버는 이 꼴이 아닌 값을 받지 않는다(긴 문자열이 상대의 결투 후보 응답·세션에 그대로 실려 나갔다 — 2026-10-10 점검).
@@ -766,6 +768,12 @@ class SaveGame {
     this.kotkEntryBug,
     this.firstFreeUsed = const {},
     this.beginnerHatches = 0,
+    this.hatchFirst = const {},
+    this.hatchRare = false,
+    this.hatchNew = const [],
+    this.hatchTidyAuto = false,
+    this.hatchManual = false,
+    this.bossEggs = 0,
     this.eventRewardRound,
     this.pvpScoreSeason,
     this.pvpRankRewardSeason,
@@ -932,6 +940,24 @@ class SaveGame {
 
   /// 신규 부화 단축을 받은 부화 횟수(JSON `bgH`, 2026-11-12) — `PetConfig.beginnerHatchCount` 까지. 서버는 줄지 않게 합친다.
   final int beginnerHatches;
+
+  /// 자동 부화(2026-12-26) — "먼저 부화"로 고른 알 id(JSON `hF`). 순서 취향일 뿐이라 서버가 지키지 않는다.
+  final Set<String> hatchFirst;
+
+  /// 자동 부화 순서를 "귀한 순"으로(JSON `hR`, 기본 = 빠른 순).
+  final bool hatchRare;
+
+  /// 자동으로 부화했지만 아직 결과 창에서 보지 않은 곤충 id(JSON `hN`, 최대 [kHatchNewMax]).
+  final List<String> hatchNew;
+
+  /// 부화하면 스스로 정리(`hatchTidy`)할지(JSON `hT`, 기본 꺼짐) — 곤충학자 패스가 켜져 있을 때만 돈다.
+  final bool hatchTidyAuto;
+
+  /// 자동 부화를 끄고 손으로 넣고 꺼낸다(JSON `hM`, 기본 = 자동) — 부화할 알을 직접 고르고 싶은 유저용.
+  final bool hatchManual;
+
+  /// 받을 보스 알 수(JSON `bE`) — 채집함에 자리가 나면 들어온다(`dropBossEggs`).
+  final int bossEggs;
 
   /// 표본이거나 왕중왕전 참가 중이라 재료로 쓰면 안 되는 곤충 id.
   Set<String> get kotkLockedBugIds => {...retiredBugs, ?kotkEntryBug};
@@ -1868,6 +1894,12 @@ class SaveGame {
     bool clearKotkEntry = false,
     Set<String>? firstFreeUsed,
     int? beginnerHatches,
+    Set<String>? hatchFirst,
+    bool? hatchRare,
+    List<String>? hatchNew,
+    bool? hatchTidyAuto,
+    bool? hatchManual,
+    int? bossEggs,
     Map<BuffKind, DateTime>? buffExpiry,
     Map<String, int>? missionProgress,
     Map<String, int>? missionClaims,
@@ -2053,6 +2085,12 @@ class SaveGame {
     kotkEntryBug: clearKotkEntry ? null : (kotkEntryBug ?? this.kotkEntryBug),
     firstFreeUsed: firstFreeUsed ?? this.firstFreeUsed,
     beginnerHatches: beginnerHatches ?? this.beginnerHatches,
+    hatchFirst: hatchFirst ?? this.hatchFirst,
+    hatchRare: hatchRare ?? this.hatchRare,
+    hatchNew: hatchNew ?? this.hatchNew,
+    hatchTidyAuto: hatchTidyAuto ?? this.hatchTidyAuto,
+    hatchManual: hatchManual ?? this.hatchManual,
+    bossEggs: bossEggs ?? this.bossEggs,
     buffExpiry: buffExpiry ?? this.buffExpiry,
     missionProgress: missionProgress ?? this.missionProgress,
     missionClaims: missionClaims ?? this.missionClaims,
@@ -2315,6 +2353,12 @@ class SaveGame {
     kotkEntryBug: json['ktE'] as String?,
     firstFreeUsed: {for (final x in (json['ffu'] as List? ?? const [])) '$x'},
     beginnerHatches: (json['bgH'] as num?)?.toInt() ?? 0,
+    hatchFirst: {for (final x in (json['hF'] as List? ?? const [])) '$x'},
+    hatchRare: json['hR'] == true,
+    hatchNew: [for (final x in (json['hN'] as List? ?? const [])) '$x'],
+    hatchTidyAuto: json['hT'] == true,
+    hatchManual: json['hM'] == true,
+    bossEggs: ((json['bE'] as num?)?.toInt() ?? 0).clamp(0, 99),
     buffExpiry: _buffsFromJson(
       json['buffExpiry'] as Map<String, dynamic>? ?? const {},
     ),
@@ -2685,6 +2729,12 @@ class SaveGame {
     if (kotkEntryBug != null) 'ktE': kotkEntryBug,
     if (firstFreeUsed.isNotEmpty) 'ffu': firstFreeUsed.toList(),
     if (beginnerHatches > 0) 'bgH': beginnerHatches,
+    if (hatchFirst.isNotEmpty) 'hF': hatchFirst.toList(),
+    if (hatchRare) 'hR': true,
+    if (hatchNew.isNotEmpty) 'hN': hatchNew,
+    if (hatchTidyAuto) 'hT': true,
+    if (hatchManual) 'hM': true,
+    if (bossEggs > 0) 'bE': bossEggs,
     'buffExpiry': {
       for (final e in buffExpiry.entries)
         e.key.key: e.value.toUtc().toIso8601String(),

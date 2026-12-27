@@ -14,6 +14,7 @@
 //             실제 유저와 서버 봉투(`_envelopeStats` 가 연구 배율을 곱한다) **양쪽**에 얹는다(설계 §8).
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:core_run/core_run.dart';
 
 void main(List<String> args) {
@@ -49,7 +50,8 @@ void main(List<String> args) {
                 as Map<String, dynamic>)['species']
             as List;
     final dexGold =
-        ((dex['rewardPerDiscover'] as num?)?.toDouble() ?? 0) * species.length;
+        ((dex['rewardPerDiscover'] as num?)?.toDouble() ?? 0) *
+        math.min(species.length, (dex['bonusSpeciesCap'] as num?) ?? 1 << 30);
     _passiveGoldMul = (1 + petGold) * (1 + dexGold);
     passiveAdd = petGold + dexGold;
     print(

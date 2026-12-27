@@ -625,8 +625,326 @@
         "stat": "attack",
         "value": 0.35
       }
+    },
+    {
+      "id": "cricket_field",
+      "gradeScale": 4.11,
+      "wildFromTier": 1,
+      "metamorphosis": "incomplete",
+      "name": {
+        "ko": "왕귀뚜라미",
+        "en": "Emma Field Cricket",
+        "ja": "エンマコオロギ"
+      },
+      "grade": "common",
+      "specialty": "strike",
+      "duelRole": "attack",
+      "baseStats": {
+        "hp": 80,
+        "atk": 44,
+        "def": 24,
+        "spd": 46
+      },
+      "sizeMinMm": 26,
+      "sizeMaxMm": 40,
+      "femaleSizeMinMm": 26,
+      "femaleSizeMaxMm": 40,
+      "desc": {
+        "ko": "반들거리는 큰 머리의 귀뚜라미. 맞수를 만나면 물러서지 않는다.",
+        "en": "A cricket with a big glossy head that never backs down from a rival.",
+        "ja": "つやつやした大きな頭のコオロギ。ライバルに会うと一歩も引かない。"
+      },
+      "passive": {
+        "stat": "attackSpeed",
+        "value": 0.06
+      }
+    },
+    {
+      "id": "dung_horned",
+      "gradeScale": 3.56,
+      "wildFromTier": 1,
+      "name": {
+        "ko": "뿔소똥구리",
+        "en": "Horned Dung Beetle",
+        "ja": "ダイコクコガネ"
+      },
+      "grade": "common",
+      "specialty": "toss",
+      "duelRole": "hp",
+      "baseStats": {
+        "hp": 94,
+        "atk": 34,
+        "def": 32,
+        "spd": 26
+      },
+      "sizeMinMm": 18,
+      "sizeMaxMm": 30,
+      "femaleSizeMinMm": 18,
+      "femaleSizeMaxMm": 28,
+      "desc": {
+        "ko": "작지만 다부진 뿔 장사. 제 몸보다 무거운 것도 굴린다.",
+        "en": "A small but sturdy horned strongman that rolls loads heavier than itself.",
+        "ja": "小さくてもたくましい角の力持ち。自分より重いものも転がす。"
+      },
+      "passive": {
+        "stat": "materialFind",
+        "value": 0.08
+      }
+    },
+    {
+      "id": "diving_beetle",
+      "gradeScale": 3.24,
+      "wildFromTier": 1,
+      "name": {
+        "ko": "물방개",
+        "en": "Diving Beetle",
+        "ja": "ゲンゴロウ"
+      },
+      "grade": "uncommon",
+      "specialty": "grip",
+      "duelRole": "defense",
+      "baseStats": {
+        "hp": 114,
+        "atk": 42,
+        "def": 44,
+        "spd": 36
+      },
+      "sizeMinMm": 35,
+      "sizeMaxMm": 42,
+      "desc": {
+        "ko": "노 같은 뒷다리로 물속을 가르는 헤엄 선수.",
+        "en": "A master swimmer that cuts through the water with oar-like hind legs.",
+        "ja": "オールのような後ろ脚で水を切る泳ぎの名手。"
+      },
+      "passive": {
+        "stat": "regen",
+        "value": 0.12
+      }
+    },
+    {
+      "id": "jewel_beetle",
+      "gradeScale": 2.46,
+      "wildFromTier": 1,
+      "name": {
+        "ko": "비단벌레",
+        "en": "Jewel Beetle",
+        "ja": "タマムシ"
+      },
+      "grade": "uncommon",
+      "specialty": "toss",
+      "duelRole": "defense",
+      "baseStats": {
+        "hp": 108,
+        "atk": 44,
+        "def": 43,
+        "spd": 34
+      },
+      "sizeMinMm": 25,
+      "sizeMaxMm": 40,
+      "desc": {
+        "ko": "보석처럼 빛나는 초록 갑옷. 예부터 귀한 장식으로 쓰였다.",
+        "en": "Its green armor shines like a jewel and has been prized as ornament for ages.",
+        "ja": "宝石のように輝く緑の鎧。昔から貴重な飾りに使われてきた。"
+      },
+      "passive": {
+        "stat": "reward",
+        "value": 0.1
+      }
+    },
+    {
+      "id": "stag_rainbow",
+      "gradeScale": 1.54,
+      "wildFromTier": 1,
+      "name": {
+        "ko": "무지개사슴벌레",
+        "en": "Rainbow Stag Beetle",
+        "ja": "ニジイロクワガタ"
+      },
+      "grade": "rare",
+      "specialty": "toss",
+      "duelRole": "defense",
+      "baseStats": {
+        "hp": 142,
+        "atk": 60,
+        "def": 60,
+        "spd": 42
+      },
+      "sizeMinMm": 35,
+      "sizeMaxMm": 68,
+      "femaleSizeMinMm": 25,
+      "femaleSizeMaxMm": 45,
+      "desc": {
+        "ko": "보는 각도마다 색이 바뀌는 사슴벌레. 위로 휜 턱으로 상대를 들어 올린다.",
+        "en": "A stag beetle whose colors shift with the light; it lifts rivals with upturned jaws.",
+        "ja": "見る角度で色が変わるクワガタ。上に反ったアゴで相手を持ち上げる。"
+      },
+      "passive": {
+        "stat": "xp",
+        "value": 0.15
+      }
+    },
+    {
+      "id": "chafer_goliath",
+      "gradeScale": 1.68,
+      "wildFromTier": 1,
+      "name": {
+        "ko": "골리앗꽃무지",
+        "en": "Goliath Beetle",
+        "ja": "ゴライアスオオツノハナムグリ"
+      },
+      "grade": "rare",
+      "specialty": "strike",
+      "duelRole": "hp",
+      "baseStats": {
+        "hp": 160,
+        "atk": 64,
+        "def": 48,
+        "spd": 36
+      },
+      "sizeMinMm": 50,
+      "sizeMaxMm": 110,
+      "femaleSizeMinMm": 50,
+      "femaleSizeMaxMm": 80,
+      "desc": {
+        "ko": "아프리카 숲의 거인. 묵직한 몸으로 밀고 들어간다.",
+        "en": "A giant of the African forest that barges in with its massive body.",
+        "ja": "アフリカの森の巨人。どっしりした体で押し込む。"
+      },
+      "passive": {
+        "stat": "maxHp",
+        "value": 0.15
+      }
+    },
+    {
+      "id": "rhino_elephas",
+      "gradeScale": 0.95,
+      "wildFromTier": 1,
+      "name": {
+        "ko": "코끼리장수풍뎅이",
+        "en": "Elephant Beetle",
+        "ja": "エレファスゾウカブト"
+      },
+      "grade": "epic",
+      "specialty": "grip",
+      "duelRole": "hp",
+      "baseStats": {
+        "hp": 200,
+        "atk": 80,
+        "def": 62,
+        "spd": 38
+      },
+      "sizeMinMm": 70,
+      "sizeMaxMm": 130,
+      "femaleSizeMinMm": 55,
+      "femaleSizeMaxMm": 80,
+      "desc": {
+        "ko": "황금빛 털을 두른 묵직한 장수. 좀처럼 밀리지 않는다.",
+        "en": "A heavyweight cloaked in golden fuzz that is very hard to budge.",
+        "ja": "金色の毛をまとった重量級。めったに押し負けない。"
+      },
+      "passive": {
+        "stat": "regen",
+        "value": 0.22
+      }
+    },
+    {
+      "id": "stag_giraffa",
+      "gradeScale": 0.96,
+      "wildFromTier": 1,
+      "name": {
+        "ko": "기라파톱사슴벌레",
+        "en": "Giraffe Stag Beetle",
+        "ja": "ギラファノコギリクワガタ"
+      },
+      "grade": "epic",
+      "specialty": "grip",
+      "duelRole": "attack",
+      "baseStats": {
+        "hp": 168,
+        "atk": 90,
+        "def": 58,
+        "spd": 54
+      },
+      "sizeMinMm": 45,
+      "sizeMaxMm": 118,
+      "femaleSizeMinMm": 30,
+      "femaleSizeMaxMm": 50,
+      "desc": {
+        "ko": "세상에서 가장 긴 사슴벌레. 몸길이만 한 턱으로 멀리서 먼저 문다.",
+        "en": "The longest stag beetle in the world; its body-length jaws bite first from afar.",
+        "ja": "世界一長いクワガタ。体ほどもある大アゴで遠くから先にはさむ。"
+      },
+      "passive": {
+        "stat": "critDamage",
+        "value": 0.22
+      }
+    },
+    {
+      "id": "rhino_caucasus",
+      "gradeScale": 1.03,
+      "wildFromTier": 1,
+      "name": {
+        "ko": "코카서스장수풍뎅이",
+        "en": "Caucasus Beetle",
+        "ja": "コーカサスオオカブト"
+      },
+      "grade": "legendary",
+      "specialty": "strike",
+      "duelRole": "attack",
+      "baseStats": {
+        "hp": 190,
+        "atk": 116,
+        "def": 64,
+        "spd": 60
+      },
+      "sizeMinMm": 50,
+      "sizeMaxMm": 130,
+      "femaleSizeMinMm": 45,
+      "femaleSizeMaxMm": 75,
+      "desc": {
+        "ko": "세 개의 뿔을 앞세워 달려드는 싸움꾼. 사납기로 소문났다.",
+        "en": "A fierce brawler that charges with three horns leading the way.",
+        "ja": "三本の角を突き出して突進するけんか屋。気の荒さで知られる。"
+      },
+      "passive": {
+        "stat": "bossDamage",
+        "value": 0.32
+      }
+    },
+    {
+      "id": "rhino_hercules",
+      "gradeScale": 0.76,
+      "wildFromTier": 1,
+      "name": {
+        "ko": "헤라클레스장수풍뎅이",
+        "en": "Hercules Beetle",
+        "ja": "ヘラクレスオオカブト"
+      },
+      "grade": "legendary",
+      "specialty": "toss",
+      "duelRole": "hp",
+      "baseStats": {
+        "hp": 235,
+        "atk": 98,
+        "def": 72,
+        "spd": 50
+      },
+      "sizeMinMm": 60,
+      "sizeMaxMm": 180,
+      "femaleSizeMinMm": 50,
+      "femaleSizeMaxMm": 80,
+      "desc": {
+        "ko": "세계에서 가장 긴 장수풍뎅이. 두 뿔로 집어 단숨에 내던진다.",
+        "en": "The longest rhinoceros beetle in the world; it grabs with two horns and hurls in one motion.",
+        "ja": "世界一長いカブトムシ。二本の角ではさみ、一気に投げ飛ばす。"
+      },
+      "passive": {
+        "stat": "attack",
+        "value": 0.32
+      }
     }
   ],
+  "_newBugsComment": "새 곤충 10종(2026-12-27 사장님 확정 — 세계 6 · 토종 4). wildFromTier = 가 본 최고 난이도가 이 값(1 = 보통) 이상일 때부터 야생에 나온다. 야생 몫은 run_config.json newSpeciesDropShare. 알 뽑기·보스 뽑기 알에는 처음부터. gradeScale 은 기존 20종을 고정하고 새 10종만 맞췄다(duel_build_sim --team-fit --flat --only=new).",
   "_metamorphosisComment": "불완전변태(2026-10-12 사장님 확정): 사마귀·메뚜기류·물장군은 번데기가 없어 단계 이름을 알 → 약충 → 탈피 중 → 성충 으로 보여 준다(규칙·시간은 같다, 문구만). 없으면 complete.",
   "_gradeScaleComment": "[2026-10-16 1.0.22 곤충 희귀도: 희귀도가 곤충마다라 종끼리 50% 로 평평하게 다시 맞춤(duel_build_sim --team-fit --flat --rounds=10 --m=20000 --vm=60000 --min=0.5 --max=4.6 → 종 출전 승률 48.4~51.3%, 외뿔장수풍뎅이만 상한 4.6 에 닿아 43.7% · 역할 조합 47.6~52.8%). 희귀도 차이는 pets.json bugRarity.duelMult 가 맡는다] 종 배율 gradeScale(결투·대회 체력·공격·방어에 등급 배율과 함께 곱한다 · 속도 제외 · 전설 종 평균 1.00). 2026-10-14 다시 맞춤(사장님 확정): 예전 값은 1:1 리그전(옛 훈련 최대치)으로 맞춰 실제 결투인 3마리 승자 연속 + 팀 오라에서 방어형 3마리 61% · 체력형 3마리 43% 로 갈렸다. 새 기준 = 무작위 3마리 팀(종·기질·순서 무작위, 다 키운 전설 개체 102점 균형 배분, 오라 켬)에서 그 종이 낀 팀의 승률을 종 희귀도 목표 일반 46 · 고급 48 · 희귀 50 · 영웅 52 · 전설 54% 에 맞춤, 범위 0.5~3.5 — server/tool/duel_build_sim.dart --team-fit --min=0.5 --max=3.5(점검 --team-eval). 같은 날 치기 약함을 엔진에서 고쳤다(battle.json → duel._strikeFixComment) — 고치기 전에는 치기 종을 5.56배까지 올려야 했다. 결과: 종 출전 승률 43.4~55.5% · 역할 조합 44~54% · 1:1 리그전 37~60%. ⚠️ 외뿔장수풍뎅이(15~28mm, 가장 작다)는 상한 3.5 에 걸려 목표에 못 닿는다(출전 43% · 1:1 37% — 목표까지 4.6 이 필요).",
   "_duelRoleComment": "결투 팀 역할(1.0.21 D3, 2026-10-14 사장님 확정, docs/design_growth_1021.md §3) — attack(공격형)·defense(방어형)·hp(체력형). 출전한 곤충마다 팀 전체에 그 역할 능력치 +%(battle.json → duel.teamAura · 훈련 지휘 칸). 분류는 종 기본 능력치(체력/3·공격·방어) 비율이 가장 높은 축 — 경계의 사슴벌레·장수꽃무지는 체력형에 희귀 종을 두려고 체력형으로 옮겼다. 없거나 모르는 값이면 오라 없음(data_test 가 모든 종에 있는지 본다).",

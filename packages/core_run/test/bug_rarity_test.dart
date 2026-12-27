@@ -167,6 +167,82 @@ void main() {
       }
     });
 
+    test(
+      '난이도별 희귀도(2026-12-27) — 고른 id 의 롤이 난이도 표를 따르고, 희귀도는 여전히 id 하나로 정해진다',
+      () {
+        final pet = petWith(true);
+        final r = pet.bugRarity;
+        final rng = Random(3);
+        const n = 4000;
+        var made = 0;
+        String newId() => 'w${made++}';
+        for (var tier = 0; tier < 4; tier++) {
+          final want = r.wildWeightsAt(tier);
+          final got = List.filled(5, 0);
+          for (var i = 0; i < n; i++) {
+            final d = pickWildDrop(
+              rng,
+              species,
+              run: run,
+              pet: pet,
+              id: wildBugId(r, tier, rng, newId),
+            )!;
+            expect(d.fixed, isNull); // 저장할 희귀도가 없다 = 서버 검사 그대로.
+            got[d.rarity.index]++;
+          }
+          final sum = want.fold(0.0, (a, b) => a + b);
+          expect(sum, closeTo(100, 1e-9));
+          for (var g = 0; g < 5; g++) {
+            expect(
+              got[g] / n,
+              closeTo(want[g] / sum, 0.03),
+              reason: '$tier/$g',
+            );
+          }
+        }
+      },
+    );
+
+    test('난이도 표 규칙 — 오를수록 귀하고 부화가 빠르다 · 전설은 늘 보스 알(뽑기의 절반)보다 드물다', () {
+      final r = petWith(true).bugRarity;
+      for (var t = 1; t < 4; t++) {
+        expect(
+          r.wildWeightsAt(t).last,
+          greaterThan(r.wildWeightsAt(t - 1).last),
+        );
+        expect(r.hatchMultAt(t), lessThan(r.hatchMultAt(t - 1)));
+      }
+      expect(r.wildWeightsAt(3).last, lessThan(r.gachaWeights.last / 2));
+      expect(r.wildWeightsAt(9), r.wildWeightsAt(3));
+      expect(r.hatchMultAt(9), r.hatchMultAt(3));
+    });
+
+    test('이번 주 곤충(2026-12-27) — 정한 확률로 나오고, 모든 종이 한 바퀴 돈 뒤에야 되풀이된다', () {
+      final pet = petWith(true);
+      final monday = DateTime.utc(2026, 12, 28);
+      String week(int i) =>
+          monday.add(Duration(days: 7 * i)).toIso8601String().substring(0, 10);
+      final seen = {
+        for (var i = 0; i < species.length; i++)
+          pet.gachaPickupOf(week(i), species)!.id,
+      };
+      expect(seen.length, species.length);
+      expect(pet.gachaPickupOf(null, species), isNull);
+      final up = pet.gachaPickupOf(week(0), species)!;
+      final rng = Random(4);
+      const n = 20000;
+      final got = <String, int>{};
+      for (var i = 0; i < n; i++) {
+        final s = pet.drawGachaSpecies(rng, species, up);
+        got[s.id] = (got[s.id] ?? 0) + 1;
+      }
+      expect(got[up.id]! / n, closeTo(pet.gachaPickupChance, 0.015));
+      final each = (1 - pet.gachaPickupChance) / (species.length - 1);
+      for (final s in species) {
+        if (s.id != up.id) expect(got[s.id]! / n, closeTo(each, 0.01));
+      }
+    });
+
     test('켜지면 종은 고르게, 희귀도는 id 롤(같은 id = 같은 희귀도)', () {
       final pet = petWith(true);
       final rng = Random(2);
@@ -185,9 +261,10 @@ void main() {
           ),
         );
       }
-      // 20종 고르게 — 한 종 5% 안팎.
+      // 쉬움에서 나오는 20종 고르게 — 한 종 5% 안팎(새 종은 new_species_test).
+      expect(bySpecies.length, 20);
       for (final c in bySpecies.values) {
-        expect(c / n, closeTo(1 / species.length, 0.012));
+        expect(c / n, closeTo(1 / 20, 0.012));
       }
     });
 

@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'iap_config.dart' show IapGrant;
+import 'world_boss_config.dart';
 import 'team_aura_config.dart';
 import 'training_config.dart';
 
@@ -102,6 +104,8 @@ class BattleConfig {
     this.duelJson = const {},
     this.locationAffinityBonus = 0.2,
     this.manualTurnSeconds = 10,
+    this.duelChest = (fights: 0, fossil: 0, grant: const IapGrant()),
+    this.worldBoss = const WorldBossConfig(),
     this.ticketMax = 10,
     this.ticketRegenSeconds = 1800,
     this.ticketAdGrant = 3,
@@ -323,6 +327,12 @@ class BattleConfig {
   /// 티켓 1개가 자연 충전되는 데 걸리는 시간(초).
   final int ticketRegenSeconds;
 
+  /// 매일 결투 상자(2026-12-27) — 하루 [fights] 번 끝내면 화석 [fossil] + [grant]. fights 0 이면 없음.
+  final ({int fights, int fossil, IapGrant grant}) duelChest;
+
+  /// 월드 보스(2026-12-27) — 주 경계는 결투 시즌과 같다.
+  final WorldBossConfig worldBoss;
+
   /// 보상형 광고 1회로 받는 티켓 수.
   final int ticketAdGrant;
 
@@ -438,6 +448,7 @@ class BattleConfig {
     final season = json['season'] as Map<String, dynamic>?;
     final match = json['match'] as Map<String, dynamic>?;
     final tickets = json['tickets'] as Map<String, dynamic>?;
+    final chest = json['duelChest'] as Map<String, dynamic>?;
     return BattleConfig(
       winGoldBase: (json['winGoldBase'] as num?)?.toInt() ?? 4000,
       winGoldPerTrophy: (json['winGoldPerTrophy'] as num?)?.toInt() ?? 30,
@@ -507,6 +518,16 @@ class BattleConfig {
       locationAffinityBonus:
           (json['locationAffinityBonus'] as num?)?.toDouble() ?? 0.2,
       manualTurnSeconds: (json['manualTurnSeconds'] as num?)?.toInt() ?? 10,
+      worldBoss: WorldBossConfig.fromJson(
+        json['worldBoss'] as Map<String, dynamic>?,
+      ),
+      duelChest: (
+        fights: (chest?['fights'] as num?)?.toInt() ?? 0,
+        fossil: (chest?['fossil'] as num?)?.toInt() ?? 0,
+        grant: IapGrant.fromJson(
+          chest?['grant'] as Map<String, dynamic>? ?? const {},
+        ),
+      ),
       ticketMax: (tickets?['max'] as num?)?.toInt() ?? 10,
       ticketRegenSeconds: (tickets?['regenSeconds'] as num?)?.toInt() ?? 1800,
       ticketAdGrant: (tickets?['adGrant'] as num?)?.toInt() ?? 3,

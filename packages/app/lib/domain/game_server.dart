@@ -89,6 +89,9 @@ abstract interface class GameServer {
   /// 순위표에서 누른 사람의 방어팀(곤충 3마리·전투력).
   Future<ServerResult> pvpProfile(String userId);
 
+  /// 내 방어 기록(최근 20경기) — `log`.
+  Future<ServerResult> duelDefenseLog();
+
   /// 결투(곤충 배틀 스타디움) 시작 — 출전 순서 3마리 + 후보 제안의 한 칸([offerId]·[pick]).
   /// 세션 id·상대 3마리·승리 점수가 온다(시드는 없다).
   Future<ServerResult> duelStart({
@@ -337,6 +340,11 @@ abstract interface class GameServer {
   /// 왕중왕전 참가 취소(접수 중에만).
   Future<ServerResult> kotkWithdraw();
 
+  /// 월드 보스(2026-12-27) — 전체 피해·목표·내 기록·상위 20명 · 공격 · 상자 받기(응답 `save` 채택).
+  Future<ServerResult> worldBossStatus();
+  Future<ServerResult> worldBossAttack(List<String> bugIds);
+  Future<ServerResult> worldBossClaim();
+
   /// 결투 리그 순위표 — 내 리그의 이번 시즌 상위 100명 + 내 순위 · 승강 구간 · 결산 시각.
   Future<ServerResult> pvpLeagueBoard();
 
@@ -536,6 +544,15 @@ class NoGameServer implements GameServer {
   Future<ServerResult> speciesSizeRank(String speciesId) async =>
       const ServerResult.fail('unavailable', 0);
   @override
+  Future<ServerResult> worldBossStatus() async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> worldBossAttack(List<String> bugIds) async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> worldBossClaim() async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
   Future<ServerResult> kotkStatus() async =>
       const ServerResult.fail('unavailable', 0);
   @override
@@ -595,6 +612,9 @@ class NoGameServer implements GameServer {
       const ServerResult.fail('unavailable', 0);
   @override
   Future<ServerResult> pvpProfile(String userId) async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> duelDefenseLog() async =>
       const ServerResult.fail('unavailable', 0);
   @override
   Future<ServerResult> duelStart({
@@ -1067,6 +1087,17 @@ class HttpGameServer implements GameServer {
       _send('POST', '/dex/size-rank', {'species': speciesId});
 
   @override
+  Future<ServerResult> worldBossStatus() => _send('GET', '/worldboss');
+
+  @override
+  Future<ServerResult> worldBossAttack(List<String> bugIds) =>
+      _send('POST', '/worldboss/attack', {'bugIds': bugIds});
+
+  @override
+  Future<ServerResult> worldBossClaim() =>
+      _send('POST', '/worldboss/claim', const {});
+
+  @override
   Future<ServerResult> kotkStatus() => _send('GET', '/kotk');
 
   @override
@@ -1159,6 +1190,9 @@ class HttpGameServer implements GameServer {
   @override
   Future<ServerResult> pvpProfile(String userId) =>
       _send('GET', '/pvp/profile?user=${Uri.encodeQueryComponent(userId)}');
+
+  @override
+  Future<ServerResult> duelDefenseLog() => _send('GET', '/duel/defense');
 
   @override
   Future<ServerResult> duelStart({

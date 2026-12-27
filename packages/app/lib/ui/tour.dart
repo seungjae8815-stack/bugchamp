@@ -39,17 +39,12 @@ Widget tourMark(String? id, Widget child) =>
 /// 둘러보기가 화면을 덮고 있는가 — 그동안 사냥 화면은 몬스터 공격을 멈춘다(창과 같은 취급).
 bool tourShowing = false;
 
-/// 첫 실행 둘러보기 단계(왼쪽 위부터 아래로 — 눈이 가는 순서).
+/// 첫 실행 둘러보기 단계 — **3칸만**(2026-12-23 사장님, 예전 9칸). 신규의 37% 가 2분 안에 나갔다.
+/// 뺀 칸은 각자 안내가 있다: 버프(꺼진 버프 빨간 점)·편지함(선물 도착 안내·일일보상 자동 열기)·탭들(탭 첫 방문 안내 [tabTour]).
 List<TourStep> firstRunTour(AppLocalizations l) => [
   (key: TourKeys.upgrades, text: l.tourUpgrades),
   (key: TourKeys.stage, text: l.tourStage),
-  (key: TourKeys.buffs, text: l.tourBuffs),
-  (key: TourKeys.mail, text: l.tourMail),
   (key: TourKeys.mission, text: l.tourMission),
-  (key: TourKeys.navStorage, text: l.tourStorage),
-  (key: TourKeys.navBattle, text: l.tourBattle),
-  (key: TourKeys.navShop, text: l.tourShop),
-  (key: TourKeys.navSwitch, text: l.tourSwitch),
 ];
 
 /// 탭 첫 방문 안내(2026-11-12 사장님 확정) — 탭 번호마다 그 탭의 핵심 기능. 화면에 없는 칸은 건너뛴다.

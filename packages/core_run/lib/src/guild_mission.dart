@@ -268,6 +268,7 @@ GuildMissionReward guildMissionReward(
 }) {
   final share = helper ? c.helperRewardShare : 1.0;
   final scale = mult * factor * waitMult * share;
+  // shortcut: 길드 미션은 난이도를 저장하지 않아 쉬움 표로 잰다(`materialFollowsGold`), 길드를 열 때 미션 기록에 난이도를 넣는다.
   final each =
       materialAmountMult(run, stage) *
       run.exchangeKillsPerHour *

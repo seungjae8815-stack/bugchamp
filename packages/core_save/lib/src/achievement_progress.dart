@@ -25,6 +25,12 @@ int achievementProgress(
   'kotk' => s.kotkBest <= 0 ? 0 : 64 ~/ s.kotkBest,
   'specimens' => s.retiredBugs.length,
   'researchTotal' => s.researchLevels.values.fold(0, (a, v) => a + v),
+  'pets' => s.equippedBugIds.length,
+  'gear' => s.equippedItems.length,
+  'skills' => s.skillLevels.length,
+  'train' => s.bugs.fold(0, (a, b) => math.max(a, b.level)),
+  // 마지막으로 점수를 적은 시즌(서버 소유) — 한 번이라도 결투했으면 있다.
+  'duel' => s.pvpScoreSeason == null ? 0 : 1,
   _ => 0,
 };
 

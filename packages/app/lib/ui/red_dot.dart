@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+
 /// 빨간 점 하나 — 모든 화면이 같은 색·크기를 쓴다(2026-10-19 전에는 화면마다 따로 그려 색이 섞여 있었다).
 /// 언제 띄우는지는 `domain/red_dots.dart`.
 class RedDot extends StatelessWidget {
@@ -53,5 +55,28 @@ class RedDotBadge extends StatelessWidget {
           child: IgnorePointer(child: RedDot(size: size)),
         ),
     ],
+  );
+}
+
+/// 새로 열린 것 표시(2026-12-27 — 강화 줄·탭).
+class NewBadge extends StatelessWidget {
+  const NewBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+    decoration: BoxDecoration(
+      color: const Color(0xFFE53935),
+      borderRadius: BorderRadius.circular(5),
+    ),
+    child: Text(
+      AppLocalizations.of(context).badgeNew,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 8.5,
+        fontWeight: FontWeight.w900,
+        height: 1.1,
+      ),
+    ),
   );
 }

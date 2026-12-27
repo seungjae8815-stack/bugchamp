@@ -22,21 +22,22 @@ with u as (
   left join profiles p on p.id = au.id
   left join saves s on s.id = au.id
 ),
+price(product_id, krw) as (values  -- supabase/functions/_shared/ops.ts PRICE_KRW 와 같게
+  ('starter_pack',5500),('idle_pass',9900),('idle_pass_c',9900),('buff_pass',6600),
+  ('jelly_s',1200),('jelly_m',5500),('jelly_l',11000),('jelly_xl',29000),('jelly_xxl',59000),
+  ('skin_gold_rhino',3300),('skin_albino_stag',3300),('theme_arena',2200),
+  ('fairy_starter',4400),('skill_starter',4400),('growth_pass',5500),('research_pass',5500),
+  ('all_pass',16500),('weekly_bundle',2200),('growth_fund',11000),('piggy_bank',3300),
+  ('season_pass',5500)),
 pay as (
-  select user_id,
+  select v.user_id,
          count(*) as n,
-         sum(case product_id
-               when 'starter_pack' then 5500   when 'idle_pass' then 9900
-               when 'jelly_s' then 1200        when 'jelly_m' then 5500
-               when 'jelly_l' then 11000       when 'jelly_xl' then 29000
-               when 'jelly_xxl' then 59000     when 'skin_gold_rhino' then 3300
-               when 'skin_albino_stag' then 3300 when 'theme_arena' then 2200
-               when 'buff_pass' then 6600      when 'fairy_starter' then 4400
-               when 'skill_starter' then 4400  when 'growth_pass' then 5500
-               when 'weekly_bundle' then 2200  else 0 end) as krw
-  from verified_purchases
-  where environment = 'production'
-  group by user_id
+         coalesce(sum(p.krw), 0) as krw,
+         coalesce(sum(p.krw) filter (where v.verified_at >= now() - interval '30 days'), 0) as krw30
+  from verified_purchases v
+  left join price p using (product_id)
+  where v.environment = 'production'
+  group by v.user_id
 )
 select coalesce(u.grp, '★ 전체')                                              as "언어권",
        count(*)                                                                as "가입",
@@ -53,6 +54,8 @@ select coalesce(u.grp, '★ 전체')                                            
        round(100.0 * count(pay.user_id)
              / nullif(count(*) filter (where u.last_seen >= u.created_at + interval '1 day'), 0), 2)
                                                                                as "결제자 % (하루 넘게 한 사람 기준)",
+       count(pay.user_id) filter (where pay.krw30 > 0)                         as "최근 30일 결제자",
+       coalesce(sum(pay.krw30), 0)                                             as "최근 30일 매출 원(추정)",
        coalesce(sum(pay.n), 0)                                                 as "결제 건수",
        coalesce(sum(pay.krw), 0)                                               as "매출 원(추정)",
        round(coalesce(sum(pay.krw), 0)::numeric / nullif(count(*), 0))         as "가입자 1명당 원",

@@ -4,6 +4,8 @@ import 'dart:math';
 
 import 'package:meta/meta.dart';
 
+import 'iap_config.dart';
+
 /// 깜짝 선물 등급 1개(가중 추첨 대상) (JSON, §6).
 @immutable
 class GiftTier {
@@ -47,6 +49,34 @@ class GiftTier {
   );
 }
 
+/// 복귀 선물 한 단계 — [days] 일 이상 쉬고 돌아오면.
+typedef ComebackTier = ({int days, int bossEggs, IapGrant grant});
+
+/// 복귀 선물(2026-12-27, `gifts.json → comeback`). 되풀이되는 통로라 **젤리를 넣지 않는다**(§2.6).
+@immutable
+class ComebackConfig {
+  const ComebackConfig({this.cooldownDays = 0, this.tiers = const []});
+
+  /// 한 번 받은 뒤 다시 받기까지 — 사흘에 한 번만 들어오는 것이 이득이 되지 않게.
+  final int cooldownDays;
+  final List<ComebackTier> tiers;
+
+  factory ComebackConfig.fromJson(Map<String, dynamic> json) => ComebackConfig(
+    cooldownDays: (json['cooldownDays'] as num?)?.toInt() ?? 0,
+    tiers: [
+      for (final t
+          in (json['tiers'] as List? ?? const []).cast<Map<String, dynamic>>())
+        (
+          days: (t['days'] as num).toInt(),
+          bossEggs: (t['bossEggs'] as num?)?.toInt() ?? 0,
+          grant: IapGrant.fromJson(
+            t['grant'] as Map<String, dynamic>? ?? const {},
+          ),
+        ),
+    ],
+  );
+}
+
 /// 깜짝 선물 시스템 설정 (assets/data/gifts.json).
 @immutable
 class GiftConfig {
@@ -65,7 +95,11 @@ class GiftConfig {
     this.doubleJellyMin = 0,
     this.doubleJellyMax = 0,
     this.huntMaterialShare = 1.0,
+    this.comeback = const ComebackConfig(),
   });
+
+  /// 복귀 선물(3일·7일).
+  final ComebackConfig comeback;
 
   /// 사냥 분치 보상의 **재료 몫 비율**(2026-11-12 사장님 확정 1/3) — 골드는 그대로, 재료만 이 비율로 준다.
   /// 쉬움 5일 시뮬에서 재료를 1,826억 벌고 85만만 썼다(강화 50레벨까지 재료 0 — 쓸 데가 없었다). 1 이면 예전.
@@ -193,6 +227,9 @@ class GiftConfig {
     doubleJellyMin: (json['doubleJellyMin'] as num?)?.toInt() ?? 0,
     doubleJellyMax: (json['doubleJellyMax'] as num?)?.toInt() ?? 0,
     huntMaterialShare: (json['huntMaterialShare'] as num?)?.toDouble() ?? 1.0,
+    comeback: ComebackConfig.fromJson(
+      json['comeback'] as Map<String, dynamic>? ?? const {},
+    ),
     tiers: (json['tiers'] as List? ?? const [])
         .cast<Map<String, dynamic>>()
         .map(GiftTier.fromJson)

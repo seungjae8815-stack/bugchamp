@@ -420,6 +420,32 @@ class IndividualBug {
     );
   }
 
+  /// 자식이 부모 값을 가질 확률(높은 순) — 짝짓기 확인 창의 "자식 예상". [_inherit] 와 같은 규칙이다(테스트가 굴려서 맞춰 본다).
+  static Map<T, double> inheritOdds<T>(
+    T mother,
+    T father,
+    double chance,
+    int n,
+  ) {
+    if (mother == father) {
+      return {mother: chance > 0 ? 1 : 1 / n};
+    }
+    final each = chance / 2 + (1 - chance) / n;
+    return {mother: each, father: each};
+  }
+
+  /// 자식이 부모의 혈통 특성을 물려받을 확률([_rollTrait] 와 같은 규칙). 부모가 둘 다 없으면 빈 맵.
+  static Map<BugTrait, double> traitOdds(
+    BugTrait mother,
+    BugTrait father,
+    double chance,
+  ) {
+    final parents = {if (!mother.isNone) mother, if (!father.isNone) father};
+    if (parents.isEmpty) return const {};
+    if (mother == father) return {mother: chance > 0 ? 1 : 0};
+    return {for (final t in parents) t: chance / parents.length};
+  }
+
   /// 부모 둘 중 하나에게서 물려받거나([chance]), 실패하면 [all] 중 균등 랜덤.
   ///
   /// **부모가 같은 값이면 그 값이 확정**이다(둘 중 무엇을 고르든 같으므로).
@@ -435,8 +461,10 @@ class IndividualBug {
     // **항상 두 번** 뽑고(상속 판정 + 선택) 쓰지 않는 쪽만 버린다.
     final roll = rng.nextDouble();
     final pick = rng.nextDouble();
-    if (mother != null && father != null && roll < chance) {
-      return pick < 0.5 ? mother : father;
+    if (mother != null && father != null && chance > 0) {
+      // 같은 값이면 확정(2026-12-27 — 화면·가이드는 "반드시"라는데 확률을 굴려 오행 84% · 기질 72% 였다).
+      if (mother == father) return mother;
+      if (roll < chance) return pick < 0.5 ? mother : father;
     }
     return all[(pick * all.length).floor().clamp(0, all.length - 1)];
   }
@@ -459,6 +487,9 @@ class IndividualBug {
     final roll = rng.nextDouble();
     final pick = rng.nextDouble();
     final parents = [if (!mother.isNone) mother, if (!father.isNone) father];
+    if (parents.length == 2 && mother == father && inheritChance > 0) {
+      return mother; // 둘 다 같은 특성이면 확정(2026-12-27, [_inherit] 와 같은 이유 — 55% 였다)
+    }
     if (parents.isNotEmpty) {
       if (roll >= inheritChance) return BugTrait.none;
       return parents[(pick * parents.length).floor().clamp(

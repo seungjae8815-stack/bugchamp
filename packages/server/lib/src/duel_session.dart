@@ -31,6 +31,7 @@ class DuelSession {
     this.arenaPerBout = false,
     this.researchLevels,
     this.practice = false,
+    this.foeUserId,
   });
 
   final String id;
@@ -98,6 +99,9 @@ class DuelSession {
   /// 연습 결투(2026-11-10, 친구 결투) — 티켓·점수·부상·보상이 없다. 경기가 끝나도 세이브를 바꾸지 않는다.
   final bool practice;
 
+  /// 실제 유저의 방어팀이면 그 사람 id(방어 기록용, 2026-12-27). 야생·연습·옛 세션은 null.
+  final String? foeUserId;
+
   /// 위기에서 멈춰 탭 점수를 기다리는 중인가.
   bool get clutchPending => pendingLaunch != null && pendingIndex != null;
 
@@ -139,6 +143,7 @@ class DuelSession {
     arenaPerBout: arenaPerBout,
     researchLevels: researchLevels,
     practice: practice,
+    foeUserId: foeUserId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -166,6 +171,7 @@ class DuelSession {
     if (arenaPerBout) 'apb': true,
     'rsL': ?researchLevels,
     if (practice) 'pr': true,
+    'foeId': ?foeUserId,
   };
 
   static bool isDuel(Map<String, dynamic> j) => j['kind'] == 'duel';
@@ -208,6 +214,7 @@ class DuelSession {
     arenaPerBout: j['apb'] == true,
     researchLevels: researchLevelsSnapshot(j['rsL']),
     practice: j['pr'] == true,
+    foeUserId: j['foeId'] as String?,
   );
 }
 

@@ -1,0 +1,54 @@
+import 'dart:math' as math;
+
+import 'package:core_save/core_save.dart';
+
+import '../data/game_data.dart';
+import 'providers.dart';
+
+/// 차례로 열기(2026-12-27, `run_config.json → unlockBosses`) — 처음부터 강화 15줄·탭 9개가 다 보여 무엇을 할지 몰랐다.
+/// 키 = 강화 `UpgradeKind.key` 또는 `tab:이름`, 값 = 모아야 하는 사냥터 보스 수. 없는 키는 처음부터 열려 있다.
+/// 화면에서만 가린다(서버는 모른다). 난이도를 하나라도 넘긴 계정은 모두 열려 있다.
+///
+/// 열리기까지 남은 보스 수(0 = 열림).
+int bossesToUnlock(GameData data, SaveGame save, String key) {
+  final run = data.runConfig;
+  final need = run?.unlockBosses[key] ?? 0;
+  if (run == null || need <= 0 || save.topTier > 0) return 0;
+  return math.max(
+    0,
+    need - collectedBosses(save, run, data.roadmapConfig).length,
+  );
+}
+
+/// 보스 [bosses] 마리째에 새로 열리는 키들(이미 쓰고 있던 것은 뺀다) — 클리어 창의 "새로 열렸어요".
+List<String> newlyUnlocked(GameData data, SaveGame save, int bosses) => [
+  if (save.topTier == 0)
+    for (final e
+        in (data.runConfig?.unlockBosses ?? const <String, int>{}).entries)
+      if (e.value == bosses &&
+          !(e.key == 'tab:research' && save.researchLevels.isNotEmpty) &&
+          !save.upgradeLevels.entries.any(
+            (u) => u.key.key == e.key && u.value > 0,
+          ))
+        e.key,
+];
+
+/// 새로 열린 뒤 아직 안 써 본 것인가("NEW" 표시) — 강화는 한 번 사면, 탭은 한 번 열어 보면 꺼진다.
+bool isNewUnlock(GameData data, SaveGame save, String key) =>
+    save.topTier == 0 &&
+    (data.runConfig?.unlockBosses[key] ?? 0) > 0 &&
+    bossesToUnlock(data, save, key) == 0;
+
+/// 잠긴 하단 탭 → 남은 보스 수. 이미 쓰고 있는 탭(연구를 했거나 요정이 있음)은 잠그지 않는다.
+Map<int, int> lockedTabs(GameData data, SaveGame save) {
+  final research = save.researchLevels.isEmpty && save.researchSlots.isEmpty
+      ? bossesToUnlock(data, save, 'tab:research')
+      : 0;
+  final fairy = save.fairy.fairies.isEmpty && save.fairy.nest == null
+      ? bossesToUnlock(data, save, 'tab:fairy')
+      : 0;
+  return {
+    if (research > 0) kResearchTabIndex: research,
+    if (fairy > 0) kFairyTabIndex: fairy,
+  };
+}

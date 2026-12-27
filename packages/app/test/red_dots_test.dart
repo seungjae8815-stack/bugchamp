@@ -79,21 +79,16 @@ void main() {
   final data = _data();
   final base = SaveGame.initial(createdAt: DateTime.utc(2026, 1, 1));
 
-  test('부화기 — 빈 칸에 넣을 알이 있으면 켜지고, 알이 없으면 꺼진다', () {
+  test('부화기 — 자동 부화라 기다리는 알로는 안 켜지고, 아직 안 본 부화 곤충이 있으면 켜진다', () {
     final egg = _bug('e1', stage: LifeStage.egg);
-    expect(_dots(data, base.copyWith(bugs: [egg])).incubator, isTrue);
-    expect(_dots(data, base.copyWith(bugs: [_bug('a1')])).incubator, isFalse);
-    // 넣은 알이 아직 부화 중이면 꺼진다 · 끝나면 켜진다.
-    final busy = base.copyWith(
-      bugs: [egg],
-      incubating: {'e1': _now.add(const Duration(hours: 1))},
+    expect(_dots(data, base.copyWith(bugs: [egg])).incubator, isFalse);
+    expect(
+      _dots(
+        data,
+        base.copyWith(bugs: [_bug('a1')], hatchNew: ['a1']),
+      ).incubator,
+      isTrue,
     );
-    expect(_dots(data, busy).incubator, isFalse);
-    final done = base.copyWith(
-      bugs: [egg],
-      incubating: {'e1': _now.subtract(const Duration(minutes: 1))},
-    );
-    expect(_dots(data, done).incubator, isTrue);
   });
 
   test('짝짓기 — 같은 종 성충 암수가 있으면 켜지고, 한쪽뿐이면 꺼진다', () {

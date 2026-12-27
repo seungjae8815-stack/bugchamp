@@ -56,7 +56,7 @@
   {"count": 44, "jelly": 10, "fossil": 2000}
  ],
  "_jelly1112Comment": "도감 젤리(2026-11-12 사장님 확정): 축마다 **전부 채웠을 때만 10**(발견 20종 · 정복 20종 · 이색 20종 · 보스 44마리) — 합 40. 예전엔 발견·정복·보스 마일스톤마다 젤리라 합 540(무과금 하루 수입의 약 23%)이 초반에 몰려 젤리 팩을 살 이유가 줄었다. 중간 마일스톤의 골드·화석은 그대로. 이미 받은 마일스톤은 id 가 같아 다시 나가지 않는다.",
- "_variantComment": "이색 수집(2026-11-12) — 이색을 얻어 본 종 수(SaveGame.dexVariants). 종이 늘면 count 를 함께 올린다.",
+ "_variantComment": "이색 수집(2026-11-12) — 이색을 얻어 본 종 수(SaveGame.dexVariants). 종이 30종으로 늘어도 20 그대로(2026-12-27).",
  "variantMilestones": [
   {"count": 20, "jelly": 10}
  ],
@@ -65,5 +65,23 @@
  "_permanentComment": "영구 보너스. 정복 20종 전부면 공격 +30% · 체력 +40%, 발견 20종이면 골드 +20%. 업그레이드가 곱연산(레벨당 x1.15)이라 이 정도가 '두 레벨쯤 앞서간다' 수준이다 — 더 키우면 도감이 진행의 지름길이 되어 방치 루프를 밀어낸다.",
  "attackPerConquer": 0.015,
  "hpPerConquer": 0.02,
- "rewardPerDiscover": 0.01
+ "rewardPerDiscover": 0.01,
+ "_bonusCapComment": "종 수 비례 영구 보너스는 20종 몫까지만 센다(2026-12-27 사장님 확정) — 새 곤충 10종을 넣어도 상한(공격 +30%·체력 +40%·골드 +20%)이 그대로고 기존 유저가 잃는 것도 없다. 마일스톤도 20종 기준 그대로(30종 중 아무 20종).",
+ "bonusSpeciesCap": 20,
+ "_setsComment": "도감 세트(2026-12-27 사장님 확정): 한 무리의 모든 종이 같은 단계에 닿으면 영구 보너스(사냥만) — value 는 마지막 단계 값, 앞 단계는 × share. 공격·체력은 쓰지 않는다(전 종 정복 보너스가 이미 +30%·+40% 상한). 확률(치명·회피)도 예산이 꽉 차 있어 쓰지 않는다. 모든 종이 정확히 한 세트씩 들어간다(새 종을 넣으면 여기도 — 테스트). 적응형 기준 밖.",
+ "_setStagesComment": "단계 조건(모두 정복이 바탕): potential = 도감에 남은 역대 최고 개체 등급(3 희귀 · 5 전설), wins = 그 종이 직접 이긴 결투 판(서버가 센다, 야생 포함 · 연습 제외). 근거(운영 DB 최근 14일): 발견은 보통 이상 유저 전원 20종, 전설 희귀도도 16.8종이라 목표가 못 되고 개체 등급은 희귀 8.5 · 전설 3.5종이었다. 크기는 키울 수 없어 조건에서 빼고 대물 도장(bigSizeRatio)만 준다.",
+ "setStages": [
+  {"potential": 0, "wins": 0, "share": 0.3},
+  {"potential": 3, "wins": 3, "share": 0.6},
+  {"potential": 5, "wins": 10, "share": 1.0}
+ ],
+ "bigSizeRatio": 0.95,
+ "sets": [
+  {"id": "stag", "name": {"ko": "사슴벌레 가문", "en": "Stag Beetle Clan", "ja": "クワガタ一族"}, "species": ["stag_dorcus", "stag_saw", "stag_flat", "stag_miyama", "stag_giant", "stag_twospot"], "stat": "defense", "value": 0.10},
+  {"id": "rhino", "name": {"ko": "뿔의 기사단", "en": "Horned Knights", "ja": "角の騎士団"}, "species": ["rhino_lesser", "rhino_japanese", "chafer_flower"], "stat": "bossDamage", "value": 0.05},
+  {"id": "mantis", "name": {"ko": "낫을 든 사냥꾼", "en": "Scythe Hunters", "ja": "鎌の狩人"}, "species": ["mantis_jumping", "mantis_widebelly", "mantis_giant"], "stat": "critDamage", "value": 0.05},
+  {"id": "longhorn", "name": {"ko": "긴 더듬이 모임", "en": "Longhorn Circle", "ja": "長い触角の集い"}, "species": ["longhorn_saw", "longhorn_whitespot", "longhorn_oak", "longhorn_relict"], "stat": "materialFind", "value": 0.10},
+  {"id": "meadow", "name": {"ko": "풀숲과 물가의 강자", "en": "Meadow and Pond Rulers", "ja": "草むらと水辺の強者"}, "species": ["grasshopper_longheaded", "katydid", "water_bug_giant", "hornet_giant"], "stat": "reward", "value": 0.10},
+  {"id": "world", "name": {"ko": "세계의 별과 숨은 강자", "en": "World Stars and Hidden Champions", "ja": "世界のスターと隠れた強者"}, "species": ["rhino_hercules", "rhino_caucasus", "rhino_elephas", "stag_giraffa", "stag_rainbow", "chafer_goliath", "diving_beetle", "jewel_beetle", "cricket_field", "dung_horned"], "stat": "xp", "value": 0.10}
+ ]
 }
