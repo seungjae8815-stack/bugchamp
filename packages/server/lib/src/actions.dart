@@ -2604,8 +2604,8 @@ class GameActions {
   /// 운영 수선 한 번에 돌려줄 수 있는 물약 상한 — DB 에 잘못 적어도 이 이상은 들어가지 않는다.
   static const kLruFixMaxPotions = 200;
   static const kNewRaritySecondsEach = 600;
-  // 새 결제 알(id `iap-`)의 뽑기 출신 표식 — 업로드당 넉넉히(스킨 덤 알은 한 번에 1개).
-  static const kNewIapEggsPerUpload = 4;
+  // 새 결제 알(id `iap-`)의 뽑기 출신 표식 — 인정하지 않는다: 결제 알은 서버가 먼저 지급해 저장본에 있다(2026-12-27, 예전 4개는 업로드마다 공짜 5성 4마리였다).
+  static const kNewIapEggsPerUpload = 0;
 
   /// 양분 게이지(2026-11-09)를 아는 세이브 기능 단계 — 이보다 낮은 앱의 업로드는 희귀도를 옛 3마리 규칙으로 검사한다.
   static const kRarityFeedFeat = 30;
@@ -2636,6 +2636,23 @@ class GameActions {
     // 새 야생·짝짓기 곤충은 태생 1성(2026-12-26 — 야생 등급이 100% 일반일 때만 켠다).
     bool bornOne = false,
   }) {
+    // 포텐셜·올린 횟수는 범위 안으로 먼저(2026-12-27) — 큰 수를 적으면 아래 비용 계산 반복문이 서버를 멈췄다.
+    bool inRange(IndividualBug b) =>
+        b.potential == b.potential.clamp(1, 5) &&
+        b.synthUps == b.synthUps.clamp(0, 4);
+    if (!client.bugs.every(inRange)) {
+      client = client.copyWith(
+        bugs: [
+          for (final b in client.bugs)
+            inRange(b)
+                ? b
+                : b.copyWith(
+                    potential: b.potential.clamp(1, 5),
+                    synthUps: b.synthUps.clamp(0, 4),
+                  ),
+        ],
+      );
+    }
     // 서버에 처음 올리는 계정 — 오프라인으로만 하던 유저의 옛 곤충(표식 `ng` 없음)은 그대로 받는다.
     final firstUpload =
         stored.saveRev == 0 && stored.bugs.isEmpty && stored.dex.isEmpty;
@@ -2752,7 +2769,17 @@ class GameActions {
         bugs.add(b);
         continue;
       }
-      var su = max(b.synthUps, o.synthUps);
+      // 같은 id 의 종은 바뀌지 않는다 — 바꿔 보내면 저장본 곤충 그대로.
+      if (b.speciesId != o.speciesId) {
+        changed = true;
+        bugs.add(o);
+        continue;
+      }
+      // 횟수는 줄지 않고, 오른 등급만큼만 는다(2026-12-27 — 등급은 두고 횟수만 올려 만점 롤을 공짜로 적던 길).
+      var su = min(
+        max(b.synthUps, o.synthUps),
+        o.synthUps + max(0, b.potential - o.potential),
+      );
       final oBorn = max(1, o.potential - o.synthUps);
       if (b.potential - su > oBorn) su = b.potential - oBorn;
       if (su < 0) su = 0;
@@ -2813,8 +2840,8 @@ class GameActions {
       // 클라이언트(굴리기 전) 것을 두어, 횟수는 쓴 것으로 남고 올린 능력치는 사라졌다. 롤은 su·lru 가 오를 때만
       // 바뀌므로 저장본 횟수가 더 크면 저장본 롤이 그 횟수의 결과다. 클라이언트가 앞서면 클라이언트 롤.
       // 횟수가 같은데 롤만 다르면 저장본 롤(2026-12-27 — 올리지 않고 만점 롤을 적어 보내던 길).
-      final sameCount =
-          o.synthUps == b.synthUps && o.legacyRollUps == b.legacyRollUps;
+      // 횟수는 위에서 고친 값으로 본다.
+      final sameCount = o.synthUps == su && o.legacyRollUps == lru;
       final staleRolls =
           o.synthUps > b.synthUps ||
           o.legacyRollUps > b.legacyRollUps ||

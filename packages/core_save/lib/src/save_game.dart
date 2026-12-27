@@ -2560,7 +2560,7 @@ class SaveGame {
       for (final v in (json['equippedSkills'] as List? ?? const []))
         v as String,
     ],
-    skillShards: _intMapFromJson(
+    skillShards: _countsFromJson(
       json['skillShards'] as Map<String, dynamic>? ?? const {},
     ),
     researchLevels: _intMapFromJson(
@@ -2587,7 +2587,7 @@ class SaveGame {
     researchPassExpiresAt: json['researchPassExpiresAt'] == null
         ? null
         : DateTime.tryParse('${json['researchPassExpiresAt']}')?.toUtc(),
-    essence: _intMapFromJson(
+    essence: _countsFromJson(
       json['essence'] as Map<String, dynamic>? ?? const {},
     ),
     nutrients: _intMapFromJson(
@@ -2600,7 +2600,7 @@ class SaveGame {
     potionSrvDay: json['psD'] as String?,
     potionSrvBought: (json['psB'] as num?)?.toInt() ?? 0,
     potionSrvDrops: (json['psR'] as num?)?.toInt() ?? 0,
-    skillGradeShards: _intMapFromJson(
+    skillGradeShards: _countsFromJson(
       json['skillGradeShards'] as Map<String, dynamic>? ?? const {},
     ),
     // 둘 중 하나라도 깨져 있으면 수련 없음으로 읽는다 — 한쪽만 남으면
@@ -2972,6 +2972,12 @@ class SaveGame {
     }
     return out;
   }
+
+  /// 보유량 맵 — 음수는 0(음수를 적으면 서버의 "저장본 − 남은 것" 계산에서 낸 것으로 셌다, 2026-12-27).
+  static Map<String, int> _countsFromJson(Map<String, dynamic> json) => {
+    for (final e in _intMapFromJson(json).entries)
+      e.key: e.value < 0 ? 0 : e.value,
+  };
 
   static Map<String, int> _intMapFromJson(Map<String, dynamic> json) => {
     for (final e in json.entries) e.key: (e.value as num).toInt(),

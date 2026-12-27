@@ -115,6 +115,23 @@ void main() {
     expect(identical(again, out), isTrue);
   });
 
+  test('묵혀 둔 끝난 알 — 마지막 접속 뒤 시간만큼만 이어 부화한다', () {
+    final s = base([
+      for (var i = 0; i < 45; i++) egg('e$i'),
+    ]).copyWith(incubating: {'e0': t0.subtract(const Duration(days: 3))});
+    int hatched(SaveGame x) =>
+        x.bugs.where((b) => b.stage == LifeStage.larva).length;
+    // 다시 켠 순간: 끝나 있던 알 하나만. 1시간 꺼 둔 뒤: 그 하나 + 10분짜리 6개.
+    expect(hatched(run(floorHatchEnds(s, t0), t0, const {})), 1);
+    final back = t0.add(const Duration(hours: 1));
+    expect(hatched(run(floorHatchEnds(s, t0), back, const {})), 7);
+    // 아직 안 끝난 알은 건드리지 않는다.
+    final busy = base([
+      egg('a'),
+    ]).copyWith(incubating: {'a': t0.add(const Duration(minutes: 5))});
+    expect(identical(floorHatchEnds(busy, t0), busy), isTrue);
+  });
+
   test('칸을 늘려도 알이 한꺼번에 부화하지 않는다 — 새 칸은 지금부터', () {
     final s = base([
       for (var i = 0; i < 10; i++) egg('e$i'),

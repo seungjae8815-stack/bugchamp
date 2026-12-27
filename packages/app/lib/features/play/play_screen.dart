@@ -785,9 +785,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       if (mounted) controller.maybeSpawnGift();
     });
     // 패스 만료 안내(2026-10-25) — 다른 시작 팝업(방치 보상 등)이 닫힌 뒤.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_comebackGift());
-      if (mounted) unawaited(_passExpiryNoticeOnce());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (mounted) await _comebackGift();
+      if (mounted) await _passExpiryNoticeOnce();
     });
     // 1.0.21 업데이트 직후 한 번 — 장착해 둔 알을 내렸으면 펫을 다시 채우고 알린다 · 무료 다시 찍기 선물을 알린다.
     final eggsOff = controller.pendingEggUnequip;

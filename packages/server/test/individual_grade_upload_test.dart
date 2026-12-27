@@ -793,6 +793,31 @@ void main() {
       expect(out.essence[sp], 1);
     });
 
+    test('횟수만 올려 만점 롤 · 음수 정수 · 범위 밖 포텐셜 · 종 바꾸기', () {
+      final s = stored([bug('a')]).copyWith(essence: {sp: 3});
+      final onlySu = merge(
+        s,
+        s.copyWith(bugs: [bug('a', su: 1, pot: 1, rolls: max8)]),
+      ).bugs.first;
+      expect(onlySu.synthUps, 0);
+      expect(onlySu.rolls, isNull);
+      final minus = merge(
+        s,
+        s.copyWith(bugs: [bug('a', su: 4)], essence: {sp: -10000}),
+      );
+      expect(minus.bugs.first.potential, 1);
+      expect(minus.essence[sp] ?? 0, inInclusiveRange(0, 3));
+      final t = Stopwatch()..start();
+      final huge = merge(s, s.copyWith(bugs: [bug('a', pot: 1 << 60)]));
+      expect(huge.bugs.first.potential, 1);
+      expect(t.elapsedMilliseconds, lessThan(2000));
+      final other = merge(
+        s,
+        s.copyWith(bugs: [bug('a', sp: 'longhorn_relict')]),
+      );
+      expect(other.bugs.first.speciesId, sp);
+    });
+
     test('올리지 않고 능력치 롤만 바꿔 보내면 저장본 롤', () {
       const mine = [10, 20, 30, 40, 50, 60, 70, 80];
       final s = stored([bug('a', su: 1, rolls: mine)]);

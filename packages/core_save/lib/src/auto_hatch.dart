@@ -52,6 +52,19 @@ List<IndividualBug> hatchQueue(
   return eggs;
 }
 
+/// 부화기에 묵혀 둔 끝난 알의 종료 시각을 [floor] 로 끌어올린다. 연쇄는 앞 알이 **끝난 시각**부터라, 손으로 꺼내던
+/// 시절에 며칠 묵힌 알이 있으면 자동 부화가 처음 도는 순간 채집함의 알이 한꺼번에 부화했다(2026-12-27).
+/// 방치 정산 전에는 마지막 접속 시각, 자동 부화를 다시 켤 때는 지금을 넘긴다. 바뀔 것이 없으면 그대로.
+SaveGame floorHatchEnds(SaveGame s, DateTime floor) =>
+    s.incubating.values.any((t) => t.isBefore(floor))
+    ? s.copyWith(
+        incubating: {
+          for (final e in s.incubating.entries)
+            e.key: e.value.isBefore(floor) ? floor : e.value,
+        },
+      )
+    : s;
+
 /// 자동 부화(2026-12-26 사장님 확정, `docs/_proposal_egg_flow.md` 2단계) — 끝난 알을 꺼내 유충으로 만들고
 /// 빈 칸에 다음 알을 넣는다. **꺼 둔 동안의 연쇄도 한 번에** 계산한다: 다음 알은 앞 알이 끝난 시각에
 /// 들어간 것으로 치고, 유충이 된 시각도 알이 끝난 시각이다. 앞 알이 없던 빈 칸은 [now] 부터

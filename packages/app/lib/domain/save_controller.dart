@@ -493,6 +493,8 @@ class SaveController extends AsyncNotifier<SaveGame> {
   /// 시작할 때만 정산하면, 앱을 내려놨다가 다시 열었을 때 그 시간이 통째로
   /// 사라진다(실제로 그 버그가 있었다).
   SaveGame _applyOffline(SaveGame save, GameData data, DateTime now) {
+    // 자동 부화의 연쇄는 꺼 둔 동안만 — 그 전부터 묵힌 끝난 알에서 거슬러 이어 넣지 않게.
+    save = floorHatchEnds(save, save.lastSeen);
     // 복귀 선물 — 쉰 날이 사라지기 전에(정산 뒤 lastSeen 이 지금이 된다). 주는 것은 서버다.
     save = markComeback(
       save,
@@ -4380,7 +4382,10 @@ class SaveController extends AsyncNotifier<SaveGame> {
   /// 자동 부화 켜기·끄기 — 끄면 예전처럼 손으로 넣고 꺼낸다(부화할 알을 직접 고르고 싶을 때).
   Future<void> setHatchManual(bool manual) async {
     final s = state.requireValue;
-    if (s.hatchManual != manual) await _commit(s.copyWith(hatchManual: manual));
+    if (s.hatchManual == manual) return;
+    // 묵혀 둔 끝난 알에서 과거로 이어 넣지 않게 — 켠 순간부터.
+    final now = ref.read(clockProvider).now().toUtc();
+    await _commit(floorHatchEnds(s, now).copyWith(hatchManual: manual));
   }
 
   /// 자동 부화 순서 — 귀한 순([rare]) / 빠른 순.

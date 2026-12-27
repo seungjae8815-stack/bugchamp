@@ -31,6 +31,7 @@ def main() -> None:
         dbname="postgres",
         user="analytics_ro.rvmpwyycivmtrbbynjyy",
         password=_password(),
+        sslmode="require",
         connect_timeout=15,
     ) as conn:
         cur = conn.execute(sql)

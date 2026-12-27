@@ -33,20 +33,30 @@ List<String> newlyUnlocked(GameData data, SaveGame save, int bosses) => [
         e.key,
 ];
 
+/// 이미 쓰고 있는 탭인가 — 잠그지도 "NEW" 를 달지도 않는다. 요정 알만 있어도(결제 상품·정예 드롭) 쓰는 것이다.
+bool _tabInUse(SaveGame save, String key) => switch (key) {
+  'tab:research' =>
+    save.researchLevels.isNotEmpty || save.researchSlots.isNotEmpty,
+  'tab:fairy' =>
+    save.fairy.fairies.isNotEmpty ||
+        save.fairy.eggs.isNotEmpty ||
+        save.fairy.nest != null,
+  _ => false,
+};
+
 /// 새로 열린 뒤 아직 안 써 본 것인가("NEW" 표시) — 강화는 한 번 사면, 탭은 한 번 열어 보면 꺼진다.
 bool isNewUnlock(GameData data, SaveGame save, String key) =>
     save.topTier == 0 &&
+    !_tabInUse(save, key) &&
     (data.runConfig?.unlockBosses[key] ?? 0) > 0 &&
     bossesToUnlock(data, save, key) == 0;
 
-/// 잠긴 하단 탭 → 남은 보스 수. 이미 쓰고 있는 탭(연구를 했거나 요정이 있음)은 잠그지 않는다.
+/// 잠긴 하단 탭 → 남은 보스 수. 이미 쓰고 있는 탭은 잠그지 않는다.
 Map<int, int> lockedTabs(GameData data, SaveGame save) {
-  final research = save.researchLevels.isEmpty && save.researchSlots.isEmpty
-      ? bossesToUnlock(data, save, 'tab:research')
-      : 0;
-  final fairy = save.fairy.fairies.isEmpty && save.fairy.nest == null
-      ? bossesToUnlock(data, save, 'tab:fairy')
-      : 0;
+  int left(String key) =>
+      _tabInUse(save, key) ? 0 : bossesToUnlock(data, save, key);
+  final research = left('tab:research');
+  final fairy = left('tab:fairy');
   return {
     if (research > 0) kResearchTabIndex: research,
     if (fairy > 0) kFairyTabIndex: fairy,

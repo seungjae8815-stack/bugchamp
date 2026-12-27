@@ -48,6 +48,8 @@ Supabase 스키마 변경 SQL 의 **적용 여부**를 기록한다.
 | `_sql_20261223_funnel_events_select_grant.sql` | 이정표 기록 `funnel_events` 가 0행이던 것(2026-11-14~) — 앱 upsert 의 on conflict 가 `user_id`·`event` 읽기 권한을 요구하는데 넣기 권한만 있었다. authenticated 에 두 칸 select 권한만 추가(읽기 정책은 없음 — 앱 조회는 계속 0행). 앱·서버 수정 없음 · 적용 뒤 `select count(*) from funnel_events` 로 확인 | ✅ 적용 2026-12-23 (줄이 쌓이는지는 아직 확인 전) |
 | `_sql_20261223_analytics_readonly_role.sql` | 분석용 읽기 전용 계정 `analytics_ro` — 새 스키마 `analytics` 의 뷰 5개(`users`·`saves`·`profiles`·`verified_purchases`·`funnel_events`)만 읽는다(원본 테이블 권한 없음 · 이메일·영수증 토큰 제외 · 읽기 전용 · 15초 제한). 비밀번호는 파일에 없다 — 적용 뒤 `alter role analytics_ro with login password …` 를 직접 돌리고 비밀번호는 환경변수 `BUGCHAMP_RO_PW` 에만(접속: Session pooler · 사용자 `analytics_ro.<프로젝트 ref>` · 파이썬 `psycopg`). 앱·서버 수정 없음 | ✅ 적용 2026-12-23 (접속·뷰 5개 조회·원본 표 차단·읽기 전용·15초 제한 확인) |
 | `_sql_20261227_world_boss.sql` | 월드 보스 — 새 테이블 `world_boss`(주마다 목표·전체 피해)·`world_boss_hits`(유저별 피해·하루 횟수, 서버 전용) + 함수 `world_boss_goal`·`world_boss_hit`(하루 횟수 확인과 피해 더하기를 한 번에)·`world_boss_view`. 기존 데이터 변경 없음. 서버 재배포 **전에** 돌린다(안 돌리면 월드 보스 화면만 안 열린다) | ✅ 적용 2026-12-27 (확인 두 줄 모두 true) |
+| `_sql_20261227_world_boss_goal_cap.sql` | 월드 보스 다음 주 목표를 앞 주 목표의 1.5배까지로 묶는다(함수 `world_boss_goal` 만 · 데이터 변경 없음) — 여러 계정으로 피해를 부풀려 다음 주 상자를 막는 것 방지 | ✅ 적용 2026-12-27 (함수 내용·앱에서 못 부름 확인) |
+| `_sql_20261227_funnel_events_select_policy.sql` | 이정표 기록이 권한 추가 뒤에도 0행 — on conflict 가 읽기 **정책**도 요구한다. 자기 줄만 읽는 정책 추가(데이터 변경 없음 · 앱·서버 수정 없음) | ✅ 적용 2026-12-27 (정책 확인 · 줄이 쌓이는지는 아직 확인 전) |
 
 > `미확인` = 이 대장을 만들기(2026-09-08) 전에 있던 파일이라 적용 여부를 알 수 없다.
 > 다음에 각 파일을 다룰 때 확인해서 `적용` / `대기` / `폐기` 로 바꾼다.

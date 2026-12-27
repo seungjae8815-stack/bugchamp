@@ -128,6 +128,17 @@ void main() {
       kFairyTabIndex,
     });
     expect(lockedTabs(data, fresh.copyWith(maxTierReached: 1)), isEmpty);
+    // 요정 알만 있어도(결제 상품·정예 드롭) 요정 탭은 열려 있고 NEW 도 없다.
+    final egg = fresh.copyWith(
+      fairy: fresh.fairy.copyWith(
+        eggs: const [FairyEgg(id: 'e1', grade: FairyGrade.common)],
+      ),
+    );
+    expect(lockedTabs(data, egg).keys, {kResearchTabIndex});
+    expect(
+      isNewUnlock(data, egg.copyWith(bossDex: {'e01'}), 'tab:fairy'),
+      isFalse,
+    );
   });
 
   test('새로 열렸어요 — 그 보스로 열린 것만, NEW 는 열린 뒤에만', () {

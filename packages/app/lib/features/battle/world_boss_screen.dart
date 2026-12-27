@@ -63,7 +63,8 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
 
   Future<void> _load() async {
     final r = await ref.read(gameServerProvider).worldBossStatus();
-    if (mounted) setState(() => _res = r);
+    // 공격 뒤 다시 읽기만 실패했으면 보던 상태를 남긴다 — 공격이 안 된 것처럼 보였다.
+    if (mounted && (r.isOk || !(_res?.isOk ?? false))) setState(() => _res = r);
   }
 
   Future<void> _run(AppLocalizations l, List<String>? attack) async {

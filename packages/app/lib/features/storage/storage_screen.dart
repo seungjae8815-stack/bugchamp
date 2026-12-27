@@ -1957,7 +1957,11 @@ class StorageScreen extends ConsumerWidget {
                                 final n = now == null
                                     ? 0
                                     : _tidyCount(now, cfg, data.speciesById);
-                                if (n > 0) await _tidyHatched(ctx, r, l, n);
+                                // 연결이 끊겨 정리하지 못했으면 목록을 남겨 다시 정리할 수 있게.
+                                if (n > 0 &&
+                                    !await _tidyHatched(ctx, r, l, n)) {
+                                  return;
+                                }
                               }
                               await ctrl.clearHatchNew(ids);
                             },
@@ -2487,7 +2491,7 @@ class StorageScreen extends ConsumerWidget {
   ) => (hatchTidy(save, cfg, speciesById).extra['fed'] as num?)?.toInt() ?? 0;
 
   /// 한 번에 정리(확인 → 실행 → 안내) — 부화기 창의 버튼.
-  Future<void> _tidyHatched(
+  Future<bool> _tidyHatched(
     BuildContext ctx,
     WidgetRef r,
     AppLocalizations l,
@@ -2518,9 +2522,9 @@ class StorageScreen extends ConsumerWidget {
         ),
       ],
     );
-    if (ok != true || !ctx.mounted) return;
+    if (ok != true || !ctx.mounted) return true;
     final res = await r.read(saveControllerProvider.notifier).tidyHatched();
-    if (!ctx.mounted) return;
+    if (!ctx.mounted) return res.isOk;
     showCenterToast(
       ctx,
       res.isOk
@@ -2532,6 +2536,7 @@ class StorageScreen extends ConsumerWidget {
           ? l.rarityNeedOnline
           : l.igGradeFailed,
     );
+    return res.isOk;
   }
 
   /// 젤리 즉시 부화(확인 → 실행 → 효과음·안내). 캡슐 아래 버튼과 곤충 상세의 부화기 버튼이 함께 쓴다.
@@ -2555,8 +2560,12 @@ class StorageScreen extends ConsumerWidget {
       return;
     }
     AudioService.instance.sfxHatch();
-    // 자동 부화가 바로 꺼낸다 — 이 곤충은 여기서 공개하고 "새로 부화" 목록에서 뺀다.
-    await r.read(saveControllerProvider.notifier).clearHatchNew([bugId]);
+    final ctrl = r.read(saveControllerProvider.notifier);
+    // 자동 부화가 바로 꺼낸다(꺼 두었으면 여기서 꺼낸다) — 이 곤충은 여기서 공개하고 "새로 부화" 목록에서 뺀다.
+    if (r.read(saveControllerProvider).value?.hatchManual ?? false) {
+      await ctrl.collectIncubated(bugId);
+    }
+    await ctrl.clearHatchNew([bugId]);
     if (ctx.mounted) {
       _snack(ctx, l.incubatorReady);
       await showHatchReveal(ctx, r, [bugId]);
