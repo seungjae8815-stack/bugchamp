@@ -1560,13 +1560,25 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
                     child: jellyPrice(cost: jelly),
                   ),
               ] else ...[
-                const Spacer(),
-                _smallButton(
-                  key: Key('researchStart_${def.id}'),
-                  onPressed: st.error == null
-                      ? () => _start(l, def.id, sheetContext, mode)
-                      : null,
-                  child: Text(st.maxed ? l.researchMaxed : l.researchStart),
+                Expanded(
+                  child: FilledButton(
+                    key: Key('researchStart_${def.id}'),
+                    onPressed: st.error == null
+                        ? () => _start(l, def.id, sheetContext, mode)
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: kHoney,
+                      foregroundColor: kHoneyInk,
+                      disabledBackgroundColor: const Color(0x22FFFFFF),
+                      disabledForegroundColor: Colors.white38,
+                      minimumSize: const Size.fromHeight(48),
+                      textStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    child: Text(st.maxed ? l.researchMaxed : l.researchStart),
+                  ),
                 ),
               ],
             ],

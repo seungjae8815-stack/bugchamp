@@ -1888,6 +1888,7 @@ class SaveGame {
   );
 
   SaveGame copyWith({
+    DateTime? createdAt,
     List<IndividualBug>? bugs,
     Map<MaterialKind, int>? materials,
     List<TrapInstallation>? installations,
@@ -2090,7 +2091,7 @@ class SaveGame {
     materials: materials ?? this.materials,
     installations: installations ?? this.installations,
     unlockedFieldIds: unlockedFieldIds ?? this.unlockedFieldIds,
-    createdAt: createdAt,
+    createdAt: createdAt ?? this.createdAt,
     lastSeen: lastSeen ?? this.lastSeen,
     saveRev: saveRev ?? this.saveRev,
     capTier: clearClimbCap ? 0 : (capTier ?? this.capTier),

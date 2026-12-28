@@ -44,6 +44,7 @@ class RedDots {
     this.hatchReady = false,
     this.breedingDone = false,
     this.petHint = false,
+    this.hasAdult = false,
     this.gearHint = false,
     this.fairyNest = false,
     this.fairyErrand = false,
@@ -99,6 +100,9 @@ class RedDots {
 
   /// 돌파가 끝나 받을 수 있는 곤충(칸에 점).
   final Set<String> breakthroughBugs;
+
+  /// 다 자란 곤충이 있나 — 없으면 결투 탭 첫 안내를 미룬다.
+  final bool hasAdult;
 
   /// 결투 티켓: 오늘 무료 충전이 남았고 가득이 아님(충전 버튼) · 가득 차 자연 충전이 멈춤(전투 시작 버튼).
   final bool ticketFree;
@@ -305,7 +309,9 @@ RedDots computeRedDots({
 
   // ── 결투: 티켓 · 리그 · 훈련소 ──
   var ticketFree = false, ticketFull = false;
-  if (!seasonClosed(now, battle)) {
+  final hasAdult = save.bugs.any((b) => stageOf(b) == LifeStage.adult);
+  // 성충이 없으면 결투를 못 한다 — 티켓을 받으라고 부르지 않는다.
+  if (hasAdult && !seasonClosed(now, battle)) {
     final t = regenTickets(
       tickets: save.pvpTickets,
       at: save.ticketsAt,
@@ -383,10 +389,8 @@ RedDots computeRedDots({
             )),
     hatchReady: hatchReady,
     breedingDone: breedDone,
-    petHint:
-        pastFirstZone &&
-        save.equippedBugIds.isEmpty &&
-        save.bugs.any((b) => stageOf(b) == LifeStage.adult),
+    hasAdult: hasAdult,
+    petHint: pastFirstZone && save.equippedBugIds.isEmpty && hasAdult,
     gearHint: pastFirstZone && save.equippedItems.isEmpty,
     fairyNest: due(save.fairy.nest?.endsAt),
     fairyErrand: due(save.fairy.errand?.endsAt),

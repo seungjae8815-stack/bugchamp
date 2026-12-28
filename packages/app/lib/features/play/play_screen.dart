@@ -386,9 +386,16 @@ class _Particle {
 
 /// 적 히트 반응: 뒤로 밀림 + 찌그러짐 + 하얀 번쩍.
 class _EnemyArt extends StatelessWidget {
-  const _EnemyArt({required this.art, required this.hitFlash});
+  const _EnemyArt({
+    required this.art,
+    required this.hitFlash,
+    this.flashOpacity = 0.85,
+  });
   final Widget art;
   final double hitFlash;
+
+  /// 맞을 때 하얘지는 정도 — 화면을 채우는 보스는 옅게(번쩍임이 눈을 찌른다).
+  final double flashOpacity;
 
   @override
   Widget build(BuildContext context) {
@@ -405,7 +412,7 @@ class _EnemyArt extends StatelessWidget {
             if (hitFlash > 0.02)
               Positioned.fill(
                 child: Opacity(
-                  opacity: (hitFlash * 0.85).clamp(0.0, 1.0),
+                  opacity: (hitFlash * flashOpacity).clamp(0.0, 1.0),
                   child: ColorFiltered(
                     colorFilter: const ColorFilter.mode(
                       Colors.white,
@@ -1002,7 +1009,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 ref.read(tabIndexProvider.notifier).set(kShopTabIndex);
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                // 아래 닫기 버튼과 띄운다 — 바로 위라 잘못 눌러 상점으로 갔다.
+                padding: const EdgeInsets.fromLTRB(0, 4, 0, 14),
                 child: Text(
                   l.offlinePassMissed(formatCompact(r.passMissedGold)),
                   textAlign: TextAlign.center,
@@ -1040,7 +1048,14 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
             Navigator.pop(context);
             unawaited(_showBuffSheet(l));
           }),
-        gameDialogButton(l.actionClose, popOnTap(context)),
+        // 버프 버튼이 있으면 닫기는 회색 — 같은 모양 두 개라 어느 쪽인지 안 보였다.
+        gameDialogButton(
+          l.actionClose,
+          popOnTap(context),
+          color: r.buffMissed != null && _data.buffConfig != null
+              ? const Color(0xFF5A5148)
+              : null,
+        ),
       ],
     );
   }
@@ -2089,7 +2104,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       _attackPulse = 1;
       if (_strikeFxCd <= 0) {
         _hitFlash = 1;
-        _crackPulse = 1;
+        // 금은 보스·치명타에만 옅게 — 때릴 때마다 화면이 하얗게 갈라져 몬스터가 안 보였다(2026-12-28).
+        if (_isBoss || crit) _crackPulse = crit ? 0.55 : 0.3;
         _strikeFxCd = 0.8;
       }
       if (_dmgCooldown <= 0) {
@@ -2809,7 +2825,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         head(l.tierResetTitle, kHoney),
         Text(l.tierResetBody, style: body),
         if (_data.iapConfig case final iap?
-            when iapTierBonusEndsAt(s, iap) != null)
+            when iapTierBonusEndsAt(s, iap) != null &&
+                iap.products.any(
+                  (p) =>
+                      p.type == IapType.jelly && !iapFirstBonusAvailable(s, p),
+                ))
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: Text(
@@ -3102,7 +3122,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               ),
             ),
           )
-        : _EnemyArt(art: enemyBase, hitFlash: _hitFlash);
+        : _EnemyArt(
+            art: enemyBase,
+            hitFlash: _hitFlash,
+            flashOpacity: _isBoss ? 0.3 : 0.85,
+          );
 
     // 공격 스킬 효과를 몬스터 위에 겹친다.
     //
@@ -12170,6 +12194,7 @@ class _UpgradeRow extends StatelessWidget {
     // 적혀 있는데 1,200원만 있어도 초록으로 켜져서, 누르면 몇 레벨만 오르고
     // 멈췄다. 적힌 값을 못 내면 꺼져 있어야 한다.
     final matOk = matKind == null || haveMat >= batchMatCost;
+    final matCost = matKind != null && batchMatCost > 0;
     final affordable = !maxed && count > 0 && gold >= batchCost && matOk;
 
     return Container(
@@ -12410,42 +12435,45 @@ class _UpgradeRow extends StatelessWidget {
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            // 상한이 가까우면 남은 만큼만(`+3 Lv`) — 적힌 값이 실제로 오를 레벨이다.
-                            '+$count Lv',
-                            style: TextStyle(
-                              color: affordable
-                                  ? Colors.white
-                                  : const Color(0x66FFFFFF),
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11,
+                          // 재료까지 들면 골드·재료 두 줄 — 한 줄에 넣으면 글자가 줄어 못 읽었다. 줄 수는 늘 둘이라 행 높이가 같다.
+                          if (!matCost)
+                            Text(
+                              // 상한이 가까우면 남은 만큼만(`+3 Lv`) — 적힌 값이 실제로 오를 레벨이다.
+                              '+$count Lv',
+                              style: TextStyle(
+                                color: affordable
+                                    ? Colors.white
+                                    : const Color(0x66FFFFFF),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                              ),
                             ),
-                          ),
                           const SizedBox(height: 2),
-                          // 골드 + 재료 비용을 한 줄로 → 재료 유무와 무관하게 행 높이 통일.
                           FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '💰${formatCompact(batchCost)}',
-                                  style: TextStyle(
-                                    color: affordable
-                                        ? const Color(0xFFFFE082)
-                                        : const Color(0x66FFFFFF),
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                                if (matKind != null && batchMatCost > 0) ...[
-                                  const SizedBox(width: 6),
+                            child: Text(
+                              '💰${formatCompact(batchCost)}',
+                              style: TextStyle(
+                                color: affordable
+                                    ? const Color(0xFFFFE082)
+                                    : const Color(0x66FFFFFF),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                          if (matCost)
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
                                   materialImage(
                                     matKind,
-                                    size: 12,
+                                    size: 13,
                                     fallback: Icon(
                                       materialIcon(matKind),
-                                      size: 11,
+                                      size: 12,
                                       color: matOk
                                           ? const Color(0xFF9CCC65)
                                           : const Color(0xFFEF9A9A),
@@ -12459,13 +12487,12 @@ class _UpgradeRow extends StatelessWidget {
                                           ? const Color(0xFFC5E1A5)
                                           : const Color(0xFFEF9A9A),
                                       fontWeight: FontWeight.w800,
-                                      fontSize: 12,
+                                      fontSize: 12.5,
                                     ),
                                   ),
                                 ],
-                              ],
+                              ),
                             ),
-                          ),
                         ],
                       ),
               ),

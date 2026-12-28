@@ -578,7 +578,11 @@ class _OffersCard extends ConsumerWidget {
     final freeDesc = iap.shopDailyFreeDesc?.resolve(locale) ?? '';
     final gift = iapFirstGiftAvailable(save, iap);
     final tierEnd = iapTierBonusEndsAt(save, iap);
-    final tierOn = tierEnd != null && nowUtc.isBefore(tierEnd);
+    // 첫 구매 2배가 남은 팩에는 안 붙는다 — 받을 팩이 하나도 없으면 줄을 띄우지 않는다.
+    final tierOn =
+        tierEnd != null &&
+        nowUtc.isBefore(tierEnd) &&
+        iap.products.any((p) => iapTierBonusJelly(save, p, iap, nowUtc) > 0);
     // 출석 패스(2026-11-18) — 하루 한 번 서버에 출석. 무료 줄은 누구나, 유료 줄은 산 사람만.
     final battle =
         ref.watch(gameDataProvider).requireValue.battleConfig ??
@@ -676,9 +680,7 @@ class _OffersCard extends ConsumerWidget {
               'tier_bonus',
               Icons.timer_rounded,
               l.tierBonusTitle('${iap.tierBonusJellyPct}'),
-              l.tierBonusLeft(
-                formatShortDuration(tierEnd.difference(nowUtc), locale),
-              ),
+              '${l.tierBonusLeft(formatShortDuration(tierEnd.difference(nowUtc), locale))}\n${l.tierBonusOnlyUsed}',
             ),
           if (seasonId != null)
             () {
@@ -1116,7 +1118,7 @@ class _GachaCard extends ConsumerWidget {
               ),
               child: Text(
                 firstFreeAvailable(save, 'gacha')
-                    ? l.firstFreeInstant
+                    ? l.gachaDrawFree
                     : l.gachaDraw(cfg.gachaJellyCost),
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),

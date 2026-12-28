@@ -432,12 +432,15 @@ class _ForgeBarState extends ConsumerState<ForgeBar> {
                 ),
                 // **모루 자체가 버튼**이다. 칸 전체를 누르게 하면 모루를
                 // 겨냥해 누른 게 아니라 "칸을 눌렀다"는 느낌이 든다.
-                _AnvilButton(
-                  key: TourKeys.forge,
-                  cycle: _cycle(forge),
-                  auto: _autoOn,
-                  onStrike: _onStrikeDone,
-                  sold: _sold,
+                RedDotBadge(
+                  show: ref.watch(redDotsProvider).gearHint,
+                  child: _AnvilButton(
+                    key: TourKeys.forge,
+                    cycle: _cycle(forge),
+                    auto: _autoOn,
+                    onStrike: _onStrikeDone,
+                    sold: _sold,
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Row(

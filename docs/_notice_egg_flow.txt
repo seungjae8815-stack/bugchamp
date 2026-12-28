@@ -21,6 +21,18 @@
 - 도감 세트: 한 무리의 곤충을 모두 키우면 사냥 보너스를 받아요. 등급을 올리고 결투에서 이기면 보너스가 3단계까지 커져요
 - 대물 도장: 최대 크기에 가까운 곤충을 얻으면 도감에 도장이 찍혀요
 - 숲 축제: 매일 할 일로 도토리를 모아 교환소에서 바꿔요
+- 결투 상자: 하루에 결투를 3번 끝내면 져도 상자를 받아요. 리그가 쉬는 일요일 9시~월요일 9시에는 연습 결투도 세요
+
+[ 성장과 바뀐 것 ]
+- 강화 갈림길: 공격력·체력·방어·판매 수완이 정해진 레벨에 닿으면 둘 중 하나를 골라요
+- 심연 축복: 이번 주에 처음 깬 10층마다 카드 3장 중 하나를 골라요
+- 스킬·요정·연구소: 목표 스킬, 스킬 연계, 요정 심부름과 유대, 연구 방법과 목표가 생겼어요
+- 결투 연구의 효과가 낮아졌어요(공격·방어·체력 최대 57% → 36%). 연구를 많이 한 분과 새로 시작한 분의 차이를 줄이려는 것이에요. 올린 레벨은 그대로예요
+- 결투 리그가 브론즈·실버·골드 3개로 줄었어요. 플래티넘·다이아에 있던 분은 골드 리그로 옮겨져요
+- 심연 주간 순위 젤리도 결투 리그처럼 그 주에 오른 사람 수에 맞춰 나와요. 3명 미만이면 나오지 않아요
+- 깜짝 선물과 점심·저녁 보상의 골드·재료가 줄었어요. 대신 사냥터를 지나는 데 드는 시간이 크게 줄었어요
+- 재료는 사냥터가 오를수록 많이 나오고, 강화 20레벨부터 재료가 들어요
+- 끝난 연구는 누르지 않아도 저절로 적용돼요
 
 [English]
 [ Eggs & Incubator ]
@@ -41,18 +53,30 @@
 - Collection sets: raise every bug in a group for a hunting bonus. Raise their grades and win duels with them to grow it through 3 stages
 - Giant stamp: get a bug close to its maximum size to earn a stamp in the dex
 - Forest Festival: collect acorns from daily tasks and trade them in the exchange
+- Duel chest: finish 3 duels a day, win or lose. Practice duels count while the league rests (Sunday 9:00 to Monday 9:00 KST)
+
+[ Growth & Changes ]
+- Upgrade forks: attack, HP, defense and sales each let you pick one of two paths at set levels
+- Abyss blessings: pick 1 of 3 cards for every 10 floors you clear for the first time that week
+- Skills, fairies and research: target skills, skill chains, fairy errands and bonds, research modes and goals
+- Duel research is weaker (attack, defense and HP max 57% → 36%) to narrow the gap with newer players. Your levels are unchanged
+- There are now 3 duel leagues: Bronze, Silver and Gold. Platinum and Diamond players move to Gold
+- Abyss weekly ranking jelly now scales with the number of players that week, like the duel league. No jelly with fewer than 3 players
+- Surprise gifts and lunch/dinner rewards give less gold and materials, but zones take much less time to clear
+- Higher zones drop more materials, and upgrades cost materials from level 20
+- Finished research now applies by itself
 
 [日本語]
-[ 卵とふ化器 ]
-- 自動ふ化：ふ化器に空きができると卵が自動で入り、時間になると自動でふ化します。アプリを閉じている間も続きます
-- 自分で選びたいときは、ふ化器の画面で自動ふ化をオフにできます。オンのまま卵ごとに「先に孵化させる」を選ぶこともできます
-- まとめて整理：新しくふ化した虫を、同じ種の虫にまとめて食べさせます
+[ 卵と孵化器 ]
+- 自動孵化：孵化器に空きができると卵が自動で入り、時間になると自動で孵化します。アプリを閉じている間も続きます
+- 自分で選びたいときは、孵化器の画面で自動孵化をオフにできます。オンのまま卵ごとに「先に孵化させる」を選ぶこともできます
+- まとめて整理：新しく孵化した虫を、同じ種の虫にまとめて食べさせます
 - ボスの卵：狩り場のボスを初めて倒すと卵を1個もらえます。半分の確率で卵ガチャと同じ卵が出ます
 - 最初の卵ガチャ1回は無料です
-- 狩りで落ちる卵が大きく減りました。受け取るレア度を高く設定している方は、卵と放生の素材が特に大きく減ります
+- 狩りで落ちる卵が大きく減りました。受け取る希少度を高く設定している方は、卵と放生の素材が特に大きく減ります
 - 「虫の勘」の強化の効果が最大13倍から3倍になりました。上げたレベルはそのままです
 - すでに倒したボスの卵はもらえません
-- 難易度が高いほど拾える卵が少し珍しくなり、到達した難易度が高いほどふ化が早くなります
+- 難易度が高いほど拾える卵が少し珍しくなり、到達した難易度が高いほど孵化が早くなります
 
 [ 新しく追加 ]
 - ワールドボス：毎週、巨大なボスにみんなで挑みます。1日2回攻撃でき、ダメージがたまると参加した全員が宝箱をもらえます
@@ -61,3 +85,15 @@
 - 図鑑セット：同じグループの昆虫をすべて制覇すると狩りのボーナスがもらえます。等級を上げて決闘で勝つと、ボーナスが3段階まで大きくなります
 - 大物スタンプ：最大サイズに近い昆虫を手に入れると図鑑にスタンプが付きます
 - 森のお祭り：毎日のお題でどんぐりを集め、交換所で交換できます
+- 決闘の箱：1日に決闘を3回終えると、負けても箱がもらえます。リーグが休みの日曜9時〜月曜9時は練習決闘も数えます
+
+[ 成長と変更点 ]
+- 強化の分かれ道：攻撃力・体力・防御・販売の腕が決まったレベルに届くと、2つから1つを選べます
+- 深淵の祝福：その週に初めてクリアした10階ごとに、カード3枚から1枚を選べます
+- スキル・妖精・研究所：目標スキル、スキルの連係、妖精のおつかいときずな、研究方法と目標が加わりました
+- 決闘の研究の効果が下がりました（攻撃・防御・体力 最大57% → 36%）。始めたばかりの方との差を縮めるためです。上げたレベルはそのままです
+- 決闘リーグがブロンズ・シルバー・ゴールドの3つになりました。プラチナ・ダイヤの方はゴールドリーグに移ります
+- 深淵の週間順位のゼリーも、決闘リーグと同じようにその週の人数に合わせて出ます。3人未満のときは出ません
+- サプライズギフトと昼・夜の報酬のゴールド・素材が減りました。その代わり、狩り場を進む時間が大きく短くなりました
+- 狩り場が進むほど素材が多く出て、強化は20レベルから素材が必要です
+- 終わった研究は、押さなくても自動で適用されます

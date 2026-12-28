@@ -8,7 +8,7 @@
   "_orderComment": "순서 사냥 → 강화 → 제련(2026-11-12 에뮬 점검 — 두 번째 미션이 \"장비 제련 0/100\" 이라 시작 8분 유저가 무엇을 할지 몰랐다). 앱·서버 같은 순서(activeIndex = 받은 횟수 합 % 개수) — 진행 수치는 미션마다 따로라 바꿔도 사라지지 않는다.",
   "newbie": {
     "_comment": "신규 7일 미션(2026-12-26 사장님 요청, 보상 사장님 확정): from 날짜부터 만든 계정만 · 하루 한 칸씩 열리고 마감 없음 · 받기는 서버(/offer/claim newbie). 젤리 합 50(마지막 날 30 = 알 뽑기 한 번) · 희귀 만능 조각 합 50, 계정당 1회라 수도꼭지 규칙 밖(첫안 젤리 200 은 순위권 밖 유저 약 20일 수입이라 줄였다). ⚠️ from 은 출시일로 맞춘다. 목표 kind 는 core_run AchievementDef.kinds",
-    "from": "2026-12-26",
+    "from": "2026-12-29",
     "days": [
       {"grant": {"skillGradeShards": {"rare": 5}}, "goals": [
         {"id":"nb1_gear","kind":"gear","goal":1,"desc":{"ko":"모루에서 만든 장비 1개 착용","en":"Wear 1 gear made at the anvil","ja":"金床で作った装備を1つつける"}},
@@ -43,7 +43,7 @@
   },
   "_festivalComment": "숲 축제(2026-12-27 사장님 '7~10번 진행', 수치 초안): from(1회차 첫날, KST — ⚠️ 출시일로 바꾼다)부터 everyDays 일마다 days 일 동안 열리고, 끝난 뒤 shopDays 일은 교환만 된다. 하루 도토리 최대 50 = 14일 700. 값은 도토리 10 = 젤리 1어치 안팎으로 맞췄다(다 모으면 젤리 70~95개어치 — 하루 약 3개, 4주 평균). 되풀이되는 통로라 젤리는 넣지 않는다(2.6). 다 사려면 1,640 이라 골라야 한다. kind: login·missions(오늘 받은 홈 미션)·duels(서버가 센다). bossEggs = 보스 알.",
   "festival": {
-    "from": "2026-12-26", "days": 14, "everyDays": 28, "shopDays": 3,
+    "from": "2026-12-29", "days": 14, "everyDays": 28, "shopDays": 3,
     "tasks": [
       {"id": "login", "kind": "login", "goal": 1, "points": 10, "name": {"ko": "오늘 접속하기", "en": "Log in today", "ja": "今日ログインする"}},
       {"id": "m2", "kind": "missions", "goal": 2, "points": 10, "name": {"ko": "홈 미션 2개 받기", "en": "Claim 2 home missions", "ja": "ホームミッションを2個受け取る"}},
@@ -53,7 +53,7 @@
     "shop": [
       {"id": "egg", "price": 150, "limit": 3, "bossEggs": 1, "name": {"ko": "보스 알", "en": "Boss egg", "ja": "ボスの卵"}},
       {"id": "potion", "price": 80, "limit": 3, "potions": 1, "name": {"ko": "성장물약", "en": "Growth potion", "ja": "成長ポーション"}},
-      {"id": "shard", "price": 150, "limit": 2, "grant": {"skillGradeShards": {"rare": 10}}, "name": {"ko": "희귀 만능 조각", "en": "Rare wild shards", "ja": "レア万能のかけら"}},
+      {"id": "shard", "price": 150, "limit": 2, "grant": {"skillGradeShards": {"rare": 10}}, "name": {"ko": "희귀 만능 조각", "en": "Rare wild shards", "ja": "レアの万能のかけら"}},
       {"id": "acc", "price": 80, "limit": 5, "grant": {"fairyAccelerators": {"acc2h": 1}}, "name": {"ko": "요정 2시간 가속기", "en": "Fairy 2h accelerator", "ja": "妖精2時間加速器"}},
       {"id": "fossil", "price": 50, "limit": 5, "fossil": 100, "name": {"ko": "화석 조각", "en": "Fossil shards", "ja": "化石のかけら"}}
     ]

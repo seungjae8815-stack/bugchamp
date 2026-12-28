@@ -3416,7 +3416,11 @@ class StorageScreen extends ConsumerWidget {
           child: Text(
             l.storageEmpty,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge,
+            style: const TextStyle(
+              color: Color(0xCCFFFFFF),
+              fontSize: 15,
+              height: 1.4,
+            ),
           ),
         ),
       );
@@ -4702,27 +4706,34 @@ class StorageScreen extends ConsumerWidget {
     GameData data,
     AppLocalizations l,
     SaveGame save,
-  ) => TextButton.icon(
-    onPressed: save.bugs.isEmpty
-        ? null
-        : () async {
-            final changed = await ref
-                .read(saveControllerProvider.notifier)
-                .autoEquipBest();
-            if (!context.mounted) return;
-            if (changed) AudioService.instance.sfxReward();
-            showCenterToast(
-              context,
-              changed ? l.autoEquipDone : l.autoEquipAlready,
-            );
-          },
-    icon: const Icon(Icons.auto_awesome, size: 15),
-    label: Text(l.autoEquip, style: const TextStyle(fontSize: 11.5)),
-    style: TextButton.styleFrom(
-      foregroundColor: const Color(0xFFBFE3A6),
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      minimumSize: const Size(0, 30),
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  ) => RedDotBadge(
+    show: ref.watch(redDotsProvider).petHint,
+    child: OutlinedButton.icon(
+      onPressed: save.bugs.isEmpty
+          ? null
+          : () async {
+              final changed = await ref
+                  .read(saveControllerProvider.notifier)
+                  .autoEquipBest();
+              if (!context.mounted) return;
+              if (changed) AudioService.instance.sfxReward();
+              showCenterToast(
+                context,
+                changed ? l.autoEquipDone : l.autoEquipAlready,
+              );
+            },
+      icon: const Icon(Icons.auto_awesome, size: 16),
+      label: Text(
+        l.autoEquip,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+      ),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: const Color(0xFFBFE3A6),
+        side: const BorderSide(color: Color(0x88BFE3A6)),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        minimumSize: const Size(0, 40),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
     ),
   );
 

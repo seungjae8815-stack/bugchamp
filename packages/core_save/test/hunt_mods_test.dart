@@ -83,6 +83,21 @@ void main() {
     expect(huntMods(p, run, now)!.mult, offer[0].mult);
     expect(huntMods(p.copyWith(inAbyss: false), run, now), isNull);
     expect(applyAbyssWeek(p, '2027-01-04', run: run).abyssBlessings, isEmpty);
+    // 이미 인정한 축복은 후보가 달라져도(계정 시각·카드 목록) 남는다 — 모르는 카드만 버린다.
+    final other = run.abyss.blessings.firstWhere(
+      (b) => !offer.any((o) => o.id == b.id),
+    );
+    expect(
+      enforceBlessings(
+        run.abyss,
+        const {},
+        kept: {'10': other.id, '20': 'gone'},
+        accountSeed: 1,
+        week: '2026-12-28',
+        top: 25,
+      ),
+      {'10': other.id},
+    );
   });
 
   test('표본 보너스는 상한에서 멈춘다', () {

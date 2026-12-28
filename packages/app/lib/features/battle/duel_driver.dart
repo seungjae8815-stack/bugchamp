@@ -15,6 +15,7 @@ class DuelStep {
     this.gold = 0,
     this.trophyDelta = 0,
     this.nextArena,
+    this.offers,
   });
 
   final DuelBout bout;
@@ -31,6 +32,9 @@ class DuelStep {
 
   /// 다음 판 경기장(2026-10-26 — 결투는 판마다 바뀐다). null = 그대로(옛 서버·대회·빠른 결투).
   final Element? nextArena;
+
+  /// 서버 소유 기록(`ofr`) — 정산 기간의 연습 결투가 결투 상자·축제 판수에 세어졌을 때만.
+  final Map<String, dynamic>? offers;
 
   bool get won => winsA > winsB;
 
@@ -90,6 +94,7 @@ class ServerDuelDriver implements DuelDriver {
       nextArena: d['nextArena'] is String
           ? Element.fromKeyOrNull(d['nextArena'] as String)
           : null,
+      offers: (d['offers'] as Map?)?.cast<String, dynamic>(),
     );
   }
 }

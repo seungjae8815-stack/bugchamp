@@ -83,6 +83,11 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   @override
   void initState() {
     super.initState();
+    // 심연이 아직 안 열렸으면 진행도부터 — 첫 화면이 내가 없는 순위표였다(2026-12-28).
+    if (ref.read(saveControllerProvider).value?.abyssUnlocked != true) {
+      _abyss = false;
+      _kind = RankingKind.stage;
+    }
     // 지난번 확인 때와 진행도 순위가 달라졌으면 알려 준다.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(showRankPopup(context, ref));

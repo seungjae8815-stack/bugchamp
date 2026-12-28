@@ -688,13 +688,6 @@
     }
   },
   "whatsNewOk": "OK",
-  "whatsNew28Kotk": "King of Kings — a weekly hard-mode tournament with one bug (home banner). Win for jelly, materials and a golden crown; any other bug becomes a specimen",
-  "whatsNew28Feed": "Feeding — feed bugs of the same species or fairies of the same kind to fill nutrients and raise rarity or grade (essence conversion is now part of feeding)",
-  "whatsNew28Upgrade": "Upgrades — awakening (bonus levels at set levels), lucky upgrades, effect preview and picks · gold only up to Lv.50",
-  "whatsNew28Abyss": "Abyss — weekly mutations · abyss crystals for imprints and upgrade cap breaks · abyss spores for the Lab's new Abyss research",
-  "whatsNew28Fun": "Weekend events · achievements and titles · size ranking per species · practice duels from the leaderboard · Specimen Case (next to the Dex)",
-  "whatsNew28Shop": "Each jelly pack gives double on first purchase · instant hatch, lay and breakthrough are free the first time · your first 5 hatches take at most 5 min",
-  "whatsNew28Dex": "Dex jelly is now 10 for completing each of discovery, conquest, variants and boss collection (gold and fossils from earlier milestones stay)",
   "whatsNewAvatar": "Profile pictures — tap your portrait (top-left), then the picture on your card, and pick from 21 (shown in chat, rankings, duels, contests)",
   "whatsNewDuelPower": "Duel combat power now reflects every stat — real win chances",
   "whatsNewPolish": "Gear refining — pick the option type and keep the old or new value",
@@ -1170,7 +1163,7 @@
   "notifDinnerTitle": "Dinner reward is ready 🌙",
   "notifRewardBody": "Hop in and claim it!",
   "notifOfflineTitle": "Idle rewards are full 🐛",
-  "notifOfflineBody": "8 hours' worth has piled up. Come collect it!",
+  "notifOfflineBody": "{hours} hours' worth has piled up. Come collect it!",
   "giftNone": "No gifts yet. Keep playing and they'll arrive!",
   "settingsTitle": "Settings",
   "settingsSound": "Sound",
@@ -1191,7 +1184,7 @@
   "exitConfirm": "Quit the game?",
   "exitAction": "Quit",
   "settingsReset": "Reset game data",
-  "settingsResetConfirm": "All progress (bugs, currency, upgrades, stage) will be deleted. Reset for real?",
+  "settingsResetConfirm": "All progress (bugs, currency, upgrades, zones) will be deleted. Reset for real?",
   "settingsResetDone": "Game data reset",
   "questHunt": "Monster Hunt",
   "buffTitle": "Buffs",
@@ -1508,8 +1501,8 @@
   "festivalShopOnly": "Tasks are over · Days left to exchange: {n}",
   "@festivalShopOnly": {"placeholders": {"n": {"type": "int"}}},
   "festivalSub": "Finish tasks to earn acorns, then trade them in the exchange. Tasks reset daily at midnight (KST). Leftover acorns don't carry over to the next festival.",
-  "festivalTasks": "Today's tasks",
-  "festivalShop": "Exchange",
+  "festivalTasks": "Festival tasks",
+  "festivalShop": "Acorn exchange",
   "festivalStock": "{n} left",
   "@festivalStock": {"placeholders": {"n": {"type": "int"}}},
   "festivalSoldOut": "Sold out",
@@ -1761,7 +1754,7 @@
   "materialChitinDesc": "A hard exoskeleton shard. Used for advanced upgrade costs, training points and breakthroughs.",
   "materialMineralDesc": "A hard mined mineral. Used for advanced upgrade costs, training points and breakthroughs.",
   "materialSapDesc": "Hardened crystallized tree sap. Used for advanced upgrade costs, training points and breakthroughs.",
-  "materialJellyDesc": "A special premium currency. Used for crafting (All-in-One Potion) and special goods.",
+  "materialJellyDesc": "A special currency for egg and skill draws, extra slots, and skipping waits.",
   "materialFossil": "Fossil Shard",
   "materialFossilDesc": "A shard of petrified insect. One is spent per hammer strike at the forge.",
   "saveBrokenTitle": "Couldn't open your save",
@@ -1904,7 +1897,7 @@
       }
     }
   },
-  "tierNextBody": "Stage, level, upgrades, gold and materials reset to the beginning.\n\nBugs, gear, the dex, jelly and skills all stay with you.\n\nRankings sort by difficulty first - moving up puts you above lower tiers even at a low level.\n\nMonsters get much stronger.",
+  "tierNextBody": "Zone, level, upgrades, gold and materials reset to the beginning.\n\nBugs, gear, the dex, jelly and skills all stay with you.\n\nRankings sort by difficulty first - moving up puts you above lower tiers even at a low level.\n\nMonsters get much stronger.",
   "tierNextGo": "Enter",
   "tierStayHere": "Stay a while",
   "tierAllClear": "You conquered every difficulty. A true entomologist!",
@@ -3094,7 +3087,7 @@
   },
   "forgeStrikePick": "Strikes per hammer",
   "forgeStrikePickHint": "How many to forge per hammer blow. Applies to manual taps too.",
-  "forgeStrikeLocked": "Needs chapter {n}",
+  "forgeStrikeLocked": "Needs zone {n}",
   "@forgeStrikeLocked": {
     "placeholders": {
       "n": {
@@ -3427,7 +3420,7 @@
   "forgeStopOnHitHint": "Stops the auto-forge as soon as one passes your filter, saving the rest of your fossils.",
   "forgeStopOnHitNoFilter": "Set a filter first so there is something to stop on",
   "forgeStoppedOnHit": "Found what you were after",
-  "forgeStrikeAutoHint": "Grows automatically as you clear chapters",
+  "forgeStrikeAutoHint": "Grows automatically as you clear zones",
   "forgeFiltered": "No match — used as star material or sold",
   "elementWheelTitle": "Elemental Chart",
   "elementWheelRestrain": "Restrain: hitting the foe a red arrow points to deals {mult}x damage",
@@ -6814,7 +6807,7 @@
   "bugGradeLabel": "Grade",
   "bugRarityLabel": "Rarity",
   "bugGradeHelp": "This bug's own grade (Common to Legendary). Raise it with essence of the same species. Higher grades mean stronger duel stats and pet bonuses.",
-  "bugRarityHelp": "How rare this bug is. It is rolled for each bug, so the same species can be anything from Common to Legendary. Rarer bugs take longer to hatch and pair, but give stronger pet effects, bigger passives, better duel stats and more essence.\n\nRarity is shown as a gem (◆) color and bug grade as a name tag — same names, different things.",
+  "bugRarityHelp": "How rare this bug is. It is rolled for each bug, so the same species can be anything from Common to Legendary. Rarer bugs take longer to hatch and pair, but give stronger pet effects, bigger passives, better duel stats and more nutrients and essence when extracted.\n\nRarity is shown as a gem (◆) color and bug grade as a name tag — same names, different things.",
   "igSpeciesRarity": "Rarity {grade}",
   "@igSpeciesRarity": {
     "placeholders": {
@@ -6927,7 +6920,7 @@
   "igGradeFailed": "Can't do that right now — please try again shortly",
   "igVaultTitle": "Nutrient & essence bags",
   "igVaultButton": "Essence",
-  "igVaultEmpty": "No essence yet. Turn bugs into essence to collect it.",
+  "igVaultEmpty": "Empty for now. Extract bugs to collect nutrients and essence here.",
   "igVaultHint": "Nutrients raise rarity, essence raises grade (same species only)",
   "igPotionOwned": "Growth potions: {n}",
   "@igPotionOwned": {
@@ -7189,7 +7182,7 @@
   "forgeTranscendNotRunning": "No transcendence in progress — already claimed",
   "forgeTranscendNotReady": "Transcendence isn't finished yet",
   "guidePotentialTitleGrade": "Individual grade (Common–Legendary)",
-  "guidePotentialBodyGrade": "Higher grades mean better stats and more training points ({perGrade} per grade). Convert bugs of the same species into essence, then use Raise grade to climb one step at a time. Each raise rerolls stat quality and keeps the better value.",
+  "guidePotentialBodyGrade": "Higher grades mean better stats and more training points ({perGrade} per grade). Extract bugs of the same species for essence, then use Raise grade to climb one step at a time. Each raise rerolls stat quality and keeps the better value.",
   "@guidePotentialBodyGrade": {
     "placeholders": {
       "perGrade": {
@@ -7221,7 +7214,7 @@
       }
     }
   },
-  "bugLockedToastGrade": "Locked — it won't be converted to essence or disassembled",
+  "bugLockedToastGrade": "Locked — it won't be used for feeding, extracting or dismantling",
   "trainPtNoPointsGrade": "No points left — raise level, breakthrough or grade",
   "guildWarBreedHintGrade": "Finish breeding, collect hatched eggs and raise grades. Jelly-rushed completions don't count.",
   "whatsNew20Grade": "Every bug now has a grade (Common–Legendary). Turn same-species bugs into essence to grade up",
@@ -7415,7 +7408,7 @@
     }
   },
   "guideAuraTitle": "Team roles & Command",
-  "guideAuraBody": "Each species has a duel role (Attacker, Defender, Vitality). Every bug in a 3-bug duel (league, defense team, guild war) boosts its role stat for the whole team (not in contests).",
+  "guideAuraBody": "Each species has a duel role (Attacker, Defender, Vitality). Every bug in a 3-bug duel boosts its role stat for the whole team (not in contests).",
   "guideAuraSize": "Per bug = grade base {base} + {perPoint} per point in the 'Command' training slot. The team total caps at {cap} per stat — stacking one role hits the cap, so mix roles.",
   "@guideAuraSize": {
     "placeholders": {
@@ -7925,7 +7918,7 @@
     }
   },
   "guideDexTitle": "Bug Dex",
-  "guideDexBody": "Each species has three marks: Discovered (obtained once), Conquered (trained to level {lv}) and Variant (got a variant). Fill all three for Complete (👑). Records stay even after you disassemble a bug or turn it into essence.",
+  "guideDexBody": "Each species has three marks: Discovered (obtained once), Conquered (trained to level {lv}) and Variant (got a variant). Fill all three for Complete (👑). Records stay even after you dismantle or extract a bug.",
   "@guideDexBody": {
     "placeholders": {
       "lv": {
@@ -7933,7 +7926,7 @@
       }
     }
   },
-  "guideDexReward": "Reaching discovery/conquest milestones gives jelly and gold. Each conquered species permanently adds ATK +{atk} and HP +{hp}, and each discovered species gold +{gold}. Boss collection counts each difficulty separately ({bosses} in total) and rewards jelly and fossils as it grows.",
+  "guideDexReward": "Filling the dex up to 20 species gives gold and fossils, plus jelly when all 20 are done. Each conquered species permanently adds ATK +{atk} and HP +{hp}, and each discovered species gold +{gold} (up to 20 species). Bosses count separately per difficulty: collecting them gives fossils, plus jelly for all {bosses}.",
   "@guideDexReward": {
     "placeholders": {
       "atk": {
@@ -8647,12 +8640,12 @@
   "tabTourStorageCap": "Storage slots. When full, new bugs stop coming in — clean up or expand with jelly.",
   "tabTourStoragePets": "Equipped pets. Bugs equipped as pets hunt with you and raise attack and HP.",
   "tabTourStorageTools": "Cleanup tools — \"Rarity filter\" turns low bugs into materials on arrival, \"Auto dismantle\" cleans up at once.",
-  "tabTourStorageGrid": "Your bugs. Tap one to equip as a pet, feed same-species bugs (raise rarity) or dismantle.",
+  "tabTourStorageGrid": "Your bugs. Tap one to equip it as a pet, feed it (raise rarity), extract it (nutrients and essence) or dismantle it.",
   "tabTourStorageBreed": "Breeding — pair an adult male and female of the same species for an egg. It inherits traits.",
   "tabTourStorageHatch": "Incubator — eggs go in and hatch automatically. See your new bugs here.",
   "tabTourBattleTicket": "Duel tickets — 1 per match. They refill over time, with a few free refills a day.",
   "tabTourBattleSquad": "Your 3-bug squad. Put adults here — they fight in order, matches 1·2·3.",
-  "tabTourBattleStart": "Start — pick an opponent in your league and duel. Wins give points.",
+  "tabTourBattleStart": "Start — pick an opponent in your league and duel. Wins give stars.",
   "tabTourBattleRecovery": "Recovery room — injured bugs rest here (jelly heals instantly).",
   "tabTourBattleTraining": "Training — spend training points (earned as bugs grow) on attack, defense, HP and more.",
   "tabTourBattleBoard": "League board — resets every Monday. Top 20% move up, bottom 20% move down.",
@@ -8817,7 +8810,7 @@
       }
     }
   },
-  "researchBranchBonus": "Branch bonus +{cur}% · All at Lv{next} → +{nextPct}% (lowest now Lv{low})",
+  "researchBranchBonus": "Field bonus +{cur}% · All at Lv{next} → +{nextPct}% (lowest now Lv{low})",
   "@researchBranchBonus": {
     "placeholders": {
       "cur": {
@@ -8834,7 +8827,7 @@
       }
     }
   },
-  "researchBranchBonusMax": "Branch bonus +{cur}% active · Branch complete",
+  "researchBranchBonusMax": "Field bonus +{cur}% active · Field complete",
   "@researchBranchBonusMax": {
     "placeholders": {
       "cur": {
@@ -8842,8 +8835,8 @@
       }
     }
   },
-  "researchBranchBonusDuel": "Duel stats (attack, defense, HP, crit, grit) don't get the branch bonus",
-  "researchSheetBonus": "Includes branch bonus +{pct}%",
+  "researchBranchBonusDuel": "Duel stats (attack, defense, HP, crit, grit) don't get the field bonus",
+  "researchSheetBonus": "Includes field bonus +{pct}%",
   "@researchSheetBonus": {
     "placeholders": {
       "pct": {
@@ -8879,7 +8872,7 @@
       }
     }
   },
-  "researchBranchStepUp": "Every {branch} research reached Lv{lv}! Branch effects +{pct}%",
+  "researchBranchStepUp": "Every {branch} research reached Lv{lv}! Field effects +{pct}%",
   "@researchBranchStepUp": {
     "placeholders": {
       "branch": {
@@ -9003,7 +8996,7 @@
     }
   },
   "researchKeystoneTitle": "Keystone",
-  "researchKeystoneNeed": "Unlocks when every research in this branch is Lv{level}+ (lowest now Lv{low})",
+  "researchKeystoneNeed": "Unlocks when every research in this field is Lv{level}+ (lowest now Lv{low})",
   "@researchKeystoneNeed": {
     "placeholders": {
       "level": {
@@ -9071,8 +9064,8 @@
   "researchFxSampleCost": "Research sample cost",
   "whatsNew29Extract": "Extract — extract bugs into that species' nutrient and essence bags, then raise rarity or grade anytime with 'Raise' on the bug's details",
   "whatsNew29Lab": "Lab — branch bonus when a whole branch is leveled evenly · a weekly research theme (−20% time) · occasional inspiration (−50% time)",
-  "whatsNew29Doctrine": "Crossroad Doctrines — pick one side of 10 pairs unlocked at research Lv10 (switching takes 4 h) · two researches from different branches at Lv20 resonate",
-  "whatsNew29Keystone": "Keystones — raise every research in a branch to Lv15 for auto upgrade, bulk extract, lineup presets, auto star-up or auto daily freebies",
+  "whatsNew29Doctrine": "Crossroad Doctrines — pick one side of 10 pairs (first pair of each field at research Lv5, the rest at Lv10) (switching takes 4 h) · two researches from different branches at Lv20 resonate",
+  "whatsNew29Keystone": "Keystones — raise every research in a field to Lv15 for auto upgrade, bulk extract, lineup presets, auto star-up or auto daily freebies",
   "whatsNew29Today": "Today's To-Do — the button under Missions collects lunch/dinner rewards, missions, the free skill draw and boss sweeps in one go",
   "whatsNew29Abyss": "Abyss research — can now be finished instantly with jelly · higher levels take longer than before",
   "bugUpChipMax": "MAX",
@@ -9421,7 +9414,7 @@
       }
     }
   },
-  "skillModTiming": "Timing bonus ×{v}",
+  "skillModTiming": "Manual use only · timing bonus ×{v}",
   "@skillModTiming": {
     "placeholders": {
       "v": {
@@ -9899,5 +9892,21 @@
   "boardFewAbyss": "{n} in the Abyss this week — full rank rewards at {full}",
   "@boardFewAbyss": {"placeholders": {"n": {"type": "int"}, "full": {"type": "int"}}},
   "boardFewAbyssNone": "{n} in the Abyss this week — no rank rewards below {min}",
-  "@boardFewAbyssNone": {"placeholders": {"n": {"type": "int"}, "min": {"type": "int"}}}
+  "@boardFewAbyssNone": {"placeholders": {"n": {"type": "int"}, "min": {"type": "int"}}},
+  "practiceCounted": "Counted toward today's duels (no stars or injuries)",
+  "practiceCountsNow": "Practice duels count toward the duel chest and festival for now. Tap an opponent on the board.",
+  "battleNeedBugsHow": "Eggs hatch in the incubator and grow into adults that can duel",
+  "battleGoStorage": "See my bugs",
+  "todayGo": "Go",
+  "tierBonusOnlyUsed": "Applies to packs whose first-purchase double is used",
+  "gachaDrawFree": "Draw 1 · first one free",
+  "whatsNew30Hatch": "Auto-hatch — eggs go in and hatch by themselves. Tidy up new bugs all at once",
+  "whatsNew30Bugs": "10 new species · bug of the week · collection set bonuses · bosses give an egg the first time",
+  "whatsNew30Boss": "World Boss — fight one giant boss together each week and share the chests",
+  "whatsNew30Festival": "Collect acorns in the Forest Festival, and open a duel chest with 3 duels a day",
+  "whatsNew30Skill": "Skills — target skill, timing bonuses, chains, branches and a boss set",
+  "whatsNew30Fairy": "Fairies — errands, bonds, a helper, and tap-to-use skills",
+  "whatsNew30Growth": "Upgrade forks, Abyss blessings, research modes and goals · finished research applies by itself",
+  "whatsNew30Change": "Changes — fewer eggs drop while hunting · gifts and daily rewards give less gold, but zones go faster · duel research is weaker and there are now 3 leagues",
+  "@notifOfflineBody": {"placeholders": {"hours": {"type": "String"}}}
 }

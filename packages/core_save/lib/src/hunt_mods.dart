@@ -127,7 +127,13 @@ Map<String, String> enforceBlessings(
   final out = <String, String>{};
   if (cfg.milestoneEvery <= 0) return out;
   for (var f = cfg.milestoneEvery; f <= top; f += cfg.milestoneEvery) {
-    final id = kept['$f'] ?? client['$f'];
+    // 이미 인정한 축복은 다시 재지 않는다 — 카드 목록을 고쳐 배포해도 그 주에 고른 것이 사라지지 않게.
+    final had = kept['$f'];
+    if (had != null && cfg.blessings.any((b) => b.id == had)) {
+      out['$f'] = had;
+      continue;
+    }
+    final id = client['$f'];
     if (id == null) continue;
     final offer = abyssBlessingOffer(
       cfg,

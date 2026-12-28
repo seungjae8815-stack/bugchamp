@@ -19,7 +19,7 @@ int duelsToday(SaveGame s, BattleConfig cfg, DateTime now) =>
     ? int.tryParse(s.offers[kOfferDuelCount] ?? '') ?? 0
     : 0;
 
-/// 결투 한 경기가 끝났다(서버만 부른다 — 연습 결투는 세지 않는다).
+/// 결투 한 경기가 끝났다(서버만 부른다 — 연습 결투는 리그가 닫힌 정산 기간에만 센다).
 SaveGame noteDuelDone(SaveGame s, BattleConfig cfg, DateTime now) => s.copyWith(
   offers: {
     ...s.offers,

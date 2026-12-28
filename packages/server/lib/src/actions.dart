@@ -673,6 +673,23 @@ class GameActions {
         ];
       }
     }
+    // 짝짓기로 낳은 표식(`bd`, feat 32) — 떨어지면 짝짓기 주문에 낼 수 없다.
+    if (feat < 32) {
+      final bred = {
+        for (final b in stored.bugs)
+          if (b.bred) b.id,
+      };
+      final list = out['bugs'];
+      if (bred.isNotEmpty && list is List) {
+        out['bugs'] = [
+          for (final b in list)
+            if (b is Map && bred.contains(b['id']))
+              (Map<String, dynamic>.from(b)..['bd'] = true)
+            else
+              b,
+        ];
+      }
+    }
     // 암컷 크기(`sxm`, feat 29 — 2026-10-24 §12 암수) — 구버전 앱은 암컷을 수컷 범위 mm 로 올린다. 같은 곤충이면 저장본
     // `sizeMm`(이미 암컷 범위)을 되돌리고, 저장본에 없는 새 암컷은 수컷 범위 위치를 암컷 범위로 옮긴다. 표식은 늘 켠다.
     if (feat < 29) {
@@ -1919,6 +1936,19 @@ class GameActions {
           ],
       ];
     }
+    // 강화 갈림길 — 설정에 있는 갈림길만(조작 업로드의 임의 키가 세이브를 영구히 키우지 못하게).
+    final forkKeys = {
+      for (final line in config.run.upgradeForks.entries)
+        for (final at in line.value.keys) upgradeForkKey(line.key, at),
+    };
+    for (final k in const ['upF', 'upFA']) {
+      if (merged[k] case final Map m) {
+        merged[k] = {
+          for (final e in m.entries)
+            if (forkKeys.contains('${e.key}')) '${e.key}': e.value,
+        };
+      }
+    }
     final bgH = max(
       stored.beginnerHatches,
       (merged['bgH'] as num?)?.toInt() ?? 0,
@@ -2024,8 +2054,25 @@ class GameActions {
     // 젤리(프리미엄) 상식 상한 — 결제로 사는 재화라 급증을 막는다.
     final mats = merged['materials'];
     // 연구 오판 환불 상한(_enforceResearch) — 재료·화석 업로드 허용치.
-    final materialAllow =
-        _materialSanityFloor + exchange.materialsEach + hunt.materialsEach;
+    // 사냥·방치로 번 몫은 골드 봉투와 같은 분치로 인정한다(2026-12-28 — 재료가 골드를 따라 커진 뒤 극한에서 60초 수입이
+    // 고정 상한을 넘어 매분 잘렸다). 이월도 골드 이월을 분치로 바꿔 쓴다 — 복귀 직후 방치 재료가 잘리지 않게.
+    final perMin = huntMinutesReward(
+      config.run,
+      stats: stats,
+      stage: envStage,
+      minutes: 1,
+      tier: envTier,
+      abyssFloor: abyss.inAbyss ? abyss.floor : 0,
+      efficiency: _saveBoundEfficiency,
+    );
+    final materialHunt = perMin.gold <= 0
+        ? 0
+        : (perMin.materialsEach * ((generous + carryAvail) / perMin.gold))
+              .round();
+    final materialAllow = addCurrency(
+      materialHunt,
+      _materialSanityFloor + exchange.materialsEach + hunt.materialsEach,
+    );
     var fossilAllowOut = 0;
     if (mats is Map) {
       final clientJelly =
@@ -2116,7 +2163,7 @@ class GameActions {
       stored,
       merged,
       abyss.week,
-      abyss.floor,
+      abyss.maxFloor,
       clampReasons,
       best: abyss.best,
       t: t,
@@ -6477,6 +6524,7 @@ class GameActions {
     bool unlocked,
     bool inAbyss,
     int floor,
+    int maxFloor,
     int best,
     int bossBest,
     String? week,
@@ -6540,7 +6588,9 @@ class GameActions {
       Duration(milliseconds: (steps * perFloor * 1000).round()),
     );
     final clientBest = (clientJson['abyssBest'] as num?)?.toInt() ?? 0;
-    final best = max(stored.abyssBest, min(clientBest, floor - 1));
+    // 깬 층은 **시간 예산**까지 — 지금 층으로 재면 10층 보스를 깨고 업로드 전에 쓰러져 한 칸 내려온 유저의
+    // 기록·결정·축복이 되돌아갔다(2026-12-28 점검).
+    final best = max(stored.abyssBest, min(clientBest, maxFloor - 1));
     if (clientBest > best) clamped = true;
     final inAbyss = unlocked && clientJson['inAbyss'] == true;
     // 벽 보스 피해(천분율) — 기기 권위라 검증할 수 없다. 범위만 자른다(잡지 못했으면 100% 가 아니다).
@@ -6552,6 +6602,7 @@ class GameActions {
       unlocked: unlocked,
       inAbyss: inAbyss,
       floor: floor,
+      maxFloor: maxFloor,
       best: best,
       bossBest: bossBest,
       week: week,
@@ -6561,13 +6612,13 @@ class GameActions {
   }
 
   /// 심연 결정·강화 상한 돌파(2026-11-10) — 기기 권위라 업로드마다 자른다([_enforceAbyss] 가 인정한 층으로).
-  /// 그 주 최고 층(`abWt`)은 인정한 층 − 1 까지 · 결정(`abC`)은 새로 넘은 10층 배수 몫만 늘고 ·
+  /// 그 주 최고 층(`abWt`)은 시간 예산으로 갈 수 있는 층([maxFloor]) − 1 까지 · 결정(`abC`)은 새로 넘은 10층 배수 몫만 늘고 ·
   /// 돌파 단계(`upCap`)는 줄지 않으며 저장본 결정 + 새로 번 몫 안에서만 오른다(넘으면 저장본 단계로).
   void _enforceCapBreak(
     SaveGame stored,
     Map<String, dynamic> merged,
     String? week,
-    int floor,
+    int maxFloor,
     List<String> reasons, {
     int best = 0,
     DateTime? t,
@@ -6576,7 +6627,7 @@ class GameActions {
     final sameWeek = week != null && week == stored.abyssWeek;
     final prevTop = sameWeek ? stored.abyssWeekTop : 0;
     final clientTop = (merged['abWt'] as num?)?.toInt() ?? 0;
-    final top = week == null ? 0 : max(prevTop, min(clientTop, floor - 1));
+    final top = week == null ? 0 : max(prevTop, min(clientTop, maxFloor - 1));
     // 심연 연구(2026-11-12) — 결정 정제·포자 감각은 **저장본 레벨**로(같은 업로드에서 올린 레벨은 다음 업로드부터).
     final labFx = abyssLabFx(stored, config.research);
     final crystalBonus = labFx.of(ResearchEffect.crystalBonus);

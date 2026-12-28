@@ -433,6 +433,18 @@ class _EquipCell extends ConsumerWidget {
             // 말하고 있어서, 이름까지 얹으면 그림 자리만 깎아먹는다.
             // 빈 칸만 어느 부위인지 알려 준다.
             if (item == null)
+              const Center(
+                child: Text(
+                  '+',
+                  style: TextStyle(
+                    color: Color(0xCCFFFFFF),
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                    shadows: [Shadow(color: Colors.black, blurRadius: 4)],
+                  ),
+                ),
+              ),
+            if (item == null)
               Positioned(
                 left: 0,
                 right: 0,
@@ -446,8 +458,8 @@ class _EquipCell extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color(0x88FFFFFF),
-                      fontSize: 9.5,
+                      color: Color(0xCCFFFFFF),
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w900,
                     ),
                   ),

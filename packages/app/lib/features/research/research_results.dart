@@ -449,7 +449,7 @@ extension _ResearchResults on _ResearchScreenState {
   }
 
   /// 교리·키스톤 카드의 "목표로 정하기" — 이미 이 목표면 지우기.
-  Widget _goalButton(AppLocalizations l, String goal) {
+  Widget _goalButton(AppLocalizations l, String goal, {String? name}) {
     final on = PlayPrefs.instance.researchGoal.value == goal;
     return Align(
       alignment: Alignment.centerLeft,
@@ -462,7 +462,13 @@ extension _ResearchResults on _ResearchScreenState {
           textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
         ),
         onPressed: () => PlayPrefs.instance.setResearchGoal(on ? null : goal),
-        child: Text(on ? l.researchGoalClear : l.researchGoalSet),
+        child: Text(
+          [
+            on ? l.researchGoalClear : l.researchGoalSet,
+            // 교리는 짝마다 버튼이 있어 어느 짝인지 적는다.
+            ?name,
+          ].join(' · '),
+        ),
       ),
     );
   }

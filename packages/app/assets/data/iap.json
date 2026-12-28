@@ -20,7 +20,7 @@
     "ja": "スターターパック"
    },
    "desc": {
-    "ko": "젤리 400\n부화기 슬롯 +1\n2시간 가속기 3\n(계정당 1회)",
+    "ko": "젤리 400\n부화기 칸 +1\n2시간 가속기 3\n(계정당 1회)",
     "en": "400 jelly\n+1 incubator slot\n2h accelerator ×3\n(once)",
     "ja": "ゼリー400\n孵化器スロット+1\n2時間加速器3\n（1回限り）"
    },
@@ -284,7 +284,7 @@
     "en": "Skill Starter Pack",
     "ja": "スキル入門パック"
    },
-   "desc": {"ko": "사자마자 희귀 스킬 하나를 바로 열어요\n희귀 만능 조각 100 (희귀 스킬 아무거나 해금)\n영웅 만능 조각 30 (계정당 1회)", "en": "Unlock a Rare skill the moment you buy\n100 Rare wild shards (unlocks any Rare skill)\n30 Epic wild shards (once)", "ja": "購入してすぐレアスキルを1つ解放\nレアの万能かけら100（レアスキルをどれでも解放）\n英雄の万能かけら30（1回限り）"},
+   "desc": {"ko": "사자마자 희귀 스킬 하나를 바로 열어요\n희귀 만능 조각 100 (해금 60 + 수련 40)\n영웅 만능 조각 30 (계정당 1회)", "en": "Unlock a Rare skill the moment you buy\n100 Rare wild shards (60 to unlock + 40 to train)\n30 Epic wild shards (once)", "ja": "購入してすぐレアスキルを1つ解放\nレアの万能のかけら100（解放60＋修練40）\n英雄の万能のかけら30（1回限り）"},
    "image": "skill_starter"
   },
   {
@@ -301,7 +301,7 @@
    "desc": {
     "ko": "30일 동안 접속한 날마다\n요정 가루 20\n희귀 만능 조각 2\n30분 가속기 1",
     "en": "Each day you log in for 30 days:\n20 fairy dust\n2 Rare wild shards\nOne 30m accelerator",
-    "ja": "30日間ログインした日ごとに\n妖精の粉20\nレアの万能かけら2\n30分加速器1"
+    "ja": "30日間ログインした日ごとに\n妖精の粉20\nレアの万能のかけら2\n30分加速器1"
    },
    "image": "growth_pass"
   },
@@ -335,7 +335,7 @@
     "en": "All-in-One Pass (30d)",
     "ja": "オールインワンパス（30日）"
    },
-   "desc": {"ko": "곤충학자 패스 + 무한 버프 패스 + 매일 요정 가루·만능 조각 + 앱을 꺼도 모이는 연구 샘플 (패스 4개 묶음 · 40% 할인)", "en": "Entomologist Pass + Endless Buff Pass + daily fairy dust & wild shards + research samples while closed (4 passes · 40% off)", "ja": "昆虫学者パス＋無限バフパス＋毎日の妖精の粉・万能かけら＋閉じていても集まる研究サンプル（パス4種セット・40%オフ）"},
+   "desc": {"ko": "곤충학자 패스 + 무한 버프 패스 + 매일 요정 가루·만능 조각 + 앱을 꺼도 모이는 연구 샘플 (패스 4개 묶음 · 40% 할인)", "en": "Entomologist Pass + Endless Buff Pass + daily fairy dust & wild shards + research samples while closed (4 passes · 40% off)", "ja": "昆虫学者パス＋無限バフパス＋毎日の妖精の粉・万能のかけら＋閉じていても集まる研究サンプル（パス4種セット・40%オフ）"},
    "image": "all_pass"
   },
   {
@@ -364,7 +364,7 @@
    "desc": {
     "ko": "2시간 가속기 3\n속성석 2(체력·공격)\n희귀 만능 조각 20\n(주 1회, 월요일 09시 초기화)",
     "en": "2h accelerator ×3\n2 attribute stones (HP, Attack)\n20 Rare wild shards\n(once a week, resets Monday 09:00 KST)",
-    "ja": "2時間加速器3\n属性石2（体力・攻撃）\nレアの万能かけら20\n（週1回、月曜9時リセット）"
+    "ja": "2時間加速器3\n属性石2（体力・攻撃）\nレアの万能のかけら20\n（週1回、月曜9時リセット）"
    },
    "image": "weekly_bundle"
   },
@@ -470,19 +470,19 @@
   "weeks": 4,
   "free": [
    {"grant": {"fairyDust": 20}, "desc": {"ko": "요정 가루 20", "en": "20 fairy dust", "ja": "妖精の粉20"}},
-   {"grant": {"skillGradeShards": {"rare": 3}}, "desc": {"ko": "희귀 만능 조각 3", "en": "3 rare wild shards", "ja": "レア万能のかけら3"}},
+   {"grant": {"skillGradeShards": {"rare": 3}}, "desc": {"ko": "희귀 만능 조각 3", "en": "3 rare wild shards", "ja": "レアの万能のかけら3"}},
    {"grant": {"fairyAccelerators": {"acc30m": 1}}, "desc": {"ko": "30분 가속기 1", "en": "1 thirty-minute accelerator", "ja": "30分加速器1"}},
    {"grant": {"fairyDust": 30}, "desc": {"ko": "요정 가루 30", "en": "30 fairy dust", "ja": "妖精の粉30"}},
-   {"grant": {"skillGradeShards": {"rare": 5}}, "desc": {"ko": "희귀 만능 조각 5", "en": "5 rare wild shards", "ja": "レア万能のかけら5"}},
+   {"grant": {"skillGradeShards": {"rare": 5}}, "desc": {"ko": "희귀 만능 조각 5", "en": "5 rare wild shards", "ja": "レアの万能のかけら5"}},
    {"grant": {"fairyAccelerators": {"acc30m": 2}}, "desc": {"ko": "30분 가속기 2", "en": "2 thirty-minute accelerators", "ja": "30分加速器2"}},
    {"grant": {"fairyAccelerators": {"acc2h": 1}}, "desc": {"ko": "2시간 가속기 1", "en": "1 two-hour accelerator", "ja": "2時間加速器1"}}
   ],
   "paid": [
    {"grant": {"jelly": 10, "fairyDust": 50}, "desc": {"ko": "젤리 10 · 요정 가루 50", "en": "10 jelly · 50 fairy dust", "ja": "ゼリー10 · 妖精の粉50"}},
-   {"grant": {"jelly": 10, "skillGradeShards": {"epic": 2}}, "desc": {"ko": "젤리 10 · 영웅 만능 조각 2", "en": "10 jelly · 2 epic wild shards", "ja": "ゼリー10 · 英雄の万能かけら2"}},
+   {"grant": {"jelly": 10, "skillGradeShards": {"epic": 2}}, "desc": {"ko": "젤리 10 · 영웅 만능 조각 2", "en": "10 jelly · 2 epic wild shards", "ja": "ゼリー10 · 英雄の万能のかけら2"}},
    {"grant": {"jelly": 10, "fairyAccelerators": {"acc2h": 1}}, "desc": {"ko": "젤리 10 · 2시간 가속기 1", "en": "10 jelly · 1 two-hour accelerator", "ja": "ゼリー10 · 2時間加速器1"}},
    {"grant": {"jelly": 10, "fairyDust": 80}, "desc": {"ko": "젤리 10 · 요정 가루 80", "en": "10 jelly · 80 fairy dust", "ja": "ゼリー10 · 妖精の粉80"}},
-   {"grant": {"jelly": 10, "skillGradeShards": {"epic": 3}}, "desc": {"ko": "젤리 10 · 영웅 만능 조각 3", "en": "10 jelly · 3 epic wild shards", "ja": "ゼリー10 · 英雄の万能かけら3"}},
+   {"grant": {"jelly": 10, "skillGradeShards": {"epic": 3}}, "desc": {"ko": "젤리 10 · 영웅 만능 조각 3", "en": "10 jelly · 3 epic wild shards", "ja": "ゼリー10 · 英雄の万能のかけら3"}},
    {"grant": {"jelly": 10, "fairyAccelerators": {"acc2h": 2}}, "desc": {"ko": "젤리 10 · 2시간 가속기 2", "en": "10 jelly · 2 two-hour accelerators", "ja": "ゼリー10 · 2時間加速器2"}},
    {"grant": {"jelly": 30, "fairyEggs": {"rare": 1}}, "desc": {"ko": "젤리 30 · 희귀 요정 알 1", "en": "30 jelly · 1 rare fairy egg", "ja": "ゼリー30 · レア妖精の卵1"}}
   ]
@@ -496,7 +496,7 @@
   "desc": {
    "ko": "희귀 요정 알 1 · 2시간 가속기 2 · 희귀 만능 조각 20",
    "en": "1 rare fairy egg · 2 two-hour accelerators · 20 rare wild shards",
-   "ja": "レア妖精の卵1 · 2時間加速器2 · レア万能のかけら20"
+   "ja": "レア妖精の卵1 · 2時間加速器2 · レアの万能のかけら20"
   }
  },
  "tierEntryBonus": {"hours": 48, "jellyPct": 30},

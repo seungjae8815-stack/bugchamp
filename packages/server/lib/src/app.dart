@@ -3231,6 +3231,16 @@ Handler buildHandler({
         return _json({'error': r.result.error}, status: r.result.status);
       }
       await store.saveSession(sessionId, uid, r.session!.toJson());
+      // 정산 기간(일 09시~월 09시)엔 리그 결투가 닫혀 매일 결투 상자·축제 결투 몫을 채울 수 없다 —
+      // 그동안은 연습 결투를 센다(2026-12-28 사장님 확정). 점수·승수·부상·보상은 여전히 없다.
+      final now = actions.now().toUtc();
+      if (r.result.extra['done'] == true &&
+          r.session!.practice &&
+          seasonClosed(now, cfg.battle)) {
+        final noted = noteDuelDone(r.result.save!, cfg.battle, now);
+        await store.save(uid, noted.toJson());
+        return _json({...r.result.extra, 'offers': noted.offers});
+      }
       // 연습 결투는 끝나도 세이브·점수·길드전이 없다.
       if (r.result.extra['done'] != true || r.session!.practice) {
         // 판 사이엔 세이브가 안 바뀐다 — 싣지 않는다(이그레스).

@@ -273,7 +273,10 @@ class _TicketBarState extends ConsumerState<TicketBar> {
                     child: _chargeBtn(
                       l.pvpTicketAdBtn(cfg.ticketAdGrant),
                       l.pvpTicketAdLeft(adUsed, cfg.ticketAdDailyLimit),
-                      kHoney,
+                      // 가득이면 받을 수 없다 — 누르면 이유가 뜬다.
+                      tickets >= cfg.ticketMax
+                          ? const Color(0xFF5A5148)
+                          : kHoney,
                       () => _watchAd(l),
                     ),
                   ),
@@ -778,12 +781,43 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: adults.isEmpty
-                    ? Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        child: Text(
-                          l.battleNeedBugs,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Color(0xB3FFFFFF)),
+                    ? Container(
+                        // 밝은 나무 배경 위라 글이 묻힌다 — 어두운 판을 깐다.
+                        width: double.infinity,
+                        margin: const EdgeInsets.symmetric(vertical: 8),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xCC14100B),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              l.battleNeedBugs,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              l.battleNeedBugsHow,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Color(0xCCFFFFFF)),
+                            ),
+                            const SizedBox(height: 8),
+                            FilledButton(
+                              onPressed: () => ref
+                                  .read(tabIndexProvider.notifier)
+                                  .set(kStorageTabIndex),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: kHoney,
+                                foregroundColor: kHoneyInk,
+                              ),
+                              child: Text(l.battleGoStorage),
+                            ),
+                          ],
                         ),
                       )
                     : Column(
@@ -1291,12 +1325,22 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
           color: const Color(0xB3000000),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Text(
-          l.battleSeasonClosed,
-          style: const TextStyle(
-            color: Color(0xFFBDBDBD),
-            fontWeight: FontWeight.w900,
-          ),
+        child: Column(
+          children: [
+            Text(
+              l.battleSeasonClosed,
+              style: const TextStyle(
+                color: Color(0xFFBDBDBD),
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              l.practiceCountsNow,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _honey, fontSize: 12),
+            ),
+          ],
         ),
       );
     }
@@ -2446,8 +2490,12 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
             : const [],
         foeAvatar: foeAvatar ?? '',
         practice: true,
-        // 연습 — 결과를 세이브에 들이지 않는다.
-        onFinished: (_) async {},
+        // 연습 — 결과를 세이브에 들이지 않는다(정산 기간엔 결투 상자·축제 판수만).
+        onFinished: (last) async {
+          if (last.offers case final o?) {
+            await ref.read(saveControllerProvider.notifier).adoptOffers(o);
+          }
+        },
       );
     } finally {
       close();

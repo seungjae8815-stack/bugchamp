@@ -980,34 +980,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whatsNewOk => 'OK';
 
   @override
-  String get whatsNew28Kotk =>
-      'King of Kings — a weekly hard-mode tournament with one bug (home banner). Win for jelly, materials and a golden crown; any other bug becomes a specimen';
-
-  @override
-  String get whatsNew28Feed =>
-      'Feeding — feed bugs of the same species or fairies of the same kind to fill nutrients and raise rarity or grade (essence conversion is now part of feeding)';
-
-  @override
-  String get whatsNew28Upgrade =>
-      'Upgrades — awakening (bonus levels at set levels), lucky upgrades, effect preview and picks · gold only up to Lv.50';
-
-  @override
-  String get whatsNew28Abyss =>
-      'Abyss — weekly mutations · abyss crystals for imprints and upgrade cap breaks · abyss spores for the Lab\'s new Abyss research';
-
-  @override
-  String get whatsNew28Fun =>
-      'Weekend events · achievements and titles · size ranking per species · practice duels from the leaderboard · Specimen Case (next to the Dex)';
-
-  @override
-  String get whatsNew28Shop =>
-      'Each jelly pack gives double on first purchase · instant hatch, lay and breakthrough are free the first time · your first 5 hatches take at most 5 min';
-
-  @override
-  String get whatsNew28Dex =>
-      'Dex jelly is now 10 for completing each of discovery, conquest, variants and boss collection (gold and fossils from earlier milestones stay)';
-
-  @override
   String get whatsNewAvatar =>
       'Profile pictures — tap your portrait (top-left), then the picture on your card, and pick from 21 (shown in chat, rankings, duels, contests)';
 
@@ -1862,8 +1834,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notifOfflineTitle => 'Idle rewards are full 🐛';
 
   @override
-  String get notifOfflineBody =>
-      '8 hours\' worth has piled up. Come collect it!';
+  String notifOfflineBody(String hours) {
+    return '$hours hours\' worth has piled up. Come collect it!';
+  }
 
   @override
   String get giftNone => 'No gifts yet. Keep playing and they\'ll arrive!';
@@ -1928,7 +1901,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsResetConfirm =>
-      'All progress (bugs, currency, upgrades, stage) will be deleted. Reset for real?';
+      'All progress (bugs, currency, upgrades, zones) will be deleted. Reset for real?';
 
   @override
   String get settingsResetDone => 'Game data reset';
@@ -2484,10 +2457,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Finish tasks to earn acorns, then trade them in the exchange. Tasks reset daily at midnight (KST). Leftover acorns don\'t carry over to the next festival.';
 
   @override
-  String get festivalTasks => 'Today\'s tasks';
+  String get festivalTasks => 'Festival tasks';
 
   @override
-  String get festivalShop => 'Exchange';
+  String get festivalShop => 'Acorn exchange';
 
   @override
   String festivalStock(int n) {
@@ -2983,7 +2956,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get materialJellyDesc =>
-      'A special premium currency. Used for crafting (All-in-One Potion) and special goods.';
+      'A special currency for egg and skill draws, extra slots, and skipping waits.';
 
   @override
   String get materialFossil => 'Fossil Shard';
@@ -3128,7 +3101,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tierNextBody =>
-      'Stage, level, upgrades, gold and materials reset to the beginning.\n\nBugs, gear, the dex, jelly and skills all stay with you.\n\nRankings sort by difficulty first - moving up puts you above lower tiers even at a low level.\n\nMonsters get much stronger.';
+      'Zone, level, upgrades, gold and materials reset to the beginning.\n\nBugs, gear, the dex, jelly and skills all stay with you.\n\nRankings sort by difficulty first - moving up puts you above lower tiers even at a low level.\n\nMonsters get much stronger.';
 
   @override
   String get tierNextGo => 'Enter';
@@ -4474,7 +4447,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String forgeStrikeLocked(int n) {
-    return 'Needs chapter $n';
+    return 'Needs zone $n';
   }
 
   @override
@@ -4755,7 +4728,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgeStoppedOnHit => 'Found what you were after';
 
   @override
-  String get forgeStrikeAutoHint => 'Grows automatically as you clear chapters';
+  String get forgeStrikeAutoHint => 'Grows automatically as you clear zones';
 
   @override
   String get forgeFiltered => 'No match — used as star material or sold';
@@ -8096,7 +8069,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bugRarityHelp =>
-      'How rare this bug is. It is rolled for each bug, so the same species can be anything from Common to Legendary. Rarer bugs take longer to hatch and pair, but give stronger pet effects, bigger passives, better duel stats and more essence.\n\nRarity is shown as a gem (◆) color and bug grade as a name tag — same names, different things.';
+      'How rare this bug is. It is rolled for each bug, so the same species can be anything from Common to Legendary. Rarer bugs take longer to hatch and pair, but give stronger pet effects, bigger passives, better duel stats and more nutrients and essence when extracted.\n\nRarity is shown as a gem (◆) color and bug grade as a name tag — same names, different things.';
 
   @override
   String igSpeciesRarity(String grade) {
@@ -8223,7 +8196,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get igVaultEmpty =>
-      'No essence yet. Turn bugs into essence to collect it.';
+      'Empty for now. Extract bugs to collect nutrients and essence here.';
 
   @override
   String get igVaultHint =>
@@ -8413,7 +8386,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guidePotentialBodyGrade(int perGrade) {
-    return 'Higher grades mean better stats and more training points ($perGrade per grade). Convert bugs of the same species into essence, then use Raise grade to climb one step at a time. Each raise rerolls stat quality and keeps the better value.';
+    return 'Higher grades mean better stats and more training points ($perGrade per grade). Extract bugs of the same species for essence, then use Raise grade to climb one step at a time. Each raise rerolls stat quality and keeps the better value.';
   }
 
   @override
@@ -8436,7 +8409,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bugLockedToastGrade =>
-      'Locked — it won\'t be converted to essence or disassembled';
+      'Locked — it won\'t be used for feeding, extracting or dismantling';
 
   @override
   String get trainPtNoPointsGrade =>
@@ -8678,7 +8651,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideAuraBody =>
-      'Each species has a duel role (Attacker, Defender, Vitality). Every bug in a 3-bug duel (league, defense team, guild war) boosts its role stat for the whole team (not in contests).';
+      'Each species has a duel role (Attacker, Defender, Vitality). Every bug in a 3-bug duel boosts its role stat for the whole team (not in contests).';
 
   @override
   String guideAuraSize(String base, String perPoint, String cap) {
@@ -9201,12 +9174,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guideDexBody(String lv) {
-    return 'Each species has three marks: Discovered (obtained once), Conquered (trained to level $lv) and Variant (got a variant). Fill all three for Complete (👑). Records stay even after you disassemble a bug or turn it into essence.';
+    return 'Each species has three marks: Discovered (obtained once), Conquered (trained to level $lv) and Variant (got a variant). Fill all three for Complete (👑). Records stay even after you dismantle or extract a bug.';
   }
 
   @override
   String guideDexReward(String atk, String hp, String gold, String bosses) {
-    return 'Reaching discovery/conquest milestones gives jelly and gold. Each conquered species permanently adds ATK +$atk and HP +$hp, and each discovered species gold +$gold. Boss collection counts each difficulty separately ($bosses in total) and rewards jelly and fossils as it grows.';
+    return 'Filling the dex up to 20 species gives gold and fossils, plus jelly when all 20 are done. Each conquered species permanently adds ATK +$atk and HP +$hp, and each discovered species gold +$gold (up to 20 species). Bosses count separately per difficulty: collecting them gives fossils, plus jelly for all $bosses.';
   }
 
   @override
@@ -10179,7 +10152,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabTourStorageGrid =>
-      'Your bugs. Tap one to equip as a pet, feed same-species bugs (raise rarity) or dismantle.';
+      'Your bugs. Tap one to equip it as a pet, feed it (raise rarity), extract it (nutrients and essence) or dismantle it.';
 
   @override
   String get tabTourStorageBreed =>
@@ -10199,7 +10172,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabTourBattleStart =>
-      'Start — pick an opponent in your league and duel. Wins give points.';
+      'Start — pick an opponent in your league and duel. Wins give stars.';
 
   @override
   String get tabTourBattleRecovery =>
@@ -10402,21 +10375,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String researchBranchBonus(String cur, int next, String nextPct, int low) {
-    return 'Branch bonus +$cur% · All at Lv$next → +$nextPct% (lowest now Lv$low)';
+    return 'Field bonus +$cur% · All at Lv$next → +$nextPct% (lowest now Lv$low)';
   }
 
   @override
   String researchBranchBonusMax(String cur) {
-    return 'Branch bonus +$cur% active · Branch complete';
+    return 'Field bonus +$cur% active · Field complete';
   }
 
   @override
   String get researchBranchBonusDuel =>
-      'Duel stats (attack, defense, HP, crit, grit) don\'t get the branch bonus';
+      'Duel stats (attack, defense, HP, crit, grit) don\'t get the field bonus';
 
   @override
   String researchSheetBonus(String pct) {
-    return 'Includes branch bonus +$pct%';
+    return 'Includes field bonus +$pct%';
   }
 
   @override
@@ -10439,7 +10412,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String researchBranchStepUp(String branch, int lv, String pct) {
-    return 'Every $branch research reached Lv$lv! Branch effects +$pct%';
+    return 'Every $branch research reached Lv$lv! Field effects +$pct%';
   }
 
   @override
@@ -10541,7 +10514,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String researchKeystoneNeed(int level, int low) {
-    return 'Unlocks when every research in this branch is Lv$level+ (lowest now Lv$low)';
+    return 'Unlocks when every research in this field is Lv$level+ (lowest now Lv$low)';
   }
 
   @override
@@ -10622,11 +10595,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get whatsNew29Doctrine =>
-      'Crossroad Doctrines — pick one side of 10 pairs unlocked at research Lv10 (switching takes 4 h) · two researches from different branches at Lv20 resonate';
+      'Crossroad Doctrines — pick one side of 10 pairs (first pair of each field at research Lv5, the rest at Lv10) (switching takes 4 h) · two researches from different branches at Lv20 resonate';
 
   @override
   String get whatsNew29Keystone =>
-      'Keystones — raise every research in a branch to Lv15 for auto upgrade, bulk extract, lineup presets, auto star-up or auto daily freebies';
+      'Keystones — raise every research in a field to Lv15 for auto upgrade, bulk extract, lineup presets, auto star-up or auto daily freebies';
 
   @override
   String get whatsNew29Today =>
@@ -11132,7 +11105,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String skillModTiming(String v) {
-    return 'Timing bonus ×$v';
+    return 'Manual use only · timing bonus ×$v';
   }
 
   @override
@@ -11686,4 +11659,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String boardFewAbyssNone(int n, int min) {
     return '$n in the Abyss this week — no rank rewards below $min';
   }
+
+  @override
+  String get practiceCounted =>
+      'Counted toward today\'s duels (no stars or injuries)';
+
+  @override
+  String get practiceCountsNow =>
+      'Practice duels count toward the duel chest and festival for now. Tap an opponent on the board.';
+
+  @override
+  String get battleNeedBugsHow =>
+      'Eggs hatch in the incubator and grow into adults that can duel';
+
+  @override
+  String get battleGoStorage => 'See my bugs';
+
+  @override
+  String get todayGo => 'Go';
+
+  @override
+  String get tierBonusOnlyUsed =>
+      'Applies to packs whose first-purchase double is used';
+
+  @override
+  String get gachaDrawFree => 'Draw 1 · first one free';
+
+  @override
+  String get whatsNew30Hatch =>
+      'Auto-hatch — eggs go in and hatch by themselves. Tidy up new bugs all at once';
+
+  @override
+  String get whatsNew30Bugs =>
+      '10 new species · bug of the week · collection set bonuses · bosses give an egg the first time';
+
+  @override
+  String get whatsNew30Boss =>
+      'World Boss — fight one giant boss together each week and share the chests';
+
+  @override
+  String get whatsNew30Festival =>
+      'Collect acorns in the Forest Festival, and open a duel chest with 3 duels a day';
+
+  @override
+  String get whatsNew30Skill =>
+      'Skills — target skill, timing bonuses, chains, branches and a boss set';
+
+  @override
+  String get whatsNew30Fairy =>
+      'Fairies — errands, bonds, a helper, and tap-to-use skills';
+
+  @override
+  String get whatsNew30Growth =>
+      'Upgrade forks, Abyss blessings, research modes and goals · finished research applies by itself';
+
+  @override
+  String get whatsNew30Change =>
+      'Changes — fewer eggs drop while hunting · gifts and daily rewards give less gold, but zones go faster · duel research is weaker and there are now 3 leagues';
 }

@@ -76,6 +76,52 @@ void main() {
   final today = dailyDateKey(t0);
   final cases = [(0, 1, 0.1), (0, 8, 0.5), (1, 1, 0.1), (1, 5, 0.4)];
 
+  // 재료가 골드를 따라 커진 뒤(2026-12-24) 극한에서 60초 수입이 고정 상한을 넘어 매분 잘렸다(2026-12-28 점검).
+  test('극한에서 채집꾼 버프를 켜고 60초 사냥한 재료는 잘리지 않는다 · 터무니없는 양은 잘린다', () {
+    final stored = at(3, 11, 0.85).stored;
+    final st = deriveStats(
+      cfg.run,
+      upgradeLevels: stored.upgradeLevels,
+      characterLevel: 40,
+      bugsCollected: 50,
+    );
+    // 펫·장비로 공격 8배, 채집꾼 버프로 재료 2배.
+    final minute =
+        huntMinutesReward(
+          cfg.run,
+          stats: CharacterStats(
+            attack: st.attack * 8,
+            attackSpeed: st.attackSpeed,
+            rewardMultiplier: st.rewardMultiplier,
+            critChance: st.critChance,
+            critDamage: st.critDamage,
+            bossDamage: st.bossDamage,
+            maxHp: st.maxHp,
+            defense: st.defense,
+            hpRegen: st.hpRegen,
+            xpMultiplier: st.xpMultiplier,
+            bugFind: st.bugFind,
+            materialFind: st.materialFind,
+            evade: st.evade,
+            boostBonus: st.boostBonus,
+          ),
+          stage: stored.stageNumber,
+          minutes: 1,
+          tier: 3,
+        ).materialsEach *
+        2;
+    expect(minute, greaterThan(20000000));
+    SaveGame up(int n) => actions
+        .mergeSave(
+          stored,
+          stored.copyWith(materials: {MaterialKind.chitin: n}).toJson(),
+        )
+        .save!;
+    expect(up(minute).materialCount(MaterialKind.chitin), minute);
+    const crazy = 1000000000000000;
+    expect(up(crazy).materialCount(MaterialKind.chitin), lessThan(crazy));
+  });
+
   test('일일보상 저녁 5시간치 + 한 번 더 받기 직후 업로드는 잘리지 않는다', () {
     for (final (tier, zone, fill) in cases) {
       final c = at(tier, zone, fill);

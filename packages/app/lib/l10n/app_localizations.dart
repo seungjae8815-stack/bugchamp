@@ -1768,48 +1768,6 @@ abstract class AppLocalizations {
   /// **'OK'**
   String get whatsNewOk;
 
-  /// No description provided for @whatsNew28Kotk.
-  ///
-  /// In en, this message translates to:
-  /// **'King of Kings — a weekly hard-mode tournament with one bug (home banner). Win for jelly, materials and a golden crown; any other bug becomes a specimen'**
-  String get whatsNew28Kotk;
-
-  /// No description provided for @whatsNew28Feed.
-  ///
-  /// In en, this message translates to:
-  /// **'Feeding — feed bugs of the same species or fairies of the same kind to fill nutrients and raise rarity or grade (essence conversion is now part of feeding)'**
-  String get whatsNew28Feed;
-
-  /// No description provided for @whatsNew28Upgrade.
-  ///
-  /// In en, this message translates to:
-  /// **'Upgrades — awakening (bonus levels at set levels), lucky upgrades, effect preview and picks · gold only up to Lv.50'**
-  String get whatsNew28Upgrade;
-
-  /// No description provided for @whatsNew28Abyss.
-  ///
-  /// In en, this message translates to:
-  /// **'Abyss — weekly mutations · abyss crystals for imprints and upgrade cap breaks · abyss spores for the Lab\'s new Abyss research'**
-  String get whatsNew28Abyss;
-
-  /// No description provided for @whatsNew28Fun.
-  ///
-  /// In en, this message translates to:
-  /// **'Weekend events · achievements and titles · size ranking per species · practice duels from the leaderboard · Specimen Case (next to the Dex)'**
-  String get whatsNew28Fun;
-
-  /// No description provided for @whatsNew28Shop.
-  ///
-  /// In en, this message translates to:
-  /// **'Each jelly pack gives double on first purchase · instant hatch, lay and breakthrough are free the first time · your first 5 hatches take at most 5 min'**
-  String get whatsNew28Shop;
-
-  /// No description provided for @whatsNew28Dex.
-  ///
-  /// In en, this message translates to:
-  /// **'Dex jelly is now 10 for completing each of discovery, conquest, variants and boss collection (gold and fossils from earlier milestones stay)'**
-  String get whatsNew28Dex;
-
   /// No description provided for @whatsNewAvatar.
   ///
   /// In en, this message translates to:
@@ -3259,8 +3217,8 @@ abstract class AppLocalizations {
   /// No description provided for @notifOfflineBody.
   ///
   /// In en, this message translates to:
-  /// **'8 hours\' worth has piled up. Come collect it!'**
-  String get notifOfflineBody;
+  /// **'{hours} hours\' worth has piled up. Come collect it!'**
+  String notifOfflineBody(String hours);
 
   /// No description provided for @giftNone.
   ///
@@ -3385,7 +3343,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsResetConfirm.
   ///
   /// In en, this message translates to:
-  /// **'All progress (bugs, currency, upgrades, stage) will be deleted. Reset for real?'**
+  /// **'All progress (bugs, currency, upgrades, zones) will be deleted. Reset for real?'**
   String get settingsResetConfirm;
 
   /// No description provided for @settingsResetDone.
@@ -4303,13 +4261,13 @@ abstract class AppLocalizations {
   /// No description provided for @festivalTasks.
   ///
   /// In en, this message translates to:
-  /// **'Today\'s tasks'**
+  /// **'Festival tasks'**
   String get festivalTasks;
 
   /// No description provided for @festivalShop.
   ///
   /// In en, this message translates to:
-  /// **'Exchange'**
+  /// **'Acorn exchange'**
   String get festivalShop;
 
   /// No description provided for @festivalStock.
@@ -5107,7 +5065,7 @@ abstract class AppLocalizations {
   /// No description provided for @materialJellyDesc.
   ///
   /// In en, this message translates to:
-  /// **'A special premium currency. Used for crafting (All-in-One Potion) and special goods.'**
+  /// **'A special currency for egg and skill draws, extra slots, and skipping waits.'**
   String get materialJellyDesc;
 
   /// No description provided for @materialFossil.
@@ -5323,7 +5281,7 @@ abstract class AppLocalizations {
   /// No description provided for @tierNextBody.
   ///
   /// In en, this message translates to:
-  /// **'Stage, level, upgrades, gold and materials reset to the beginning.\n\nBugs, gear, the dex, jelly and skills all stay with you.\n\nRankings sort by difficulty first - moving up puts you above lower tiers even at a low level.\n\nMonsters get much stronger.'**
+  /// **'Zone, level, upgrades, gold and materials reset to the beginning.\n\nBugs, gear, the dex, jelly and skills all stay with you.\n\nRankings sort by difficulty first - moving up puts you above lower tiers even at a low level.\n\nMonsters get much stronger.'**
   String get tierNextBody;
 
   /// No description provided for @tierNextGo.
@@ -7549,7 +7507,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgeStrikeLocked.
   ///
   /// In en, this message translates to:
-  /// **'Needs chapter {n}'**
+  /// **'Needs zone {n}'**
   String forgeStrikeLocked(int n);
 
   /// No description provided for @forgeStrikeAuto.
@@ -7975,7 +7933,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgeStrikeAutoHint.
   ///
   /// In en, this message translates to:
-  /// **'Grows automatically as you clear chapters'**
+  /// **'Grows automatically as you clear zones'**
   String get forgeStrikeAutoHint;
 
   /// No description provided for @forgeFiltered.
@@ -13285,7 +13243,7 @@ abstract class AppLocalizations {
   /// No description provided for @bugRarityHelp.
   ///
   /// In en, this message translates to:
-  /// **'How rare this bug is. It is rolled for each bug, so the same species can be anything from Common to Legendary. Rarer bugs take longer to hatch and pair, but give stronger pet effects, bigger passives, better duel stats and more essence.\n\nRarity is shown as a gem (◆) color and bug grade as a name tag — same names, different things.'**
+  /// **'How rare this bug is. It is rolled for each bug, so the same species can be anything from Common to Legendary. Rarer bugs take longer to hatch and pair, but give stronger pet effects, bigger passives, better duel stats and more nutrients and essence when extracted.\n\nRarity is shown as a gem (◆) color and bug grade as a name tag — same names, different things.'**
   String get bugRarityHelp;
 
   /// No description provided for @igSpeciesRarity.
@@ -13495,7 +13453,7 @@ abstract class AppLocalizations {
   /// No description provided for @igVaultEmpty.
   ///
   /// In en, this message translates to:
-  /// **'No essence yet. Turn bugs into essence to collect it.'**
+  /// **'Empty for now. Extract bugs to collect nutrients and essence here.'**
   String get igVaultEmpty;
 
   /// No description provided for @igVaultHint.
@@ -13759,7 +13717,7 @@ abstract class AppLocalizations {
   /// No description provided for @guidePotentialBodyGrade.
   ///
   /// In en, this message translates to:
-  /// **'Higher grades mean better stats and more training points ({perGrade} per grade). Convert bugs of the same species into essence, then use Raise grade to climb one step at a time. Each raise rerolls stat quality and keeps the better value.'**
+  /// **'Higher grades mean better stats and more training points ({perGrade} per grade). Extract bugs of the same species for essence, then use Raise grade to climb one step at a time. Each raise rerolls stat quality and keeps the better value.'**
   String guidePotentialBodyGrade(int perGrade);
 
   /// No description provided for @guideTrainBodyGrade.
@@ -13789,7 +13747,7 @@ abstract class AppLocalizations {
   /// No description provided for @bugLockedToastGrade.
   ///
   /// In en, this message translates to:
-  /// **'Locked — it won\'t be converted to essence or disassembled'**
+  /// **'Locked — it won\'t be used for feeding, extracting or dismantling'**
   String get bugLockedToastGrade;
 
   /// No description provided for @trainPtNoPointsGrade.
@@ -14179,7 +14137,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideAuraBody.
   ///
   /// In en, this message translates to:
-  /// **'Each species has a duel role (Attacker, Defender, Vitality). Every bug in a 3-bug duel (league, defense team, guild war) boosts its role stat for the whole team (not in contests).'**
+  /// **'Each species has a duel role (Attacker, Defender, Vitality). Every bug in a 3-bug duel boosts its role stat for the whole team (not in contests).'**
   String get guideAuraBody;
 
   /// No description provided for @guideAuraSize.
@@ -14960,13 +14918,13 @@ abstract class AppLocalizations {
   /// No description provided for @guideDexBody.
   ///
   /// In en, this message translates to:
-  /// **'Each species has three marks: Discovered (obtained once), Conquered (trained to level {lv}) and Variant (got a variant). Fill all three for Complete (👑). Records stay even after you disassemble a bug or turn it into essence.'**
+  /// **'Each species has three marks: Discovered (obtained once), Conquered (trained to level {lv}) and Variant (got a variant). Fill all three for Complete (👑). Records stay even after you dismantle or extract a bug.'**
   String guideDexBody(String lv);
 
   /// No description provided for @guideDexReward.
   ///
   /// In en, this message translates to:
-  /// **'Reaching discovery/conquest milestones gives jelly and gold. Each conquered species permanently adds ATK +{atk} and HP +{hp}, and each discovered species gold +{gold}. Boss collection counts each difficulty separately ({bosses} in total) and rewards jelly and fossils as it grows.'**
+  /// **'Filling the dex up to 20 species gives gold and fossils, plus jelly when all 20 are done. Each conquered species permanently adds ATK +{atk} and HP +{hp}, and each discovered species gold +{gold} (up to 20 species). Bosses count separately per difficulty: collecting them gives fossils, plus jelly for all {bosses}.'**
   String guideDexReward(String atk, String hp, String gold, String bosses);
 
   /// No description provided for @guideStorageTitle.
@@ -16520,7 +16478,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabTourStorageGrid.
   ///
   /// In en, this message translates to:
-  /// **'Your bugs. Tap one to equip as a pet, feed same-species bugs (raise rarity) or dismantle.'**
+  /// **'Your bugs. Tap one to equip it as a pet, feed it (raise rarity), extract it (nutrients and essence) or dismantle it.'**
   String get tabTourStorageGrid;
 
   /// No description provided for @tabTourStorageBreed.
@@ -16550,7 +16508,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabTourBattleStart.
   ///
   /// In en, this message translates to:
-  /// **'Start — pick an opponent in your league and duel. Wins give points.'**
+  /// **'Start — pick an opponent in your league and duel. Wins give stars.'**
   String get tabTourBattleStart;
 
   /// No description provided for @tabTourBattleRecovery.
@@ -16844,25 +16802,25 @@ abstract class AppLocalizations {
   /// No description provided for @researchBranchBonus.
   ///
   /// In en, this message translates to:
-  /// **'Branch bonus +{cur}% · All at Lv{next} → +{nextPct}% (lowest now Lv{low})'**
+  /// **'Field bonus +{cur}% · All at Lv{next} → +{nextPct}% (lowest now Lv{low})'**
   String researchBranchBonus(String cur, int next, String nextPct, int low);
 
   /// No description provided for @researchBranchBonusMax.
   ///
   /// In en, this message translates to:
-  /// **'Branch bonus +{cur}% active · Branch complete'**
+  /// **'Field bonus +{cur}% active · Field complete'**
   String researchBranchBonusMax(String cur);
 
   /// No description provided for @researchBranchBonusDuel.
   ///
   /// In en, this message translates to:
-  /// **'Duel stats (attack, defense, HP, crit, grit) don\'t get the branch bonus'**
+  /// **'Duel stats (attack, defense, HP, crit, grit) don\'t get the field bonus'**
   String get researchBranchBonusDuel;
 
   /// No description provided for @researchSheetBonus.
   ///
   /// In en, this message translates to:
-  /// **'Includes branch bonus +{pct}%'**
+  /// **'Includes field bonus +{pct}%'**
   String researchSheetBonus(String pct);
 
   /// No description provided for @researchFxTough.
@@ -16892,7 +16850,7 @@ abstract class AppLocalizations {
   /// No description provided for @researchBranchStepUp.
   ///
   /// In en, this message translates to:
-  /// **'Every {branch} research reached Lv{lv}! Branch effects +{pct}%'**
+  /// **'Every {branch} research reached Lv{lv}! Field effects +{pct}%'**
   String researchBranchStepUp(String branch, int lv, String pct);
 
   /// No description provided for @researchThemeBar.
@@ -17054,7 +17012,7 @@ abstract class AppLocalizations {
   /// No description provided for @researchKeystoneNeed.
   ///
   /// In en, this message translates to:
-  /// **'Unlocks when every research in this branch is Lv{level}+ (lowest now Lv{low})'**
+  /// **'Unlocks when every research in this field is Lv{level}+ (lowest now Lv{low})'**
   String researchKeystoneNeed(int level, int low);
 
   /// No description provided for @researchKeystoneOpen.
@@ -17174,13 +17132,13 @@ abstract class AppLocalizations {
   /// No description provided for @whatsNew29Doctrine.
   ///
   /// In en, this message translates to:
-  /// **'Crossroad Doctrines — pick one side of 10 pairs unlocked at research Lv10 (switching takes 4 h) · two researches from different branches at Lv20 resonate'**
+  /// **'Crossroad Doctrines — pick one side of 10 pairs (first pair of each field at research Lv5, the rest at Lv10) (switching takes 4 h) · two researches from different branches at Lv20 resonate'**
   String get whatsNew29Doctrine;
 
   /// No description provided for @whatsNew29Keystone.
   ///
   /// In en, this message translates to:
-  /// **'Keystones — raise every research in a branch to Lv15 for auto upgrade, bulk extract, lineup presets, auto star-up or auto daily freebies'**
+  /// **'Keystones — raise every research in a field to Lv15 for auto upgrade, bulk extract, lineup presets, auto star-up or auto daily freebies'**
   String get whatsNew29Keystone;
 
   /// No description provided for @whatsNew29Today.
@@ -17948,7 +17906,7 @@ abstract class AppLocalizations {
   /// No description provided for @skillModTiming.
   ///
   /// In en, this message translates to:
-  /// **'Timing bonus ×{v}'**
+  /// **'Manual use only · timing bonus ×{v}'**
   String skillModTiming(String v);
 
   /// No description provided for @skillModReflect.
@@ -18778,6 +18736,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} in the Abyss this week — no rank rewards below {min}'**
   String boardFewAbyssNone(int n, int min);
+
+  /// No description provided for @practiceCounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted toward today\'s duels (no stars or injuries)'**
+  String get practiceCounted;
+
+  /// No description provided for @practiceCountsNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice duels count toward the duel chest and festival for now. Tap an opponent on the board.'**
+  String get practiceCountsNow;
+
+  /// No description provided for @battleNeedBugsHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Eggs hatch in the incubator and grow into adults that can duel'**
+  String get battleNeedBugsHow;
+
+  /// No description provided for @battleGoStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'See my bugs'**
+  String get battleGoStorage;
+
+  /// No description provided for @todayGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get todayGo;
+
+  /// No description provided for @tierBonusOnlyUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to packs whose first-purchase double is used'**
+  String get tierBonusOnlyUsed;
+
+  /// No description provided for @gachaDrawFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw 1 · first one free'**
+  String get gachaDrawFree;
+
+  /// No description provided for @whatsNew30Hatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-hatch — eggs go in and hatch by themselves. Tidy up new bugs all at once'**
+  String get whatsNew30Hatch;
+
+  /// No description provided for @whatsNew30Bugs.
+  ///
+  /// In en, this message translates to:
+  /// **'10 new species · bug of the week · collection set bonuses · bosses give an egg the first time'**
+  String get whatsNew30Bugs;
+
+  /// No description provided for @whatsNew30Boss.
+  ///
+  /// In en, this message translates to:
+  /// **'World Boss — fight one giant boss together each week and share the chests'**
+  String get whatsNew30Boss;
+
+  /// No description provided for @whatsNew30Festival.
+  ///
+  /// In en, this message translates to:
+  /// **'Collect acorns in the Forest Festival, and open a duel chest with 3 duels a day'**
+  String get whatsNew30Festival;
+
+  /// No description provided for @whatsNew30Skill.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills — target skill, timing bonuses, chains, branches and a boss set'**
+  String get whatsNew30Skill;
+
+  /// No description provided for @whatsNew30Fairy.
+  ///
+  /// In en, this message translates to:
+  /// **'Fairies — errands, bonds, a helper, and tap-to-use skills'**
+  String get whatsNew30Fairy;
+
+  /// No description provided for @whatsNew30Growth.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade forks, Abyss blessings, research modes and goals · finished research applies by itself'**
+  String get whatsNew30Growth;
+
+  /// No description provided for @whatsNew30Change.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes — fewer eggs drop while hunting · gifts and daily rewards give less gold, but zones go faster · duel research is weaker and there are now 3 leagues'**
+  String get whatsNew30Change;
 }
 
 class _AppLocalizationsDelegate

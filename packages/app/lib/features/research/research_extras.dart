@@ -176,7 +176,14 @@ extension _ResearchExtras on _ResearchScreenState {
                 style: const TextStyle(color: Colors.white54, fontSize: 10.5),
               ),
             ),
-          if (!open) _goalButton(l, p.id),
+          if (!open)
+            _goalButton(
+              l,
+              p.id,
+              name:
+                  '${p.a.name[locale] ?? p.a.name['ko']} / '
+                  '${p.b.name[locale] ?? p.b.name['ko']}',
+            ),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

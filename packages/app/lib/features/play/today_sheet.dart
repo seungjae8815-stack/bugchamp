@@ -14,7 +14,9 @@ import '../../ui/colors.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/labels.dart';
 import '../../ui/toast.dart';
+import '../battle/world_boss_screen.dart';
 import '../shop/attendance_sheet.dart';
+import 'festival_sheet.dart';
 
 /// "오늘 할 일" 한 줄(2026-11-16 사장님 — 숙제 피로 불평 대응, `docs/_proposal_next_features.md` #1).
 /// [done]/[max] 는 횟수(미션은 진행도/목표), [locked] 는 아직 열리지 않음(점심 전·잡은 보스 없음).
@@ -149,6 +151,35 @@ class _TodayBodyState extends ConsumerState<_TodayBody> {
           data.battleConfig ?? const BattleConfig(),
           utc,
         );
+    // 바로가기 줄(2026-12-28) — 여러 화면에 흩어진 매일 할 일을 한곳에서 찾게. 모두 받기·빨간 점에는 안 넣는다.
+    final battle = data.battleConfig ?? const BattleConfig();
+    final hasAdult = worldBossAdults(save, data.petConfig, utc).isNotEmpty;
+    final fights = battle.duelChest.fights;
+    final duelLeft =
+        hasAdult && fights > 0 && !duelChestClaimed(save, battle, utc);
+    final bossMax = battle.worldBoss.attacksPerDay;
+    final bossHits = worldBossHitsToday(save, battle, utc);
+    final bossLeft =
+        hasAdult &&
+        battle.worldBoss.enabled &&
+        bossHits < bossMax &&
+        !seasonClosed(utc, battle);
+    final festTasks = data.missionConfig?.festival.tasks ?? const [];
+    final festTaken = festTasks.where((t) => festivalTaskTaken(save, t)).length;
+    final festLeft =
+        festivalNow(data, now)?.open == true && festTaken < festTasks.length;
+    final fairy = data.fairyConfig;
+    final errandLeft =
+        fairy != null &&
+        fairy.errands.isNotEmpty &&
+        save.fairy.errand == null &&
+        save.fairy.fairies.where((x) => !save.fairy.isBusy(x.id)).length >=
+            fairy.errandTeam;
+    void go(int tab) {
+      Navigator.of(context).pop();
+      ref.read(tabIndexProvider.notifier).set(tab);
+    }
+
     // 줄 목록만 스크롤하고 "모두 받기"는 아래에 고정한다(2026-11-25 점검 — 작은 화면에서 버튼이 접혀 안 보였다).
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -202,6 +233,65 @@ class _TodayBodyState extends ConsumerState<_TodayBody> {
                           showAttendanceSheet(nav.context);
                         },
                         child: Text(l.attendanceCheckIn),
+                      ),
+                      highlight: false,
+                    ),
+                  if (duelLeft)
+                    _line(
+                      icon: _art('duel_ticket', Icons.sports_mma_rounded),
+                      title: l.duelChestTitle,
+                      sub:
+                          '${duelsToday(save, battle, utc).clamp(0, fights)}/$fights',
+                      trailing: TextButton(
+                        onPressed: () => go(kBattleTabIndex),
+                        child: Text(l.todayGo),
+                      ),
+                      highlight: false,
+                    ),
+                  if (bossLeft)
+                    _line(
+                      icon: worldBossIcon(size: _iconSize),
+                      title: l.worldBossTitle,
+                      sub: '$bossHits/$bossMax',
+                      trailing: TextButton(
+                        onPressed: () {
+                          final nav = Navigator.of(context)..pop();
+                          nav.push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const WorldBossScreen(),
+                            ),
+                          );
+                        },
+                        child: Text(l.todayGo),
+                      ),
+                      highlight: false,
+                    ),
+                  if (festLeft)
+                    _line(
+                      icon: _art('festival', Icons.celebration_rounded),
+                      title: l.festivalTitle,
+                      sub: '$festTaken/${festTasks.length}',
+                      trailing: TextButton(
+                        onPressed: () {
+                          final nav = Navigator.of(context)..pop();
+                          showFestivalSheet(nav.context);
+                        },
+                        child: Text(l.todayGo),
+                      ),
+                      highlight: false,
+                    ),
+                  if (errandLeft)
+                    _line(
+                      icon: _art(
+                        'fairy',
+                        Icons.auto_awesome_rounded,
+                        path: 'assets/images/ui/tab/fairy.webp',
+                      ),
+                      title: l.fairyErrandSend,
+                      sub: null,
+                      trailing: TextButton(
+                        onPressed: () => go(kFairyTabIndex),
+                        child: Text(l.todayGo),
                       ),
                       highlight: false,
                     ),

@@ -4,8 +4,7 @@ import '../domain/guild_service.dart' show kGuildOpen, guildHasRequestsProvider;
 import 'guild/guild_screen.dart';
 import 'dart:async';
 import '../domain/marketing_service.dart';
-import 'package:core_models/core_models.dart'
-    show kMaxOfflineAccrual, LifeStage, MaterialKind;
+import 'package:core_models/core_models.dart' show LifeStage, MaterialKind;
 import 'package:core_run/core_run.dart' show seasonStartAt;
 import 'package:core_save/core_save.dart'
     show SaveGame, abyssRankFloorOf, abyssWeekId;
@@ -132,12 +131,13 @@ class _AppShellState extends ConsumerState<AppShell>
       //  멈춰야 하고 hidden/detached 경로도 잡아야 해서 서비스로 옮겼다.)
       unawaited(_uploader.flush());
       final notify = NotifyPrefs.instance.settings.value;
-      // 오프라인 상한(8h) 도달 시 알림 예약.
+      // 오프라인 상한(기본 8시간 · 패스는 더 길다) 도달 시 알림 예약.
       if (notify.enabled && notify.offlineFull) {
+        final cap = ref.read(saveControllerProvider.notifier).maxOfflineAccrual;
         svc.scheduleOfflineFull(
-          after: kMaxOfflineAccrual,
+          after: cap,
           title: l.notifOfflineTitle,
-          body: l.notifOfflineBody,
+          body: l.notifOfflineBody('${cap.inHours}'),
           quiet: notify.quietHours,
         );
       } else {
@@ -321,6 +321,8 @@ class _AppShellState extends ConsumerState<AppShell>
       return;
     }
     if (prefs.tabToursSeen.contains(tab)) return;
+    // 결투는 다 자란 곤충이 생긴 뒤에 안내한다(본 것으로 적지 않는다).
+    if (tab == kBattleTabIndex && !ref.read(redDotsProvider).hasAdult) return;
     _tabTourRunning = true;
     try {
       await Future<void>.delayed(const Duration(milliseconds: 450));

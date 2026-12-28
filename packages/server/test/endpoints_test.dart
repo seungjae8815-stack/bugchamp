@@ -288,6 +288,7 @@ void main() {
     Map<String, Object?> rpc = const {},
     int minSaveFeat = 0,
     Map<String, Map<String, dynamic>>? sessions,
+    DateTime? at,
   }) {
     fake = _Fake(
       {if (serverHasSave) 'user-1': (save ?? mySave).toJson(), ...otherSaves},
@@ -313,7 +314,7 @@ void main() {
       gameConfig: gameConfig,
       speciesById: {'a': species},
       receiptVerifier: FixedVerifier(verdict, purchaseKey: purchaseKey),
-      clock: () => _t,
+      clock: () => at ?? _t,
       guildStore: guildStore ?? MemoryGuildStore(clock: () => _t),
       guildMissionStore: guildMissionStore ?? MemoryGuildMissionStore(),
       minSaveFeat: minSaveFeat,
@@ -712,6 +713,50 @@ void main() {
         (await call('/offer/claim', {'kind': 'duelChest'}))['error'],
         'nothing_to_claim',
       );
+    });
+
+    test('정산 기간엔 연습 결투도 결투 상자 판수에 센다 · 평소엔 세지 않는다', () async {
+      Future<Map<String, dynamic>> practice(DateTime at) async {
+        final sessions = <String, Map<String, dynamic>>{};
+        final h = handler(
+          save: me3,
+          defenders: foeDefenders,
+          otherSaves: {'foe-1': foeSave.toJson()},
+          sessions: sessions,
+          at: at,
+        );
+        final token = makeToken();
+        Future<Map<String, dynamic>> call(String path, Object body) async =>
+            jsonDecode(
+                  await (await post(
+                    h,
+                    path,
+                    body,
+                    token: token,
+                  )).readAsString(),
+                )
+                as Map<String, dynamic>;
+        final start = await call('/duel/practice', {
+          'teamBugIds': ['m1', 'm2', 'm3'],
+          'opponentId': 'foe-1',
+        });
+        expect(start['practice'], isTrue, reason: '$start');
+        for (var i = 0; i < 5; i++) {
+          final r = await call('/duel/throw', {
+            'sessionId': start['sessionId'],
+            'launch': 0.5,
+          });
+          if (r['done'] == true) return r;
+        }
+        fail('끝나지 않았다');
+      }
+
+      // 월요일 21시(KST) — 시즌 중.
+      expect((await practice(_t)).containsKey('offers'), isFalse);
+      // 일요일 21시(KST) — 정산 기간.
+      final r = await practice(DateTime.utc(2026, 7, 26, 12));
+      expect((r['offers'] as Map)['dlN'], '1');
+      expect(r.containsKey('save'), isFalse);
     });
 
     group('월드 보스(2026-12-27)', () {

@@ -61,24 +61,15 @@ List<TourStep> firstRunTour(AppLocalizations l) => [
 List<TourStep> tabTour(AppLocalizations l, int tab) {
   TourStep s(String id, String text) => (key: TourKeys.named(id), text: text);
   return switch (tab) {
+    // 채집함·장비는 3칸만(2026-12-28 — 8칸짜리 안내를 끝까지 읽지 않는다). 나머지는 공략집·도움말에.
     1 => [
-      s('storage.dex', l.tabTourStorageDex),
-      s('storage.mats', l.tabTourStorageMats),
-      s('storage.cap', l.tabTourStorageCap),
-      s('storage.pets', l.tabTourStoragePets),
-      s('storage.tools', l.tabTourStorageTools),
       s('storage.grid', l.tabTourStorageGrid),
-      s('storage.breed', l.tabTourStorageBreed),
       s('storage.hatch', l.tabTourStorageHatch),
+      s('storage.pets', l.tabTourStoragePets),
     ],
     5 => [
-      s('equip.scene', l.tabTourEquipScene),
-      s('equip.stats', l.tabTourEquipStats),
-      s('equip.grid', l.tabTourEquipGrid),
       (key: TourKeys.forge, text: l.tabTourEquipAnvil),
-      s('equip.grade', l.tabTourEquipGrade),
-      s('equip.filter', l.tabTourEquipFilter),
-      s('equip.rush', l.tabTourEquipRush),
+      s('equip.grid', l.tabTourEquipGrid),
       s('equip.auto', l.tabTourEquipAuto),
     ],
     2 => [

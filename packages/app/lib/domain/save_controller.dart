@@ -2615,6 +2615,26 @@ class SaveController extends AsyncNotifier<SaveGame> {
     await _commit(s.copyWith(pvpTickets: s.pvpTickets + 1));
   }
 
+  /// 지금 방치 보상이 다 차는 시간 — 곤충학자 패스면 더 길다(알림 예약용).
+  Duration get maxOfflineAccrual {
+    final s = state.value;
+    final hours = ref
+        .read(gameDataProvider)
+        .value
+        ?.iapConfig
+        ?.passOfflineCapHours;
+    return s != null && s.passActive(ref.read(clockProvider).now().toUtc())
+        ? Duration(hours: hours ?? 12)
+        : kMaxOfflineAccrual;
+  }
+
+  /// 서버 소유 기록(`ofr`)만 받아들인다 — 정산 기간 연습 결투가 결투 상자·축제 판수를 채웠을 때.
+  Future<void> adoptOffers(Map<String, dynamic> offers) => _commit(
+    state.requireValue.copyWith(
+      offers: {for (final e in offers.entries) e.key: '${e.value}'},
+    ),
+  );
+
   /// 서버가 돌려준 티켓 상태를 로컬에 반영(세이브 왕복 없이 몇 바이트만).
   Future<void> adoptTicketState(Map<String, dynamic> data) async {
     final s = state.requireValue;
@@ -3113,10 +3133,16 @@ class SaveController extends AsyncNotifier<SaveGame> {
 
   /// 저장 횟수([SaveGame.saveRev])를 [rev] 보다 크게 맞춘다(이미 크면 그대로).
   /// 앱을 켤 때 기기 세이브를 지키기로 한 경우에 부른다 — 서버 횟수를 이어 세야 다음 동점 판정이 맞다.
-  Future<void> catchUpSaveRev(int rev) async {
+  /// 계정을 만든 시각([createdAt])도 서버 것으로 맞춘다 — 서버는 저장본 값을 지키므로, 다르면 여기서 정해지는 값
+  /// (심연 축복 후보·강화 대성공·연구 영감)이 서버와 갈린다.
+  Future<void> catchUpSaveRev(int rev, {DateTime? createdAt}) async {
     final s = state.value;
-    if (s == null || s.saveRev > rev) return;
-    await _commit(s.copyWith(saveRev: rev));
+    if (s == null) return;
+    final sameBirth = createdAt == null || createdAt == s.createdAt.toUtc();
+    if (s.saveRev > rev && sameBirth) return;
+    await _commit(
+      s.copyWith(saveRev: math.max(s.saveRev, rev), createdAt: createdAt),
+    );
   }
 
   /// 권위 서버가 확정한 세이브를 그대로 채택한다.

@@ -165,14 +165,18 @@ void main() {
 
   test('결투 티켓 — 가득이면 "가득" 점, 모자라면 무료 충전 점, 무료를 다 쓰면 없음', () {
     final cfg = data.battleConfig!;
+    // 성충이 없으면 결투를 못 한다 — 점도 없다(2026-12-28).
+    final none = _dots(data, base.copyWith(pvpTickets: 0, ticketsAt: _now));
+    expect(none.ticketFree, isFalse);
+    final duelist = base.copyWith(bugs: [_bug('a')]);
     final full = _dots(
       data,
-      base.copyWith(pvpTickets: cfg.ticketMax, ticketsAt: _now),
+      duelist.copyWith(pvpTickets: cfg.ticketMax, ticketsAt: _now),
     );
     expect(full.ticketFull, isTrue);
     expect(full.ticketFree, isFalse);
 
-    final low = base.copyWith(pvpTickets: 0, ticketsAt: _now);
+    final low = duelist.copyWith(pvpTickets: 0, ticketsAt: _now);
     expect(_dots(data, low).ticketFree, isTrue);
 
     final used = low.copyWith(

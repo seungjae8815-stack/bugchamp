@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 import 'package:core_save/core_save.dart';
@@ -62,6 +64,46 @@ void main() {
       );
       expect(again.save!.abyssFloor, 10);
       expect(again.extra['clampReasons'] ?? const [], isNot(contains('abyss')));
+    });
+
+    test('10층 보스를 깨고 업로드 전에 쓰러져도 최고 층·결정·축복이 남는다', () {
+      final s = stored(
+        floor: 30,
+        best: 29,
+        ago: const Duration(minutes: 5),
+      ).copyWith(abyssWeekTop: 29);
+      final run = cfg.run;
+      var c = s.copyWith(
+        abyssFloor: 30,
+        abyssWeekTop: 30,
+        abyssBest: 30,
+        abyssCrystals: abyssCrystalsFor(run.abyss, 30, 0),
+        abyssBlessings: {'10': run.abyss.blessings.first.id},
+      );
+      c = pickBlessing(c, run, 30, blessingOfferOf(c, run, 30).first.id)!;
+      final r = actions.mergeSave(s, c.toJson()).save!;
+      expect(r.abyssBest, 30);
+      expect(r.abyssWeekTop, 30);
+      expect(r.abyssCrystals, c.abyssCrystals);
+      expect(r.abyssBlessings.containsKey('30'), isTrue);
+    });
+
+    test('강화 갈림길 — 설정에 없는 키는 버린다 · 옛 앱이 떨군 짝짓기 표식은 되살린다', () {
+      final bug = IndividualBug.roll(
+        id: 'b1',
+        species: cfg.speciesList.first,
+        rng: Random(1),
+        potential: 1,
+      ).copyWith(bred: true);
+      final s = stored().copyWith(bugs: [bug]);
+      final forged = actions.mergeSave(
+        s,
+        s.copyWith(upgradeForks: {'attack@50': 1, 'junk@1': 1}).toJson(),
+      );
+      expect(forged.save!.upgradeForks, {'attack@50': 1});
+      final old = s.toJson()..['feat'] = 31;
+      ((old['bugs'] as List).first as Map).remove('bd');
+      expect(actions.mergeSave(s, old).save!.bugs.single.bred, isTrue);
     });
 
     test('60초에 999층은 잘린다(층당 최소 시간)', () {

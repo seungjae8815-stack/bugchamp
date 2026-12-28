@@ -1783,7 +1783,7 @@
         "branch": "duel",
         "image": "assets/images/ui/research/keystone_duel.webp",
         "name": {
-          "ko": "출정 프리셋",
+          "ko": "출전 프리셋",
           "en": "Lineup Presets",
           "ja": "出陣プリセット"
         }

@@ -1620,14 +1620,21 @@ class _FairyDetailState extends ConsumerState<_FairyDetailDialog> {
             alignment: WrapAlignment.center,
             children: [
               // 동행 중이면 **동행 해제**(누를 수 있게) — 흐린 "동행 중"이 안 읽혔다(2026-10-01).
-              FilledButton(
-                onPressed: _busy
-                    ? null
-                    : () => run(
-                        () => ctrl.fairySetCompanion(isComp ? null : f.id),
-                      ),
-                child: Text(isComp ? l.fairyStopCompanion : l.fairyGoCompanion),
-              ),
+              // 주황 버튼은 하나 — 동행 전이면 "동행하기", 동행 중이면 "레벨업"(2026-12-28).
+              if (isComp)
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => run(() => ctrl.fairySetCompanion(null)),
+                  child: Text(l.fairyStopCompanion),
+                )
+              else
+                FilledButton(
+                  onPressed: _busy
+                      ? null
+                      : () => run(() => ctrl.fairySetCompanion(f.id)),
+                  child: Text(l.fairyGoCompanion),
+                ),
               if (!isComp && cfg.helperOpen(save.maxTierReached))
                 OutlinedButton(
                   onPressed: _busy
@@ -1641,7 +1648,7 @@ class _FairyDetailState extends ConsumerState<_FairyDetailDialog> {
                     fs.helperId == f.id ? l.fairyHelperUnset : l.fairyHelperSet,
                   ),
                 ),
-              FilledButton.tonal(
+              (isComp ? FilledButton.new : FilledButton.tonal)(
                 onPressed: maxLv || _busy
                     ? null
                     : () => run(() => ctrl.fairyLevelUp(f.id)),
@@ -1744,13 +1751,16 @@ class _FairyDetailState extends ConsumerState<_FairyDetailDialog> {
                           ],
                         ),
                 ),
-              OutlinedButton(
-                onPressed: fs.isBusy(f.id) || _busy
-                    ? null
-                    : () => _release(f, cfg),
-                child: Text(l.fairyRelease),
-              ),
             ],
+          ),
+          // 분해는 되돌릴 수 없어 다른 버튼과 떨어뜨린다.
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: fs.isBusy(f.id) || _busy ? null : () => _release(f, cfg),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFFF8A80),
+            ),
+            child: Text(l.fairyRelease),
           ),
           // 버튼 **아래**에 — 위에 두면 작은 폰에서 레벨업·먹이기가 화면 밖으로 밀린다.
           _BondBox(fairy: f, cfg: cfg),

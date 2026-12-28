@@ -50,7 +50,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get battlePickTitle => '곤충 선택 (성충)';
 
   @override
-  String get battleEmptySlot => '빈 슬롯';
+  String get battleEmptySlot => '빈 칸';
 
   @override
   String get battleWin => '승리!';
@@ -541,7 +541,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String slotLabel(int index) {
-    return '슬롯 $index';
+    return '칸 $index';
   }
 
   @override
@@ -960,34 +960,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whatsNewOk => '확인';
 
   @override
-  String get whatsNew28Kotk =>
-      '왕중왕전 — 매주 곤충 1마리로 겨루는 하드모드 토너먼트(홈 배너). 우승하면 젤리·재료·황금 왕관, 우승하지 못하면 그 곤충은 표본이 돼요';
-
-  @override
-  String get whatsNew28Feed =>
-      '먹이기 — 같은 종 곤충·같은 종류 요정을 먹이면 양분이 차서 희귀도·등급이 올라요(정수로 바꾸기는 먹이기로 합쳐졌어요)';
-
-  @override
-  String get whatsNew28Upgrade =>
-      '강화 — 각성(정해진 레벨에 덤 레벨)·대성공 · 효과 미리보기와 추천 · 50레벨까지는 골드로만 올려요';
-
-  @override
-  String get whatsNew28Abyss =>
-      '심연 — 매주 바뀌는 변이 · 심연 결정으로 각인·강화 상한 돌파 · 심연 포자로 연구소 \'심연\' 연구';
-
-  @override
-  String get whatsNew28Fun =>
-      '주말 이벤트 · 업적과 칭호 · 종별 크기 순위 · 순위표에서 연습 결투 · 표본함(채집함 도감 옆)';
-
-  @override
-  String get whatsNew28Shop =>
-      '젤리 팩은 팩마다 첫 구매 2배 · 즉시 부화·산란·돌파는 처음 한 번 무료 · 처음 5번 부화는 최대 5분';
-
-  @override
-  String get whatsNew28Dex =>
-      '도감 젤리는 발견·정복·이색·보스 수집을 각각 모두 채우면 10개씩으로 바뀌었어요(중간 보상의 골드·화석은 그대로)';
-
-  @override
   String get whatsNewAvatar =>
       '프로필 그림 — 홈 왼쪽 위 초상화 → 프로필 카드의 그림을 눌러 21개 중에서 골라요(채팅·랭킹·결투·대회에 보여요)';
 
@@ -1036,7 +1008,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get collectPickTrap => '트랩 선택';
 
   @override
-  String get collectPickSlot => '슬롯 선택';
+  String get collectPickSlot => '칸 선택';
 
   @override
   String collectInstalledSnack(String trap, String field) {
@@ -1819,7 +1791,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get notifOfflineTitle => '방치 보상이 가득 찼어요 🐛';
 
   @override
-  String get notifOfflineBody => '8시간치가 모두 모였어요. 접속해서 받으세요!';
+  String notifOfflineBody(String hours) {
+    return '$hours시간치가 모두 모였어요. 접속해서 받으세요!';
+  }
 
   @override
   String get giftNone => '아직 도착한 선물이 없어요. 플레이하다 보면 도착해요!';
@@ -1882,7 +1856,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsReset => '게임 데이터 초기화';
 
   @override
-  String get settingsResetConfirm => '모든 진행(곤충·재화·강화·스테이지)이 삭제됩니다. 정말 초기화할까요?';
+  String get settingsResetConfirm => '모든 진행(곤충·재화·강화·사냥터)이 삭제됩니다. 정말 초기화할까요?';
 
   @override
   String get settingsResetDone => '초기화되었어요';
@@ -1977,7 +1951,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get equipTitle => '장착 펫';
 
   @override
-  String get equipEmpty => '빈 슬롯';
+  String get equipEmpty => '빈 칸';
 
   @override
   String get equipAction => '장착';
@@ -1986,7 +1960,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get unequipAction => '해제';
 
   @override
-  String get equipFull => '장착 슬롯이 가득 찼어요';
+  String get equipFull => '장착 칸이 가득 찼어요';
 
   @override
   String get equippedBadge => '장착중';
@@ -2144,7 +2118,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String incubatorSlots(int cur, int max) {
-    return '슬롯 $cur/$max';
+    return '칸 $cur/$max';
   }
 
   @override
@@ -2166,7 +2140,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String incubatorExpand(int n) {
-    return '슬롯 확장 · 젤리 $n';
+    return '칸 확장 · 젤리 $n';
   }
 
   @override
@@ -2179,10 +2153,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get incubatorCollectedNymphSnack => '약충으로 부화했어요!';
 
   @override
-  String get incubatorExpandedSnack => '부화기 슬롯이 늘었어요!';
+  String get incubatorExpandedSnack => '부화기 칸이 늘었어요!';
 
   @override
-  String get incubatorEmptySlot => '빈 슬롯';
+  String get incubatorEmptySlot => '빈 칸';
 
   @override
   String incubatorWaitingEggs(int n) {
@@ -2350,7 +2324,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get defenseLogTitle => '방어 기록';
 
   @override
-  String get defenseLogSub => '다른 유저가 내 방어팀에 도전한 최근 20경기예요. 출정 곤충이 그대로 방어팀이에요.';
+  String get defenseLogSub => '다른 유저가 내 방어팀에 도전한 최근 20경기예요. 출전 곤충이 그대로 방어팀이에요.';
 
   @override
   String get defenseLogEmpty => '아직 도전해 온 유저가 없어요.';
@@ -2431,10 +2405,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '할 일을 하고 받은 도토리를 교환소에서 바꿔요. 할 일은 매일 자정(한국 시간)에 새로 시작해요. 남은 도토리는 다음 축제로 넘어가지 않아요.';
 
   @override
-  String get festivalTasks => '오늘 할 일';
+  String get festivalTasks => '축제 할 일';
 
   @override
-  String get festivalShop => '교환소';
+  String get festivalShop => '도토리 교환소';
 
   @override
   String festivalStock(int n) {
@@ -2919,7 +2893,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '굳어 결정이 된 나무 수액. 고급 능력치 강화의 추가 비용과 훈련 포인트 찍기·돌파에 사용됩니다.';
 
   @override
-  String get materialJellyDesc => '특별한 프리미엄 재화. 상점 제작(올인원 물약)과 특별 상품에 사용됩니다.';
+  String get materialJellyDesc => '특별한 재화예요. 알·스킬 뽑기, 칸 늘리기, 기다리는 시간 줄이기에 써요.';
 
   @override
   String get materialFossil => '화석 조각';
@@ -3060,7 +3034,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tierNextBody =>
-      '스테이지 · 레벨 · 능력치 강화 · 골드 · 재료가 처음으로 돌아갑니다.\n\n곤충 · 장비 · 도감 · 젤리 · 스킬은 그대로 남아요.\n\n랭킹은 난이도를 먼저 봅니다 — 난이도를 올리면 레벨이 낮아도 위로 올라가요.\n\n몬스터가 훨씬 더 강력해집니다.';
+      '사냥터 · 레벨 · 능력치 강화 · 골드 · 재료가 처음으로 돌아갑니다.\n\n곤충 · 장비 · 도감 · 젤리 · 스킬은 그대로 남아요.\n\n랭킹은 난이도를 먼저 봅니다 — 난이도를 올리면 레벨이 낮아도 위로 올라가요.\n\n몬스터가 훨씬 더 강력해집니다.';
 
   @override
   String get tierNextGo => '진입하기';
@@ -4378,7 +4352,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String forgeStrikeLocked(int n) {
-    return '챕터 $n 필요';
+    return '사냥터 $n 필요';
   }
 
   @override
@@ -4572,7 +4546,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String forgeStarCarryBody(String stars, String exp) {
-    return '같은 등급 장비라 지금 낀 장비의 별 ★$stars와 모은 별 재료 $exp개(강화 중이면 그 시간까지)를 새 장비가 그대로 이어받아요. 다듬은 횟수(다듬기 비용 단계)는 옵션에 붙은 것이라 새 장비 그대로예요.\n\n바꿀까요?';
+    return '같은 등급 장비라 지금 낀 장비의 별 ★$stars개와 모은 별 재료 $exp개(강화 중이면 그 시간까지)를 새 장비가 그대로 이어받아요. 다듬은 횟수(다듬기 비용 단계)는 옵션에 붙은 것이라 새 장비 그대로예요.\n\n바꿀까요?';
   }
 
   @override
@@ -4653,7 +4627,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get forgeStoppedOnHit => '원하는 장비를 찾았습니다';
 
   @override
-  String get forgeStrikeAutoHint => '챕터를 깰 때마다 자동으로 늘어나요';
+  String get forgeStrikeAutoHint => '사냥터를 깰 때마다 자동으로 늘어나요';
 
   @override
   String get forgeFiltered => '필터에 안 맞아 별 재료로 쓰거나 팔았어요';
@@ -5141,7 +5115,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get duelSquadTitle => '출정 곤충';
+  String get duelSquadTitle => '출전 곤충';
 
   @override
   String get recoveryRoom => '회복실';
@@ -5231,10 +5205,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get bugInfoPotential => '포텐셜';
 
   @override
-  String get squadDetailTitle => '출정 곤충';
+  String get squadDetailTitle => '출전 곤충';
 
   @override
-  String get squadDeploy => '출정';
+  String get squadDeploy => '출전';
 
   @override
   String get squadInjured => '회복 중인 곤충이 있어요 — 회복실에서 회복하거나 다른 곤충으로 바꿔 주세요';
@@ -5314,7 +5288,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get trainingResetDone => '훈련을 초기화했어요';
 
   @override
-  String get squadTraining => '훈련 중인 곤충은 출정할 수 없어요';
+  String get squadTraining => '훈련 중인 곤충은 출전할 수 없어요';
 
   @override
   String get duelMiss => '빗나감!';
@@ -5370,7 +5344,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get boardDemoteLine => '▼ 이 아래로 강등 구간';
 
   @override
-  String get squadAutoFilled => '출정 곤충을 자동으로 채웠어요. 확인하고 전투 시작을 다시 눌러 주세요';
+  String get squadAutoFilled => '출전 곤충을 자동으로 채웠어요. 확인하고 전투 시작을 다시 눌러 주세요';
 
   @override
   String get battleSeasonClosedShort => '시즌 종료';
@@ -6540,7 +6514,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String duelPickDeployed(int n) {
-    return '출정 중 · $n번';
+    return '출전 중 · $n번';
   }
 
   @override
@@ -6800,7 +6774,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String fairyOverflowToast(String n, String dust) {
-    return '요정함이 가득 차 알 $n개가 요정 가루 $dust로 바뀌었어요';
+    return '요정함이 가득 차 알 $n개가 요정 가루 $dust개로 바뀌었어요';
   }
 
   @override
@@ -6810,12 +6784,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String fairyMergeInvestedConfirm(String n, String dust) {
-    return '레벨을 올린 요정 $n마리가 재료로 들어가요. 쓴 가루 중 $dust를 돌려받아요. 합성할까요?';
+    return '레벨을 올린 요정 $n마리가 재료로 들어가요. 쓴 가루 중 $dust개를 돌려받아요. 합성할까요?';
   }
 
   @override
   String fairyMergeRefund(String dust) {
-    return '요정 가루 $dust를 돌려받았어요';
+    return '요정 가루 $dust개를 돌려받았어요';
   }
 
   @override
@@ -6836,7 +6810,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String fairyReleaseBulkConfirm(String n, String dust) {
-    return '$n개를 분해해 요정 가루 $dust를 받아요.\n되돌릴 수 없어요.';
+    return '$n개를 분해해 요정 가루 $dust개를 받아요.\n되돌릴 수 없어요.';
   }
 
   @override
@@ -6871,7 +6845,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String fairyAutoReleaseToast(String n, String dust) {
-    return '알 $n개를 자동 분해해 요정 가루 $dust를 받았어요';
+    return '알 $n개를 자동 분해해 요정 가루 $dust개를 받았어요';
   }
 
   @override
@@ -7048,14 +7022,14 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get breedingExpandTitle => '짝짓기 슬롯 확장';
+  String get breedingExpandTitle => '짝짓기 칸 확장';
 
   @override
   String get incubatorExpandTitle => '부화기 확장';
 
   @override
   String slotExpandConfirm(int jelly) {
-    return '젤리 $jelly개로 슬롯을 1칸 늘릴까요?';
+    return '젤리 $jelly개로 칸을 1개 늘릴까요?';
   }
 
   @override
@@ -7938,7 +7912,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get bugRarityHelp =>
-      '곤충마다 따로 정해지는 희귀도예요. 같은 종이어도 일반부터 전설까지 나와요. 희귀할수록 부화·짝짓기가 오래 걸리지만, 펫 효과·펫 패시브·결투 능력치가 크고 정수로 바꿀 때 더 많이 받아요.\n\n희귀도는 보석(◆) 색으로, 개체 등급은 이름표로 보여요 — 이름은 같아도 다른 것이에요.';
+      '곤충마다 따로 정해지는 희귀도예요. 같은 종이어도 일반부터 전설까지 나와요. 희귀할수록 부화·짝짓기가 오래 걸리지만, 펫 효과·펫 패시브·결투 능력치가 크고 추출할 때 양분·정수도 더 많이 나와요.\n\n희귀도는 보석(◆) 색으로, 개체 등급은 이름표로 보여요 — 이름은 같아도 다른 것이에요.';
 
   @override
   String igSpeciesRarity(String grade) {
@@ -8058,10 +8032,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get igVaultTitle => '양분·정수 통';
 
   @override
-  String get igVaultButton => '정수';
+  String get igVaultButton => '양분·정수';
 
   @override
-  String get igVaultEmpty => '아직 정수가 없어요. 곤충을 정수로 바꿔 모아요.';
+  String get igVaultEmpty => '아직 비어 있어요. 곤충을 추출하면 양분과 정수가 여기에 모여요.';
 
   @override
   String get igVaultHint => '양분은 희귀도, 정수는 등급을 올릴 때 써요(같은 종만)';
@@ -8246,7 +8220,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guidePotentialBodyGrade(int perGrade) {
-    return '등급이 높을수록 능력치가 좋고 훈련 포인트가 많아져요(한 단계마다 $perGrade점). 같은 종 곤충을 정수로 바꿔 모은 뒤 등급 올리기로 한 단계씩 올려요. 올릴 때마다 능력치 품질을 다시 굴려 더 좋은 쪽이 남아요.';
+    return '등급이 높을수록 능력치가 좋고 훈련 포인트가 많아져요(한 단계마다 $perGrade점). 같은 종 곤충을 추출해 정수를 모은 뒤 등급 올리기로 한 단계씩 올려요. 올릴 때마다 능력치 품질을 다시 굴려 더 좋은 쪽이 남아요.';
   }
 
   @override
@@ -8268,7 +8242,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get bugLockedToastGrade => '잠갔어요 — 정수·분해로 쓰지 않아요';
+  String get bugLockedToastGrade => '잠갔어요 — 먹이기·추출·분해에 쓰지 않아요';
 
   @override
   String get trainPtNoPointsGrade => '남은 포인트가 없어요 — 수련·돌파·등급 올리기로 늘어나요';
@@ -8501,7 +8475,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guideAuraBody =>
-      '종마다 결투 역할(공격형·방어형·체력형)이 있어요. 3마리 결투(리그·방어팀·길드전)에 나간 곤충마다 팀 전체의 역할 능력치를 올려 줘요(대회에는 없어요).';
+      '종마다 결투 역할(공격형·방어형·체력형)이 있어요. 3마리 결투에 나간 곤충마다 팀 전체의 역할 능력치를 올려 줘요(대회에는 없어요).';
 
   @override
   String guideAuraSize(String base, String perPoint, String cap) {
@@ -9012,12 +8986,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guideDexBody(String lv) {
-    return '종마다 발견(얻어 봄)·정복(수련 $lv레벨까지 키움)·이색(이색 개체를 얻음) 세 칸이 있고, 셋을 다 채우면 수집완료(👑)예요. 곤충을 분해하거나 정수로 바꿔도 기록은 남아요.';
+    return '종마다 발견(얻어 봄)·정복(수련 $lv레벨까지 키움)·이색(이색 개체를 얻음) 세 칸이 있고, 셋을 다 채우면 수집완료(👑)예요. 곤충을 분해하거나 추출해도 기록은 남아요.';
   }
 
   @override
   String guideDexReward(String atk, String hp, String gold, String bosses) {
-    return '발견·정복 종 수가 늘면 젤리·골드 보상을 받아요. 정복한 종마다 공격 +$atk·체력 +$hp, 발견한 종마다 골드 +$gold가 영구로 붙어요. 보스 수집은 난이도마다 따로 세고(모두 $bosses마리), 모을수록 젤리·화석을 받아요.';
+    return '도감을 20종까지 채우는 동안 골드·화석 보상을 받고, 20종을 다 채우면 젤리도 받아요. 정복한 종마다 공격 +$atk·체력 +$hp, 발견한 종마다 골드 +$gold가 영구로 붙어요(20종까지). 보스 수집은 난이도마다 따로 세요. 모을수록 화석을 받고, $bosses마리를 모두 모으면 젤리도 받아요.';
   }
 
   @override
@@ -9955,7 +9929,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tabTourStorageGrid =>
-      '잡은 곤충이에요. 누르면 펫 장착, 같은 종 먹이기(희귀도 올리기), 분해를 할 수 있어요.';
+      '잡은 곤충이에요. 누르면 펫 장착, 먹이기(희귀도 올리기), 추출(양분·정수 모으기), 분해를 할 수 있어요.';
 
   @override
   String get tabTourStorageBreed =>
@@ -9971,10 +9945,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tabTourBattleSquad =>
-      '출정 곤충 3칸이에요. 성충을 넣어 팀을 짜요 — 순서대로 1·2·3판에 나가요.';
+      '출전 곤충 3칸이에요. 성충을 넣어 팀을 짜요 — 순서대로 1·2·3판에 나가요.';
 
   @override
-  String get tabTourBattleStart => '전투 시작 — 같은 리그에서 상대를 골라 결투해요. 이기면 점수를 얻어요.';
+  String get tabTourBattleStart => '전투 시작 — 같은 리그에서 상대를 골라 결투해요. 이기면 별을 얻어요.';
 
   @override
   String get tabTourBattleRecovery => '회복실 — 결투에서 다친 곤충을 쉬게 해요(젤리로 바로 회복).';
@@ -10091,7 +10065,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String nutPutDone(int n) {
-    return '양분 $n을 넣었어요';
+    return '양분 $n개를 넣었어요';
   }
 
   @override
@@ -10157,21 +10131,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String researchBranchBonus(String cur, int next, String nextPct, int low) {
-    return '가지 보너스 +$cur% · 모든 연구 Lv$next → +$nextPct% (지금 최저 Lv$low)';
+    return '분야 보너스 +$cur% · 모든 연구 Lv$next → +$nextPct% (지금 최저 Lv$low)';
   }
 
   @override
   String researchBranchBonusMax(String cur) {
-    return '가지 보너스 +$cur% 적용 중 · 이 가지를 모두 완성했어요';
+    return '분야 보너스 +$cur% 적용 중 · 이 분야를 모두 완성했어요';
   }
 
   @override
   String get researchBranchBonusDuel =>
-      '결투 능력치(공격·방어·체력·치명·근성)는 가지 보너스를 받지 않아요';
+      '결투 능력치(공격·방어·체력·치명·근성)는 분야 보너스를 받지 않아요';
 
   @override
   String researchSheetBonus(String pct) {
-    return '가지 보너스 +$pct% 포함';
+    return '분야 보너스 +$pct% 포함';
   }
 
   @override
@@ -10194,7 +10168,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String researchBranchStepUp(String branch, int lv, String pct) {
-    return '$branch 가지의 모든 연구가 Lv$lv에 닿았어요! 가지 효과 +$pct%';
+    return '$branch 분야의 모든 연구가 Lv$lv에 닿았어요! 분야 효과 +$pct%';
   }
 
   @override
@@ -10295,7 +10269,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String researchKeystoneNeed(int level, int low) {
-    return '이 가지 연구를 모두 Lv$level 이상으로 올리면 열려요 (지금 가장 낮은 연구 Lv$low)';
+    return '이 분야 연구를 모두 Lv$level 이상으로 올리면 열려요 (지금 가장 낮은 연구 Lv$low)';
   }
 
   @override
@@ -10310,7 +10284,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '추출 창에서 같은 종 곤충을 한 번에 추출할 수 있어요(보호·키운·이색·더 높은 희귀도는 빼요).';
 
   @override
-  String get researchKeyDuelPresetsDesc => '결투 출정 편성을 3벌까지 저장해 두고 한 번에 불러와요.';
+  String get researchKeyDuelPresetsDesc => '결투 출전 편성을 3벌까지 저장해 두고 한 번에 불러와요.';
 
   @override
   String get researchKeyAutoStarDesc =>
@@ -10324,7 +10298,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get researchKeystoneOnLabel => '켜기';
 
   @override
-  String get duelPresetTitle => '출정 프리셋';
+  String get duelPresetTitle => '출전 프리셋';
 
   @override
   String get duelPresetHint => '누르면 불러오고, 길게 누르면 지금 편성을 저장해요';
@@ -10336,7 +10310,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String duelPresetLoaded(int n) {
-    return '프리셋 $n을 불러왔어요';
+    return '$n번 프리셋을 불러왔어요';
   }
 
   @override
@@ -10373,11 +10347,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get whatsNew29Doctrine =>
-      '갈림길 교리 — 연구 Lv10 에 열리는 10짝 중 하나씩 골라요(바꾸면 4시간 뒤 켜짐) · 다른 가지 두 연구가 Lv20 이면 공명';
+      '갈림길 교리 — 분야마다 첫 짝은 연구 Lv5, 나머지는 Lv10에 열리는 10짝에서 하나씩 골라요(바꾸면 4시간 뒤 켜짐) · 다른 가지 두 연구가 Lv20 이면 공명';
 
   @override
   String get whatsNew29Keystone =>
-      '키스톤 — 한 가지 연구를 모두 Lv15 로 올리면 자동 강화·일괄 추출·출정 프리셋·별 강화 자동 시작·매일 무료 자동 받기';
+      '키스톤 — 한 분야 연구를 모두 Lv15 로 올리면 자동 강화·일괄 추출·출전 프리셋·별 강화 자동 시작·매일 무료 자동 받기';
 
   @override
   String get whatsNew29Today =>
@@ -10523,7 +10497,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String fundClaimed(String n) {
-    return '성장 기금 젤리 $n을 받았어요!';
+    return '성장 기금 젤리 $n개를 받았어요!';
   }
 
   @override
@@ -10876,7 +10850,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String skillModTiming(String v) {
-    return '타이밍 보너스 ×$v';
+    return '직접 누를 때만 · 타이밍 보너스 ×$v';
   }
 
   @override
@@ -11377,7 +11351,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get breedOrderHint =>
-      '짝짓기로 낳아 어른벌레까지 키우면 보상을 받아요. 곤충은 그대로 남아요. 부모 둘의 속성·기질이 같으면 자식도 똑같아요.';
+      '짝짓기로 낳아 성충까지 키우면 보상을 받아요. 곤충은 그대로 남아요. 부모 둘의 속성·기질이 같으면 자식도 똑같아요.';
 
   @override
   String get breedOrderClaim => '보상 받기';
@@ -11425,4 +11399,51 @@ class AppLocalizationsKo extends AppLocalizations {
   String boardFewAbyssNone(int n, int min) {
     return '이번 주 심연은 $n명 — $min명 미만이면 순위 보상이 없어요';
   }
+
+  @override
+  String get practiceCounted => '연습 결투도 오늘 결투로 셌어요 (별·부상은 없어요)';
+
+  @override
+  String get practiceCountsNow => '지금은 연습 결투도 결투 상자와 축제에 세요. 순위표에서 상대를 눌러 보세요.';
+
+  @override
+  String get battleNeedBugsHow => '알이 부화기에서 깨어 성충이 되면 결투에 나갈 수 있어요';
+
+  @override
+  String get battleGoStorage => '채집함에서 보기';
+
+  @override
+  String get todayGo => '가기';
+
+  @override
+  String get tierBonusOnlyUsed => '첫 구매 2배를 이미 받은 팩에 붙어요';
+
+  @override
+  String get gachaDrawFree => '1번 뽑기 · 첫 1회 무료';
+
+  @override
+  String get whatsNew30Hatch => '자동 부화 — 알이 저절로 들어가 부화해요. 새로 부화한 곤충은 한 번에 정리해요';
+
+  @override
+  String get whatsNew30Bugs =>
+      '새 곤충 10종 · 이번 주 곤충 · 도감 세트 보너스 · 처음 잡은 보스가 알을 줘요';
+
+  @override
+  String get whatsNew30Boss => '월드 보스 — 매주 모두 함께 거대 보스를 공격하고 상자를 나눠 받아요';
+
+  @override
+  String get whatsNew30Festival => '숲 축제에서 도토리를 모으고, 하루 결투 3번으로 결투 상자를 열어요';
+
+  @override
+  String get whatsNew30Skill => '스킬 — 목표 스킬 · 타이밍 보너스 · 연계 · 갈림길 · 보스 세트';
+
+  @override
+  String get whatsNew30Fairy => '요정 — 심부름 · 유대 · 도우미 · 눌러서 쓰는 요정 스킬';
+
+  @override
+  String get whatsNew30Growth => '강화 갈림길 · 심연 축복 · 연구 방법과 목표 · 끝난 연구는 저절로 적용돼요';
+
+  @override
+  String get whatsNew30Change =>
+      '바뀐 점 — 사냥에서 떨어지는 알이 줄었어요 · 선물과 하루 보상의 골드가 줄고 사냥터가 빨라졌어요 · 결투 연구 효과가 낮아지고 리그가 3개가 됐어요';
 }

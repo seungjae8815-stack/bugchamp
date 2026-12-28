@@ -325,27 +325,6 @@ class KeepWordsKo extends AppLocalizationsKo {
       keepWords(super.whatsNewSubtitle(version));
 
   @override
-  String get whatsNew28Kotk => keepWords(super.whatsNew28Kotk);
-
-  @override
-  String get whatsNew28Feed => keepWords(super.whatsNew28Feed);
-
-  @override
-  String get whatsNew28Upgrade => keepWords(super.whatsNew28Upgrade);
-
-  @override
-  String get whatsNew28Abyss => keepWords(super.whatsNew28Abyss);
-
-  @override
-  String get whatsNew28Fun => keepWords(super.whatsNew28Fun);
-
-  @override
-  String get whatsNew28Shop => keepWords(super.whatsNew28Shop);
-
-  @override
-  String get whatsNew28Dex => keepWords(super.whatsNew28Dex);
-
-  @override
   String get whatsNewAvatar => keepWords(super.whatsNewAvatar);
 
   @override
@@ -667,7 +646,8 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get notifOfflineTitle => keepWords(super.notifOfflineTitle);
 
   @override
-  String get notifOfflineBody => keepWords(super.notifOfflineBody);
+  String notifOfflineBody(String hours) =>
+      keepWords(super.notifOfflineBody(hours));
 
   @override
   String get giftNone => keepWords(super.giftNone);
@@ -5413,4 +5393,43 @@ class KeepWordsKo extends AppLocalizationsKo {
   @override
   String boardFewAbyssNone(int n, int min) =>
       keepWords(super.boardFewAbyssNone(n, min));
+
+  @override
+  String get practiceCounted => keepWords(super.practiceCounted);
+
+  @override
+  String get practiceCountsNow => keepWords(super.practiceCountsNow);
+
+  @override
+  String get battleNeedBugsHow => keepWords(super.battleNeedBugsHow);
+
+  @override
+  String get tierBonusOnlyUsed => keepWords(super.tierBonusOnlyUsed);
+
+  @override
+  String get gachaDrawFree => keepWords(super.gachaDrawFree);
+
+  @override
+  String get whatsNew30Hatch => keepWords(super.whatsNew30Hatch);
+
+  @override
+  String get whatsNew30Bugs => keepWords(super.whatsNew30Bugs);
+
+  @override
+  String get whatsNew30Boss => keepWords(super.whatsNew30Boss);
+
+  @override
+  String get whatsNew30Festival => keepWords(super.whatsNew30Festival);
+
+  @override
+  String get whatsNew30Skill => keepWords(super.whatsNew30Skill);
+
+  @override
+  String get whatsNew30Fairy => keepWords(super.whatsNew30Fairy);
+
+  @override
+  String get whatsNew30Growth => keepWords(super.whatsNew30Growth);
+
+  @override
+  String get whatsNew30Change => keepWords(super.whatsNew30Change);
 }

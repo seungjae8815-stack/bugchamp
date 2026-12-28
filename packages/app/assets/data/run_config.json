@@ -441,15 +441,15 @@
   "attack": {
    "50": [
     {"id": "a", "name": {"ko": "무리 사냥꾼", "en": "Pack Hunter", "ja": "群れ狩り"}, "desc": {"ko": "일반 몬스터 체력 −6%", "en": "Enemy HP −6%", "ja": "通常モンスターの体力 −6%"}, "mult": {"monsterHp": 0.94}},
-    {"id": "b", "name": {"ko": "보스 사냥꾼", "en": "Boss Hunter", "ja": "ボス狩り"}, "desc": {"ko": "보스 체력 −6% · 최대 체력 −5%", "en": "Boss HP −6% · max HP −5%", "ja": "ボスの体力 −6% · 最大体力 −5%"}, "mult": {"bossHp": 0.94, "maxHp": 0.95}}
+    {"id": "b", "name": {"ko": "보스 사냥꾼", "en": "Boss Hunter", "ja": "ボス狩り"}, "desc": {"ko": "보스 체력 −6% · 최대 체력 −2%", "en": "Boss HP −6% · max HP −2%", "ja": "ボスの体力 −6% · 最大体力 −2%"}, "mult": {"bossHp": 0.94, "maxHp": 0.98}}
    ],
    "100": [
     {"id": "a", "name": {"ko": "무리 사냥꾼", "en": "Pack Hunter", "ja": "群れ狩り"}, "desc": {"ko": "일반 몬스터 체력 −9%", "en": "Enemy HP −9%", "ja": "通常モンスターの体力 −9%"}, "mult": {"monsterHp": 0.91}},
-    {"id": "b", "name": {"ko": "보스 사냥꾼", "en": "Boss Hunter", "ja": "ボス狩り"}, "desc": {"ko": "보스 체력 −9% · 최대 체력 −8%", "en": "Boss HP −9% · max HP −8%", "ja": "ボスの体力 −9% · 最大体力 −8%"}, "mult": {"bossHp": 0.91, "maxHp": 0.92}}
+    {"id": "b", "name": {"ko": "보스 사냥꾼", "en": "Boss Hunter", "ja": "ボス狩り"}, "desc": {"ko": "보스 체력 −9% · 최대 체력 −3%", "en": "Boss HP −9% · max HP −3%", "ja": "ボスの体力 −9% · 最大体力 −3%"}, "mult": {"bossHp": 0.91, "maxHp": 0.97}}
    ],
    "150": [
     {"id": "a", "name": {"ko": "무리 사냥꾼", "en": "Pack Hunter", "ja": "群れ狩り"}, "desc": {"ko": "일반 몬스터 체력 −12%", "en": "Enemy HP −12%", "ja": "通常モンスターの体力 −12%"}, "mult": {"monsterHp": 0.88}},
-    {"id": "b", "name": {"ko": "보스 사냥꾼", "en": "Boss Hunter", "ja": "ボス狩り"}, "desc": {"ko": "보스 체력 −12% · 최대 체력 −11%", "en": "Boss HP −12% · max HP −11%", "ja": "ボスの体力 −12% · 最大体力 −11%"}, "mult": {"bossHp": 0.88, "maxHp": 0.89}}
+    {"id": "b", "name": {"ko": "보스 사냥꾼", "en": "Boss Hunter", "ja": "ボス狩り"}, "desc": {"ko": "보스 체력 −12% · 최대 체력 −4%", "en": "Boss HP −12% · max HP −4%", "ja": "ボスの体力 −12% · 最大体力 −4%"}, "mult": {"bossHp": 0.88, "maxHp": 0.96}}
    ]
   },
   "maxHp": {
@@ -469,15 +469,15 @@
   "defense": {
    "50": [
     {"id": "a", "name": {"ko": "무리 갑옷", "en": "Pack Armor", "ja": "群れの鎧"}, "desc": {"ko": "일반 몬스터에게 받는 피해 −6%", "en": "Damage from normal enemies −6%", "ja": "通常モンスターから受ける被害 −6%"}, "mult": {"mobThreat": 0.94}},
-    {"id": "b", "name": {"ko": "보스 갑옷", "en": "Boss Armor", "ja": "ボスの鎧"}, "desc": {"ko": "보스에게 받는 피해 −6% · 공격력 −5%", "en": "Damage from bosses −6% · attack −5%", "ja": "ボスから受ける被害 −6% · 攻撃力 −5%"}, "mult": {"bossThreat": 0.94, "attack": 0.95}}
+    {"id": "b", "name": {"ko": "보스 갑옷", "en": "Boss Armor", "ja": "ボスの鎧"}, "desc": {"ko": "보스에게 받는 피해 −6% · 공격력 −2%", "en": "Damage from bosses −6% · attack −2%", "ja": "ボスから受ける被害 −6% · 攻撃力 −2%"}, "mult": {"bossThreat": 0.94, "attack": 0.98}}
    ],
    "100": [
     {"id": "a", "name": {"ko": "무리 갑옷", "en": "Pack Armor", "ja": "群れの鎧"}, "desc": {"ko": "일반 몬스터에게 받는 피해 −9%", "en": "Damage from normal enemies −9%", "ja": "通常モンスターから受ける被害 −9%"}, "mult": {"mobThreat": 0.91}},
-    {"id": "b", "name": {"ko": "보스 갑옷", "en": "Boss Armor", "ja": "ボスの鎧"}, "desc": {"ko": "보스에게 받는 피해 −9% · 공격력 −8%", "en": "Damage from bosses −9% · attack −8%", "ja": "ボスから受ける被害 −9% · 攻撃力 −8%"}, "mult": {"bossThreat": 0.91, "attack": 0.92}}
+    {"id": "b", "name": {"ko": "보스 갑옷", "en": "Boss Armor", "ja": "ボスの鎧"}, "desc": {"ko": "보스에게 받는 피해 −9% · 공격력 −3%", "en": "Damage from bosses −9% · attack −3%", "ja": "ボスから受ける被害 −9% · 攻撃力 −3%"}, "mult": {"bossThreat": 0.91, "attack": 0.97}}
    ],
    "150": [
     {"id": "a", "name": {"ko": "무리 갑옷", "en": "Pack Armor", "ja": "群れの鎧"}, "desc": {"ko": "일반 몬스터에게 받는 피해 −12%", "en": "Damage from normal enemies −12%", "ja": "通常モンスターから受ける被害 −12%"}, "mult": {"mobThreat": 0.88}},
-    {"id": "b", "name": {"ko": "보스 갑옷", "en": "Boss Armor", "ja": "ボスの鎧"}, "desc": {"ko": "보스에게 받는 피해 −12% · 공격력 −11%", "en": "Damage from bosses −12% · attack −11%", "ja": "ボスから受ける被害 −12% · 攻撃力 −11%"}, "mult": {"bossThreat": 0.88, "attack": 0.89}}
+    {"id": "b", "name": {"ko": "보스 갑옷", "en": "Boss Armor", "ja": "ボスの鎧"}, "desc": {"ko": "보스에게 받는 피해 −12% · 공격력 −4%", "en": "Damage from bosses −12% · attack −4%", "ja": "ボスから受ける被害 −12% · 攻撃力 −4%"}, "mult": {"bossThreat": 0.88, "attack": 0.96}}
    ]
   },
   "reward": {
@@ -816,9 +816,9 @@
   {"id":"boss11","kind":"bosses","goal":11,"title":{"ko":"보스 사냥꾼","en":"Boss Hunter","ja":"ボスハンター"},"desc":{"ko":"보스 11마리 수집","en":"Collect 11 bosses","ja":"ボス11体を収集"}},
   {"id":"boss22","kind":"bosses","goal":22,"title":{"ko":"보스 토벌대","en":"Boss Slayer","ja":"ボス討伐隊"},"desc":{"ko":"보스 22마리 수집","en":"Collect 22 bosses","ja":"ボス22体を収集"}},
   {"id":"boss44","kind":"bosses","goal":44,"title":{"ko":"보스 정복자","en":"Boss Conqueror","ja":"ボス征服者"},"desc":{"ko":"보스 44마리 수집","en":"Collect all 44 bosses","ja":"ボス44体を収集"}},
-  {"id":"tier1","kind":"tier","goal":1,"title":{"ko":"보통의 도전자","en":"Normal Challenger","ja":"ノーマル挑戦者"},"desc":{"ko":"보통 난이도 진입","en":"Reach Normal","ja":"ノーマルに到達"}},
-  {"id":"tier2","kind":"tier","goal":2,"title":{"ko":"어려움 돌파자","en":"Hard Breaker","ja":"ハード突破者"},"desc":{"ko":"어려움 난이도 진입","en":"Reach Hard","ja":"ハードに到達"}},
-  {"id":"tier3","kind":"tier","goal":3,"title":{"ko":"극한의 채집가","en":"Extreme Collector","ja":"極限の採集家"},"desc":{"ko":"극한 난이도 진입","en":"Reach Extreme","ja":"エクストリームに到達"}},
+  {"id":"tier1","kind":"tier","goal":1,"title":{"ko":"보통의 도전자","en":"Normal Challenger","ja":"「ふつう」の挑戦者"},"desc":{"ko":"보통 난이도 진입","en":"Reach Normal","ja":"「ふつう」に到達"}},
+  {"id":"tier2","kind":"tier","goal":2,"title":{"ko":"어려움 돌파자","en":"Hard Breaker","ja":"「むずかしい」の突破者"},"desc":{"ko":"어려움 난이도 진입","en":"Reach Hard","ja":"「むずかしい」に到達"}},
+  {"id":"tier3","kind":"tier","goal":3,"title":{"ko":"극한의 채집가","en":"Extreme Collector","ja":"極限の採集家"},"desc":{"ko":"극한 난이도 진입","en":"Reach Extreme","ja":"「極限」に到達"}},
   {"id":"abyss10","kind":"abyss","goal":10,"title":{"ko":"심연 입문","en":"Abyss Novice","ja":"深淵入門"},"desc":{"ko":"심연 10층","en":"Abyss floor 10","ja":"深淵10階"}},
   {"id":"abyss50","kind":"abyss","goal":50,"title":{"ko":"심연 탐험가","en":"Abyss Explorer","ja":"深淵の探検家"},"desc":{"ko":"심연 50층","en":"Abyss floor 50","ja":"深淵50階"}},
   {"id":"abyss100","kind":"abyss","goal":100,"title":{"ko":"심연의 지배자","en":"Lord of the Abyss","ja":"深淵の支配者"},"desc":{"ko":"심연 100층","en":"Abyss floor 100","ja":"深淵100階"}},

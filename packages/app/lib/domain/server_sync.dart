@@ -83,7 +83,10 @@ Future<void> _syncSaveLocked({
       debugPrint('[sync] 로컬이 더 진행됨 — 서버 채택을 건너뛴다');
       // 횟수는 서버 것까지 이어 센다 — 서버는 횟수를 줄이지 않아서, 안 맞추면 이 기기 내용이 다른 기기가
       // 남긴 큰 횟수로 저장되고 다음 동점 판정에서 이 기기의 새 변경이 "옛 것"으로 진다.
-      await ctrl.catchUpSaveRev((remote['rev'] as num?)?.toInt() ?? 0);
+      await ctrl.catchUpSaveRev(
+        (remote['rev'] as num?)?.toInt() ?? 0,
+        createdAt: DateTime.tryParse('${remote['createdAt']}')?.toUtc(),
+      );
       // 다음 주기 업로드가 서버를 따라잡게 둔다(여기서 올리면 중복 경로가 된다).
       return;
     }

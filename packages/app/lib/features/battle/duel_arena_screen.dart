@@ -557,7 +557,7 @@ class _DuelArenaScreenState extends State<DuelArenaScreen>
           ],
           Text(
             widget.practice
-                ? l.practiceNoReward
+                ? (s.offers != null ? l.practiceCounted : l.practiceNoReward)
                 : l.duelTrophy(
                     s.trophyDelta >= 0
                         ? '+${s.trophyDelta}'

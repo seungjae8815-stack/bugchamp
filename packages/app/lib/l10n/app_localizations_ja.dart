@@ -958,33 +958,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whatsNewOk => 'OK';
 
   @override
-  String get whatsNew28Kotk =>
-      '王中王戦 — 毎週昆虫1匹で戦うハードモードのトーナメント（ホームのバナー）。優勝するとゼリー・素材・黄金の王冠、優勝できなければその昆虫は標本になります';
-
-  @override
-  String get whatsNew28Feed =>
-      '食べさせる — 同じ種の昆虫・同じ種類の妖精を食べさせると養分がたまり、希少度・等級が上がります（エッセンスへの変換は食べさせるに統合されました）';
-
-  @override
-  String get whatsNew28Upgrade =>
-      '強化 — 覚醒（決まったレベルでおまけレベル）・大成功・効果プレビューとおすすめ・Lv.50まではゴールドだけで上がります';
-
-  @override
-  String get whatsNew28Abyss => '深淵 — 毎週変わる変異・深淵の結晶で刻印と強化上限突破・深淵胞子で研究所の「深淵」研究';
-
-  @override
-  String get whatsNew28Fun =>
-      '週末イベント・実績と称号・種ごとのサイズランキング・ランキングから練習決闘・標本ケース（図鑑の隣）';
-
-  @override
-  String get whatsNew28Shop =>
-      'ゼリーパックはパックごとに初回購入2倍・即時孵化/産卵/突破は初回無料・最初の5回の孵化は最大5分';
-
-  @override
-  String get whatsNew28Dex =>
-      '図鑑のゼリーは発見・征服・色違い・ボス収集をそれぞれすべて埋めると10個ずつに変わりました（途中のゴールド・化石はそのまま）';
-
-  @override
   String get whatsNewAvatar =>
       'プロフィール画像 — ホーム左上の肖像 → カードの画像をタップして21種から選べます(チャット・ランキング・決闘・大会に表示)';
 
@@ -1011,7 +984,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whatsNewTrainEqual => '訓練ポイントはすべての虫が同じ基準(最大102)になりました';
 
   @override
-  String get whatsNewSkillUnlock => '万能かけらでスキル解放 · 蛹の防壁がレベルごとに長くなります';
+  String get whatsNewSkillUnlock => '万能のかけらでスキル解放 · 蛹の防壁がレベルごとに長くなります';
 
   @override
   String zoneKillsLabel(int n, int m) {
@@ -1813,7 +1786,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get notifOfflineTitle => '放置報酬がいっぱいです 🐛';
 
   @override
-  String get notifOfflineBody => '8時間分が貯まりました。ログインして受け取りましょう！';
+  String notifOfflineBody(String hours) {
+    return '$hours時間分が貯まりました。ログインして受け取りましょう！';
+  }
 
   @override
   String get giftNone => 'まだ届いたギフトはありません。プレイしていると届きます！';
@@ -1876,8 +1851,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsReset => 'ゲームデータ初期化';
 
   @override
-  String get settingsResetConfirm =>
-      'すべての進行状況（虫・通貨・強化・ステージ）が削除されます。本当に初期化しますか？';
+  String get settingsResetConfirm => 'すべての進行状況（虫・通貨・強化・狩り場）が削除されます。本当に初期化しますか？';
 
   @override
   String get settingsResetDone => '初期化しました';
@@ -2211,7 +2185,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String hatchTidyDone(String n, String ups) {
-    return '$n匹を整理しました · レア度が上がった虫 $ups匹';
+    return '$n匹を整理しました · 希少度が上がった虫 $ups匹';
   }
 
   @override
@@ -2427,10 +2401,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'お題をこなしてどんぐりを集め、交換所で交換しましょう。お題は毎日0時(韓国時間)に更新されます。余ったどんぐりは次のお祭りに持ち越せません。';
 
   @override
-  String get festivalTasks => '今日のお題';
+  String get festivalTasks => 'お祭りのお題';
 
   @override
-  String get festivalShop => '交換所';
+  String get festivalShop => 'どんぐり交換所';
 
   @override
   String festivalStock(int n) {
@@ -2914,7 +2888,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get materialSapDesc => '固まって結晶になった樹液。上級ステータス強化の追加コストと訓練ポイント・突破に使われます。';
 
   @override
-  String get materialJellyDesc => '特別なプレミアム通貨。ショップのクラフト（オールインワン薬）と特別商品に使われます。';
+  String get materialJellyDesc => '特別な通貨です。卵・スキルのガチャ、枠の拡張、待ち時間の短縮に使います。';
 
   @override
   String get materialFossil => '化石のかけら';
@@ -3053,7 +3027,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tierNextBody =>
-      'ステージ・レベル・強化・ゴールド・素材が最初に戻ります。\n\n昆虫・装備・図鑑・ゼリー・スキルはそのまま残ります。\n\nランキングは難易度が優先です — 難易度を上げるとレベルが低くても上位になります。\n\nモンスターがずっと強くなります。';
+      '狩り場・レベル・強化・ゴールド・素材が最初に戻ります。\n\n昆虫・装備・図鑑・ゼリー・スキルはそのまま残ります。\n\nランキングは難易度が優先です — 難易度を上げるとレベルが低くても上位になります。\n\nモンスターがずっと強くなります。';
 
   @override
   String get tierNextGo => '進む';
@@ -4089,7 +4063,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String skillGradeUpHint(String grade, String n) {
-    return '使っていないかけらで$gradeの万能かけらが$n個作れます！';
+    return '使っていないかけらで$gradeの万能のかけらが$n個作れます！';
   }
 
   @override
@@ -4371,7 +4345,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String forgeStrikeLocked(int n) {
-    return 'チャプター$nが必要';
+    return '狩り場$nが必要';
   }
 
   @override
@@ -4646,7 +4620,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get forgeStoppedOnHit => '目当ての装備が出ました';
 
   @override
-  String get forgeStrikeAutoHint => 'チャプターを進めると自動で増えます';
+  String get forgeStrikeAutoHint => '狩り場をクリアするたびに自動で増えます';
 
   @override
   String get forgeFiltered => '条件に合わず、星素材にするか売却しました';
@@ -7926,7 +7900,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get bugRarityHelp =>
-      '虫ごとに決まる希少度です。同じ種でも一般から伝説まで出ます。珍しいほど孵化・ペアリングに時間がかかりますが、ペット効果・ペットパッシブ・決闘の能力が高く、エッセンスに変えると多くもらえます。\n\n希少度は宝石(◆)の色、個体等級は名札で表示します — 名前は同じでも別のものです。';
+      '虫ごとに決まる希少度です。同じ種でも一般から伝説まで出ます。珍しいほど孵化・ペアリングに時間がかかりますが、ペット効果・ペットパッシブ・決闘の能力が高く、抽出すると養分・エッセンスも多くもらえます。\n\n希少度は宝石(◆)の色、個体等級は名札で表示します — 名前は同じでも別のものです。';
 
   @override
   String igSpeciesRarity(String grade) {
@@ -8049,7 +8023,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get igVaultButton => 'エッセンス';
 
   @override
-  String get igVaultEmpty => 'まだエッセンスがありません。昆虫をエッセンスにして集めましょう。';
+  String get igVaultEmpty => 'まだ空です。昆虫を抽出すると養分とエッセンスがここに集まります。';
 
   @override
   String get igVaultHint => '養分は希少度、エッセンスは等級アップに使います(同じ種のみ)';
@@ -8234,7 +8208,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guidePotentialBodyGrade(int perGrade) {
-    return '等級が高いほど能力値が良く、訓練ポイントが増えます（1段階ごとに${perGrade}pt）。同じ種の虫をエッセンスに変えて集め、等級上げで1段階ずつ上げます。上げるたびに能力値品質を振り直し、良いほうが残ります。';
+    return '等級が高いほど能力値が良く、訓練ポイントが増えます（1段階ごとに${perGrade}pt）。同じ種の虫を抽出してエッセンスを集め、等級上げで1段階ずつ上げます。上げるたびに能力値品質を振り直し、良いほうが残ります。';
   }
 
   @override
@@ -8256,7 +8230,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get bugLockedToastGrade => 'ロックしました — エッセンス化・分解に使いません';
+  String get bugLockedToastGrade => 'ロックしました — 食べさせる・抽出・分解には使いません';
 
   @override
   String get trainPtNoPointsGrade => '残りポイントがありません — 修練・突破・等級上げで増えます';
@@ -8488,7 +8462,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guideAuraBody =>
-      '種ごとに決闘の役割（攻撃型・防御型・体力型）があります。3匹の決闘（リーグ・防衛チーム・ギルド戦）に出た虫ごとにチーム全体の役割の能力が上がります（大会にはありません）。';
+      '種ごとに決闘の役割（攻撃型・防御型・体力型）があります。3匹の決闘に出た虫ごとにチーム全体の役割の能力が上がります（大会にはありません）。';
 
   @override
   String guideAuraSize(String base, String perPoint, String cap) {
@@ -8998,12 +8972,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guideDexBody(String lv) {
-    return '種ごとに発見（入手した）・制覇（修練$lvレベルまで育てた）・色違い（色違い個体を入手した）の3つがあり、すべて埋めると収集完了（👑）です。昆虫を分解したりエッセンスに変えても記録は残ります。';
+    return '種ごとに発見（入手した）・制覇（修練$lvレベルまで育てた）・色違い（色違い個体を入手した）の3つがあり、すべて埋めると収集完了（👑）です。昆虫を分解したり抽出しても記録は残ります。';
   }
 
   @override
   String guideDexReward(String atk, String hp, String gold, String bosses) {
-    return '発見・制覇した種の数が増えるとゼリー・ゴールドの報酬がもらえます。制覇した種ごとに攻撃+$atk・体力+$hp、発見した種ごとにゴールド+$goldが永久に付きます。ボス収集は難易度ごとに別に数え（全$bosses体）、集めるほどゼリー・化石がもらえます。';
+    return '図鑑を20種まで埋める間にゴールド・化石がもらえ、20種すべて埋めるとゼリーももらえます。制覇した種ごとに攻撃+$atk・体力+$hp、発見した種ごとにゴールド+$goldが永久に付きます（20種まで）。ボス収集は難易度ごとに別に数えます。集めるほど化石がもらえ、全$bosses体を集めるとゼリーももらえます。';
   }
 
   @override
@@ -9939,7 +9913,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tabTourStorageGrid =>
-      '捕まえた昆虫です。タップするとペット装備、同じ種を食べさせる（希少度アップ）、分解ができます。';
+      '捕まえた昆虫です。タップするとペット装備、食べさせる（希少度アップ）、抽出（養分・エッセンス）、分解ができます。';
 
   @override
   String get tabTourStorageBreed =>
@@ -9955,7 +9929,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabTourBattleSquad => '出陣の3枠です。成虫を入れてチームを組みます — 順番に1・2・3戦目に出ます。';
 
   @override
-  String get tabTourBattleStart => '戦闘開始 — 同じリーグの相手を選んで決闘します。勝つとポイントがもらえます。';
+  String get tabTourBattleStart => '戦闘開始 — 同じリーグの相手を選んで決闘します。勝つと星がもらえます。';
 
   @override
   String get tabTourBattleRecovery => '回復室 — 決闘でけがをした昆虫を休ませます（ゼリーですぐ回復）。';
@@ -9983,7 +9957,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabTourSkillSweep => '掃討 — 倒したことのあるボスのかけらをすぐ受け取ります。1日3回無料。';
 
   @override
-  String get tabTourSkillGrade => '昇級 — 余ったかけら10個を1つ上の万能かけら1個に変えます。';
+  String get tabTourSkillGrade => '昇級 — 余ったかけら10個を1つ上の万能のかけら1個に変えます。';
 
   @override
   String get tabTourSkillShards => '持っているスキルのかけらです。スキルの解放・強化に使います。';
@@ -10169,7 +10143,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String researchBranchStepUp(String branch, int lv, String pct) {
-    return '$branch分野の全研究がLv$lvに到達!分野効果 +$pct%';
+    return '$branch分野の全研究がLv$lvに到達！分野効果 +$pct%';
   }
 
   @override
@@ -10348,7 +10322,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get whatsNew29Doctrine =>
-      '分かれ道の教え — 研究Lv10で開く10ペアから一つずつ選びます（切り替えは4時間後に有効）・別分野の研究2つがLv20で共鳴';
+      '分かれ道の教え — 分野ごとに最初は研究Lv5、残りはLv10で開く10ペアから一つずつ選びます（切り替えは4時間後に有効）・別分野の研究2つがLv20で共鳴';
 
   @override
   String get whatsNew29Keystone =>
@@ -10497,7 +10471,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String fundClaimed(String n) {
-    return '成長基金のゼリー$nを受け取りました！';
+    return '成長基金のゼリー$n個を受け取りました！';
   }
 
   @override
@@ -10848,7 +10822,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String skillModTiming(String v) {
-    return 'タイミングボーナス ×$v';
+    return '自分で押したときのみ・タイミングボーナス ×$v';
   }
 
   @override
@@ -11396,4 +11370,50 @@ class AppLocalizationsJa extends AppLocalizations {
   String boardFewAbyssNone(int n, int min) {
     return '今週の深淵は$n人 — $min人未満だと順位報酬はありません';
   }
+
+  @override
+  String get practiceCounted => '練習決闘も今日の決闘として数えました（星・負傷はなし）';
+
+  @override
+  String get practiceCountsNow => '今は練習決闘も決闘の箱とお祭りに数えます。順位表の相手をタップしてください。';
+
+  @override
+  String get battleNeedBugsHow => '卵が孵化器でかえり、成虫になると決闘に出られます';
+
+  @override
+  String get battleGoStorage => '採集箱で見る';
+
+  @override
+  String get todayGo => '行く';
+
+  @override
+  String get tierBonusOnlyUsed => '初回2倍を受け取り済みのパックに付きます';
+
+  @override
+  String get gachaDrawFree => '1回引く・初回無料';
+
+  @override
+  String get whatsNew30Hatch => '自動孵化 — 卵が自動で入って孵化します。新しい虫はまとめて整理できます';
+
+  @override
+  String get whatsNew30Bugs => '新しい昆虫10種・今週の昆虫・図鑑セットボーナス・ボスを初めて倒すと卵がもらえます';
+
+  @override
+  String get whatsNew30Boss => 'ワールドボス — 毎週みんなで巨大なボスに挑み、宝箱を分け合います';
+
+  @override
+  String get whatsNew30Festival => '森のお祭りでどんぐりを集め、1日3回の決闘で決闘の箱を開けます';
+
+  @override
+  String get whatsNew30Skill => 'スキル — 目標スキル・タイミングボーナス・連係・分かれ道・ボスセット';
+
+  @override
+  String get whatsNew30Fairy => '妖精 — おつかい・きずな・お手伝い・タップで使うスキル';
+
+  @override
+  String get whatsNew30Growth => '強化の分かれ道・深淵の祝福・研究方法と目標・終わった研究は自動で適用されます';
+
+  @override
+  String get whatsNew30Change =>
+      '変更点 — 狩りで落ちる卵が減りました・ギフトと毎日の報酬のゴールドが減り、狩り場は早く進みます・決闘の研究の効果が下がり、リーグは3つになりました';
 }
