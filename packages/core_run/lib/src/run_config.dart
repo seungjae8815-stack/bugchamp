@@ -1063,14 +1063,13 @@ class RunConfig {
         for (final e
             in (((json['upgradeForks'] as Map?)?['lines'] as Map?) ?? const {})
                 .entries)
-          if (UpgradeKind.fromKeyOrNull('${e.key}') case final kind?)
-            kind: {
-              for (final f in (e.value as Map).entries)
-                int.parse('${f.key}'): [
-                  for (final o in f.value as List)
-                    AbyssMutation.fromJson((o as Map).cast<String, dynamic>()),
-                ],
-            },
+          ?UpgradeKind.fromKeyOrNull('${e.key}'): {
+            for (final f in (e.value as Map).entries)
+              int.parse('${f.key}'): [
+                for (final o in f.value as List)
+                  AbyssMutation.fromJson((o as Map).cast<String, dynamic>()),
+              ],
+          },
       },
       upgradeLuckyChance:
           ((json['upgradeLucky'] as Map<String, dynamic>?)?['chance'] as num?)

@@ -628,8 +628,7 @@ class KotkConfig {
     minEntrants: (json['minEntrants'] as num?)?.toInt() ?? 0,
     specimenBonus: {
       for (final e in ((json['specimenBonus'] as Map?) ?? const {}).entries)
-        if (UpgradeKind.fromKeyOrNull('${e.key}') case final k?)
-          k: (e.value as num).toDouble(),
+        ?UpgradeKind.fromKeyOrNull('${e.key}'): (e.value as num).toDouble(),
     },
     specimenCap: (json['specimenCap'] as num?)?.toInt() ?? 0,
     rewards: [
