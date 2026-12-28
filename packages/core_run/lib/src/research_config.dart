@@ -251,6 +251,19 @@ class ResearchCost {
   final int fossil;
 }
 
+/// 연구 방법(2026-12-28 사장님 확정, `research.json → modes`) — 시작할 때 고른다. ⚠️ 열거 순서 = 세이브 값(`rsM`) — 새 항목은 맨 뒤에만.
+enum ResearchMode {
+  normal('normal'),
+  rush('rush'),
+  careful('careful');
+
+  const ResearchMode(this.key);
+  final String key;
+}
+
+/// 연구 방법의 시간·샘플 배율(1 = 그대로).
+typedef ResearchModeMult = ({double time, double samples});
+
 /// 효과 맵 JSON(`{"bossDmg": 0.15, ...}`) → 효과. 모르는 키는 로딩에서 터진다(오타가 조용히 사라지지 않게).
 Map<ResearchEffect, double> _fxMap(Object? raw) => {
   for (final e in ((raw as Map?) ?? const {}).entries)
@@ -402,7 +415,40 @@ class ResearchConfig {
     this.resonanceLevel = 0,
     this.keystones = const [],
     this.keystoneLevel = 0,
+    this.modes = const {},
   });
+
+  /// 연구 방법별 배율 — 없는 방법은 고를 수 없다([modeMult] 가 1 배).
+  final Map<ResearchMode, ResearchModeMult> modes;
+
+  ResearchModeMult modeMult(ResearchMode m) =>
+      modes[m] ?? (time: 1.0, samples: 1.0);
+
+  /// 목표([goal] = 교리 짝 id 또는 분야 key — 그 분야 키스톤)에 필요한 연구 → 레벨(선행 연구 포함). 모르는 목표면 빈 맵.
+  Map<String, int> goalTargets(String goal) {
+    final out = <String, int>{};
+    void need(String id, int level) {
+      if ((out[id] ?? 0) >= level) return;
+      out[id] = level;
+      if (byId(id)?.requires case final r?) need(r.id, r.level);
+    }
+
+    if (doctrinePair(goal) case final p?) {
+      need(p.requires.id, p.requires.level);
+    } else if (keystoneLevel > 0) {
+      for (final d in defs) {
+        if (d.branch.key == goal && keystoneOf(d.branch) != null) {
+          need(d.id, keystoneLevel);
+        }
+      }
+    }
+    return out;
+  }
+
+  /// 목표까지 남은 연구 레벨 수(0 = 닿았거나 모르는 목표).
+  int goalLeft(String goal, Map<String, int> levels) => goalTargets(
+    goal,
+  ).entries.fold(0, (a, e) => a + math.max(0, e.value - (levels[e.key] ?? 0)));
 
   /// 갈림길 교리 짝(2026-11-16). 다시 고르기 = 무료 + [doctrineRespecSeconds] 대기(그동안 그 짝은 효과 없음, 젤리로 당김).
   final List<DoctrinePair> doctrines;
@@ -600,12 +646,19 @@ class ResearchConfig {
 
   /// Lv [level] 의 표본 값 — 표본 비용 효과([ResearchEffect.sampleCost], 시간 학파)를 뺀 값. 앱 시작·화면·서버 판정·시뮬 공용.
   /// 1 이상이던 값은 1 아래로 내려가지 않는다(상한 0.5 · 반올림).
-  int samplesAt(ResearchDef d, int level, ResearchEffects fx) {
+  int samplesAt(
+    ResearchDef d,
+    int level,
+    ResearchEffects fx, {
+    ResearchMode mode = ResearchMode.normal,
+  }) {
     final n = costAt(d, level).samples;
     final cut = fx
         .of(ResearchEffect.sampleCost)
         .clamp(0.0, kResearchTimeCutMax);
-    return n <= 0 ? 0 : math.max(1, (n * (1 - cut)).round());
+    return n <= 0
+        ? 0
+        : math.max(1, (n * (1 - cut) * modeMult(mode).samples).round());
   }
 
   /// 남은 [remaining] 을 젤리로 즉시 끝내는 값(5·10 단위).
@@ -695,6 +748,14 @@ class ResearchConfig {
           KeystoneDef.fromJson((e as Map).cast<String, dynamic>()),
       ],
       keystoneLevel: ((j['keystone'] as Map?)?['level'] as num?)?.toInt() ?? 0,
+      modes: {
+        for (final m in ResearchMode.values)
+          if ((j['modes'] as Map?)?[m.key] case final Map v)
+            m: (
+              time: (v['time'] as num?)?.toDouble() ?? 1,
+              samples: (v['samples'] as num?)?.toDouble() ?? 1,
+            ),
+      },
     );
   }
 }

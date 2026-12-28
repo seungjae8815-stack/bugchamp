@@ -3,13 +3,14 @@ import 'dart:io';
 
 import 'package:app/data/game_data.dart';
 import 'package:app/data/save_repository.dart';
+import 'package:app/domain/play_prefs.dart';
 import 'package:app/domain/providers.dart';
 import 'package:app/domain/research_view.dart';
 import 'package:app/domain/save_controller.dart';
 import 'package:app/features/research/research_screen.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:core_models/core_models.dart';
-import 'package:core_run/core_run.dart' show ResearchBranch;
+import 'package:core_run/core_run.dart' show ResearchBranch, ResearchMode;
 import 'package:core_save/core_save.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,6 +51,7 @@ GameData _data() => GameData.fromDecoded(
 /// 연구소 화면(설계 §3) — 칸 1~3 · 시작 · 재화 부족 사유.
 void main() {
   final t0 = DateTime.utc(2026, 10, 23, 3);
+  setUp(PlayPrefs.instance.resetForTest);
 
   SaveGame rich(SaveGame s) => s.copyWith(
     gold: 1000000000000,
@@ -209,7 +211,7 @@ void main() {
       find.byKey(const Key('researchStart_jaw')),
     );
     expect(btn.onPressed, isNull);
-    expect(find.text('재화가 부족해요'), findsWidgets);
+    expect(find.textContaining('부족해요'), findsWidgets);
   });
 
   testWidgets('연구를 누르면 칸에 진행이 뜨고 재화가 빠진다', (tester) async {
@@ -234,39 +236,54 @@ void main() {
     expect(other.onPressed, isNull);
   });
 
-  testWidgets('끝난 연구는 자동으로 받지 않고 "연구 완료" 버튼을 눌러야 반영된다(2026-10-26)', (
+  testWidgets('끝난 연구는 저절로 적용되고 결과 창에서 다음 레벨을 이어서 시작한다(2026-12-28)', (
     tester,
   ) async {
     final c = await pump(
       tester,
-      base.copyWith(
+      rich(base).copyWith(
         researchSlots: [ResearchSlot(id: 'jaw', level: 1, endsAt: t0)],
       ),
     );
+    c.read(tabIndexProvider.notifier).set(kResearchTabIndex);
+    await settle(tester);
+    await c.read(saveControllerProvider.notifier).settleResearchNow();
+    await settle(tester);
     var s = c.read(saveControllerProvider).requireValue;
-    expect(s.researchLevels['jaw'], isNull);
-    expect(s.researchSlots.single.id, 'jaw');
-    // 몇 초가 지나도(1초 타이머) 그대로 칸에 남는다.
-    for (var i = 0; i < 3; i++) {
-      await tester.pump(const Duration(seconds: 1));
-    }
-    s = c.read(saveControllerProvider).requireValue;
-    expect(s.researchSlots, hasLength(1));
-    expect(find.byKey(const Key('researchSlotBar_jaw')), findsNothing);
-    await tester.tap(find.byKey(const Key('researchSlotClaim_jaw')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    s = c.read(saveControllerProvider).requireValue;
     expect(s.researchLevels['jaw'], 1);
     expect(s.researchSlots, isEmpty);
+    expect(find.text('연구 완료!'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('researchNext_jaw')));
+    await settle(tester);
+    s = c.read(saveControllerProvider).requireValue;
+    expect(s.researchSlots.single.level, 2);
+    expect(PlayPrefs.instance.researchUnseen.value, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('빈 칸을 누르면 추천 연구 · 서두르기는 샘플 두 배로 짧게', (tester) async {
+    final c = await pump(tester, rich(base));
+    await tester.tap(find.byKey(const Key('researchSlot0')));
+    await settle(tester);
+    await tester.tap(find.byKey(const Key('researchMode_rush')));
+    await settle(tester);
+    final id = recommendResearch(
+      c.read(saveControllerProvider).requireValue,
+      _data().researchConfig!,
+    )!;
+    await tester.tap(find.byKey(Key('researchStart_$id')));
+    await settle(tester);
+    final s = c.read(saveControllerProvider).requireValue;
+    expect(s.researchSlots.single.id, id);
+    expect(researchModeOf(s, id, 1), ResearchMode.rush);
     expect(tester.takeException(), isNull);
   });
 
   for (final loc in ['ko', 'en', 'ja']) {
-    testWidgets('작은 폰(320x568) · 큰 글씨 1.3 · $loc — 끝난 칸의 연구 완료 버튼이 넘치지 않는다', (
+    testWidgets('작은 폰(320x568) · 큰 글씨 1.3 · $loc — 결과 창·연구 시트가 넘치지 않는다', (
       tester,
     ) async {
-      await pump(
+      final c = await pump(
         tester,
         rich(base).copyWith(
           researchSlots: [ResearchSlot(id: 'jaw', level: 1, endsAt: t0)],
@@ -275,15 +292,17 @@ void main() {
         scale: 1.3,
         locale: loc,
       );
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('researchSlotClaim_jaw')), findsOneWidget);
-      expect(
-        tester.getSize(find.byKey(const Key('researchSlotCard_jaw'))).height,
-        lessThanOrEqualTo(72),
-      );
-      await tester.tap(find.byKey(const Key('researchCard_jaw')));
+      c.read(tabIndexProvider.notifier).set(kResearchTabIndex);
       await settle(tester);
-      expect(find.byKey(const Key('researchSheetClaim_jaw')), findsOneWidget);
+      await c.read(saveControllerProvider.notifier).settleResearchNow();
+      await settle(tester);
+      expect(find.byKey(const Key('researchNext_jaw')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      Navigator.of(
+        tester.element(find.byKey(const Key('researchNext_jaw'))),
+      ).pop();
+      await settle(tester);
+      await openCard(tester, 'jaw');
       expect(tester.takeException(), isNull);
     });
   }

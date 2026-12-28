@@ -31,6 +31,7 @@ import '../../ui/skins.dart';
 import '../battle/duel_bug_build.dart';
 import '../battle/training_screen.dart';
 import '../../ui/bug_grade.dart';
+import 'breed_order_card.dart';
 import 'dex_screen.dart';
 import 'grade_panel.dart';
 import 'nutrient_panel.dart';
@@ -1074,6 +1075,10 @@ class StorageScreen extends ConsumerWidget {
     if (cfg == null) return;
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+      ),
       backgroundColor: const Color(0xF2141F0E),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -1089,7 +1094,7 @@ class StorageScreen extends ConsumerWidget {
               ..sort((a, b) => a.endsAt.compareTo(b.endsAt));
             final canAdd = save.breeding.length < save.breedingCapacity;
             final canExpand = save.breedingCapacity < cfg.breedingSlotsMax;
-            return Padding(
+            return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1131,6 +1136,7 @@ class StorageScreen extends ConsumerWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
+                  const BreedOrderCard(),
                   for (final slot in slots) ...[
                     _breedRow(ctx, r, cfg, data, slot, now, locale),
                     const SizedBox(height: 8),
@@ -4616,6 +4622,44 @@ class StorageScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
+                          // 정수가 넉넉하면 바로 등급 올리기(2026-12-28 — 충분한데 안 올린 채 두는 유저가 많았다).
+                          if (canGradeUp(data, save, bug))
+                            Positioned(
+                              top: 0,
+                              left: 0,
+                              child: GestureDetector(
+                                key: Key('equipGradeUp_$index'),
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () =>
+                                    openGradeUp(context, ref, data, bug.id),
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    4,
+                                    4,
+                                    8,
+                                    8,
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: _honey,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      AppLocalizations.of(context).gradeUpReady,
+                                      style: const TextStyle(
+                                        color: kHoneyInk,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),

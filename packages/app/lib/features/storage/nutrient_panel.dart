@@ -62,6 +62,16 @@ Text _line(
   ),
 );
 
+/// 지금 등급을 올릴 수 있나(정수 충분 · 알 아님 · 전설 전).
+bool canGradeUp(GameData data, SaveGame save, IndividualBug bug) {
+  final cfg = data.petConfig?.individualGrade;
+  return cfg != null &&
+      cfg.enabled &&
+      bug.potential < kPotentialMax &&
+      bug.stage != LifeStage.egg &&
+      gradeFundsOf(save, bug) >= cfg.upgradeCost(bug.potential);
+}
+
 /// 등급 줄 옆 "올리기" — 정수가 넉넉하면 등급 올리기 창, 모자라면 필요·보유와 얻는 법을 보여 준다.
 Widget gradeUpChip(
   BuildContext ctx,
@@ -75,7 +85,7 @@ Widget gradeUpChip(
   final maxed = bug.potential >= kPotentialMax;
   final need = cfg.upgradeCost(bug.potential);
   final have = gradeFundsOf(save, bug);
-  final ready = !maxed && bug.stage != LifeStage.egg && have >= need;
+  final ready = canGradeUp(data, save, bug);
   return _chip(
     const ValueKey('gradeUpChip'),
     maxed ? l.bugUpChipMax : l.bugUpChip,

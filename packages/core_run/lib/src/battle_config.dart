@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'enums.dart' show UpgradeKind;
 import 'iap_config.dart' show IapGrant;
 import 'world_boss_config.dart';
 import 'team_aura_config.dart';
@@ -77,6 +78,7 @@ class BattleConfig {
     this.trophyDraw = 0,
     this.trophyLose = -8,
     this.scoutTiers = _defaultTiers,
+    this.winKills = 0,
     this.leagues = _defaultLeagues,
     this.seasonResetWeekday = DateTime.monday,
     this.seasonResetHour = 9,
@@ -254,10 +256,20 @@ class BattleConfig {
   }
 
   /// 리그 결산 젤리 — [seasonRankJelly] 에 경쟁 인원 보정([people] 명)을 얹는다.
-  int leagueRankJelly(int rank, {required String league, required int people}) {
+  int leagueRankJelly(
+    int rank, {
+    required String league,
+    required int people,
+  }) => peopleScaledJelly(
+    seasonRankJelly(rank, league: league),
+    rank: rank,
+    people: people,
+  );
+
+  /// 순위 젤리 [base] 의 경쟁 인원 보정 — 결투 리그·심연 주간 순위(2026-12-28) 공용.
+  int peopleScaledJelly(int base, {required int rank, required int people}) {
     if (people < rankRewardMinPeople) return 0;
     if (rank > (people * rankRewardTopShare).floor()) return 0;
-    final base = seasonRankJelly(rank, league: league);
     if (rankRewardFullPeople <= 0 || people >= rankRewardFullPeople) {
       return base;
     }
@@ -372,6 +384,9 @@ class BattleConfig {
     League(id: 'diamond', minTrophy: 1500, rewardGold: 100000, rewardJelly: 40),
   ];
 
+  /// 승리 골드 = 지금 사냥터 몬스터 이만큼 분(2026-12-28, 0 = 옛 정액 [winGold] 만). core_save `duelWinGold`.
+  final int winKills;
+
   /// 승리 골드 = (기본 + 트로피×계수) × 보상배율.
   int winGold(int trophies, double rewardMult) =>
       ((winGoldBase + trophies * winGoldPerTrophy) * rewardMult).round();
@@ -452,6 +467,7 @@ class BattleConfig {
     return BattleConfig(
       winGoldBase: (json['winGoldBase'] as num?)?.toInt() ?? 4000,
       winGoldPerTrophy: (json['winGoldPerTrophy'] as num?)?.toInt() ?? 30,
+      winKills: (json['winKills'] as num?)?.toInt() ?? 0,
       trophyWin: (json['trophyWin'] as num?)?.toInt() ?? 12,
       trophyDraw: (json['trophyDraw'] as num?)?.toInt() ?? 0,
       trophyLose: (json['trophyLose'] as num?)?.toInt() ?? -8,
@@ -566,7 +582,20 @@ class KotkConfig {
     this.firstWeek = '',
     this.rewards = const [],
     this.minEntrants = 0,
+    this.specimenBonus = const {},
+    this.specimenCap = 0,
   });
+
+  /// 표본 하나마다 사냥 능력치에 곱하는 몫([specimenCap] 개까지, 2026-12-28) — 져도 쌓이는 것.
+  final Map<UpgradeKind, double> specimenBonus;
+  final int specimenCap;
+
+  /// 표본 [count] 개의 사냥 보너스.
+  Map<UpgradeKind, double> specimenBonusOf(int count) {
+    final n = math.min(count, specimenCap);
+    if (n <= 0) return const {};
+    return {for (final e in specimenBonus.entries) e.key: e.value * n};
+  }
 
   /// 그 주 참가자가 이 수 미만이면 젤리·뱃지·왕관 없이 재료만(2026-11-12 사장님 확정 — 혼자 참가하면 경기 없이 우승).
   final int minEntrants;
@@ -597,6 +626,12 @@ class KotkConfig {
   factory KotkConfig.fromJson(Map<String, dynamic> json) => KotkConfig(
     firstWeek: json['firstWeek'] as String? ?? '',
     minEntrants: (json['minEntrants'] as num?)?.toInt() ?? 0,
+    specimenBonus: {
+      for (final e in ((json['specimenBonus'] as Map?) ?? const {}).entries)
+        if (UpgradeKind.fromKeyOrNull('${e.key}') case final k?)
+          k: (e.value as num).toDouble(),
+    },
+    specimenCap: (json['specimenCap'] as num?)?.toInt() ?? 0,
     rewards: [
       for (final r in (json['rewards'] as List? ?? const []))
         if (r is Map) KotkReward.fromJson(Map<String, dynamic>.from(r)),

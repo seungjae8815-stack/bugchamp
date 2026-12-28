@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/game_data.dart';
 import '../features/character/skill_panel.dart' show skillIdleGradeUps;
 import 'guild_service.dart' show guildBonusProvider;
+import 'play_prefs.dart';
 import 'providers.dart';
 import 'research_view.dart';
 import 'save_controller.dart';
@@ -112,7 +113,7 @@ class RedDots {
   /// 연구 칸이 비었고 지금 시작할 수 있는 연구가 있음(재화·선행 충족).
   final bool researchIdle;
 
-  /// 끝난 연구가 칸에 남아 있음(자동 수령이 돌기 전 잠깐).
+  /// 끝난 연구의 결과를 아직 안 봤거나(2026-12-28), 고를 수 있는 교리가 있음.
   final bool researchDone;
 
   /// 하단 탭 점 = **지금 받을 것**만(2026-12-28 사장님 확정 — 메뉴 6개 중 5개에 늘 점이 있었다).
@@ -155,7 +156,7 @@ final redDotTickProvider = StreamProvider<int>(
 );
 
 /// 공략집을 이번 판까지 열어 봤나. 공략집 내용을 크게 바꾸면 [kGuideRevision] 을 올린다 — 기기마다 점이 다시 뜬다.
-const kGuideRevision = '2026-10-19';
+const kGuideRevision = '2026-12-28';
 const _kGuideSeenKey = 'guide.seen';
 
 class GuideSeenNotifier extends Notifier<bool> {
@@ -195,7 +196,16 @@ final redDotsProvider = Provider<RedDots>((ref) {
     nowUtc: clock.now().toUtc(),
     localNow: clock.now(),
     guildBonus: ref.watch(guildBonusProvider),
+    researchUnseen: ref.watch(researchUnseenProvider),
   );
+});
+
+/// 아직 결과를 안 본 연구가 있나([PlayPrefs.researchUnseen]).
+final researchUnseenProvider = Provider<bool>((ref) {
+  final n = PlayPrefs.instance.researchUnseen;
+  n.addListener(ref.invalidateSelf);
+  ref.onDispose(() => n.removeListener(ref.invalidateSelf));
+  return n.value.isNotEmpty;
 });
 
 /// 상점에서 받을 것이 기다리나(2026-11-18) — 받을 성장 기금.
@@ -221,6 +231,7 @@ RedDots computeRedDots({
   required DateTime nowUtc,
   required DateTime localNow,
   Map<String, double> guildBonus = const {},
+  bool researchUnseen = false,
 }) {
   final now = nowUtc;
   bool due(DateTime? t) => t != null && !now.isBefore(t);
@@ -248,7 +259,16 @@ RedDots computeRedDots({
   final pet = data.petConfig;
   LifeStage stageOf(IndividualBug b) =>
       pet == null ? b.stage : effectiveStage(b.stage, b.stageSince, now, pet);
-  final breedDone = save.breeding.any((b) => due(b.endsAt));
+  final battle = data.battleConfig ?? const BattleConfig();
+  final order = data.petConfig == null
+      ? null
+      : breedOrderNow(data.petConfig!, battle, data.allSpecies, now);
+  // 산란이 끝났거나 이번 주 짝짓기 주문 보상을 받을 수 있음.
+  final breedDone =
+      save.breeding.any((b) => due(b.endsAt)) ||
+      (order != null &&
+          !breedOrderClaimed(save, order) &&
+          breedOrderMatch(save, order, data.petConfig!, now) != null);
   var breedIdle = false;
   // 채집함이 가득이면 산란한 알을 받을 수 없다 — 빈 칸을 재촉하지 않는다.
   if (save.breeding.length < save.breedingCapacity && !save.storageFull) {
@@ -284,7 +304,6 @@ RedDots computeRedDots({
   };
 
   // ── 결투: 티켓 · 리그 · 훈련소 ──
-  final battle = data.battleConfig ?? const BattleConfig();
   var ticketFree = false, ticketFull = false;
   if (!seasonClosed(now, battle)) {
     final t = regenTickets(
@@ -325,10 +344,11 @@ RedDots computeRedDots({
   }
 
   // ── 연구소: 빈 칸 + 시작 가능 · 끝난 연구 ──
-  final abyssSlot = save.abyssLabSlot;
+  final rc = data.researchConfig;
   final researchDone =
-      save.researchSlots.any((r) => due(r.endsAt)) ||
-      (abyssSlot != null && due(abyssSlot.endsAt));
+      researchUnseen ||
+      dueResearch(save, now).isNotEmpty ||
+      (rc != null && openDoctrines(save, rc).isNotEmpty);
   final researchIdle = anyResearchStartable(
     save,
     data,

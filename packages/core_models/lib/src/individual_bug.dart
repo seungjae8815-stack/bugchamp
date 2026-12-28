@@ -42,6 +42,7 @@ class IndividualBug {
     this.rarityWorth = 0,
     this.gradeWorth = 0,
     this.legacyRollUps = 0,
+    this.bred = false,
     Element? element,
   }) : _element = element;
 
@@ -145,6 +146,9 @@ class IndividualBug {
   /// 옛 규칙으로 등급이 오른 곤충은 등급 올리기의 롤 굴리기를 한 번도 못 받아 평균 50점에 머물렀다(문의).
   /// 놓친 횟수(core_save `legacyMissedRolls`)만큼 무료로 굴린다. 서버는 줄지 않게 지킨다. 0 이면 싣지 않는다.
   final int legacyRollUps;
+
+  /// 짝짓기로 낳은 곤충(2026-12-28, JSON `bd`) — 짝짓기 주문은 이런 곤충만 받는다. 그 전에 낳은 곤충은 혈통 특성으로만 알 수 있다.
+  final bool bred;
 
   /// id 로 정해지는 희귀도 롤(0 이상 1 미만) — 다른 롤과 겹치지 않는 씨앗.
   static double rarityRollOf(String id) =>
@@ -417,6 +421,7 @@ class IndividualBug {
       stage: LifeStage.egg,
       variant: variant,
       passiveV2: true,
+      bred: true,
     );
   }
 
@@ -547,6 +552,7 @@ class IndividualBug {
     int? rarityWorth,
     int? gradeWorth,
     int? legacyRollUps,
+    bool? bred,
     Element? element,
   }) => IndividualBug(
     id: id ?? this.id,
@@ -577,6 +583,7 @@ class IndividualBug {
     rarityWorth: rarityWorth ?? this.rarityWorth,
     gradeWorth: gradeWorth ?? this.gradeWorth,
     legacyRollUps: legacyRollUps ?? this.legacyRollUps,
+    bred: bred ?? this.bred,
     element: element ?? this.element,
   );
 
@@ -643,6 +650,7 @@ class IndividualBug {
     gradeWorth: json['gw'] is num
         ? ((json['gw'] as num).toInt()).clamp(0, 1 << 30)
         : 0,
+    bred: json['bd'] == true,
     legacyRollUps: json['lru'] is num
         ? ((json['lru'] as num).toInt()).clamp(0, 99)
         : 0,
@@ -686,6 +694,7 @@ class IndividualBug {
     if (rarityWorth > 0) 'rw': rarityWorth,
     if (gradeWorth > 0) 'gw': gradeWorth,
     if (legacyRollUps > 0) 'lru': legacyRollUps,
+    if (bred) 'bd': true,
     'element': element.key,
   };
 

@@ -252,6 +252,9 @@ double? _abyssDay;
 int _abyssWeeks = 0;
 
 /// `--no-cap-break` — 심연 결정·강화 상한 돌파 없이(전후 비교용).
+/// `--no-forks` · `--no-blessings` — 강화 갈림길 · 심연 축복 없이(2026-12-28 비교용).
+bool _noForks = false;
+bool _noBlessings = false;
 bool _noCapBreak = false;
 
 /// `--train-pet=X` — 훈련소가 펫 기여에 얹는 몫(곤충 3마리 평균, 예: 0.25 = +25%).
@@ -1850,6 +1853,32 @@ class _Player {
     s = _applyFairy(s, activeAvg: activeAvg);
     s = _applyGuild(s);
     s = applyAbyssImprint(s, config.abyss, imprint);
+    // 강화 갈림길(2026-12-28, 끄기 `--no-forks`) — 관문이 보스라 보스 쪽(둘째)을 고른 유저로 어림한다.
+    // 보스 체력 −x 는 보스 피해로, 보스에게 받는 피해 −x 는 맷집으로 옮겨 넣는다(일반 몬스터에도 맷집이 붙어 조금 너그럽다).
+    if (!_noForks) {
+      final m = AbyssMutation.combine([
+        for (final line in config.upgradeForks.entries)
+          for (final f in line.value.entries)
+            if ((levels[line.key] ?? 0) >= f.key)
+              f.value[line.key == UpgradeKind.reward ? 0 : 1],
+      ]);
+      if (m != null) {
+        s = applyAbyssMutation(
+          s,
+          AbyssMutation(
+            id: '',
+            mult: {
+              'bossDamage': 1 / m.of('bossHp'),
+              'defense': 1 / m.of('bossThreat'),
+              'hpRegen': m.of('hpRegen'),
+              'gold': m.of('gold'),
+              'maxHp': m.of('maxHp'),
+              'attack': m.of('attack'),
+            },
+          ),
+        );
+      }
+    }
     s = applyResearchStats(
       s,
       _research,
@@ -2832,8 +2861,30 @@ class _Player {
   }
 
   /// 심연 [floor] 층 보스를 지금 전력으로 잡을 수 있나 — [_bossBeatable] 과 같은 판정에 층 배율.
+  /// [floor] 층에 닿기까지 고른 심연 축복(2026-12-28, 끄기 `--no-blessings`) — 후보 3장 중 보스에게 가장 좋은 것.
+  AbyssMutation? _blessingsAt(int floor) {
+    final cfg = config.abyss;
+    if (_noBlessings || cfg.blessings.isEmpty) return null;
+    double score(AbyssMutation b) =>
+        b.of('attack') *
+        b.of('attackSpeed') *
+        b.of('bossDamage') *
+        b.of('critDamage') /
+        b.of('bossHp') *
+        b.of('maxHp') *
+        b.of('defense') /
+        b.of('threat');
+    final out = <AbyssMutation>[];
+    for (var f = cfg.milestoneEvery; f < floor; f += cfg.milestoneEvery) {
+      final offer = [...cfg.blessings]..shuffle(math.Random(f * 7919));
+      out.add(offer.take(3).reduce((a, b) => score(b) > score(a) ? b : a));
+    }
+    return AbyssMutation.combine(out);
+  }
+
   bool _abyssBossBeatable(int floor) {
-    final st = stats;
+    final bless = _blessingsAt(floor);
+    final st = applyAbyssMutation(stats, bless);
     final baseBoss = baselineHitPower(baselineStats, boss: true);
     final hp = bossMaxHp(
       config,
@@ -2852,12 +2903,22 @@ class _Player {
           tier: _tier,
           abyssFloor: floor,
         ) *
+        (bless?.of('threat') ?? 1.0) *
         100 /
         (100 + st.defense) *
         _hitTaken(st);
     final net = inc - st.hpRegen;
     final live = _bossLive(st.maxHp, net);
-    return _bossDamageIn(math.min(_bossPatienceSeconds, live / 1.1)) >= hp;
+    // [_bossDamageIn] 은 축복을 모르는 전력으로 잰다 — 공격 쪽 배율만 곱한다.
+    final dmg = bless == null
+        ? 1.0
+        : bless.of('attack') *
+              bless.of('attackSpeed') *
+              bless.of('bossDamage') *
+              bless.of('critDamage') /
+              bless.of('bossHp');
+    return _bossDamageIn(math.min(_bossPatienceSeconds, live / 1.1)) * dmg >=
+        hp;
   }
 
   /// 지금 전력으로 깰 수 있는 **가장 깊은 층**(전력의 벽). 이 층의 보스는 잡는다.
@@ -3673,6 +3734,10 @@ _Opts _parseArgs(List<String> args) {
     }
     if (a == '--no-cap-break') {
       _noCapBreak = true;
+    } else if (a == '--no-forks') {
+      _noForks = true;
+    } else if (a == '--no-blessings') {
+      _noBlessings = true;
       continue;
     }
     final abw = RegExp(r'^--abyss-weeks=(.+)$').firstMatch(a);

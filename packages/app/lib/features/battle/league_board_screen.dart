@@ -313,7 +313,7 @@ class LeagueBoardViewState extends ConsumerState<LeagueBoardView> {
     return Column(
       children: [
         if (widget.showHeader) _header(l, d),
-        ?(rules == null ? null : _fewNotice(l, rules)),
+        ?_fewNotice(l, rules, total: total),
         Expanded(
           child: top.isEmpty
               ? _message(l.boardEmpty)
@@ -731,26 +731,51 @@ class LeagueBoardViewState extends ConsumerState<LeagueBoardView> {
     );
   }
 
-  /// 심연 순위 보상표(인원 보정 없음) — 구간 모양으로.
-  List<({int from, int to, int jelly})> _abyssRanges(GameData data) {
+  /// 심연 순위 보상표 — 이번 주 인원([people])으로 보정한 값(2026-12-28, 서버 `grantAbyssRankReward` 와 같은 함수).
+  List<({int from, int to, int jelly})> _abyssRanges(
+    GameData data,
+    int people,
+  ) {
+    final cfg = data.battleConfig ?? const BattleConfig();
     final out = <({int from, int to, int jelly})>[];
-    var from = 1;
-    for (final r
-        in data.runConfig?.abyss.rankRewards ?? const <SeasonRankReward>[]) {
-      if (r.maxRank < from) continue;
-      out.add((from: from, to: r.maxRank, jelly: r.jelly));
-      from = r.maxRank + 1;
+    final abyss = data.runConfig?.abyss;
+    if (abyss == null) return out;
+    for (var r = 1; abyss.rankJelly(r) > 0; r++) {
+      final j = cfg.peopleScaledJelly(
+        abyss.rankJelly(r),
+        rank: r,
+        people: people,
+      );
+      if (j <= 0) continue;
+      if (out.isNotEmpty && out.last.jelly == j && out.last.to == r - 1) {
+        out.last = (from: out.last.from, to: r, jelly: j);
+      } else {
+        out.add((from: r, to: r, jelly: j));
+      }
     }
     return out;
+  }
+
+  /// 심연 인원이 모자랄 때의 안내(차면 null).
+  String? _abyssFewText(AppLocalizations l, int total) {
+    final cfg =
+        ref.read(gameDataProvider).value?.battleConfig ?? const BattleConfig();
+    if (total >= cfg.rankRewardFullPeople) return null;
+    return total < cfg.rankRewardMinPeople
+        ? l.boardFewAbyssNone(total, cfg.rankRewardMinPeople)
+        : l.boardFewAbyss(total, cfg.rankRewardFullPeople);
   }
 
   /// 사람이 적은 리그 안내 한 줄(인원이 차면 없음).
   Widget? _fewNotice(
     AppLocalizations l,
-    LeagueRulesView rules, {
+    LeagueRulesView? rules, {
+    int total = 0,
     bool inDialog = false,
   }) {
-    final text = leagueFewNoticeText(l, rules);
+    final text = rules == null
+        ? _abyssFewText(l, total)
+        : leagueFewNoticeText(l, rules);
     if (text == null) return null;
     return Container(
       width: double.infinity,
@@ -1010,7 +1035,8 @@ class LeagueBoardViewState extends ConsumerState<LeagueBoardView> {
     final league = '${d['league'] ?? ''}';
     final rules = _rules(d);
     // 결투 리그 = 이번 주 인원으로 보정한 표(받을 수 있는 순위만) · 심연 = 원래 표.
-    final ranges = rules?.rewardRanges() ?? _abyssRanges(data);
+    final total = (d['total'] as num?)?.toInt() ?? 0;
+    final ranges = rules?.rewardRanges() ?? _abyssRanges(data, total);
     final me = d['me'] is Map ? d['me'] as Map : null;
     final myRank = (me?['rank'] as num?)?.toInt();
     final myScore = _abyss
@@ -1112,7 +1138,7 @@ class LeagueBoardViewState extends ConsumerState<LeagueBoardView> {
               ],
             ),
           ),
-          if (rules != null) ?_fewNotice(l, rules, inDialog: true),
+          ?_fewNotice(l, rules, total: total, inDialog: true),
           if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),

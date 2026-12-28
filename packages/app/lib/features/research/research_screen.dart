@@ -12,6 +12,7 @@ import '../../domain/audio_service.dart';
 import '../../domain/combat_power.dart';
 import '../../domain/guild_service.dart' show guildBonusProvider;
 import '../../domain/providers.dart';
+import '../../domain/play_prefs.dart';
 import '../../domain/research_view.dart';
 import '../../domain/save_controller.dart';
 import '../../l10n/app_localizations.dart';
@@ -21,11 +22,13 @@ import '../../ui/colors.dart';
 import '../../ui/format.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/jelly_confirm.dart';
+import '../../ui/labels.dart' show materialLabel;
 import '../../ui/tier_label.dart';
 import '../../ui/toast.dart';
 import '../../ui/tour.dart';
 
 part 'research_extras.dart';
+part 'research_results.dart';
 
 /// 연구소 탭(설계 `docs/superpowers/specs/2026-10-22-research-lab-design.md` §3 · §11 기술 트리).
 ///
@@ -57,10 +60,18 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
   /// 심연 탭(2026-11-12) — 분야 트리 대신 심연 연구 목록을 보인다.
   bool _abyssView = false;
 
+  /// 시트에서 고른 연구 방법(2026-12-28) — 다른 연구를 열어도 이어진다.
+  final _mode = ValueNotifier(ResearchMode.normal);
+
+  bool _resultsOpen = false;
+
   @override
   void initState() {
     super.initState();
-    // 남은 시간을 1초마다 다시 그린다. 끝난 연구는 자동으로 받지 않는다 — 칸의 "연구 완료" 버튼(2026-10-26).
+    PlayPrefs.instance.researchUnseen.addListener(_maybeShowResults);
+    PlayPrefs.instance.researchGoal.addListener(_redraw);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowResults());
+    // 남은 시간을 1초마다 다시 그린다. 보고 있는 동안 끝난 연구는 바로 적용한다(2026-12-28).
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       final s = ref.read(saveControllerProvider).value;
       if (!mounted ||
@@ -69,13 +80,28 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
         return;
       }
       // 다른 탭에 있는 동안(IndexedStack 이 살려 둔다)은 다시 그리지 않는다.
-      if (ref.read(tabIndexProvider) == kResearchTabIndex) setState(() {});
+      if (ref.read(tabIndexProvider) == kResearchTabIndex) {
+        unawaited(_ctrl.settleResearchNow());
+        setState(() {});
+      }
     });
+  }
+
+  void _showBranch(ResearchBranch b) => setState(() {
+    _branch = b;
+    _abyssView = false;
+  });
+
+  void _redraw() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _tick?.cancel();
+    PlayPrefs.instance.researchUnseen.removeListener(_maybeShowResults);
+    PlayPrefs.instance.researchGoal.removeListener(_redraw);
+    _mode.dispose();
     super.dispose();
   }
 
@@ -89,23 +115,8 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     final save = ref.watch(saveControllerProvider).value;
     final cfg = data?.researchConfig;
 
-    // 연구가 끝나 레벨이 오르면(연구 완료 버튼·즉시 완료) 연구소를 보고 있을 때만 알린다.
-    ref.listen<AsyncValue<SaveGame>>(saveControllerProvider, (prev, next) {
-      final a = prev?.value, b = next.value;
-      if (a == null || b == null || cfg == null) return;
-      if (ref.read(tabIndexProvider) != kResearchTabIndex) return;
-      for (final e in b.researchLevels.entries) {
-        if (e.value > (a.researchLevels[e.key] ?? 0)) {
-          final def = cfg.byId(e.key);
-          if (def == null) continue;
-          final lv = e.value;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _showDone(l, locale, cfg, def, a, b, lv);
-          });
-          break;
-        }
-      }
-    });
+    // 연구 탭으로 들어오면 그동안 끝난 연구의 결과를 보여 준다.
+    ref.listen(tabIndexProvider, (_, _) => _maybeShowResults());
 
     return Scaffold(
       appBar: AppBar(title: Text(l.navResearch)),
@@ -132,8 +143,9 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     ResearchConfig cfg,
     ResearchDef def,
     DateTime now,
-    CharacterStats? stats,
-  ) {
+    CharacterStats? stats, {
+    ResearchMode mode = ResearchMode.normal,
+  }) {
     final lv = save.researchLevels[def.id] ?? 0;
     final maxed = lv >= def.maxLevel;
     ResearchSlot? slot;
@@ -142,7 +154,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     }
     final price = maxed || stats == null
         ? null
-        : researchPriceOf(save, data, def.id, now, stats: stats);
+        : researchPriceOf(save, data, def.id, now, stats: stats, mode: mode);
     final error = maxed
         ? 'max_level'
         : price == null
@@ -192,8 +204,12 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
               children: [
                 tourMark('research.currency', _currencies(l, save, cfg)),
                 const SizedBox(height: 6),
-                tourMark('research.slots', _slots(l, locale, save, cfg, now)),
+                tourMark(
+                  'research.slots',
+                  _slots(l, locale, save, cfg, now, status),
+                ),
                 const SizedBox(height: 6),
+                ?_goalBar(l, locale, save, cfg),
                 tourMark(
                   'research.tree',
                   _tree(l, locale, save, cfg, status, now),
@@ -221,57 +237,78 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: _box(),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Row(
-                children: [
-                  _tally(
-                    _sampleIcon(16),
-                    formatCompact(save.researchSamples),
-                    tooltip: l.researchSamples,
-                  ),
-                  const SizedBox(width: 12),
-                  _tally(goldIcon(size: 16), formatCompact(save.gold)),
-                  const SizedBox(width: 12),
-                  _tally(
-                    materialImage(
-                      MaterialKind.fossil,
-                      size: 16,
-                      fallback: const Icon(Icons.diamond_rounded, size: 14),
-                    ),
-                    formatCompact(save.materialCount(MaterialKind.fossil)),
-                  ),
-                  const SizedBox(width: 12),
-                  _tally(
-                    jellyIcon(size: 16),
-                    formatCompact(save.materialCount(MaterialKind.jelly)),
-                  ),
-                ],
+          Row(
+            children: [
+              _wallet(
+                _sampleIcon(16),
+                save.researchSamples,
+                tooltip: l.researchSamples,
               ),
-            ),
+              _wallet(goldIcon(size: 16), save.gold, tooltip: l.curGold),
+              for (final m in const [MaterialKind.fossil, MaterialKind.jelly])
+                _matWallet(l, save, m),
+            ],
           ),
-          // 연구 효율 — 시트의 "연구 시간 −N%" 와 같은 숫자.
-          if (cut > 0) ...[
-            const SizedBox(width: 8),
-            Text(
-              l.researchTimeCut(fmtResearchPct(cut)),
-              key: const Key('researchTimeCut'),
-              maxLines: 1,
-              style: const TextStyle(
-                color: Color(0xFF80DEEA),
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+          const SizedBox(height: 5),
+          Row(
+            children: [
+              for (final m in kRegularMaterials) _matWallet(l, save, m),
+              // 연구 효율 — 시트의 "연구 시간 −N%" 와 같은 숫자.
+              Expanded(
+                child: cut <= 0
+                    ? const SizedBox.shrink()
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          l.researchTimeCut(fmtResearchPct(cut)),
+                          key: const Key('researchTimeCut'),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: Color(0xFF80DEEA),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
               ),
-            ),
-          ],
+            ],
+          ),
         ],
       ),
     );
   }
+
+  Widget _wallet(Widget icon, int n, {String? tooltip}) => Expanded(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: _tally(icon, formatCompact(n), tooltip: tooltip),
+    ),
+  );
+
+  Widget _matWallet(AppLocalizations l, SaveGame save, MaterialKind m) =>
+      _wallet(
+        _matIcon(m, 16),
+        save.materialCount(m),
+        tooltip: materialLabel(l, m),
+      );
+
+  Widget _matIcon(MaterialKind m, double size) => m == MaterialKind.jelly
+      ? jellyIcon(size: size)
+      : materialImage(
+          m,
+          size: size,
+          fallback: Icon(
+            m == MaterialKind.fossil
+                ? Icons.diamond_rounded
+                : Icons.category_rounded,
+            size: size - 2,
+          ),
+        );
 
   Widget _tally(Widget icon, String text, {String? tooltip}) {
     final w = Row(
@@ -300,6 +337,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     SaveGame save,
     ResearchConfig cfg,
     DateTime now,
+    Map<String, _Status> status,
   ) {
     final open = cfg.slotsFor(
       save.topTier,
@@ -349,19 +387,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
                             cut,
                           )
                         : i < open
-                        ? _slotFrame(
-                            key: Key('researchSlot$i'),
-                            child: Center(
-                              child: Text(
-                                l.researchSlotEmpty,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white54,
-                                  fontSize: 11.5,
-                                ),
-                              ),
-                            ),
-                          )
+                        ? _emptySlot(l, save, cfg, status, i)
                         : _lockedSlot(
                             l,
                             cfg,
@@ -405,12 +431,14 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     // 칸에는 시작 시각이 없다 — 이번 레벨의 시간(지금 연구 효율 반영)으로 진행률을 어림한다.
     final total = def == null
         ? Duration.zero
-        : cfg.timeAt(def, r.level) * (1 - cut) * _multOf(cfg, def, r.level);
+        : cfg.timeAt(def, r.level) *
+              (1 - cut) *
+              _multOf(cfg, def, r.level) *
+              _modeTimeOf(cfg, r);
     final progress = total.inSeconds <= 0
         ? 1.0
         : (1 - left.inSeconds / total.inSeconds).clamp(0.0, 1.0);
     final name = def == null ? r.id : _name(def, locale);
-    // 끝난 칸 — 남은 시간·막대 대신 "연구 완료" 버튼(눌러야 레벨이 오르고 칸이 빈다, 2026-10-26).
     final ready = !now.isBefore(r.endsAt);
     return GestureDetector(
       key: Key('researchSlotCard_${r.id}'),
@@ -456,15 +484,13 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
                 ),
               ],
             ),
-            if (ready) ...[
-              const SizedBox(height: 4),
-              _smallButton(
-                key: Key('researchSlotClaim_${r.id}'),
-                compact: true,
-                onPressed: () => _claim(l, r.id),
-                child: Text(l.researchClaim),
-              ),
-            ] else ...[
+            // 끝난 칸은 1초 안에 저절로 적용된다([SaveController.settleResearchNow]).
+            if (ready)
+              Text(
+                l.researchReady,
+                style: const TextStyle(color: kHoney, fontSize: 10.5),
+              )
+            else ...[
               const SizedBox(height: 3),
               Text(
                 formatShortDuration(left, l.localeName),
@@ -806,9 +832,10 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
         break;
       }
     }
-    final ready = cfg.defs.any(
-      (d) => d.branch == b && status[d.id]?.error == null,
-    );
+    final save = ref.read(saveControllerProvider).value;
+    final ready =
+        cfg.defs.any((d) => d.branch == b && status[d.id]?.error == null) ||
+        (save != null && openDoctrines(save, cfg).any((p) => p.branch == b));
     return InkWell(
       key: Key('researchTab_${b.key}'),
       borderRadius: BorderRadius.circular(8),
@@ -1096,11 +1123,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
         ),
         const SizedBox(width: 6),
         ready
-            ? _smallButton(
-                key: const Key('abyssLabClaim'),
-                onPressed: () => _ctrl.claimAbyssLabNow(),
-                child: Text(l.researchClaim),
-              )
+            ? Text(l.researchReady, style: const TextStyle(color: kHoney))
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -1295,14 +1318,18 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
               if (data == null || save == null || cfg == null || def == null) {
                 return const SizedBox.shrink();
               }
-              return _sheet(
-                AppLocalizations.of(ctx),
-                Localizations.localeOf(ctx).languageCode,
-                sheetContext,
-                data,
-                save,
-                cfg,
-                def,
+              return ValueListenableBuilder(
+                valueListenable: _mode,
+                builder: (ctx, mode, _) => _sheet(
+                  AppLocalizations.of(ctx),
+                  Localizations.localeOf(ctx).languageCode,
+                  sheetContext,
+                  data,
+                  save,
+                  cfg,
+                  def,
+                  mode,
+                ),
               );
             },
           ),
@@ -1319,9 +1346,18 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     SaveGame save,
     ResearchConfig cfg,
     ResearchDef def,
+    ResearchMode mode,
   ) {
     final now = ref.read(clockProvider).now().toUtc();
-    final st = _statusOf(data, save, cfg, def, now, _stats(data, save, now));
+    final st = _statusOf(
+      data,
+      save,
+      cfg,
+      def,
+      now,
+      _stats(data, save, now),
+      mode: mode,
+    );
     // 가지 구간 보너스(2026-11-14) — 화면 값도 실제 합산(`researchEffects`)과 같게 곱한다.
     final nextLevels = {...save.researchLevels, def.id: st.lv + 1};
     final bonusNow = _bonusOf(cfg, def, save.researchLevels);
@@ -1345,6 +1381,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
         reqDef == null ? req!.id : _name(reqDef, locale),
         '${req!.level}',
       ),
+      'not_enough' => l.researchShort(_shortList(l, save, st.price!)),
       final e => _errText(l, e),
     };
     final slot = st.slot;
@@ -1407,6 +1444,10 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
             ),
           if (st.price case final p?) ...[
             const SizedBox(height: 8),
+            if (cfg.modes.isNotEmpty && slot == null) ...[
+              _modePicker(l, cfg, mode),
+              const SizedBox(height: 8),
+            ],
             _cost(l, save, p),
             if (_themeNow(cfg) == def.branch)
               Text(
@@ -1500,15 +1541,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              if (slot != null && left != null && left <= Duration.zero) ...[
-                const Spacer(),
-                _smallButton(
-                  key: Key('researchSheetClaim_${def.id}'),
-                  // 시트는 열어 둔다 — 받고 나면 같은 자리에 다음 레벨 "연구" 버튼이 뜬다.
-                  onPressed: () => _claim(l, slot.id),
-                  child: Text(l.researchClaim),
-                ),
-              ] else if (slot != null && left != null) ...[
+              if (slot != null && left != null) ...[
                 Expanded(
                   child: Text(
                     formatShortDuration(left, l.localeName),
@@ -1531,7 +1564,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
                 _smallButton(
                   key: Key('researchStart_${def.id}'),
                   onPressed: st.error == null
-                      ? () => _start(l, def.id, sheetContext)
+                      ? () => _start(l, def.id, sheetContext, mode)
                       : null,
                   child: Text(st.maxed ? l.researchMaxed : l.researchStart),
                 ),
@@ -1552,12 +1585,14 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
       children: [
         icon,
         const SizedBox(width: 3),
-        Text(
-          text,
-          style: TextStyle(
-            color: enough ? ok : short,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: enough ? ok : short,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -1585,10 +1620,9 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
           item(goldIcon(size: 14), formatCompact(p.gold), save.gold >= p.gold),
         if (p.materialsEach > 0)
           item(
-            materialImage(
-              MaterialKind.chitin,
-              size: 14,
-              fallback: const Icon(Icons.category_rounded, size: 13),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [for (final m in kRegularMaterials) _matIcon(m, 14)],
             ),
             l.researchCostMaterials(formatCompact(p.materialsEach)),
             matsOk,
@@ -1613,8 +1647,9 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     AppLocalizations l,
     String id,
     BuildContext sheetContext,
+    ResearchMode mode,
   ) async {
-    final err = await _ctrl.startResearchNow(id);
+    final err = await _ctrl.startResearchNow(id, mode: mode);
     if (!mounted) return;
     if (err != null) {
       showCenterToast(context, _errText(l, err));
@@ -1649,12 +1684,6 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     );
     if (!ok || !mounted) return;
     final err = await _ctrl.finishResearchWithJelly(id);
-    if (err != null && mounted) showCenterToast(context, _errText(l, err));
-  }
-
-  /// 끝난 연구 받기("연구 완료" 버튼) — 레벨이 오르고 칸이 빈다. 알림은 레벨이 오르면 [build] 의 listen 이 띄운다.
-  Future<void> _claim(AppLocalizations l, String id) async {
-    final err = await _ctrl.claimResearchNow(id);
     if (err != null && mounted) showCenterToast(context, _errText(l, err));
   }
 
@@ -1826,90 +1855,6 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     }
     final x = bossSec(a), y = bossSec(b);
     return y < x ? l.upgradeFxBoss(time(x), time(y)) : null;
-  }
-
-  /// 연구 완료 연출 — 이전 → 지금 효과, 가지 구간에 닿았으면 함께.
-  Future<void> _showDone(
-    AppLocalizations l,
-    String locale,
-    ResearchConfig cfg,
-    ResearchDef def,
-    SaveGame before,
-    SaveGame after,
-    int level,
-  ) async {
-    final from =
-        cfg.effectAt(def, before.researchLevels[def.id] ?? 0) *
-        (1 + _bonusOf(cfg, def, before.researchLevels));
-    final to =
-        cfg.effectAt(def, level) *
-        (1 + _bonusOf(cfg, def, after.researchLevels));
-    final s0 = cfg.branchBonusOf(def.branch, before.researchLevels);
-    final s1 = cfg.branchBonusOf(def.branch, after.researchLevels);
-    final stepUp = s1.step > s0.step;
-    if (stepUp) AudioService.instance.sfxRare();
-    final fx = _fxLabel(l, def.effect);
-    await showGameDialog<void>(
-      context,
-      title: l.researchDoneTitle,
-      icon: Icons.science_rounded,
-      iconWidget: _researchIcon(def, 44),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            l.researchDoneLevel(_name(def, locale), level),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '$fx ${_fxValue(l, def.effect, from)} → ${_fxValue(l, def.effect, to)}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Color(0xFFB9F6CA), fontSize: 13),
-          ),
-          if (level < def.maxLevel &&
-              cfg.inspiredAt(
-                seed: researchSeedOf(after),
-                id: def.id,
-                level: level + 1,
-              )) ...[
-            const SizedBox(height: 10),
-            Text(
-              l.researchInspiredDone(level + 1, _pct(cfg.inspireCut)),
-              key: const Key('researchDoneInspired'),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFFFFE082),
-                fontSize: 13,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
-          if (stepUp) ...[
-            const SizedBox(height: 10),
-            Text(
-              l.researchBranchStepUp(
-                _branchLabel(l, def.branch),
-                cfg.branchBonusLevels[s1.step - 1],
-                _pct(s1.mult),
-              ),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: kHoney,
-                fontSize: 13,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
-        ],
-      ),
-      actions: [gameDialogButton(l.actionClose, popOnTap(context))],
-    );
   }
 
   // ── 모양 ──

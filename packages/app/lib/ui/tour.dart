@@ -115,6 +115,7 @@ List<TourStep> tabTour(AppLocalizations l, int tab) {
       s('research.slots', l.tabTourResearchSlots),
       s('research.tabs', l.tabTourResearchTabs),
       s('research.tree', l.tabTourResearchTree),
+      s('research.tree', l.tabTourResearchExtras),
       s('research.abyss', l.tabTourResearchAbyss),
     ],
     _ => const [],

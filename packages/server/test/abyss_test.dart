@@ -167,6 +167,27 @@ void main() {
       expect(actions.mergeSave(s, json).save!.abyssBossBest, 999);
     });
 
+    test('심연 축복 — 깬 층의 정해진 후보만, 이미 고른 층은 못 바꾼다', () {
+      final s = stored().copyWith(
+        abyssFloor: 21,
+        abyssBest: 21,
+        abyssWeekTop: 20,
+      );
+      final offer = blessingOfferOf(s, cfg.run, 10);
+      final other = cfg.run.abyss.blessings.firstWhere(
+        (b) => !offer.contains(b),
+      );
+      Map<String, String> up(SaveGame from, Map<String, Object> bl) => actions
+          .mergeSave(from, from.toJson()..['abBl'] = bl)
+          .save!
+          .abyssBlessings;
+      expect(up(s, {'10': offer[0].id}), {'10': offer[0].id});
+      expect(up(s, {'10': other.id}), isEmpty);
+      expect(up(s, {'200': offer[0].id, 'x': 3}), isEmpty);
+      final had = s.copyWith(abyssBlessings: {'10': offer[0].id});
+      expect(up(had, {'10': offer[1].id}), {'10': offer[0].id});
+    });
+
     test('끝난 주만 한 번 판정 · 10위까지 젤리', () {
       final s = stored().copyWith(abyssScoreWeek: '2026-09-21');
       expect(actions.abyssRewardDueWeek(s), '2026-09-21');
@@ -175,9 +196,21 @@ void main() {
         '2026-09-21',
         rank: 1,
         floor: 40,
+        total: 10,
       );
       final jelly = cfg.run.abyss.rankJelly(1);
       expect(g.save!.materialCount(MaterialKind.jelly), jelly);
+      // 인원 보정(2026-12-28) — 결투 리그와 같은 규칙: 5명이면 절반, 2명이면 없다.
+      for (final (people, want) in [(5, jelly ~/ 2), (2, 0)]) {
+        final r = actions.grantAbyssRankReward(
+          s,
+          '2026-09-21',
+          rank: 1,
+          floor: 40,
+          total: people,
+        );
+        expect(r.save!.materialCount(MaterialKind.jelly), want);
+      }
       expect(g.save!.abyssRewardWeek, '2026-09-21');
       expect(actions.abyssRewardDueWeek(g.save!), isNull);
       // 순위권 밖 — 젤리 없이 판정 기록만.

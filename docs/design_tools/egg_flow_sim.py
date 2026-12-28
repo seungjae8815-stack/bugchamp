@@ -61,7 +61,7 @@ def boss_times(profile):
 
 
 def sim(profile="가벼운", on=10.0, off=1.2, find=1.0, slots=1, auto=True, order="fifo",
-        boss=True, boss_first=True, early=True, autofeed=False, tiers=False, seed=1):
+        boss=True, boss_first=True, early=True, autofeed=False, tiers=False, wish=0.0, seed=1):
     rng = random.Random(seed)
     win = PROFILES[profile]
     eggs = []      # [rarity, species, 얻은 분, 보스 알?]
@@ -94,6 +94,12 @@ def sim(profile="가벼운", on=10.0, off=1.2, find=1.0, slots=1, auto=True, ord
         if (keep[s] == 4 or nut[s] >= WORTH[4]) and legend_at[s] is None:
             legend_at[s] = t / DAY
 
+    def wild_species():
+        # 찾는 곤충(wildWishChance) — 아직 전설이 아닌 첫 종을 정해 두고, 전설이 되면 다음 종으로 바꾼다.
+        if wish and rng.random() < wish:
+            return next((i for i, x in enumerate(legend_at) if x is None), 0)
+        return rng.randrange(NSP)
+
     def pick():
         if boss_first:
             bs = [i for i, e in enumerate(eggs) if e[3]]
@@ -121,7 +127,7 @@ def sim(profile="가벼운", on=10.0, off=1.2, find=1.0, slots=1, auto=True, ord
             if used() < BOX:
                 got += 1
                 tier = sum(t / DAY >= e for e in TIER_END_DAYS[:len(WILD_TIERS) - 1]) if tiers else 0
-                eggs.append([rng.choices(range(5), weights=WILD_TIERS[tier])[0], rng.randrange(NSP), t, False])
+                eggs.append([rng.choices(range(5), weights=WILD_TIERS[tier])[0], wild_species(), t, False])
                 found.add(eggs[-1][1])
             else:
                 lost += 1
@@ -164,7 +170,7 @@ def sim(profile="가벼운", on=10.0, off=1.2, find=1.0, slots=1, auto=True, ord
     return {
         "got": got / DAYS, "lost": lost / max(1, got + lost) * 100, "hpd": hatched / DAYS,
         "idle": idle / (DAYS * DAY * slots) * 100, "d1": snap[1][0], "sp1": snap[1][1], "d7": snap[7][0],
-        "leg30": snap[30][2], "leg60": len(L), "nut": sum(nut) / NSP,
+        "first": legend_at[0] if legend_at[0] is not None else DAYS, "leg30": snap[30][2], "leg60": len(L), "nut": sum(nut) / NSP,
         "bw": sum(boss_wait) / len(boss_wait) if boss_wait else 0,
         "bleft": sum(1 for e in eggs if e[3]) + sum(1 for h in hatching if h[4]),
     }
@@ -188,6 +194,13 @@ if __name__ == "__main__":
                  dict(profile=prof, order="short", find=f, slots=n, tiers=tr))
                 for f, n in [(1, 1), (2, 3), (3, 5)] for tr in (False, True)
             ])
+        sys.exit()
+    if "--wish" in sys.argv:  # 찾는 곤충 확률 — 정해 둔 첫 종이 전설 희귀도가 되는 날 · 60일 전설 종 수
+        for f, n in [(1, 1), (2, 3), (3, 5)]:
+            for w in (0, 0.1, 0.15, 0.2, 0.3):
+                rs = [sim(seed=s, order="short", find=f, slots=n, tiers=True, wish=w) for s in range(12)]
+                a = lambda k: sum(r[k] for r in rs) / len(rs)
+                print(f"감각 ×{f} · {n}칸 · 찾기 {w:.0%}: 첫 종 전설 {a('first'):4.1f}일 · 30일 {a('leg30'):4.1f}종 · 60일 {a('leg60'):4.1f}종 · 첫 주 발견 {a('sp1'):4.1f}종/첫날")
         sys.exit()
     NOW = dict(on=45, off=4.9, boss=False, early=False)
     show("지금 규칙(손으로 · 접속했을 때만 · 귀한 알부터) — 실제 유저는 이보다 낮다(2주에 5마리)", [

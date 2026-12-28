@@ -212,23 +212,12 @@ void main() {
     expect(c.researchSlots.length, 1);
   });
 
-  test('claim_slot — 끝난 칸 하나만 받는다 · 끝나기 전·없는 칸은 실패', () {
+  test('dueResearch — 끝난 칸만 알려 준다', () {
     final s = rich();
     final n = startResearch(s, cfg, 'a', t, priceOf(s, 'a')).save!;
     final end = n.researchSlots.single.endsAt;
-    expect(
-      claimResearchSlot(
-        n,
-        cfg,
-        'a',
-        end.subtract(const Duration(seconds: 1)),
-      ).error,
-      'not_done',
-    );
-    expect(claimResearchSlot(n, cfg, 'zz', end).error, 'not_running');
-    final c = claimResearchSlot(n, cfg, 'a', end);
-    expect(c.save!.researchLevels['a'], 1);
-    expect(c.save!.researchSlots, isEmpty);
+    expect(dueResearch(n, end.subtract(const Duration(seconds: 1))), isEmpty);
+    expect(dueResearch(n, end), ['a:1']);
   });
 
   test('finish_now_spends_jelly', () {

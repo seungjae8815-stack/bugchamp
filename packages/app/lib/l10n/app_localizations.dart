@@ -14897,7 +14897,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideAbyssBody.
   ///
   /// In en, this message translates to:
-  /// **'Abyss: endless floors that open after the Extreme final boss. Each floor makes monsters tougher and gold bigger. Reaching every {every}th floor for the first time gives {fossil} fossils, skill shards, duel stones and growth potions. It restarts from floor 1 every Monday 9 AM (KST), and top weekly ranks earn jelly (1st: {top}).'**
+  /// **'Abyss: endless floors that open after the Extreme final boss. Each floor makes monsters tougher and gold bigger. Reaching every {every}th floor for the first time gives {fossil} fossils, skill shards, duel stones and growth potions. It restarts from floor 1 every Monday 9 AM (KST), and top weekly ranks earn jelly (1st: {top}). With few climbers that week, rank jelly shrinks. Every 10 floors you also pick 1 of 3 Abyss Blessings that last for that week\'s Abyss only.'**
   String guideAbyssBody(String every, String fossil, String top);
 
   /// No description provided for @guideBuffTitle.
@@ -15203,12 +15203,6 @@ abstract class AppLocalizations {
   /// **'Research'**
   String get researchStart;
 
-  /// No description provided for @researchClaim.
-  ///
-  /// In en, this message translates to:
-  /// **'Complete'**
-  String get researchClaim;
-
   /// No description provided for @researchReady.
   ///
   /// In en, this message translates to:
@@ -15238,12 +15232,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Requires {name} Lv{lv}'**
   String researchLockedReq(String name, String lv);
-
-  /// No description provided for @researchDoneToast.
-  ///
-  /// In en, this message translates to:
-  /// **'{name} Lv{lv} research complete!'**
-  String researchDoneToast(String name, String lv);
 
   /// No description provided for @researchCostMaterials.
   ///
@@ -16142,7 +16130,7 @@ abstract class AppLocalizations {
   /// No description provided for @kotkRules.
   ///
   /// In en, this message translates to:
-  /// **'Enter one bug per week. Entries close Sunday 09:00 (KST).\nThe top 32 by power fight a tournament. First to 2 wins moves on.\nEvery bug except the champion becomes a specimen (runner-up too). It can never duel, enter events, be a pet, breed or be fed again.\nBugs that miss the bracket are unchanged. Specimens take no storage slot.\nResults appear Sunday 09:00 (KST). Specimens and rewards are confirmed Monday 09:00.\nThe top 16 enter the Hall of Fame.'**
+  /// **'Enter one bug per week. Entries close Sunday 09:00 (KST).\nThe top 32 by power fight a tournament. First to 2 wins moves on.\nEvery bug except the champion becomes a specimen (runner-up too). It can never duel, enter events, be a pet, breed or be fed again.\nBugs that miss the bracket are unchanged. Specimens take no storage slot.\nResults appear Sunday 09:00 (KST). Specimens and rewards are confirmed Monday 09:00.\nThe top 16 enter the Hall of Fame.\nEach specimen adds a little attack and HP while hunting.'**
   String get kotkRules;
 
   /// No description provided for @kotkOpen.
@@ -16322,7 +16310,7 @@ abstract class AppLocalizations {
   /// No description provided for @specimenBoxBody.
   ///
   /// In en, this message translates to:
-  /// **'Bugs that lost in the King of Kings rest here as specimens. They take no storage slot and can no longer be used.'**
+  /// **'Bugs that fell in the King of Kings rest here as specimens. They take no storage and can\'t fight, but each one adds a little strength while hunting.'**
   String get specimenBoxBody;
 
   /// No description provided for @specimenBoxEmpty.
@@ -16682,7 +16670,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabTourResearchSlots.
   ///
   /// In en, this message translates to:
-  /// **'Research slots. Started research finishes over time — tap to collect.'**
+  /// **'Research slots. Tap an empty one to see a pick. Finished research applies right away and shows its result.'**
   String get tabTourResearchSlots;
 
   /// No description provided for @tabTourResearchTabs.
@@ -18496,6 +18484,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap your fairy while hunting to cast a ready skill; at the right moment it hits ×{x}. Hunting together builds a bond that opens new lines. Send {n} resting fairies on errands, and from {tier} a helper fairy casts its skill at {p}% power. Pick a wished fairy and it hatches {w}% of the time.'**
   String guideFairyFun(String x, String n, String tier, String p, String w);
+
+  /// No description provided for @researchGoalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal · {name}'**
+  String researchGoalName(String name);
+
+  /// No description provided for @researchGoalNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} levels to go · next: {name}'**
+  String researchGoalNext(String n, String name);
+
+  /// No description provided for @researchGoalWait.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} levels to go · researching'**
+  String researchGoalWait(String n);
+
+  /// No description provided for @researchGoalReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal reached! Tap to see it'**
+  String get researchGoalReached;
+
+  /// No description provided for @researchGoalSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as goal'**
+  String get researchGoalSet;
+
+  /// No description provided for @researchGoalClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear goal'**
+  String get researchGoalClear;
+
+  /// No description provided for @researchSlotPick.
+  ///
+  /// In en, this message translates to:
+  /// **'See a pick'**
+  String get researchSlotPick;
+
+  /// No description provided for @researchShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough: {list}'**
+  String researchShort(String list);
+
+  /// No description provided for @researchModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Research pace'**
+  String get researchModeTitle;
+
+  /// No description provided for @researchModeNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get researchModeNormal;
+
+  /// No description provided for @researchModeRush.
+  ///
+  /// In en, this message translates to:
+  /// **'Rush'**
+  String get researchModeRush;
+
+  /// No description provided for @researchModeCareful.
+  ///
+  /// In en, this message translates to:
+  /// **'Careful'**
+  String get researchModeCareful;
+
+  /// No description provided for @researchModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Time {t} · samples {s}'**
+  String researchModeHint(String t, String s);
+
+  /// No description provided for @researchNextLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Lv{n}'**
+  String researchNextLevel(String n);
+
+  /// No description provided for @researchNextRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get researchNextRunning;
+
+  /// No description provided for @researchDoctrineNew.
+  ///
+  /// In en, this message translates to:
+  /// **'A new doctrine is ready — below the {branch} list'**
+  String researchDoctrineNew(String branch);
+
+  /// No description provided for @tabTourResearchExtras.
+  ///
+  /// In en, this message translates to:
+  /// **'Growing a branch opens more below the list. Doctrines: pick one of two. Resonance: raise two researches together. Keystone: raise the whole branch.'**
+  String get tabTourResearchExtras;
+
+  /// No description provided for @guideResearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Research lab'**
+  String get guideResearchTitle;
+
+  /// No description provided for @guideResearchBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Research is permanent. There are five branches — hunting, growth, duel, gear and economy — paid with gold, materials, fossils, research samples and time. Finished research applies right away, and the lab shows you the results when you visit.'**
+  String get guideResearchBody;
+
+  /// No description provided for @guideResearchSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Bosses and elites drop research samples. You start with one slot; Extreme and the Abyss each open one more (or buy one early with jelly).'**
+  String get guideResearchSamples;
+
+  /// No description provided for @guideResearchModes.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a pace when you start. Rush: time {rt}, samples {rs}. Careful: time {ct}, samples {cs}.'**
+  String guideResearchModes(String rt, String rs, String ct, String cs);
+
+  /// No description provided for @guideResearchBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Each week one branch is the theme and takes {theme} less time. Whenever every research in a branch reaches Lv{steps}, that branch gets stronger (duel stats excluded).'**
+  String guideResearchBonus(String theme, String steps);
+
+  /// No description provided for @guideResearchDoctrine.
+  ///
+  /// In en, this message translates to:
+  /// **'A doctrine is a fork: only one of the two is active. The first in each branch opens at Lv{lv}. Switching is free but takes {hours} hours.'**
+  String guideResearchDoctrine(String lv, String hours);
+
+  /// No description provided for @guideResearchKeystone.
+  ///
+  /// In en, this message translates to:
+  /// **'Resonance turns on by itself when two researches from different branches both reach Lv{r}. A keystone opens when every research in a branch reaches Lv{k} and adds a convenience such as auto-upgrade. Set a doctrine or keystone as your goal and the lab tells you what to research next.'**
+  String guideResearchKeystone(String r, String k);
+
+  /// No description provided for @gradeUpReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade ↑'**
+  String get gradeUpReady;
+
+  /// No description provided for @gradeUpPotionTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {n} potions'**
+  String gradeUpPotionTip(String n);
+
+  /// No description provided for @titleGotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New title earned!'**
+  String get titleGotTitle;
+
+  /// No description provided for @titleGotMore.
+  ///
+  /// In en, this message translates to:
+  /// **'You also earned {n} more — see My profile → Achievements.'**
+  String titleGotMore(String n);
+
+  /// No description provided for @titleWear.
+  ///
+  /// In en, this message translates to:
+  /// **'Wear it'**
+  String get titleWear;
+
+  /// No description provided for @titleNearest.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost there · {name} {n}/{goal}'**
+  String titleNearest(String name, String n, String goal);
+
+  /// No description provided for @wildWishNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a wanted bug and it hatches from {pct} of wild eggs. Tap a bug to choose.'**
+  String wildWishNone(String pct);
+
+  /// No description provided for @wildWishOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Wanted · {name} ({pct} of wild eggs)'**
+  String wildWishOn(String name, String pct);
+
+  /// No description provided for @wildWishSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as wanted'**
+  String get wildWishSet;
+
+  /// No description provided for @wildWishClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop looking'**
+  String get wildWishClear;
+
+  /// No description provided for @wildWishLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Appears in the wild from Normal'**
+  String get wildWishLater;
+
+  /// No description provided for @breedOrderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This week’s breeding order'**
+  String get breedOrderTitle;
+
+  /// No description provided for @breedOrderWant.
+  ///
+  /// In en, this message translates to:
+  /// **'{element} · {temperament} {name}'**
+  String breedOrderWant(String element, String temperament, String name);
+
+  /// No description provided for @breedOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Breed one and raise it to an adult for the reward. You keep the bug. If both parents share an element or temper, so does the child.'**
+  String get breedOrderHint;
+
+  /// No description provided for @breedOrderClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim'**
+  String get breedOrderClaim;
+
+  /// No description provided for @breedOrderDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done for this week! A new order arrives Monday 9:00 KST.'**
+  String get breedOrderDone;
+
+  /// No description provided for @breedOrderGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Order reward claimed!'**
+  String get breedOrderGot;
+
+  /// No description provided for @abyssBlessingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Abyss Blessings'**
+  String get abyssBlessingTitle;
+
+  /// No description provided for @abyssBlessingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one card for every {n} floors cleared this week. Blessings work only in this week\'s Abyss and can\'t be changed.'**
+  String abyssBlessingBody(int n);
+
+  /// No description provided for @abyssBlessingFloor.
+  ///
+  /// In en, this message translates to:
+  /// **'Floor {floor} blessing'**
+  String abyssBlessingFloor(int floor);
+
+  /// No description provided for @abyssBlessingPending.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} Abyss blessings to pick'**
+  String abyssBlessingPending(int n);
+
+  /// No description provided for @abyssBlessingOwned.
+  ///
+  /// In en, this message translates to:
+  /// **'Blessings this week: {n}'**
+  String abyssBlessingOwned(int n);
+
+  /// No description provided for @specimenBoxBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Specimen memory: hunting attack & HP +{now}% (max +{max}% · {cap} specimens)'**
+  String specimenBoxBonus(String now, String max, int cap);
+
+  /// No description provided for @boardFewAbyss.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} in the Abyss this week — full rank rewards at {full}'**
+  String boardFewAbyss(int n, int full);
+
+  /// No description provided for @boardFewAbyssNone.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} in the Abyss this week — no rank rewards below {min}'**
+  String boardFewAbyssNone(int n, int min);
 }
 
 class _AppLocalizationsDelegate

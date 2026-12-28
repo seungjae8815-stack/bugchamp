@@ -31,6 +31,7 @@ ResearchPrice? researchPriceOf(
   DateTime now, {
   Map<String, double> guildBonus = const {},
   CharacterStats? stats,
+  ResearchMode mode = ResearchMode.normal,
 }) {
   final cfg = data.researchConfig;
   final run = data.runConfig;
@@ -54,6 +55,7 @@ ResearchPrice? researchPriceOf(
       return (gold: r.gold, materialsEach: r.materialsEach);
     },
     pass: s.researchPassActive(now),
+    mode: mode,
     weekId: data.battleConfig == null
         ? null
         : abyssWeekId(now, data.battleConfig!),
@@ -97,6 +99,15 @@ bool anyResearchStartable(
   }
   return false;
 }
+
+/// 지금 고를 수 있는데 아직 안 고른 교리 짝들(2026-12-28 — 연구 탭 점·결과 창).
+List<DoctrinePair> openDoctrines(SaveGame s, ResearchConfig cfg) => [
+  for (final p in cfg.doctrines)
+    if (p.unlocked(s.researchLevels) &&
+        s.researchDoctrines[p.id] == null &&
+        s.researchDoctrinePending[p.id] == null)
+      p,
+];
 
 /// 칸 [index](0부터)가 진행도로 열리는 난이도 — 진행도로 안 열리면 null.
 int? researchSlotOpensAtTier(ResearchConfig cfg, int index) {

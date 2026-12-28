@@ -333,6 +333,8 @@ class RunConfig {
     this.boostMultMax = 5.0,
     this.critChanceMax = 0.85,
     this.critBudgetUpgrade = 1.0,
+    this.upgradeForks = const {},
+    this.upgradeForkRepickHours = 0,
     this.upgradeLuckyChance = 0,
     this.critBudgetGear = 1.0,
     this.critBudgetOther = 1.0,
@@ -383,6 +385,7 @@ class RunConfig {
     this.eggsPerHourOnline = 0,
     this.eggsPerHourOffline = 0,
     this.newSpeciesDropShare = 0,
+    this.wildWishChance = 0,
     this.eggEarlySpecies = 0,
     this.eggEarlyMult = 1.0,
     this.bossEggGachaChance = 0,
@@ -556,6 +559,12 @@ class RunConfig {
   /// 넘지 않게. 예전엔 강화만으로 100%, 장비 한 부위가 67% 라 두 부위면 끝이었다.
   /// 그러면 나머지 출처는 전부 죽은 투자가 된다. 1.0 = 예산 없음(예전 동작).
   final double critBudgetUpgrade;
+
+  /// 강화 갈림길(2026-12-28 사장님 확정, `upgradeForks`) — 강화 줄 → 레벨 → 둘 중 하나. 켜 둔 사냥에만.
+  final Map<UpgradeKind, Map<int, List<AbyssMutation>>> upgradeForks;
+
+  /// 갈림길을 다시 골랐을 때 켜지기까지(시간) — 첫 선택은 바로.
+  final double upgradeForkRepickHours;
 
   /// 강화 대성공 확률(2026-11-10 사장님 확정, `upgradeLucky.chance`) — 한 레벨을 살 때 이 확률로 1레벨 덤.
   /// 판정은 [upgradeLuckyAt](계정·레벨마다 정해진 값 — 다시 굴릴 수 없다). 0 = 끔.
@@ -831,6 +840,9 @@ class RunConfig {
   /// 나중에 열리는 종([Species.wildFromTier])이 합쳐서 야생 알에서 차지하는 몫 — `pickWildSpecies`.
   final double newSpeciesDropShare;
 
+  /// 찾는 곤충(2026-12-28 사장님 확정, `SaveGame.wildWish`) — 야생 알이 이 확률로 고른 종이 된다(나머지는 원래 규칙). 0 = 꺼짐.
+  final double wildWishChance;
+
   /// 신규 부스트 — **도감에서 발견한 종**이 [eggEarlySpecies] 종 미만이면 켜 둔 동안 × [eggEarlyMult].
   /// 보유 곤충 수로 재면 곤충을 먹여 없애 계속 신규로 남을 수 있다 — 도감은 줄지 않는다.
   final int eggEarlySpecies;
@@ -1043,6 +1055,23 @@ class RunConfig {
       boostMultMax: (json['boostMultMax'] as num?)?.toDouble() ?? 5.0,
       critChanceMax: (json['critChanceMax'] as num?)?.toDouble() ?? 0.85,
       critBudgetUpgrade: (json['critBudgetUpgrade'] as num?)?.toDouble() ?? 1.0,
+      upgradeForkRepickHours:
+          ((json['upgradeForks'] as Map?)?['repickHours'] as num?)
+              ?.toDouble() ??
+          0,
+      upgradeForks: {
+        for (final e
+            in (((json['upgradeForks'] as Map?)?['lines'] as Map?) ?? const {})
+                .entries)
+          if (UpgradeKind.fromKeyOrNull('${e.key}') case final kind?)
+            kind: {
+              for (final f in (e.value as Map).entries)
+                int.parse('${f.key}'): [
+                  for (final o in f.value as List)
+                    AbyssMutation.fromJson((o as Map).cast<String, dynamic>()),
+                ],
+            },
+      },
       upgradeLuckyChance:
           ((json['upgradeLucky'] as Map<String, dynamic>?)?['chance'] as num?)
               ?.toDouble() ??
@@ -1099,6 +1128,7 @@ class RunConfig {
       rarePityKills: (json['rarePityKills'] as num?)?.toInt() ?? 0,
       eggsPerHourOnline: (json['eggsPerHourOnline'] as num?)?.toDouble() ?? 0,
       eggsPerHourOffline: (json['eggsPerHourOffline'] as num?)?.toDouble() ?? 0,
+      wildWishChance: (json['wildWishChance'] as num?)?.toDouble() ?? 0,
       newSpeciesDropShare:
           (json['newSpeciesDropShare'] as num?)?.toDouble() ?? 0,
       eggEarlySpecies: (json['eggEarlySpecies'] as num?)?.toInt() ?? 0,

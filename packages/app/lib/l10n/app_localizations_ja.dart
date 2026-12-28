@@ -8950,7 +8950,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guideAbyssBody(String every, String fossil, String top) {
-    return '深淵：極限の最終ボスを倒すと開く終わりのない階層です。階ごとにモンスターが強くなり、ゴールドも増えます。$every階ごとに初めて到達すると化石$fossil個・スキルのかけら・決闘石・成長ポーションがもらえます。毎週月曜午前9時（KST）に1階から再スタートし、週間ランキング上位はゼリーがもらえます（1位$top個）。';
+    return '深淵：極限の最終ボスを倒すと開く終わりのない階層です。階ごとにモンスターが強くなり、ゴールドも増えます。$every階ごとに初めて到達すると化石$fossil個・スキルのかけら・決闘石・成長ポーションがもらえます。毎週月曜午前9時（KST）に1階から再スタートし、週間ランキング上位はゼリーがもらえます（1位$top個）。 その週に登った人が少ないと順位ゼリーも減ります。10階ごとに深淵の祝福カード3枚から1枚を選び、その週の深淵だけで使えます。';
   }
 
   @override
@@ -9160,9 +9160,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get researchStart => '研究';
 
   @override
-  String get researchClaim => '研究完了';
-
-  @override
   String get researchReady => '完了！';
 
   @override
@@ -9179,11 +9176,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String researchLockedReq(String name, String lv) {
     return '$name Lv$lv が必要';
-  }
-
-  @override
-  String researchDoneToast(String name, String lv) {
-    return '$name Lv$lv 研究完了！';
   }
 
   @override
@@ -9725,7 +9717,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get kotkRules =>
-      '毎週昆虫1匹で参加します。受付は日曜9時までです。\n戦闘力上位32匹がトーナメントを戦います。先に2勝で勝ち上がりです。\n優勝できなかった昆虫は標本になります（準優勝も）。決闘・大会・ペット・ペアリング・食べさせる素材に二度と使えません。\nトーナメントに入れなかった昆虫はそのままです。標本は採集箱の枠を使いません。\n結果は日曜9時に出て、標本と報酬は月曜9時に確定します。\nベスト16以上は殿堂に残ります。';
+      '毎週昆虫1匹で参加します。受付は日曜9時までです。\n戦闘力上位32匹がトーナメントを戦います。先に2勝で勝ち上がりです。\n優勝できなかった昆虫は標本になります（準優勝も）。決闘・大会・ペット・ペアリング・食べさせる素材に二度と使えません。\nトーナメントに入れなかった昆虫はそのままです。標本は採集箱の枠を使いません。\n結果は日曜9時に出て、標本と報酬は月曜9時に確定します。\nベスト16以上は殿堂に残ります。\n標本は狩りのとき攻撃と体力を少しずつ足してくれます。';
 
   @override
   String get kotkOpen => '受付中 · 日曜9時締切';
@@ -9827,7 +9819,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get specimenBoxTitle => '標本ケース';
 
   @override
-  String get specimenBoxBody => '王中王戦で負けた昆虫が標本として眠っています。採集箱の枠を使わず、どこにも使えません。';
+  String get specimenBoxBody =>
+      '王中王戦で敗れた虫が標本として眠っています。保管枠は使わず出場もできませんが、標本ごとに狩りの力を少し足してくれます。';
 
   @override
   String get specimenBoxEmpty => 'まだ標本はありません。';
@@ -10023,7 +10016,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabTourResearchCurrency => '研究に使う素材です。研究サンプルはボス・精鋭を倒すと集まります。';
 
   @override
-  String get tabTourResearchSlots => '研究枠です。研究を入れると時間で完了し、終わったらタップして受け取ります。';
+  String get tabTourResearchSlots =>
+      '研究枠です。空き枠をタップするとおすすめの研究が開きます。終わった研究はすぐ適用され、結果が表示されます。';
 
   @override
   String get tabTourResearchTabs => '研究分野です — 狩り・育成・決闘・装備・経済。タップで切り替えます。';
@@ -10342,7 +10336,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get researchFxSampleCost => '研究サンプルのコスト';
+  String get researchFxSampleCost => '研究サンプル費用';
 
   @override
   String get whatsNew29Extract =>
@@ -11202,5 +11196,204 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String guideFairyFun(String x, String n, String tier, String p, String w) {
     return '狩り画面で妖精をタップすると、たまったスキルをすぐに使い、ちょうどよい瞬間なら威力が×$xになります。一緒に狩るほどきずなが深まり、新しいセリフが開きます。休んでいる妖精$n体はおつかいに出せ、$tierからはお手伝い妖精がスキルを$p%の威力で一緒に使います。探す妖精を決めると$w%の確率で生まれます。';
+  }
+
+  @override
+  String researchGoalName(String name) {
+    return '目標 · $name';
+  }
+
+  @override
+  String researchGoalNext(String n, String name) {
+    return 'あと$nレベル · 次の研究 $name';
+  }
+
+  @override
+  String researchGoalWait(String n) {
+    return 'あと$nレベル · 研究中';
+  }
+
+  @override
+  String get researchGoalReached => '目標に到達！タップして確認';
+
+  @override
+  String get researchGoalSet => '目標にする';
+
+  @override
+  String get researchGoalClear => '目標を消す';
+
+  @override
+  String get researchSlotPick => 'おすすめを見る';
+
+  @override
+  String researchShort(String list) {
+    return '足りません：$list';
+  }
+
+  @override
+  String get researchModeTitle => '研究の進め方';
+
+  @override
+  String get researchModeNormal => 'ふつう';
+
+  @override
+  String get researchModeRush => '急ぐ';
+
+  @override
+  String get researchModeCareful => 'じっくり';
+
+  @override
+  String researchModeHint(String t, String s) {
+    return '時間 $t · サンプル $s';
+  }
+
+  @override
+  String researchNextLevel(String n) {
+    return '続けてLv$n';
+  }
+
+  @override
+  String get researchNextRunning => '研究中';
+
+  @override
+  String researchDoctrineNew(String branch) {
+    return '新しい教理を選べます（$branchの一覧の下）';
+  }
+
+  @override
+  String get tabTourResearchExtras =>
+      '分野を育てると一覧の下でさらに開きます。教理は二つから一つ、共鳴は二つの研究、キーストーンは分野全体を育てると有効になります。';
+
+  @override
+  String get guideResearchTitle => '研究所';
+
+  @override
+  String get guideResearchBody =>
+      '研究は一度上げるとずっと残ります。狩り・育成・決闘・装備・経済の五分野があり、ゴールド・素材・化石・研究サンプルと時間を使います。終わった研究はすぐ適用され、研究所に入ると結果が見られます。';
+
+  @override
+  String get guideResearchSamples =>
+      '研究サンプルはボスと精鋭が落とします。研究枠は最初1つで、極限と深淵で1つずつ増えます（ゼリーで先に買うこともできます）。';
+
+  @override
+  String guideResearchModes(String rt, String rs, String ct, String cs) {
+    return '始めるときに進め方を選びます。急ぐは時間$rt・サンプル$rs、じっくりは時間$ct・サンプル$csです。';
+  }
+
+  @override
+  String guideResearchBonus(String theme, String steps) {
+    return '毎週一つの分野がテーマになり、時間が$theme短くなります。分野のすべての研究がLv$stepsに届くたびに効果が大きくなります（決闘能力値を除く）。';
+  }
+
+  @override
+  String guideResearchDoctrine(String lv, String hours) {
+    return '教理は二つのうち一つだけが有効になる分かれ道です。各分野の最初の教理はLv$lvで開きます。選び直しは無料ですが$hours時間かかります。';
+  }
+
+  @override
+  String guideResearchKeystone(String r, String k) {
+    return '共鳴は違う分野の二つの研究がどちらもLv$rになると自動で有効になります。キーストーンは分野のすべての研究がLv$kになると開き、自動強化などの便利な機能が使えます。教理やキーストーンを目標にすると、次にする研究がわかります。';
+  }
+
+  @override
+  String get gradeUpReady => '等級 ↑';
+
+  @override
+  String gradeUpPotionTip(String n) {
+    return '薬を$n個入れる';
+  }
+
+  @override
+  String get titleGotTitle => '新しい称号を獲得！';
+
+  @override
+  String titleGotMore(String n) {
+    return 'ほかに$n個の称号も獲得しました。プロフィール → 実績で見られます。';
+  }
+
+  @override
+  String get titleWear => 'すぐ付ける';
+
+  @override
+  String titleNearest(String name, String n, String goal) {
+    return 'もうすぐ達成 · $name $n/$goal';
+  }
+
+  @override
+  String wildWishNone(String pct) {
+    return '探す昆虫を決めると、野生の卵から$pctの確率で出ます。昆虫をタップして決めてください。';
+  }
+
+  @override
+  String wildWishOn(String name, String pct) {
+    return '探す昆虫 · $name（野生の卵の$pct）';
+  }
+
+  @override
+  String get wildWishSet => '探す昆虫にする';
+
+  @override
+  String get wildWishClear => '探すのをやめる';
+
+  @override
+  String get wildWishLater => 'ふつう難易度から野生に出ます';
+
+  @override
+  String get breedOrderTitle => '今週の交配注文';
+
+  @override
+  String breedOrderWant(String element, String temperament, String name) {
+    return '$element · $temperament $name';
+  }
+
+  @override
+  String get breedOrderHint =>
+      '交配で生まれた昆虫を成虫まで育てると報酬がもらえます。昆虫はそのまま残ります。両親の属性・気質が同じなら子も同じになります。';
+
+  @override
+  String get breedOrderClaim => '報酬を受け取る';
+
+  @override
+  String get breedOrderDone => '今週の注文は完了！月曜9時に新しい注文が届きます。';
+
+  @override
+  String get breedOrderGot => '注文の報酬を受け取りました！';
+
+  @override
+  String get abyssBlessingTitle => '深淵の祝福';
+
+  @override
+  String abyssBlessingBody(int n) {
+    return '今週$n階クリアするごとにカードを1枚選べます。今週の深淵だけで有効で、選んだカードは変えられません。';
+  }
+
+  @override
+  String abyssBlessingFloor(int floor) {
+    return '$floor階の祝福';
+  }
+
+  @override
+  String abyssBlessingPending(int n) {
+    return '深淵の祝福を$n枚選べます';
+  }
+
+  @override
+  String abyssBlessingOwned(int n) {
+    return '今週の祝福 $n枚';
+  }
+
+  @override
+  String specimenBoxBonus(String now, String max, int cap) {
+    return '標本の記憶：狩りの攻撃・体力 +$now%（最大 +$max% · 標本$cap匹）';
+  }
+
+  @override
+  String boardFewAbyss(int n, int full) {
+    return '今週の深淵は$n人 — $full人になると順位報酬が全額になります';
+  }
+
+  @override
+  String boardFewAbyssNone(int n, int min) {
+    return '今週の深淵は$n人 — $min人未満だと順位報酬はありません';
   }
 }

@@ -54,7 +54,7 @@ double _avgDisassembleJelly(PetConfig pets) {
 }
 
 /// 도달 리그(승급·시즌 보상 규모). `--league=` 로 바꾼다.
-String _leagueId = 'diamond';
+String _leagueId = 'gold';
 
 /// 대회 회차에서 이 유저가 드는 순위(0 = 순위권 밖·참가만). `--event-rank=` 로 바꾼다.
 /// 기본값은 **젤리를 받는 마지막 순위**(10위) — 그 사람이 받는 양이 곧

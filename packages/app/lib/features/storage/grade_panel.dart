@@ -583,6 +583,21 @@ Future<void> openGradeUp(
               ),
             ],
           ),
+          // 묵혀 둔 물약을 여기서 권한다(2026-12-28 — 가진 유저 대부분이 넣는 칸을 지나쳤다).
+          if (maxPotions > 0 && potions < maxPotions && have >= need)
+            TextButton(
+              key: const Key('gradeUpPotionTip'),
+              onPressed: () => setState(() => potions = maxPotions),
+              child: Text(
+                l.gradeUpPotionTip('$maxPotions'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: kHoney,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           Text(
             l.igPotionHint('${cfg.potionRollBonus}'),
             textAlign: TextAlign.center,

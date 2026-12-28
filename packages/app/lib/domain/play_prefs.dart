@@ -22,9 +22,24 @@ class PlayPrefs {
   static const _kTabTours = 'play.tabToursSeen';
   static const _kTabsOpened = 'play.tabsOpened';
   static const _kTrialDuel = 'play.trialDuelDone';
+  static const _kResearchUnseen = 'play.researchUnseen';
+  static const _kResearchGoal = 'play.researchGoal';
+  static const _kTitlesSeen = 'play.titlesSeen';
 
   /// 게이지(100마리)가 차면 자동으로 보스에 도전한다. 기본 켬.
   final ValueNotifier<bool> autoBoss = ValueNotifier(true);
+
+  /// 저절로 적용됐지만 아직 결과를 안 본 연구(`연구:레벨`, 2026-12-28) — 연구소를 열면 결과 창으로 보여 주고 비운다.
+  final ValueNotifier<List<String>> researchUnseen = ValueNotifier(const []);
+
+  /// 이미 알려 준 업적 id(2026-12-28) — null 이면 아직 안 적은 기기(처음엔 조용히 채운다).
+  Set<String>? titlesSeen;
+
+  /// 새로 이룬 업적 — 홈이 창으로 보여 주고 비운다.
+  final ValueNotifier<List<String>> titlesNew = ValueNotifier(const []);
+
+  /// 연구 목표(교리 짝 id 또는 분야 key = 그 분야 키스톤, core_run `ResearchConfig.goalTargets`). 없으면 null.
+  final ValueNotifier<String?> researchGoal = ValueNotifier(null);
 
   /// 처음 게이지가 찼을 때의 안내 팝업을 이미 보여 줬는가.
   bool bossIntroSeen = false;
@@ -61,6 +76,13 @@ class PlayPrefs {
     try {
       final p = _prefs = await SharedPreferences.getInstance();
       autoBoss.value = p.getBool(_kAutoBoss) ?? true;
+      // 읽기 전에 끝난 연구가 이미 적혔을 수 있다 — 덮지 않고 합친다.
+      researchUnseen.value = {
+        ...p.getStringList(_kResearchUnseen) ?? const <String>[],
+        ...researchUnseen.value,
+      }.toList();
+      researchGoal.value = p.getString(_kResearchGoal);
+      titlesSeen = p.getStringList(_kTitlesSeen)?.toSet();
       bossIntroSeen = p.getBool(_kBossIntro) ?? false;
       dailyAutoShown = p.getString(_kDailyAuto);
       bugDetailMore.value = p.getBool(_kBugDetailMore);
@@ -84,6 +106,36 @@ class PlayPrefs {
   Future<void> setAutoBoss(bool v) async {
     autoBoss.value = v;
     await _prefs?.setBool(_kAutoBoss, v);
+  }
+
+  Future<void> addResearchUnseen(Iterable<String> done) =>
+      _setResearchUnseen({...researchUnseen.value, ...done}.toList());
+
+  /// 지금 이룬 업적 [done] 을 적는다. 처음 적는 기기이거나 [quiet](서버 세이브 채택)면 창을 띄우지 않는다.
+  void noteTitles(Set<String> done, {bool quiet = false}) {
+    if (!loaded) return;
+    final seen = titlesSeen;
+    final fresh = seen == null ? done : done.difference(seen);
+    if (seen != null && fresh.isEmpty) return;
+    titlesSeen = {...?seen, ...done};
+    _prefs?.setStringList(_kTitlesSeen, titlesSeen!.toList());
+    if (seen != null && !quiet) {
+      titlesNew.value = [...titlesNew.value, ...fresh];
+    }
+  }
+
+  Future<void> clearResearchUnseen() => _setResearchUnseen(const []);
+
+  Future<void> _setResearchUnseen(List<String> v) async {
+    researchUnseen.value = v;
+    await _prefs?.setStringList(_kResearchUnseen, v);
+  }
+
+  Future<void> setResearchGoal(String? goal) async {
+    researchGoal.value = goal;
+    goal == null
+        ? await _prefs?.remove(_kResearchGoal)
+        : await _prefs?.setString(_kResearchGoal, goal);
   }
 
   Future<void> markBossIntroSeen() async {
@@ -135,6 +187,10 @@ class PlayPrefs {
   @visibleForTesting
   void resetForTest() {
     autoBoss.value = true;
+    researchUnseen.value = const [];
+    researchGoal.value = null;
+    titlesSeen = null;
+    titlesNew.value = const [];
     bossIntroSeen = false;
     dailyAutoShown = null;
     bugDetailMore.value = null;

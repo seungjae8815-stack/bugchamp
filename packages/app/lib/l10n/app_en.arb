@@ -7826,7 +7826,7 @@
       }
     }
   },
-  "guideAbyssBody": "Abyss: endless floors that open after the Extreme final boss. Each floor makes monsters tougher and gold bigger. Reaching every {every}th floor for the first time gives {fossil} fossils, skill shards, duel stones and growth potions. It restarts from floor 1 every Monday 9 AM (KST), and top weekly ranks earn jelly (1st: {top}).",
+  "guideAbyssBody": "Abyss: endless floors that open after the Extreme final boss. Each floor makes monsters tougher and gold bigger. Reaching every {every}th floor for the first time gives {fossil} fossils, skill shards, duel stones and growth potions. It restarts from floor 1 every Monday 9 AM (KST), and top weekly ranks earn jelly (1st: {top}). With few climbers that week, rank jelly shrinks. Every 10 floors you also pick 1 of 3 Abyss Blessings that last for that week's Abyss only.",
   "@guideAbyssBody": {
     "placeholders": {
       "every": {
@@ -8109,7 +8109,6 @@
   },
   "researchMaxed": "Max level",
   "researchStart": "Research",
-  "researchClaim": "Complete",
   "researchReady": "Done!",
   "researchRunning": "In progress",
   "researchInstantTitle": "Finish research now",
@@ -8126,17 +8125,6 @@
   },
   "researchLockedReq": "Requires {name} Lv{lv}",
   "@researchLockedReq": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      },
-      "lv": {
-        "type": "String"
-      }
-    }
-  },
-  "researchDoneToast": "{name} Lv{lv} research complete!",
-  "@researchDoneToast": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -8545,7 +8533,7 @@
   "kotkResultChamp": "Your winning bug now wears a golden crown!",
   "kotkPreparingErr": "Not open yet. You can enter from the first round.",
   "kotkChampMark": "King of Kings",
-  "kotkRules": "Enter one bug per week. Entries close Sunday 09:00 (KST).\nThe top 32 by power fight a tournament. First to 2 wins moves on.\nEvery bug except the champion becomes a specimen (runner-up too). It can never duel, enter events, be a pet, breed or be fed again.\nBugs that miss the bracket are unchanged. Specimens take no storage slot.\nResults appear Sunday 09:00 (KST). Specimens and rewards are confirmed Monday 09:00.\nThe top 16 enter the Hall of Fame.",
+  "kotkRules": "Enter one bug per week. Entries close Sunday 09:00 (KST).\nThe top 32 by power fight a tournament. First to 2 wins moves on.\nEvery bug except the champion becomes a specimen (runner-up too). It can never duel, enter events, be a pet, breed or be fed again.\nBugs that miss the bracket are unchanged. Specimens take no storage slot.\nResults appear Sunday 09:00 (KST). Specimens and rewards are confirmed Monday 09:00.\nThe top 16 enter the Hall of Fame.\nEach specimen adds a little attack and HP while hunting.",
   "kotkOpen": "Entries open · close Sunday 09:00 (KST)",
   "kotkClosedNow": "This week's entries are closed",
   "kotkCount": "{n} entered · top {max} by power make the bracket",
@@ -8620,7 +8608,7 @@
     }
   },
   "specimenBoxTitle": "Specimen Case",
-  "specimenBoxBody": "Bugs that lost in the King of Kings rest here as specimens. They take no storage slot and can no longer be used.",
+  "specimenBoxBody": "Bugs that fell in the King of Kings rest here as specimens. They take no storage and can't fight, but each one adds a little strength while hunting.",
   "specimenBoxEmpty": "No specimens yet.",
   "firstFreeInstant": "First one free",
   "growHowTitle": "How to get stronger",
@@ -8684,7 +8672,7 @@
   "tabTourFairyFeed": "Feed — feed same-type fairies to raise the grade.",
   "tabTourFairyRelease": "Dismantle — turn unneeded fairies into fairy dust, used to level fairies.",
   "tabTourResearchCurrency": "Research costs. Research samples come from bosses and elites.",
-  "tabTourResearchSlots": "Research slots. Started research finishes over time — tap to collect.",
+  "tabTourResearchSlots": "Research slots. Tap an empty one to see a pick. Finished research applies right away and shows its result.",
   "tabTourResearchTabs": "Research branches — hunting, growth, duel, gear, economy. Tap to switch.",
   "tabTourResearchTree": "Research list — tap a card to start or level a research. Research is permanent.",
   "tabTourResearchAbyss": "Abyss — research that opens after clearing Extreme, paid with abyss spores.",
@@ -9838,5 +9826,78 @@
         "type": "String"
       }
     }
-  }
+  },
+  "researchGoalName": "Goal · {name}",
+  "@researchGoalName": {"placeholders": {"name": {"type": "String"}}},
+  "researchGoalNext": "{n} levels to go · next: {name}",
+  "@researchGoalNext": {"placeholders": {"n": {"type": "String"}, "name": {"type": "String"}}},
+  "researchGoalWait": "{n} levels to go · researching",
+  "@researchGoalWait": {"placeholders": {"n": {"type": "String"}}},
+  "researchGoalReached": "Goal reached! Tap to see it",
+  "researchGoalSet": "Set as goal",
+  "researchGoalClear": "Clear goal",
+  "researchSlotPick": "See a pick",
+  "researchShort": "Not enough: {list}",
+  "@researchShort": {"placeholders": {"list": {"type": "String"}}},
+  "researchModeTitle": "Research pace",
+  "researchModeNormal": "Normal",
+  "researchModeRush": "Rush",
+  "researchModeCareful": "Careful",
+  "researchModeHint": "Time {t} · samples {s}",
+  "@researchModeHint": {"placeholders": {"t": {"type": "String"}, "s": {"type": "String"}}},
+  "researchNextLevel": "Start Lv{n}",
+  "@researchNextLevel": {"placeholders": {"n": {"type": "String"}}},
+  "researchNextRunning": "Running",
+  "researchDoctrineNew": "A new doctrine is ready — below the {branch} list",
+  "@researchDoctrineNew": {"placeholders": {"branch": {"type": "String"}}},
+  "tabTourResearchExtras": "Growing a branch opens more below the list. Doctrines: pick one of two. Resonance: raise two researches together. Keystone: raise the whole branch.",
+  "guideResearchTitle": "Research lab",
+  "guideResearchBody": "Research is permanent. There are five branches — hunting, growth, duel, gear and economy — paid with gold, materials, fossils, research samples and time. Finished research applies right away, and the lab shows you the results when you visit.",
+  "guideResearchSamples": "Bosses and elites drop research samples. You start with one slot; Extreme and the Abyss each open one more (or buy one early with jelly).",
+  "guideResearchModes": "Choose a pace when you start. Rush: time {rt}, samples {rs}. Careful: time {ct}, samples {cs}.",
+  "@guideResearchModes": {"placeholders": {"rt": {"type": "String"}, "rs": {"type": "String"}, "ct": {"type": "String"}, "cs": {"type": "String"}}},
+  "guideResearchBonus": "Each week one branch is the theme and takes {theme} less time. Whenever every research in a branch reaches Lv{steps}, that branch gets stronger (duel stats excluded).",
+  "@guideResearchBonus": {"placeholders": {"theme": {"type": "String"}, "steps": {"type": "String"}}},
+  "guideResearchDoctrine": "A doctrine is a fork: only one of the two is active. The first in each branch opens at Lv{lv}. Switching is free but takes {hours} hours.",
+  "@guideResearchDoctrine": {"placeholders": {"lv": {"type": "String"}, "hours": {"type": "String"}}},
+  "guideResearchKeystone": "Resonance turns on by itself when two researches from different branches both reach Lv{r}. A keystone opens when every research in a branch reaches Lv{k} and adds a convenience such as auto-upgrade. Set a doctrine or keystone as your goal and the lab tells you what to research next.",
+  "@guideResearchKeystone": {"placeholders": {"r": {"type": "String"}, "k": {"type": "String"}}},
+  "gradeUpReady": "Grade ↑",
+  "gradeUpPotionTip": "Add {n} potions",
+  "@gradeUpPotionTip": {"placeholders": {"n": {"type": "String"}}},
+  "titleGotTitle": "New title earned!",
+  "titleGotMore": "You also earned {n} more — see My profile → Achievements.",
+  "@titleGotMore": {"placeholders": {"n": {"type": "String"}}},
+  "titleWear": "Wear it",
+  "titleNearest": "Almost there · {name} {n}/{goal}",
+  "@titleNearest": {"placeholders": {"name": {"type": "String"}, "n": {"type": "String"}, "goal": {"type": "String"}}},
+  "wildWishNone": "Pick a wanted bug and it hatches from {pct} of wild eggs. Tap a bug to choose.",
+  "@wildWishNone": {"placeholders": {"pct": {"type": "String"}}},
+  "wildWishOn": "Wanted · {name} ({pct} of wild eggs)",
+  "@wildWishOn": {"placeholders": {"name": {"type": "String"}, "pct": {"type": "String"}}},
+  "wildWishSet": "Set as wanted",
+  "wildWishClear": "Stop looking",
+  "wildWishLater": "Appears in the wild from Normal",
+  "breedOrderTitle": "This week’s breeding order",
+  "breedOrderWant": "{element} · {temperament} {name}",
+  "@breedOrderWant": {"placeholders": {"element": {"type": "String"}, "temperament": {"type": "String"}, "name": {"type": "String"}}},
+  "breedOrderHint": "Breed one and raise it to an adult for the reward. You keep the bug. If both parents share an element or temper, so does the child.",
+  "breedOrderClaim": "Claim",
+  "breedOrderDone": "Done for this week! A new order arrives Monday 9:00 KST.",
+  "breedOrderGot": "Order reward claimed!",
+  "abyssBlessingTitle": "Abyss Blessings",
+  "abyssBlessingBody": "Pick one card for every {n} floors cleared this week. Blessings work only in this week's Abyss and can't be changed.",
+  "@abyssBlessingBody": {"placeholders": {"n": {"type": "int"}}},
+  "abyssBlessingFloor": "Floor {floor} blessing",
+  "@abyssBlessingFloor": {"placeholders": {"floor": {"type": "int"}}},
+  "abyssBlessingPending": "{n} Abyss blessings to pick",
+  "@abyssBlessingPending": {"placeholders": {"n": {"type": "int"}}},
+  "abyssBlessingOwned": "Blessings this week: {n}",
+  "@abyssBlessingOwned": {"placeholders": {"n": {"type": "int"}}},
+  "specimenBoxBonus": "Specimen memory: hunting attack & HP +{now}% (max +{max}% · {cap} specimens)",
+  "@specimenBoxBonus": {"placeholders": {"now": {"type": "String"}, "max": {"type": "String"}, "cap": {"type": "int"}}},
+  "boardFewAbyss": "{n} in the Abyss this week — full rank rewards at {full}",
+  "@boardFewAbyss": {"placeholders": {"n": {"type": "int"}, "full": {"type": "int"}}},
+  "boardFewAbyssNone": "{n} in the Abyss this week — no rank rewards below {min}",
+  "@boardFewAbyssNone": {"placeholders": {"n": {"type": "int"}, "min": {"type": "int"}}}
 }

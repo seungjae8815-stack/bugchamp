@@ -28,6 +28,7 @@ class AbyssConfig {
     this.capCosts = const [],
     this.capExclude = const {},
     this.mutations = const [],
+    this.blessings = const [],
     this.imprint = const {},
     this.imprintCostBase = 0,
     this.imprintCostGrowth = 1,
@@ -62,6 +63,16 @@ class AbyssConfig {
 
   /// 주간 변이(2026-11-10 사장님 확정) — 매주 하나가 모든 유저에게 같이 걸린다([mutationFor]).
   final List<AbyssMutation> mutations;
+
+  /// 심연 축복 카드(2026-12-28 사장님 확정) — 그 주에 처음 깬 [milestoneEvery] 배수 층마다 3장 중 1장(core_save `hunt_mods.dart`).
+  final List<AbyssMutation> blessings;
+
+  AbyssMutation? blessing(String id) {
+    for (final b in blessings) {
+      if (b.id == id) return b;
+    }
+    return null;
+  }
 
   bool get capBreakOn =>
       crystalPerMilestone > 0 && capStep > 0 && capCosts.isNotEmpty;
@@ -186,6 +197,10 @@ class AbyssConfig {
         for (final m in (j['mutations'] as List? ?? const []))
           AbyssMutation.fromJson(m as Map<String, dynamic>),
       ],
+      blessings: [
+        for (final m in (j['blessings'] as List? ?? const []))
+          AbyssMutation.fromJson(m as Map<String, dynamic>),
+      ],
     );
   }
 }
@@ -194,6 +209,8 @@ class AbyssConfig {
 ///
 /// [mult] 키: 몬스터 쪽 `monsterHp`·`bossHp`·`threat`, 내 쪽 `attack`·`attackSpeed`·`critChance`·
 /// `critDamage`·`bossDamage`·`maxHp`·`defense`·`hpRegen`·`evade`. 없으면 1. 심연 안에서만 걸린다.
+/// 심연 축복·강화 갈림길(2026-12-28)도 같은 배율 묶음을 쓴다 — `mobThreat`(일반만)·`bossThreat`(보스만)·
+/// `killHeal`(처치 회복)·`gold`·`materialFind` 가 더 있다.
 @immutable
 class AbyssMutation {
   const AbyssMutation({
@@ -201,9 +218,13 @@ class AbyssMutation {
     this.name = const {},
     this.desc = const {},
     this.mult = const {},
+    this.icon = '',
   });
 
   final String id;
+
+  /// 카드 그림으로 쓰는 강화 키(축복만).
+  final String icon;
   final Map<String, String> name;
   final Map<String, String> desc;
   final Map<String, double> mult;
@@ -221,9 +242,27 @@ class AbyssMutation {
     'defense',
     'hpRegen',
     'evade',
+    'mobThreat',
+    'bossThreat',
+    'killHeal',
+    'gold',
+    'materialFind',
   };
 
   double of(String k) => mult[k] ?? 1.0;
+
+  /// 받는 피해 배율 — 일반·보스 몫까지.
+  double threatFor({required bool boss}) =>
+      of('threat') * of(boss ? 'bossThreat' : 'mobThreat');
+
+  /// 여러 배율 묶음을 하나로 곱한다(없으면 null).
+  static AbyssMutation? combine(Iterable<AbyssMutation?> list) {
+    final out = <String, double>{};
+    for (final m in list) {
+      m?.mult.forEach((k, v) => out[k] = (out[k] ?? 1.0) * v);
+    }
+    return out.isEmpty ? null : AbyssMutation(id: '', mult: out);
+  }
 
   /// 몬스터 쪽 배율(클수록 불리) — 나머지는 내 쪽(작을수록 불리).
   static const _monsterKeys = {'monsterHp', 'bossHp', 'threat'};
@@ -252,6 +291,7 @@ class AbyssMutation {
     };
     return AbyssMutation(
       id: j['id'] as String,
+      icon: j['icon'] as String? ?? '',
       name: text(j['name']),
       desc: text(j['desc']),
       mult: {
@@ -269,7 +309,7 @@ CharacterStats applyAbyssMutation(CharacterStats s, AbyssMutation? m) {
   return CharacterStats(
     attack: s.attack * m.of('attack'),
     attackSpeed: s.attackSpeed * m.of('attackSpeed'),
-    rewardMultiplier: s.rewardMultiplier,
+    rewardMultiplier: s.rewardMultiplier * m.of('gold'),
     critChance: s.critChance * m.of('critChance'),
     critDamage: s.critDamage * m.of('critDamage'),
     bossDamage: s.bossDamage * m.of('bossDamage'),
@@ -278,7 +318,7 @@ CharacterStats applyAbyssMutation(CharacterStats s, AbyssMutation? m) {
     hpRegen: s.hpRegen * m.of('hpRegen'),
     xpMultiplier: s.xpMultiplier,
     bugFind: s.bugFind,
-    materialFind: s.materialFind,
+    materialFind: s.materialFind * m.of('materialFind'),
     evade: s.evade * m.of('evade'),
     boostBonus: s.boostBonus,
   );

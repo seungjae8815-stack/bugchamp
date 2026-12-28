@@ -22,6 +22,7 @@ class ForgeConfig {
     this.levelUpSteps = 10,
     this.levelUpGoldBase = 300000,
     this.levelUpGoldGrowth = 2.4,
+    this.levelUpEarlyMult = const [],
     this.levelUpLateFrom = 0,
     this.levelUpLateGoldGrowth = 0,
     this.levelUpLateSpan = 0,
@@ -84,6 +85,9 @@ class ForgeConfig {
   /// 실측 골드 수입 곡선에 맞춰 역산했다(수입의 30% 투입 기준 레벨 20 = 36일).
   final double levelUpGoldBase;
   final double levelUpGoldGrowth;
+
+  /// 첫 몇 번의 등급업만 싸게(2026-12-28 사장님 확정) — 레벨 i → i+1 골드에 곱한다. 목록 밖 레벨은 그대로.
+  final List<double> levelUpEarlyMult;
 
   /// 이 레벨부터는 골드가 [levelUpLateGoldGrowth] 배씩 오른다(0 이면 끔).
   ///
@@ -301,7 +305,11 @@ class ForgeConfig {
         : beyond;
     final end = beyond - late;
     final early = level - beyond;
-    return levelUpGoldBase *
+    final cheap = level >= 0 && level < levelUpEarlyMult.length
+        ? levelUpEarlyMult[level]
+        : 1.0;
+    return cheap *
+        levelUpGoldBase *
         math.pow(levelUpGoldGrowth, early) *
         math.pow(on ? levelUpLateGoldGrowth : 1, late) *
         math.pow(
@@ -388,6 +396,10 @@ class ForgeConfig {
       levelUpSteps: (lv['steps'] as num?)?.toInt() ?? 10,
       levelUpGoldBase: (lv['goldBase'] as num?)?.toDouble() ?? 300000,
       levelUpGoldGrowth: (lv['goldGrowth'] as num?)?.toDouble() ?? 2.4,
+      levelUpEarlyMult: [
+        for (final e in (lv['earlyMult'] as List?) ?? const [])
+          (e as num).toDouble(),
+      ],
       levelUpLateFrom: (lv['lateFrom'] as num?)?.toInt() ?? 0,
       levelUpLateGoldGrowth: (lv['lateGoldGrowth'] as num?)?.toDouble() ?? 0,
       levelUpLateSpan: (lv['lateSpan'] as num?)?.toInt() ?? 0,

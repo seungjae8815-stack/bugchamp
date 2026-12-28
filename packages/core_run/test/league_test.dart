@@ -39,9 +39,9 @@ void main() {
     final top = b.leagues.length - 1;
     expect(b.leagueAfterSeason(top, rank: 1, total: 50, trophies: 99), top);
     expect(b.leagueAfterSeason(0, rank: 50, total: 50, trophies: 1), 0);
-    expect(b.leagueAfterSeason(2, rank: 1, total: 50, trophies: 99), 3);
-    expect(b.leagueAfterSeason(2, rank: 50, total: 50, trophies: 1), 1);
-    expect(b.leagueAfterSeason(2, rank: 25, total: 50, trophies: 30), 2);
+    expect(b.leagueAfterSeason(1, rank: 1, total: 50, trophies: 99), 2);
+    expect(b.leagueAfterSeason(1, rank: 50, total: 50, trophies: 1), 0);
+    expect(b.leagueAfterSeason(1, rank: 25, total: 50, trophies: 30), 1);
   });
 
   test('리그별 순위 보상 — 높은 리그일수록 많다, 10위까지', () {

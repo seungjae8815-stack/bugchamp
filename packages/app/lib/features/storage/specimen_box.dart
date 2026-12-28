@@ -1,4 +1,5 @@
 import 'package:core_models/core_models.dart';
+import 'package:core_run/core_run.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -55,6 +56,25 @@ Future<void> showSpecimenBox(
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.white70, fontSize: 12),
             ),
+            if (preview == null)
+              if ((data.battleConfig ?? const BattleConfig()).kotk
+                  case final kotk when kotk.specimenCap > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    l.specimenBoxBonus(
+                      _pct(kotk.specimenBonusOf(save.retiredBugs.length)),
+                      _pct(kotk.specimenBonusOf(kotk.specimenCap)),
+                      kotk.specimenCap,
+                    ),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFFFFD977),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
             const SizedBox(height: 10),
             if (list.isEmpty)
               Padding(
@@ -84,6 +104,10 @@ Future<void> showSpecimenBox(
     actions: [gameDialogButton(l.actionClose, popOnTap(context))],
   );
 }
+
+/// 표본 보너스 % — 공격·체력이 같은 값이다(battle.json → kotk.specimenBonus, `data_test`).
+String _pct(Map<UpgradeKind, double> m) =>
+    ((m[UpgradeKind.attack] ?? 0) * 100).round().toString();
 
 /// 진열장 벽 — 두 줄, 옆으로 넘긴다(한 화면에 2열 × 2줄 + 다음 열이 살짝 보인다).
 class _Wall extends StatelessWidget {

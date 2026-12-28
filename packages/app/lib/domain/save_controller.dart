@@ -38,6 +38,7 @@ import 'discovery.dart';
 import 'funnel_log.dart';
 import 'guild_service.dart';
 import 'game_server.dart';
+import 'play_prefs.dart';
 import 'providers.dart';
 import 'research_view.dart';
 import 'server_sync.dart' show flushSaveBeforeServerAction, withServerSaveLock;
@@ -935,12 +936,31 @@ class SaveController extends AsyncNotifier<SaveGame> {
         now,
       ),
     );
-    // 연구소 — 끝난 연구는 자동으로 받지 않는다(2026-10-26 — 칸의 "연구 완료" 버튼, [claimResearchNow]).
-    final stamped = trained.copyWith(lastSeen: now, saveRev: save.saveRev + 1);
+    // 연구소 — 끝난 연구는 바로 적용한다(2026-12-28 사장님 확정). 결과는 연구소를 열 때 보여 준다.
+    var settled = trained;
+    if (data?.researchConfig case final rc?) {
+      final due = dueResearch(trained, now);
+      if (due.isNotEmpty) {
+        unawaited(PlayPrefs.instance.addResearchUnseen(due));
+        settled = claimAbyssLab(claimResearch(trained, rc, now), now);
+      }
+    }
+    final stamped = settled.copyWith(lastSeen: now, saveRev: save.saveRev + 1);
     // 새 곤충 발견 연출(2026-11-09) — 직전 상태의 도감과 비교한다. 서버 세이브 채택은 조용히([_quietDiscoveries]).
     final beforeDex = state.value?.dex;
     if (beforeDex != null && !_quietDiscoveries) {
       DiscoveryFeed.instance.addAll(dexDiscoveries(beforeDex, stamped.dex));
+    }
+    if (data?.runConfig case final run?) {
+      PlayPrefs.instance.noteTitles({
+        for (final a in run.achievements)
+          if (achievementDone(
+            stamped,
+            a,
+            conquerLevel: data?.dexConfig?.conquerLevel ?? 1,
+          ))
+            a.id,
+      }, quiet: _quietDiscoveries);
     }
     state = AsyncData(stamped);
     // 신규 유저 이정표(2026-11-09) — 저장 경로 하나에서 보므로 빠지는 길이 없다. 기다리지 않는다.
@@ -1078,7 +1098,10 @@ class SaveController extends AsyncNotifier<SaveGame> {
   // [clockProvider] — 서버는 업로드 때 칸마다 시계 어긋남을 `clockSkewSeconds` 만큼 봐 준다.
 
   /// 연구 [id] 의 다음 레벨 값(화면 미리보기와 실제 차감이 같은 값). 다 찍었거나 설정이 없으면 null.
-  ResearchPrice? researchPriceNow(String id) {
+  ResearchPrice? researchPriceNow(
+    String id, {
+    ResearchMode mode = ResearchMode.normal,
+  }) {
     final data = ref.read(gameDataProvider).value;
     final s = state.value;
     if (data == null || s == null) return null;
@@ -1088,14 +1111,32 @@ class SaveController extends AsyncNotifier<SaveGame> {
       id,
       ref.read(clockProvider).now().toUtc(),
       guildBonus: ref.read(guildBonusProvider),
+      mode: mode,
     );
   }
 
+  /// 찾는 곤충을 정한다(null = 그만 찾기).
+  Future<void> setWildWish(String? speciesId) =>
+      _commit(state.requireValue.copyWith(wildWish: speciesId ?? ''));
+
+  /// 끝난 연구가 있으면 지금 적용한다(연구소를 보고 있을 때 — 평소엔 저장될 때 [_commit] 이 한다).
+  Future<void> settleResearchNow() async {
+    final s = state.value;
+    if (s == null ||
+        dueResearch(s, ref.read(clockProvider).now().toUtc()).isEmpty) {
+      return;
+    }
+    await _commit(s);
+  }
+
   /// 연구 시작 — 성공하면 null, 실패하면 [ResearchOp] 사유 키.
-  Future<String?> startResearchNow(String id) async {
+  Future<String?> startResearchNow(
+    String id, {
+    ResearchMode mode = ResearchMode.normal,
+  }) async {
     final cfg = ref.read(gameDataProvider).value?.researchConfig;
     if (cfg == null) return 'unknown_research';
-    final price = researchPriceNow(id);
+    final price = researchPriceNow(id, mode: mode);
     if (price == null) return 'max_level';
     final r = startResearch(
       state.requireValue,
@@ -1120,6 +1161,10 @@ class SaveController extends AsyncNotifier<SaveGame> {
       ref.read(clockProvider).now().toUtc(),
     );
     if (r.save == null) return r.error;
+    final level = r.save!.researchLevels[id] ?? 0;
+    unawaited(
+      PlayPrefs.instance.addResearchUnseen([researchModeKey(id, level)]),
+    );
     await _commit(r.save!);
     return null;
   }
@@ -1129,17 +1174,6 @@ class SaveController extends AsyncNotifier<SaveGame> {
     final cfg = ref.read(gameDataProvider).value?.researchConfig;
     if (cfg == null) return 'max_slots';
     final r = buyResearchSlot(state.requireValue, cfg);
-    if (r.save == null) return r.error;
-    await _commit(r.save!);
-    return null;
-  }
-
-  /// 끝난 연구 칸 하나를 받는다("연구 완료" 버튼, 2026-10-26). 실패 이유: `none` · `not_running` · `not_done`.
-  Future<String?> claimResearchNow(String id) async {
-    final cfg = ref.read(gameDataProvider).value?.researchConfig;
-    if (cfg == null) return 'none';
-    final now = ref.read(clockProvider).now().toUtc();
-    final r = claimResearchSlot(state.requireValue, cfg, id, now);
     if (r.save == null) return r.error;
     await _commit(r.save!);
     return null;
@@ -1170,10 +1204,18 @@ class SaveController extends AsyncNotifier<SaveGame> {
       if (!await flushSaveBeforeServerAction(server, () => latestSave)) {
         return 'network';
       }
+      final slot = state.requireValue.abyssLabSlot;
       final r = await server.abyssLabFinish();
       final json = r.save;
       if (!r.isOk || json == null) return r.error ?? 'network';
       await adoptServerSave(json);
+      if (slot != null) {
+        unawaited(
+          PlayPrefs.instance.addResearchUnseen([
+            researchModeKey(slot.id, slot.level),
+          ]),
+        );
+      }
       return null;
     });
   }
@@ -1338,15 +1380,6 @@ class SaveController extends AsyncNotifier<SaveGame> {
       }
     }
     return (count: count, gold: gold, materials: mats, shards: shards);
-  }
-
-  /// 끝난 심연 연구를 받는다. 안 끝났거나 없으면 false.
-  Future<bool> claimAbyssLabNow() async {
-    final s = state.requireValue;
-    final next = claimAbyssLab(s, ref.read(clockProvider).now().toUtc());
-    if (identical(next, s)) return false;
-    await _commit(next);
-    return true;
   }
 
   /// 진행 중 공방 초월을 젤리로 즉시 끝낸다(값표는 공방 등급업과 같다). 실패 이유: `none` · `not_enough_jelly`.
@@ -1890,6 +1923,37 @@ class SaveController extends AsyncNotifier<SaveGame> {
   }
 
   /// 심연 결정으로 각인 [key] 를 한 레벨 올린다(2026-11-10). 못 올리면 false.
+  /// 강화 갈림길 고르기(2026-12-28) — 처음은 바로, 다시 고르면 몇 시간 뒤. 못 고르면 false.
+  Future<bool> chooseUpgradeForkNow(
+    UpgradeKind kind,
+    int at,
+    int option,
+  ) async {
+    final run = ref.read(gameDataProvider).requireValue.runConfig;
+    if (run == null) return false;
+    final next = chooseUpgradeFork(
+      state.requireValue,
+      run,
+      kind,
+      at,
+      option,
+      ref.read(clockProvider).now().toUtc(),
+    );
+    if (next == null) return false;
+    await _commit(next);
+    return true;
+  }
+
+  /// 심연 축복 고르기(2026-12-28). 후보에 없거나 이미 고른 층이면 false.
+  Future<bool> pickBlessingNow(int floor, String id) async {
+    final run = ref.read(gameDataProvider).requireValue.runConfig;
+    if (run == null) return false;
+    final next = pickBlessing(state.requireValue, run, floor, id);
+    if (next == null) return false;
+    await _commit(next);
+    return true;
+  }
+
   Future<bool> buyAbyssImprintNow(String key) async {
     final run = ref.read(gameDataProvider).requireValue.runConfig;
     if (run == null) return false;

@@ -48,7 +48,7 @@ void main() {
 
   test('잠긴 짝은 못 고른다 · 처음 고르면 바로 켜진다', () {
     expect(
-      chooseDoctrine(base(lv: 9), cfg, 'huntFocus', 'bossFocus', t0).error,
+      chooseDoctrine(base(lv: 4), cfg, 'huntFocus', 'bossFocus', t0).error,
       'locked',
     );
     final r = chooseDoctrine(base(), cfg, 'huntFocus', 'bossFocus', t0);

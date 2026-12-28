@@ -1043,6 +1043,7 @@ String wildBugId(
   int topTier = 0,
   DateTime? now,
   bool pity = false,
+  String? wish,
 }) {
   final br = pet.bugRarity;
   if (!br.enabled) {
@@ -1058,7 +1059,14 @@ String wildBugId(
     );
     return sp == null ? null : (species: sp, rarity: sp.grade, fixed: null);
   }
-  final sp = pickWildSpecies(rng, all, run: run, topTier: topTier, now: now);
+  final sp = pickWildSpecies(
+    rng,
+    all,
+    run: run,
+    topTier: topTier,
+    now: now,
+    wish: wish,
+  );
   if (sp == null) return null;
   if (pity) {
     final g = br.pityRarityOf(id);
@@ -1082,6 +1090,8 @@ Species? pickWildSpecies(
   required RunConfig run,
   required int topTier,
   DateTime? now,
+  // 찾는 곤충(종 id) — 아직 야생에 안 나오는 종이면 무시한다.
+  String? wish,
 }) {
   final base = <Species>[], later = <Species>[];
   for (final s in all) {
@@ -1091,6 +1101,10 @@ Species? pickWildSpecies(
     } else if (s.wildFromTier <= topTier) {
       later.add(s);
     }
+  }
+  if (wish != null && run.wildWishChance > 0) {
+    final hit = [...base, ...later].where((s) => s.id == wish).firstOrNull;
+    if (hit != null && rng.nextDouble() < run.wildWishChance) return hit;
   }
   final useLater =
       later.isNotEmpty &&

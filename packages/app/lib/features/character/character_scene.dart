@@ -316,6 +316,7 @@ class _CharacterSceneState extends ConsumerState<CharacterScene>
               id: id,
               topTier: save?.topTier ?? 0,
               now: now,
+              wish: save?.wildWish,
             );
       if (drop == null || save == null || save.acceptsGrade(drop.rarity)) {
         break;

@@ -8964,7 +8964,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guideAbyssBody(String every, String fossil, String top) {
-    return '심연: 극한 최종 보스를 잡으면 열리는 끝없는 층이에요. 층마다 몬스터가 세지고 골드도 늘어요. $every층마다 처음 닿으면 화석 $fossil개·스킬 조각·결투석·성장물약을 받아요. 매주 월요일 오전 9시에 1층부터 다시 시작하고, 주간 순위 상위권은 젤리를 받아요(1위 $top개).';
+    return '심연: 극한 최종 보스를 잡으면 열리는 끝없는 층이에요. 층마다 몬스터가 세지고 골드도 늘어요. $every층마다 처음 닿으면 화석 $fossil개·스킬 조각·결투석·성장물약을 받아요. 매주 월요일 오전 9시에 1층부터 다시 시작하고, 주간 순위 상위권은 젤리를 받아요(1위 $top개). 이번 주에 오른 사람이 적으면 순위 젤리도 줄어들어요. 10층마다 심연 축복 카드 3장 중 하나를 골라 그 주 심연에서만 쓸 수 있어요.';
   }
 
   @override
@@ -9175,9 +9175,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get researchStart => '연구';
 
   @override
-  String get researchClaim => '연구 완료';
-
-  @override
   String get researchReady => '완료!';
 
   @override
@@ -9194,11 +9191,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String researchLockedReq(String name, String lv) {
     return '$name Lv$lv 필요';
-  }
-
-  @override
-  String researchDoneToast(String name, String lv) {
-    return '$name Lv$lv 연구 완료!';
   }
 
   @override
@@ -9739,7 +9731,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get kotkRules =>
-      '한 주에 곤충 1마리로 참가해요. 접수는 일요일 09시까지예요.\n전투력 상위 32마리가 토너먼트를 치러요. 2판을 먼저 이기면 올라가요.\n우승하지 못한 곤충은 표본이 돼요(준우승도). 결투·대회·펫·짝짓기·먹이에 다시 쓸 수 없어요.\n대진에 못 오른 곤충은 그대로예요. 표본은 채집함 칸을 차지하지 않아요.\n결과는 일요일 09시에 나오고, 표본과 보상은 월요일 09시에 확정돼요.\n16강 이상은 명예의 전당에 남아요.';
+      '한 주에 곤충 1마리로 참가해요. 접수는 일요일 09시까지예요.\n전투력 상위 32마리가 토너먼트를 치러요. 2판을 먼저 이기면 올라가요.\n우승하지 못한 곤충은 표본이 돼요(준우승도). 결투·대회·펫·짝짓기·먹이에 다시 쓸 수 없어요.\n대진에 못 오른 곤충은 그대로예요. 표본은 채집함 칸을 차지하지 않아요.\n결과는 일요일 09시에 나오고, 표본과 보상은 월요일 09시에 확정돼요.\n16강 이상은 명예의 전당에 남아요.\n표본은 사냥할 때 공격과 체력을 조금씩 보태요.';
 
   @override
   String get kotkOpen => '접수 중 · 일요일 09시 마감';
@@ -9842,7 +9834,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get specimenBoxBody =>
-      '왕중왕전에서 진 곤충이 표본으로 잠들어 있어요. 채집함 칸을 차지하지 않고, 어디에도 쓸 수 없어요.';
+      '왕중왕전에서 진 곤충이 표본으로 잠들어 있어요. 채집함 칸을 차지하지 않고 출전도 못 하지만, 표본마다 사냥할 때 조금씩 힘을 보태요.';
 
   @override
   String get specimenBoxEmpty => '아직 표본이 없어요.';
@@ -10048,7 +10040,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tabTourResearchSlots =>
-      '연구 칸이에요. 연구를 넣으면 시간이 지나 끝나고, 다 되면 눌러서 받아요.';
+      '연구 칸이에요. 빈 칸을 누르면 추천 연구가 열려요. 끝난 연구는 바로 적용되고 결과를 보여 드려요.';
 
   @override
   String get tabTourResearchTabs => '연구 분야예요 — 사냥·육성·결투·장비·경제. 눌러서 분야를 바꿔요.';
@@ -10369,7 +10361,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get researchFxSampleCost => '연구 표본 비용';
+  String get researchFxSampleCost => '연구 샘플 비용';
 
   @override
   String get whatsNew29Extract =>
@@ -11233,5 +11225,204 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String guideFairyFun(String x, String n, String tier, String p, String w) {
     return '사냥 화면에서 요정을 누르면 찬 스킬을 바로 쓰고, 순간이 맞으면 위력이 ×$x가 돼요. 함께 사냥할수록 유대가 쌓여 새 대사가 열려요. 쉬는 요정 $n마리는 심부름을 보낼 수 있고, $tier 난이도부터는 도우미 요정이 스킬을 $p% 위력으로 함께 써요. 찾는 요정을 정하면 그 요정이 $w% 확률로 나와요.';
+  }
+
+  @override
+  String researchGoalName(String name) {
+    return '목표 · $name';
+  }
+
+  @override
+  String researchGoalNext(String n, String name) {
+    return '앞으로 $n레벨 · 다음 연구 $name';
+  }
+
+  @override
+  String researchGoalWait(String n) {
+    return '앞으로 $n레벨 · 연구 중';
+  }
+
+  @override
+  String get researchGoalReached => '목표에 닿았어요! 눌러서 보러 가요';
+
+  @override
+  String get researchGoalSet => '목표로 정하기';
+
+  @override
+  String get researchGoalClear => '목표 지우기';
+
+  @override
+  String get researchSlotPick => '추천 연구 보기';
+
+  @override
+  String researchShort(String list) {
+    return '부족해요: $list';
+  }
+
+  @override
+  String get researchModeTitle => '연구 방법';
+
+  @override
+  String get researchModeNormal => '보통';
+
+  @override
+  String get researchModeRush => '서두르기';
+
+  @override
+  String get researchModeCareful => '꼼꼼히';
+
+  @override
+  String researchModeHint(String t, String s) {
+    return '시간 $t · 샘플 $s';
+  }
+
+  @override
+  String researchNextLevel(String n) {
+    return 'Lv$n 이어서';
+  }
+
+  @override
+  String get researchNextRunning => '연구 중';
+
+  @override
+  String researchDoctrineNew(String branch) {
+    return '새 교리를 고를 수 있어요 — $branch 목록 아래';
+  }
+
+  @override
+  String get tabTourResearchExtras =>
+      '한 분야를 키우면 목록 아래에서 더 열려요. 교리는 둘 중 하나를 고르고, 공명은 두 연구를 함께 키우면, 키스톤은 분야 전체를 키우면 켜져요.';
+
+  @override
+  String get guideResearchTitle => '연구소';
+
+  @override
+  String get guideResearchBody =>
+      '연구는 한 번 올리면 영구히 남아요. 사냥·육성·결투·장비·경제 다섯 분야가 있고, 골드·재료·화석·연구 샘플과 시간이 들어요. 끝난 연구는 바로 적용되고, 연구소에 들어오면 결과를 보여 드려요.';
+
+  @override
+  String get guideResearchSamples =>
+      '연구 샘플은 보스와 정예가 떨어뜨려요. 연구 칸은 처음에 1칸이고 극한과 심연에서 1칸씩 더 열려요(젤리로 미리 살 수도 있어요).';
+
+  @override
+  String guideResearchModes(String rt, String rs, String ct, String cs) {
+    return '시작할 때 연구 방법을 골라요. 서두르기는 시간 $rt · 샘플 $rs, 꼼꼼히는 시간 $ct · 샘플 $cs예요.';
+  }
+
+  @override
+  String guideResearchBonus(String theme, String steps) {
+    return '매주 한 분야가 연구 주제가 되어 시간이 $theme 줄어요. 한 분야의 모든 연구가 Lv$steps에 닿을 때마다 그 분야 효과가 커져요(결투 능력치는 빼고).';
+  }
+
+  @override
+  String guideResearchDoctrine(String lv, String hours) {
+    return '교리는 둘 중 하나만 켜지는 갈림길이에요. 분야마다 첫 교리는 Lv$lv에 열려요. 다시 고르기는 무료지만 $hours시간 기다려요.';
+  }
+
+  @override
+  String guideResearchKeystone(String r, String k) {
+    return '공명은 서로 다른 분야의 두 연구를 모두 Lv$r까지 올리면 저절로 켜져요. 키스톤은 한 분야의 모든 연구가 Lv$k이면 열리고, 자동 강화 같은 편한 기능을 줘요. 교리와 키스톤은 목표로 정해 두면 다음에 할 연구를 알려 줘요.';
+  }
+
+  @override
+  String get gradeUpReady => '등급 ↑';
+
+  @override
+  String gradeUpPotionTip(String n) {
+    return '물약 $n개 넣기';
+  }
+
+  @override
+  String get titleGotTitle => '새 칭호를 얻었어요!';
+
+  @override
+  String titleGotMore(String n) {
+    return '다른 칭호 $n개도 얻었어요 — 내 프로필 → 업적에서 볼 수 있어요.';
+  }
+
+  @override
+  String get titleWear => '바로 달기';
+
+  @override
+  String titleNearest(String name, String n, String goal) {
+    return '곧 달성 · $name $n/$goal';
+  }
+
+  @override
+  String wildWishNone(String pct) {
+    return '찾는 곤충을 정하면 야생 알에서 $pct 확률로 나와요. 곤충을 눌러 정하세요.';
+  }
+
+  @override
+  String wildWishOn(String name, String pct) {
+    return '찾는 곤충 · $name (야생 알의 $pct)';
+  }
+
+  @override
+  String get wildWishSet => '찾는 곤충으로 정하기';
+
+  @override
+  String get wildWishClear => '그만 찾기';
+
+  @override
+  String get wildWishLater => '보통 난이도부터 야생에 나와요';
+
+  @override
+  String get breedOrderTitle => '이번 주 짝짓기 주문';
+
+  @override
+  String breedOrderWant(String element, String temperament, String name) {
+    return '$element · $temperament $name';
+  }
+
+  @override
+  String get breedOrderHint =>
+      '짝짓기로 낳아 어른벌레까지 키우면 보상을 받아요. 곤충은 그대로 남아요. 부모 둘의 속성·기질이 같으면 자식도 똑같아요.';
+
+  @override
+  String get breedOrderClaim => '보상 받기';
+
+  @override
+  String get breedOrderDone => '이번 주 주문 완료! 월요일 9시에 새 주문이 와요.';
+
+  @override
+  String get breedOrderGot => '주문 보상을 받았어요!';
+
+  @override
+  String get abyssBlessingTitle => '심연 축복';
+
+  @override
+  String abyssBlessingBody(int n) {
+    return '이번 주에 $n층을 깰 때마다 카드 한 장을 골라요. 이번 주 심연에서만 켜지고, 고른 카드는 바꿀 수 없어요.';
+  }
+
+  @override
+  String abyssBlessingFloor(int floor) {
+    return '$floor층 축복';
+  }
+
+  @override
+  String abyssBlessingPending(int n) {
+    return '심연 축복 $n장을 고를 수 있어요';
+  }
+
+  @override
+  String abyssBlessingOwned(int n) {
+    return '이번 주 축복 $n장';
+  }
+
+  @override
+  String specimenBoxBonus(String now, String max, int cap) {
+    return '표본의 기억: 사냥 공격·체력 +$now% (최대 +$max% · 표본 $cap마리)';
+  }
+
+  @override
+  String boardFewAbyss(int n, int full) {
+    return '이번 주 심연은 $n명 — $full명이 되면 순위 보상이 전부 나와요';
+  }
+
+  @override
+  String boardFewAbyssNone(int n, int min) {
+    return '이번 주 심연은 $n명 — $min명 미만이면 순위 보상이 없어요';
   }
 }

@@ -94,6 +94,7 @@ IdleDrops rollIdleDrops({
         topTier: save.topTier,
         now: now,
         pity: pityDue,
+        wish: save.wildWish,
       );
       if (drop != null) {
         final sp = drop.species;

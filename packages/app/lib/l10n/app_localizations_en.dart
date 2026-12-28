@@ -9153,7 +9153,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guideAbyssBody(String every, String fossil, String top) {
-    return 'Abyss: endless floors that open after the Extreme final boss. Each floor makes monsters tougher and gold bigger. Reaching every ${every}th floor for the first time gives $fossil fossils, skill shards, duel stones and growth potions. It restarts from floor 1 every Monday 9 AM (KST), and top weekly ranks earn jelly (1st: $top).';
+    return 'Abyss: endless floors that open after the Extreme final boss. Each floor makes monsters tougher and gold bigger. Reaching every ${every}th floor for the first time gives $fossil fossils, skill shards, duel stones and growth potions. It restarts from floor 1 every Monday 9 AM (KST), and top weekly ranks earn jelly (1st: $top). With few climbers that week, rank jelly shrinks. Every 10 floors you also pick 1 of 3 Abyss Blessings that last for that week\'s Abyss only.';
   }
 
   @override
@@ -9369,9 +9369,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get researchStart => 'Research';
 
   @override
-  String get researchClaim => 'Complete';
-
-  @override
   String get researchReady => 'Done!';
 
   @override
@@ -9388,11 +9385,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String researchLockedReq(String name, String lv) {
     return 'Requires $name Lv$lv';
-  }
-
-  @override
-  String researchDoneToast(String name, String lv) {
-    return '$name Lv$lv research complete!';
   }
 
   @override
@@ -9949,7 +9941,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kotkRules =>
-      'Enter one bug per week. Entries close Sunday 09:00 (KST).\nThe top 32 by power fight a tournament. First to 2 wins moves on.\nEvery bug except the champion becomes a specimen (runner-up too). It can never duel, enter events, be a pet, breed or be fed again.\nBugs that miss the bracket are unchanged. Specimens take no storage slot.\nResults appear Sunday 09:00 (KST). Specimens and rewards are confirmed Monday 09:00.\nThe top 16 enter the Hall of Fame.';
+      'Enter one bug per week. Entries close Sunday 09:00 (KST).\nThe top 32 by power fight a tournament. First to 2 wins moves on.\nEvery bug except the champion becomes a specimen (runner-up too). It can never duel, enter events, be a pet, breed or be fed again.\nBugs that miss the bracket are unchanged. Specimens take no storage slot.\nResults appear Sunday 09:00 (KST). Specimens and rewards are confirmed Monday 09:00.\nThe top 16 enter the Hall of Fame.\nEach specimen adds a little attack and HP while hunting.';
 
   @override
   String get kotkOpen => 'Entries open · close Sunday 09:00 (KST)';
@@ -10053,7 +10045,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get specimenBoxBody =>
-      'Bugs that lost in the King of Kings rest here as specimens. They take no storage slot and can no longer be used.';
+      'Bugs that fell in the King of Kings rest here as specimens. They take no storage and can\'t fight, but each one adds a little strength while hunting.';
 
   @override
   String get specimenBoxEmpty => 'No specimens yet.';
@@ -10286,7 +10278,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tabTourResearchSlots =>
-      'Research slots. Started research finishes over time — tap to collect.';
+      'Research slots. Tap an empty one to see a pick. Finished research applies right away and shows its result.';
 
   @override
   String get tabTourResearchTabs =>
@@ -11493,5 +11485,205 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String guideFairyFun(String x, String n, String tier, String p, String w) {
     return 'Tap your fairy while hunting to cast a ready skill; at the right moment it hits ×$x. Hunting together builds a bond that opens new lines. Send $n resting fairies on errands, and from $tier a helper fairy casts its skill at $p% power. Pick a wished fairy and it hatches $w% of the time.';
+  }
+
+  @override
+  String researchGoalName(String name) {
+    return 'Goal · $name';
+  }
+
+  @override
+  String researchGoalNext(String n, String name) {
+    return '$n levels to go · next: $name';
+  }
+
+  @override
+  String researchGoalWait(String n) {
+    return '$n levels to go · researching';
+  }
+
+  @override
+  String get researchGoalReached => 'Goal reached! Tap to see it';
+
+  @override
+  String get researchGoalSet => 'Set as goal';
+
+  @override
+  String get researchGoalClear => 'Clear goal';
+
+  @override
+  String get researchSlotPick => 'See a pick';
+
+  @override
+  String researchShort(String list) {
+    return 'Not enough: $list';
+  }
+
+  @override
+  String get researchModeTitle => 'Research pace';
+
+  @override
+  String get researchModeNormal => 'Normal';
+
+  @override
+  String get researchModeRush => 'Rush';
+
+  @override
+  String get researchModeCareful => 'Careful';
+
+  @override
+  String researchModeHint(String t, String s) {
+    return 'Time $t · samples $s';
+  }
+
+  @override
+  String researchNextLevel(String n) {
+    return 'Start Lv$n';
+  }
+
+  @override
+  String get researchNextRunning => 'Running';
+
+  @override
+  String researchDoctrineNew(String branch) {
+    return 'A new doctrine is ready — below the $branch list';
+  }
+
+  @override
+  String get tabTourResearchExtras =>
+      'Growing a branch opens more below the list. Doctrines: pick one of two. Resonance: raise two researches together. Keystone: raise the whole branch.';
+
+  @override
+  String get guideResearchTitle => 'Research lab';
+
+  @override
+  String get guideResearchBody =>
+      'Research is permanent. There are five branches — hunting, growth, duel, gear and economy — paid with gold, materials, fossils, research samples and time. Finished research applies right away, and the lab shows you the results when you visit.';
+
+  @override
+  String get guideResearchSamples =>
+      'Bosses and elites drop research samples. You start with one slot; Extreme and the Abyss each open one more (or buy one early with jelly).';
+
+  @override
+  String guideResearchModes(String rt, String rs, String ct, String cs) {
+    return 'Choose a pace when you start. Rush: time $rt, samples $rs. Careful: time $ct, samples $cs.';
+  }
+
+  @override
+  String guideResearchBonus(String theme, String steps) {
+    return 'Each week one branch is the theme and takes $theme less time. Whenever every research in a branch reaches Lv$steps, that branch gets stronger (duel stats excluded).';
+  }
+
+  @override
+  String guideResearchDoctrine(String lv, String hours) {
+    return 'A doctrine is a fork: only one of the two is active. The first in each branch opens at Lv$lv. Switching is free but takes $hours hours.';
+  }
+
+  @override
+  String guideResearchKeystone(String r, String k) {
+    return 'Resonance turns on by itself when two researches from different branches both reach Lv$r. A keystone opens when every research in a branch reaches Lv$k and adds a convenience such as auto-upgrade. Set a doctrine or keystone as your goal and the lab tells you what to research next.';
+  }
+
+  @override
+  String get gradeUpReady => 'Grade ↑';
+
+  @override
+  String gradeUpPotionTip(String n) {
+    return 'Add $n potions';
+  }
+
+  @override
+  String get titleGotTitle => 'New title earned!';
+
+  @override
+  String titleGotMore(String n) {
+    return 'You also earned $n more — see My profile → Achievements.';
+  }
+
+  @override
+  String get titleWear => 'Wear it';
+
+  @override
+  String titleNearest(String name, String n, String goal) {
+    return 'Almost there · $name $n/$goal';
+  }
+
+  @override
+  String wildWishNone(String pct) {
+    return 'Pick a wanted bug and it hatches from $pct of wild eggs. Tap a bug to choose.';
+  }
+
+  @override
+  String wildWishOn(String name, String pct) {
+    return 'Wanted · $name ($pct of wild eggs)';
+  }
+
+  @override
+  String get wildWishSet => 'Set as wanted';
+
+  @override
+  String get wildWishClear => 'Stop looking';
+
+  @override
+  String get wildWishLater => 'Appears in the wild from Normal';
+
+  @override
+  String get breedOrderTitle => 'This week’s breeding order';
+
+  @override
+  String breedOrderWant(String element, String temperament, String name) {
+    return '$element · $temperament $name';
+  }
+
+  @override
+  String get breedOrderHint =>
+      'Breed one and raise it to an adult for the reward. You keep the bug. If both parents share an element or temper, so does the child.';
+
+  @override
+  String get breedOrderClaim => 'Claim';
+
+  @override
+  String get breedOrderDone =>
+      'Done for this week! A new order arrives Monday 9:00 KST.';
+
+  @override
+  String get breedOrderGot => 'Order reward claimed!';
+
+  @override
+  String get abyssBlessingTitle => 'Abyss Blessings';
+
+  @override
+  String abyssBlessingBody(int n) {
+    return 'Pick one card for every $n floors cleared this week. Blessings work only in this week\'s Abyss and can\'t be changed.';
+  }
+
+  @override
+  String abyssBlessingFloor(int floor) {
+    return 'Floor $floor blessing';
+  }
+
+  @override
+  String abyssBlessingPending(int n) {
+    return '$n Abyss blessings to pick';
+  }
+
+  @override
+  String abyssBlessingOwned(int n) {
+    return 'Blessings this week: $n';
+  }
+
+  @override
+  String specimenBoxBonus(String now, String max, int cap) {
+    return 'Specimen memory: hunting attack & HP +$now% (max +$max% · $cap specimens)';
+  }
+
+  @override
+  String boardFewAbyss(int n, int full) {
+    return '$n in the Abyss this week — full rank rewards at $full';
+  }
+
+  @override
+  String boardFewAbyssNone(int n, int min) {
+    return '$n in the Abyss this week — no rank rewards below $min';
   }
 }

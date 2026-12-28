@@ -4235,10 +4235,6 @@ class KeepWordsKo extends AppLocalizationsKo {
       keepWords(super.researchLockedReq(name, lv));
 
   @override
-  String researchDoneToast(String name, String lv) =>
-      keepWords(super.researchDoneToast(name, lv));
-
-  @override
   String researchCostMaterials(String n) =>
       keepWords(super.researchCostMaterials(n));
 
@@ -5312,4 +5308,109 @@ class KeepWordsKo extends AppLocalizationsKo {
   @override
   String guideFairyFun(String x, String n, String tier, String p, String w) =>
       keepWords(super.guideFairyFun(x, n, tier, p, w));
+
+  @override
+  String researchGoalName(String name) =>
+      keepWords(super.researchGoalName(name));
+
+  @override
+  String researchGoalNext(String n, String name) =>
+      keepWords(super.researchGoalNext(n, name));
+
+  @override
+  String researchGoalWait(String n) => keepWords(super.researchGoalWait(n));
+
+  @override
+  String get researchGoalReached => keepWords(super.researchGoalReached);
+
+  @override
+  String researchShort(String list) => keepWords(super.researchShort(list));
+
+  @override
+  String researchModeHint(String t, String s) =>
+      keepWords(super.researchModeHint(t, s));
+
+  @override
+  String researchNextLevel(String n) => keepWords(super.researchNextLevel(n));
+
+  @override
+  String researchDoctrineNew(String branch) =>
+      keepWords(super.researchDoctrineNew(branch));
+
+  @override
+  String get tabTourResearchExtras => keepWords(super.tabTourResearchExtras);
+
+  @override
+  String get guideResearchBody => keepWords(super.guideResearchBody);
+
+  @override
+  String get guideResearchSamples => keepWords(super.guideResearchSamples);
+
+  @override
+  String guideResearchModes(String rt, String rs, String ct, String cs) =>
+      keepWords(super.guideResearchModes(rt, rs, ct, cs));
+
+  @override
+  String guideResearchBonus(String theme, String steps) =>
+      keepWords(super.guideResearchBonus(theme, steps));
+
+  @override
+  String guideResearchDoctrine(String lv, String hours) =>
+      keepWords(super.guideResearchDoctrine(lv, hours));
+
+  @override
+  String guideResearchKeystone(String r, String k) =>
+      keepWords(super.guideResearchKeystone(r, k));
+
+  @override
+  String gradeUpPotionTip(String n) => keepWords(super.gradeUpPotionTip(n));
+
+  @override
+  String titleGotMore(String n) => keepWords(super.titleGotMore(n));
+
+  @override
+  String titleNearest(String name, String n, String goal) =>
+      keepWords(super.titleNearest(name, n, goal));
+
+  @override
+  String wildWishNone(String pct) => keepWords(super.wildWishNone(pct));
+
+  @override
+  String wildWishOn(String name, String pct) =>
+      keepWords(super.wildWishOn(name, pct));
+
+  @override
+  String get wildWishLater => keepWords(super.wildWishLater);
+
+  @override
+  String get breedOrderHint => keepWords(super.breedOrderHint);
+
+  @override
+  String get breedOrderDone => keepWords(super.breedOrderDone);
+
+  @override
+  String abyssBlessingBody(int n) => keepWords(super.abyssBlessingBody(n));
+
+  @override
+  String abyssBlessingFloor(int floor) =>
+      keepWords(super.abyssBlessingFloor(floor));
+
+  @override
+  String abyssBlessingPending(int n) =>
+      keepWords(super.abyssBlessingPending(n));
+
+  @override
+  String abyssBlessingOwned(int n) => keepWords(super.abyssBlessingOwned(n));
+
+  @override
+  String specimenBoxBonus(String now, String max, int cap) =>
+      keepWords(super.specimenBoxBonus(now, max, cap));
+
+  @override
+  String boardFewAbyss(int n, int full) =>
+      keepWords(super.boardFewAbyss(n, full));
+
+  @override
+  String boardFewAbyssNone(int n, int min) =>
+      keepWords(super.boardFewAbyssNone(n, min));
 }

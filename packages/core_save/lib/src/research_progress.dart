@@ -37,6 +37,7 @@ class ResearchPrice {
     required this.fossil,
     required this.time,
     required this.level,
+    this.mode = ResearchMode.normal,
   });
 
   final int samples;
@@ -47,6 +48,9 @@ class ResearchPrice {
 
   /// 이번에 올리는 레벨(현재 + 1).
   final int level;
+
+  /// 이 값을 매긴 연구 방법(2026-12-28).
+  final ResearchMode mode;
 }
 
 /// 연구 [id] 의 다음 레벨 값. 골드·재료는 **가 본 최고 자리** 사냥 분치라 호출자가
@@ -61,6 +65,7 @@ ResearchPrice researchPrice(
   bool pass = false,
   // 시작하는 주(`abyssWeekId` — 결투 시즌 주). 주간 연구 주제(2026-11-15)를 고른다. null = 주제 없음.
   String? weekId,
+  ResearchMode mode = ResearchMode.normal,
 }) {
   final def = cfg.byId(id)!;
   final level = (s.researchLevels[id] ?? 0) + 1;
@@ -82,9 +87,10 @@ ResearchPrice researchPrice(
     seed: researchSeedOf(s),
     weekId: weekId,
   );
-  final ms = (base.inMilliseconds * (1 - cut) * mult).round();
+  final ms = (base.inMilliseconds * (1 - cut) * mult * cfg.modeMult(mode).time)
+      .round();
   return ResearchPrice(
-    samples: cfg.samplesAt(def, level, fx),
+    samples: cfg.samplesAt(def, level, fx, mode: mode),
     gold: cost.goldMinutes > 0
         ? huntAtTop(cost.goldMinutes * (1 - costCut)).gold
         : 0,
@@ -94,6 +100,7 @@ ResearchPrice researchPrice(
     fossil: (cost.fossil * (1 - fossilCut)).round(),
     time: Duration(milliseconds: math.max(1000, ms)),
     level: level,
+    mode: mode,
   );
 }
 
@@ -257,38 +264,97 @@ ResearchOp startResearch(
           endsAt: now.toUtc().add(price.time),
         ),
       ],
+      researchModes: _withMode(s, id, price.level, price.mode),
     ),
   );
 }
 
-/// 끝난 칸 하나를 받는다(2026-10-26 사장님 확정 — 앱은 끝난 칸에 "연구 완료" 버튼을 띄우고 눌러야 레벨이 오른다.
-/// 예전엔 저장할 때마다 [claimResearch] 로 바로 반영해 칸이 말없이 사라졌다). 실패: `not_running` · `not_done`.
-ResearchOp claimResearchSlot(
-  SaveGame s,
-  ResearchConfig cfg,
-  String id,
-  DateTime now,
-) {
-  final slot = s.researchSlots.where((r) => r.id == id).firstOrNull;
-  if (slot == null) return const ResearchOp.fail('not_running');
-  if (now.isBefore(slot.endsAt)) return const ResearchOp.fail('not_done');
-  return ResearchOp.ok(
-    s.copyWith(
-      researchLevels: {
-        ...s.researchLevels,
-        id: math.max(s.researchLevels[id] ?? 0, slot.level),
-      },
-      researchSlots: [
-        for (final r in s.researchSlots)
-          if (r.id != id) r,
-      ],
-    ),
-    extra: {'level': slot.level},
-  );
+/// `rsM` 열쇠 — 연구·레벨마다 고른 방법(보통이면 안 적는다).
+String researchModeKey(String id, int level) => '$id:$level';
+
+/// 연구 [id] Lv [level] 을 시작한 방법.
+ResearchMode researchModeOf(SaveGame s, String id, int level) {
+  final i = s.researchModes[researchModeKey(id, level)] ?? 0;
+  return i > 0 && i < ResearchMode.values.length
+      ? ResearchMode.values[i]
+      : ResearchMode.normal;
 }
+
+/// 서버가 다음 업로드에서 시작·완료를 함께 재야 해서 최근 [kResearchModeKeep] 레벨 몫만 남긴다.
+Map<String, int> _withMode(SaveGame s, String id, int level, ResearchMode m) {
+  final out = pruneResearchModes(s.researchModes, {
+    ...s.researchLevels,
+    id: level - 1,
+  });
+  if (m != ResearchMode.normal) out[researchModeKey(id, level)] = m.index;
+  return out;
+}
+
+/// 한 연구에서 남겨 두는 방법 기록 수 — 오프라인으로 몇 레벨을 끝내고 한꺼번에 올려도 서버가 값을 안다.
+const int kResearchModeKeep = 5;
+
+/// 낡았거나 말이 안 되는 방법 기록을 지운다(앱 시작 · 서버 업로드 공용).
+Map<String, int> pruneResearchModes(
+  Map<String, int> modes,
+  Map<String, int> levels,
+) => {
+  for (final e in modes.entries)
+    if (e.key.split(':') case [final id, final lv])
+      if (int.tryParse(lv) case final n?
+          when e.value > 0 &&
+              e.value < ResearchMode.values.length &&
+              n <= (levels[id] ?? 0) + 1 &&
+              n > (levels[id] ?? 0) - kResearchModeKeep)
+        e.key: e.value,
+};
+
+/// 지금 권할 연구(2026-12-28 — 빈 칸을 누르면 이것이 열린다). 목표([goal], [ResearchConfig.goalTargets])가 있으면 그 길에서,
+/// 없으면 전체에서 — 선행이 열렸고 진행 중이 아닌 것 중 **레벨이 가장 낮은**(같으면 목록 순) 연구. 없으면 null.
+/// [canAfford] 를 주면 지금 시작할 수 있는 것을 먼저 고른다.
+String? recommendResearch(
+  SaveGame s,
+  ResearchConfig cfg, {
+  String? goal,
+  bool Function(String id)? canAfford,
+}) {
+  final targets = goal == null ? const <String, int>{} : cfg.goalTargets(goal);
+  final running = {for (final r in s.researchSlots) r.id};
+  String? pick(bool onGoal, bool affordable) {
+    String? best;
+    var low = 1 << 30;
+    for (final d in cfg.defs) {
+      final lv = s.researchLevels[d.id] ?? 0;
+      final max = onGoal ? targets[d.id] ?? 0 : d.maxLevel;
+      final req = d.requires;
+      if (lv >= max ||
+          lv >= low ||
+          running.contains(d.id) ||
+          (req != null && (s.researchLevels[req.id] ?? 0) < req.level) ||
+          (affordable && canAfford != null && !canAfford(d.id))) {
+        continue;
+      }
+      best = d.id;
+      low = lv;
+    }
+    return best;
+  }
+
+  if (goal != null) {
+    final hit = pick(true, true) ?? pick(true, false);
+    if (hit != null) return hit;
+  }
+  return pick(false, true) ?? pick(false, false);
+}
+
+/// [now] 에 끝난 연구들(`연구:레벨`) — 심연 칸까지.
+List<String> dueResearch(SaveGame s, DateTime now) => [
+  for (final r in [...s.researchSlots, ?s.abyssLabSlot])
+    if (!now.isBefore(r.endsAt)) researchModeKey(r.id, r.level),
+];
 
 /// 끝난 칸을 모두 레벨에 반영하고 비운다. 끝난 칸이 없으면 그대로.
-/// 앱은 더 이상 자동으로 부르지 않는다([claimResearchSlot]) — 서버 결투가 "끝났지만 아직 안 받은 칸"까지 셀 때만 쓴다.
+/// 2026-12-28 사장님 확정: 앱도 저장할 때마다 부른다(끝난 연구 65명 중 30명이 받지 않은 채 중간값 16일을 뒀다).
+/// 칸이 말없이 사라지지 않게 끝난 연구는 기기에 적어 두고(`PlayPrefs.researchUnseen`) 연구소를 열 때 결과 창으로 보여 준다.
 SaveGame claimResearch(SaveGame s, ResearchConfig cfg, DateTime now) {
   final done = [
     for (final r in s.researchSlots)

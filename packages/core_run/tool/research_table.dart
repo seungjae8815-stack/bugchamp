@@ -267,6 +267,8 @@ ScheduleResult scheduleResearch(
   double passCut = 0,
   // 켠 갈림길 교리(2026-11-16 — 시간 학파 등). 짝이 열린 뒤부터 효과.
   Map<String, String> doctrines = const {},
+  // 연구 방법을 고르는 유저(2026-12-28) — 샘플이 모자라면 꼼꼼히, 두 배를 내고도 남으면 서두르기.
+  bool useModes = false,
 }) {
   final r = ScheduleResult();
   final levels = {for (final d in c.defs) d.id: 0};
@@ -317,11 +319,16 @@ ScheduleResult scheduleResearch(
       if (running.length >= slots) break;
       final lv = levels[d.id]! + 1;
       final cost = c.costAt(d, lv);
-      final need = c.samplesAt(
-        d,
-        lv,
-        researchEffects(c, levels, doctrines: doctrines),
-      );
+      final fxNow = researchEffects(c, levels, doctrines: doctrines);
+      var mode = ResearchMode.normal;
+      if (useModes) {
+        if (bank < c.samplesAt(d, lv, fxNow)) {
+          mode = ResearchMode.careful;
+        } else if (bank >= 3 * c.samplesAt(d, lv, fxNow)) {
+          mode = ResearchMode.rush;
+        }
+      }
+      final need = c.samplesAt(d, lv, fxNow, mode: mode);
       if (!ignoreSamples && bank + 1e-9 < need) {
         blockedBySamples++;
         continue;
@@ -337,7 +344,8 @@ ScheduleResult scheduleResearch(
         1.0,
         c.timeAt(d, lv).inMilliseconds *
             (1 - cut) *
-            c.timeMultOf(d, lv, seed: 0, weekId: week) /
+            c.timeMultOf(d, lv, seed: 0, weekId: week) *
+            c.modeMult(mode).time /
             1000,
       );
       running.add((id: d.id, end: t + sec / 86400));

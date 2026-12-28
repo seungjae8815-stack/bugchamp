@@ -1,5 +1,5 @@
 {
-  "_comment": "연구소(설계 docs/superpowers/specs/2026-10-22-research-lab-design.md). 시간·비용 곡선 · eliteDropChance · 사냥·육성·장비·경제 effect · fitBasis 는 tool/research_table.dart --fit --write 가 뽑는다 — 손으로 한 칸씩 고치지 않는다(하루 3시간 켜 둔 무과금 · 골드·재료 = 3시간 켜 둔 날 실제 수입의 50% 목표, 한 레벨 상한 사냥 1,210분치 · 약 180일 · 사장님 A안). bossFirstDrop 25 는 사장님 확정값. 시간·비용: Lv1 = first, 한 단계 오를 때마다 × (1 + (growth−1)·decay^(i−1)). kind = ResearchEffect 키. 결투 공격·방어·체력 effect 는 결투 80% 맞추기가 정한다.",
+  "_comment": "연구소(설계 docs/superpowers/specs/2026-10-22-research-lab-design.md). 시간·비용 곡선 · eliteDropChance · 사냥·육성·장비·경제 effect · fitBasis 는 tool/research_table.dart --fit --write 가 뽑는다 — 손으로 한 칸씩 고치지 않는다(2026-12-28 접속 시간 기준 표에 맞춰 골드 37.7→7.5분치 · 재료 33.7→4분치로 다시 맞춤 — 10일 묶음마다 하루 3시간 켜 둔 날 실제 활동 수입의 약 50%, 한 레벨 상한 사냥 1,210분치 · 약 180일 · 사장님 A안). bossFirstDrop 25 는 사장님 확정값. 시간·비용: Lv1 = first, 한 단계 오를 때마다 × (1 + (growth−1)·decay^(i−1)). kind = ResearchEffect 키. 결투 공격·방어·체력 effect 는 결투 80% 맞추기가 정한다.",
   "_treeComment": "tree = 연구소 화면의 트리 칸(col 0~2 · row 위→아래, 분야마다 따로) — 화면은 이 칸에 카드를 놓고 requires 로 선을 긋는다(설계 §11). 선행은 모두 그 연구 Lv5 · 근성 단련은 설계상 회복 연구 + 급소 공략이지만 requires 가 하나라 급소 공략.",
   "instantJellyPerMinute": 1.0,
   "instantJellyExponent": 0.58,
@@ -33,7 +33,8 @@
   "_themeComment": "주간 연구 주제(2026-11-15 사장님 확정 — 제안 7): 결투 시즌 주(월 09시)마다 가지 하나가 순서대로 주제가 되고, 그 주에 시작하는 그 가지 연구 시간 −cut. 영감(제안 8): 연구 한 레벨을 끝낼 때 chance 확률로 다음 레벨 시간 −cut(계정·연구·레벨마다 정해진 값 — 다시 굴릴 수 없다). 둘 다 시간 단축(0.5 상한) 뒤에 곱한다. 앱 시작 값·서버 시간 예산 공용 ResearchConfig.timeMultOf. 바꾸면 research_curve_test 를 다시 본다.",
   "weeklyTheme": {"cut": 0.2},
   "inspiration": {"chance": 0.1, "cut": 0.5},
-  "duelCap": 0.57,
+  "duelCap": 0.36,
+  "_duelCapComment": "결투 연구 격차 줄이기(2026-12-28 사장님 확정): 다 찍은 팀이 안 찍은 같은 팀을 98% 이겨서(근성 단련 혼자 78%) 공격·방어·체력 +57 → +36% · 탭 반격 문턱 −0.06 → −0.015 로 낮췄다 — 3마리 83% · 1마리 77% · 대회 +3.0웨이브(duel_build_sim --research-max). 치명은 그대로.",
   "research": [
     {
       "id": "jaw",
@@ -62,8 +63,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -100,8 +101,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -138,8 +139,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -176,8 +177,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -214,8 +215,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -252,8 +253,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -290,8 +291,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -328,8 +329,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -366,8 +367,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -404,8 +405,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -442,8 +443,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -477,8 +478,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -515,8 +516,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -553,8 +554,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -591,8 +592,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -629,8 +630,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -667,8 +668,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -705,8 +706,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -730,7 +731,7 @@
         "row": 0
       },
       "effect": {
-        "perLevel": 0.019,
+        "perLevel": 0.012,
         "growth": 1.0
       },
       "time": {
@@ -740,8 +741,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -768,7 +769,7 @@
         "row": 1
       },
       "effect": {
-        "perLevel": 0.019,
+        "perLevel": 0.012,
         "growth": 1.0
       },
       "time": {
@@ -778,8 +779,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -806,7 +807,7 @@
         "row": 1
       },
       "effect": {
-        "perLevel": 0.019,
+        "perLevel": 0.012,
         "growth": 1.0
       },
       "time": {
@@ -816,8 +817,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -854,8 +855,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -892,8 +893,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -920,7 +921,7 @@
         "row": 3
       },
       "effect": {
-        "perLevel": 0.002,
+        "perLevel": 0.0005,
         "growth": 1.0
       },
       "time": {
@@ -930,8 +931,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -965,8 +966,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -1003,8 +1004,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -1041,8 +1042,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -1075,8 +1076,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -1113,8 +1114,8 @@
       },
       "cost": {
         "samplesFirst": 1,
-        "goldMinutesFirst": 37.7415,
-        "materialMinutesFirst": 33.6709,
+        "goldMinutesFirst": 7.5,
+        "materialMinutesFirst": 4.0,
         "fossilFrom": 21,
         "fossilFirst": 73.7,
         "growth": 1.5973,
@@ -1335,7 +1336,9 @@
       }
     ]
   },
-  "_doctrineComment": "갈림길 교리(2026-11-16 사장님 확정, 제안서 docs/_proposal_research_variety.md 제안 1) — 짝마다 a·b 중 하나만 켠다. requires 연구가 그 레벨이면 고를 수 있다. 효과는 고정값(effects = ResearchEffect 키 → 값, 음수 = 대가). 첫 선택은 바로, 다시 고르기는 무료 + respecSeconds 대기(그동안 그 짝은 효과 없음 · 젤리로 당김 = instantJelly 값표). 선택은 서버 소유(`rsD`·`rsDP`) — 서버 `/research/doctrine` 만 바꾼다(대기를 기기에서 건너뛰지 못하게). 결투 교리(lineup·edge)는 duel_build_sim 으로 잰다. 시간 학파는 연구 시간과 함께 표본 비용도 줄인다(2026-11-16 사장님 \"강하게\" — 표본이 병목이라 시간만 줄이면 완료일이 그대로였다, 패스 176 → 165일 · 무패스 262 → 244일).",
+  "_doctrineComment": "갈림길 교리(2026-11-16 사장님 확정, 제안서 docs/_proposal_research_variety.md 제안 1) — 짝마다 a·b 중 하나만 켠다(분야마다 첫 짝은 Lv5 — 2026-12-28 사장님 확정, 나머지 Lv10). requires 연구가 그 레벨이면 고를 수 있다. 효과는 고정값(effects = ResearchEffect 키 → 값, 음수 = 대가). 첫 선택은 바로, 다시 고르기는 무료 + respecSeconds 대기(그동안 그 짝은 효과 없음 · 젤리로 당김 = instantJelly 값표). 선택은 서버 소유(`rsD`·`rsDP`) — 서버 `/research/doctrine` 만 바꾼다(대기를 기기에서 건너뛰지 못하게). 결투 교리(lineup·edge)는 duel_build_sim 으로 잰다. 시간 학파는 연구 시간과 함께 표본 비용도 줄인다(2026-11-16 사장님 \"강하게\" — 표본이 병목이라 시간만 줄이면 완료일이 그대로였다, 패스 176 → 165일 · 무패스 262 → 244일).",
+  "_modesComment": "연구 방법(2026-12-28 사장님 확정) — 시작할 때 고른다. time·samples = 시간·샘플 배율(시간 단축·주제·영감 뒤에 곱한다). 앱 시작 값·서버 시간·샘플 판정이 같은 값(ResearchConfig.modeMult).",
+  "modes": {"rush": {"time": 0.7, "samples": 2}, "careful": {"time": 1.5, "samples": 0.5}},
   "doctrine": {
     "respecSeconds": 14400,
     "pairs": [
@@ -1344,7 +1347,7 @@
         "branch": "hunt",
         "requires": {
           "id": "bossHunter",
-          "level": 10
+          "level": 5
         },
         "a": {
           "id": "bossFocus",
@@ -1411,7 +1414,7 @@
         "branch": "nurture",
         "requires": {
           "id": "bloodline",
-          "level": 10
+          "level": 5
         },
         "a": {
           "id": "pureBlood",
@@ -1475,7 +1478,7 @@
         "branch": "duel",
         "requires": {
           "id": "recovery",
-          "level": 10
+          "level": 5
         },
         "a": {
           "id": "vanguard",
@@ -1539,7 +1542,7 @@
         "branch": "gear",
         "requires": {
           "id": "starPolish",
-          "level": 10
+          "level": 5
         },
         "a": {
           "id": "starSmith",
@@ -1603,7 +1606,7 @@
         "branch": "economy",
         "requires": {
           "id": "giftSense",
-          "level": 10
+          "level": 5
         },
         "a": {
           "id": "giftSense",

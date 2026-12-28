@@ -1,3 +1,4 @@
+import 'breed_order_config.dart';
 import 'bug_rarity_config.dart';
 import 'passive_v2_config.dart';
 import 'dart:math' as math;
@@ -46,6 +47,7 @@ class PetConfig {
     this.individualGrade = const IndividualGradeConfig(),
     this.passiveV2 = const PassiveV2Config(),
     this.bugRarity = const BugRarityConfig(),
+    this.breedOrder = const BreedOrderConfig(),
     this.enhanceScale = 0.005,
     this.maxEquip = 3,
     this.accelerateJelly = 2,
@@ -142,6 +144,9 @@ class PetConfig {
 
   /// 곤충마다 희귀도(2026-10-16, `pets.json → bugRarity`). 꺼져 있으면 종 희귀도(옛 규칙).
   final BugRarityConfig bugRarity;
+
+  /// 짝짓기 주문(2026-12-28, `pets.json → breedOrder`).
+  final BreedOrderConfig breedOrder;
 
   /// [bug] 의 희귀도(곤충마다 — 꺼져 있으면 종 희귀도). 종 희귀도를 읽던 자리는 모두 이 함수로 바꾼다.
   Grade rarityOf(IndividualBug bug, Species species) =>
@@ -616,6 +621,9 @@ class PetConfig {
       ),
       passiveV2: PassiveV2Config.fromJson(
         json['passiveV2'] as Map<String, dynamic>?,
+      ),
+      breedOrder: BreedOrderConfig.fromJson(
+        json['breedOrder'] as Map<String, dynamic>?,
       ),
       bugRarity: BugRarityConfig.fromJson(
         json['bugRarity'] as Map<String, dynamic>?,

@@ -53,6 +53,7 @@ SaveGame applyAbyssWeek(
     abyssBossBest: 0,
     abyssWeekTop: start - 1,
     abyssCrystals: s.abyssCrystals + crystals,
+    abyssBlessings: const {},
     zoneKills: s.inAbyss ? 0 : s.zoneKills,
   );
 }

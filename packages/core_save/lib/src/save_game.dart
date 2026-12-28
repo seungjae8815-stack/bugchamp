@@ -43,6 +43,7 @@ const int kSaveSchemaVersion = 18;
 ///    구버전 업로드는 서버가 저장본 값을 지킨다 · 늘어난 몫은 사라진 같은 종 곤충 가치만큼만(`guardGradeBugFields`).
 /// 32(2026-12-26): 받을 보스 알 `bE` · 자동 부화 끄기 `hM` — 구버전(1.0.29) 업로드는 서버가 저장본 값을 지킨다
 ///    (안 지키면 채집함이 차서 기다리던 보스 알이 사라진다).
+///    연구 방법 `rsM` · 찾는 곤충 `wW` · 짝짓기로 낳은 곤충 표식 `bd`(2026-12-28).
 const int kSaveFeatureLevel = 32;
 
 /// 프로필 그림 id 형식(2026-10-10) — `assets/data/avatars.json` 의 id 꼴이자 Supabase `profiles.avatar` 의 SQL 검사와 같다.
@@ -717,6 +718,8 @@ class SaveGame {
     this.researchLevels = const {},
     this.researchDoctrines = const {},
     this.researchDoctrinePending = const {},
+    this.researchModes = const {},
+    this.wildWish,
     this.researchDoctrineAt = const {},
     this.duelPresets = const [],
     this.autoUpgradeOn = false,
@@ -799,6 +802,9 @@ class SaveGame {
     this.abyssLabLevels = const {},
     this.abyssLabSlot,
     this.abyssImprint = const {},
+    this.abyssBlessings = const {},
+    this.upgradeForks = const {},
+    this.upgradeForkReadyAt = const {},
     this.upgradeCapUps = const {},
     this.abyssScoreWeek,
     this.abyssRankMark,
@@ -1187,6 +1193,13 @@ class SaveGame {
   /// 심연 각인 레벨(JSON `abI`, 2026-11-10) — 키 `attack`·`maxHp`·`defense`·`bossDamage` → 레벨. 결정으로 산다. 줄지 않는다(서버).
   final Map<String, int> abyssImprint;
 
+  /// 이번 주 심연 축복(JSON `abBl`, 2026-12-28) — 층(10의 배수) → 카드 id. 주가 바뀌면 비운다([applyAbyssWeek]).
+  final Map<String, String> abyssBlessings;
+
+  /// 강화 갈림길 선택(JSON `upF` · `강화키@레벨` → 0·1)과 다시 고른 것이 켜지는 시각(`upFA`, UTC 초). 2026-12-28.
+  final Map<String, int> upgradeForks;
+  final Map<String, int> upgradeForkReadyAt;
+
   /// 강화 종류별 상한 돌파 단계(JSON `upCap`) — 한 단계 = 상한 +`capBreak.step` 레벨. 줄지 않는다(서버).
   final Map<UpgradeKind, int> upgradeCapUps;
 
@@ -1533,6 +1546,12 @@ class SaveGame {
   /// 바꾸는 중인 교리(JSON `rsDP` 짝 id → 교리 id · `rsDT` 짝 id → 켜지는 시각 ms). 그동안 그 짝은 효과가 없다.
   /// 시각이 지나면 [settleDoctrines] 가 [researchDoctrines] 로 옮긴다(앱·서버 같은 함수). 서버 소유.
   final Map<String, String> researchDoctrinePending;
+
+  /// 최근에 시작한 연구의 방법(`연구:레벨` → [ResearchMode] 번호, JSON `rsM`, 2026-12-28) — 보통은 안 적는다.
+  final Map<String, int> researchModes;
+
+  /// 찾는 곤충(종 id, JSON `wW`, 2026-12-28 사장님 확정) — 야생 알에서 이 종이 더 자주 나온다(`run_config.json → wildWishChance`).
+  final String? wildWish;
   final Map<String, int> researchDoctrineAt;
 
   /// 키스톤 "출정 프리셋"(2026-11-16, JSON `dPs`) — 저장해 둔 출정 명단(최대 3벌, 곤충 id 3개씩). 기기 설정.
@@ -1951,6 +1970,9 @@ class SaveGame {
     ResearchSlot? abyssLabSlot,
     bool clearAbyssLabSlot = false,
     Map<String, int>? abyssImprint,
+    Map<String, String>? abyssBlessings,
+    Map<String, int>? upgradeForks,
+    Map<String, int>? upgradeForkReadyAt,
     Map<UpgradeKind, int>? upgradeCapUps,
     String? abyssScoreWeek,
     String? abyssRankMark,
@@ -1997,6 +2019,9 @@ class SaveGame {
     Map<String, int>? researchLevels,
     Map<String, String>? researchDoctrines,
     Map<String, String>? researchDoctrinePending,
+    Map<String, int>? researchModes,
+    // 빈 글자 = 지움.
+    String? wildWish,
     Map<String, int>? researchDoctrineAt,
     List<List<String>>? duelPresets,
     bool? autoUpgradeOn,
@@ -2144,6 +2169,9 @@ class SaveGame {
         ? null
         : (abyssLabSlot ?? this.abyssLabSlot),
     abyssImprint: abyssImprint ?? this.abyssImprint,
+    abyssBlessings: abyssBlessings ?? this.abyssBlessings,
+    upgradeForks: upgradeForks ?? this.upgradeForks,
+    upgradeForkReadyAt: upgradeForkReadyAt ?? this.upgradeForkReadyAt,
     upgradeCapUps: upgradeCapUps ?? this.upgradeCapUps,
     abyssScoreWeek: abyssScoreWeek ?? this.abyssScoreWeek,
     abyssRankMark: abyssRankMark ?? this.abyssRankMark,
@@ -2194,6 +2222,12 @@ class SaveGame {
     researchDoctrines: researchDoctrines ?? this.researchDoctrines,
     researchDoctrinePending:
         researchDoctrinePending ?? this.researchDoctrinePending,
+    researchModes: researchModes ?? this.researchModes,
+    wildWish: wildWish == null
+        ? this.wildWish
+        : wildWish.isEmpty
+        ? null
+        : wildWish,
     researchDoctrineAt: researchDoctrineAt ?? this.researchDoctrineAt,
     duelPresets: duelPresets ?? this.duelPresets,
     autoUpgradeOn: autoUpgradeOn ?? this.autoUpgradeOn,
@@ -2472,6 +2506,9 @@ class SaveGame {
     abyssLabSlot: json['abRS'] is Map
         ? ResearchSlot.fromJson(Map<String, dynamic>.from(json['abRS'] as Map))
         : null,
+    abyssBlessings: _strMapFromJson(json['abBl']),
+    upgradeForks: _safeInts(json['upF']),
+    upgradeForkReadyAt: _safeInts(json['upFA']),
     abyssImprint: {
       for (final e in ((json['abI'] as Map?) ?? const {}).entries)
         if ((e.value as num).toInt() > 0) '${e.key}': (e.value as num).toInt(),
@@ -2575,6 +2612,11 @@ class SaveGame {
     ),
     researchDoctrines: _strMapFromJson(json['rsD']),
     researchDoctrinePending: _strMapFromJson(json['rsDP']),
+    researchModes: {
+      for (final e in ((json['rsM'] as Map?) ?? const {}).entries)
+        if (e.value case final num v) '${e.key}': v.toInt(),
+    },
+    wildWish: json['wW'] is String ? json['wW'] as String : null,
     researchDoctrineAt: json['rsDT'] is Map
         ? _intMapFromJson((json['rsDT'] as Map).cast<String, dynamic>())
         : const {},
@@ -2815,6 +2857,9 @@ class SaveGame {
     if (abyssLabLevels.isNotEmpty) 'abRL': abyssLabLevels,
     if (abyssLabSlot != null) 'abRS': abyssLabSlot!.toJson(),
     if (abyssImprint.isNotEmpty) 'abI': abyssImprint,
+    if (abyssBlessings.isNotEmpty) 'abBl': abyssBlessings,
+    if (upgradeForks.isNotEmpty) 'upF': upgradeForks,
+    if (upgradeForkReadyAt.isNotEmpty) 'upFA': upgradeForkReadyAt,
     if (upgradeCapUps.isNotEmpty)
       'upCap': {for (final e in upgradeCapUps.entries) e.key.key: e.value},
     if (abyssScoreWeek != null) 'abyssScoreWeek': abyssScoreWeek,
@@ -2869,6 +2914,8 @@ class SaveGame {
     if (researchLevels.isNotEmpty) 'rsL': researchLevels,
     if (researchDoctrines.isNotEmpty) 'rsD': researchDoctrines,
     if (researchDoctrinePending.isNotEmpty) 'rsDP': researchDoctrinePending,
+    if (researchModes.isNotEmpty) 'rsM': researchModes,
+    if (wildWish != null) 'wW': wildWish,
     if (researchDoctrineAt.isNotEmpty) 'rsDT': researchDoctrineAt,
     if (duelPresets.isNotEmpty) 'dPs': duelPresets,
     if (autoUpgradeOn) 'kAU': true,
@@ -2990,6 +3037,13 @@ class SaveGame {
 
   static Map<String, int> _intMapFromJson(Map<String, dynamic> json) => {
     for (final e in json.entries) e.key: (e.value as num).toInt(),
+  };
+
+  /// 꼴이 어긋난 값은 건너뛰는 정수 맵(기기가 올리는 새 필드용).
+  static Map<String, int> _safeInts(Object? raw) => {
+    if (raw is Map)
+      for (final e in raw.entries)
+        if (e.value case final num v when v.isFinite) '${e.key}': v.toInt(),
   };
 
   /// 문자열 맵(교리 등) — 꼴이 틀리면 빈 맵.

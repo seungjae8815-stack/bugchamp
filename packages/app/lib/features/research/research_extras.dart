@@ -147,7 +147,11 @@ extension _ResearchExtras on _ResearchScreenState {
                 else if (open)
                   Text(
                     l.researchDoctrinePick,
-                    style: const TextStyle(color: Colors.white54, fontSize: 11),
+                    style: const TextStyle(
+                      color: kHoney,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
               ],
             ),
@@ -172,6 +176,7 @@ extension _ResearchExtras on _ResearchScreenState {
                 style: const TextStyle(color: Colors.white54, fontSize: 10.5),
               ),
             ),
+          if (!open) _goalButton(l, p.id),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -406,6 +411,7 @@ extension _ResearchExtras on _ResearchScreenState {
                     fontWeight: on ? FontWeight.w800 : FontWeight.w400,
                   ),
                 ),
+                if (!on) _goalButton(l, k.branch.key),
               ],
             ),
           ),

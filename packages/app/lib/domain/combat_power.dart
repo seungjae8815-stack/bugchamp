@@ -152,6 +152,13 @@ CharacterStats huntStatsUncapped(
   s = applyGuildStats(s, guildBonus);
   // 심연 각인(2026-11-10) — 결정으로 산 영구 능력치(극한 뒤에만 생긴다).
   s = applyAbyssImprint(s, config.abyss, save.abyssImprint);
+  // 왕중왕전 표본(2026-12-28) — 져서 잃은 곤충이 남기는 작은 영구 보너스.
+  s = applySpeciesPassives(
+    s,
+    (data.battleConfig ?? const BattleConfig()).kotk.specimenBonusOf(
+      save.retiredBugs.length,
+    ),
+  );
   // 연구소 사냥 분야(공격·체력방어·찾기·골드·보스·치명 피해·재생·경험치·회피) — 적응형 기준(permanentStatsOf) 밖.
   final research = data.researchConfig;
   if (research != null && save.researchLevels.isNotEmpty) {

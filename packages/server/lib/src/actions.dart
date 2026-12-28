@@ -163,6 +163,14 @@ class GameActions {
       'duelChest' => claimDuelChest(save, config.battle, t),
       // 숲 축제(2026-12-27) — 도토리 받기 · `festival:<물건 id>` = 교환.
       'festival' => claimFestival(save, _festival, config.battle, t),
+      // 짝짓기 주문(2026-12-28) — 주문·맞는 곤충·받은 주를 저장본으로 다시 본다.
+      'breedOrder' => claimBreedOrder(
+        save,
+        config.pet,
+        config.battle,
+        config.speciesList,
+        t,
+      ),
       final k when k.startsWith('festival:') => buyFestival(
         save,
         _festival,
@@ -343,7 +351,9 @@ class GameActions {
   /// 서버 소유 필드는 [_serverOwnedKeys] 가 따로 지킨다.
   static const _fieldsSinceFeat = {
     // 받을 보스 알 · 자동 부화 끄기(2026-12-26) · 스킬 재미 요소(2026-12-28).
-    32: ['bE', 'hM', 'skX'],
+    // 찾는 곤충 `wW` · 연구 방법 `rsM`(2026-12-28).
+    // 심연 축복 `abBl` · 강화 갈림길 `upF`·`upFA`(2026-12-28).
+    32: ['bE', 'hM', 'skX', 'wW', 'rsM', 'abBl', 'upF', 'upFA'],
     14: [
       'duelTraining',
       'trainingJob',
@@ -2186,6 +2196,7 @@ class GameActions {
       capped = sk;
     }
     if (verdict != null) {
+      capped = capped.copyWith(researchModes: verdict.modes);
       final rs = _applyResearch(
         stored,
         capped,
@@ -3514,6 +3525,17 @@ class GameActions {
         .where((x) => x.id == id && x.level == level)
         .firstOrNull;
 
+    // 연구 방법(2026-12-28) — 저장본에서 이미 돌던 단계는 **저장본의 방법**(샘플을 그 값으로 냈다 — 시작한 뒤 바꿔 시간만
+    // 줄이지 못하게), 이번에 시작한 단계는 앱이 적은 방법(시간과 샘플을 같은 방법으로 함께 잰다).
+    final modes = pruneResearchModes({
+      ...client.researchModes,
+      for (final r in stored.researchSlots)
+        researchModeKey(r.id, r.level):
+            stored.researchModes[researchModeKey(r.id, r.level)] ?? 0,
+    }, levels);
+    ResearchMode modeOf(String id, int lv) =>
+        ResearchMode.values[modes[researchModeKey(id, lv)] ?? 0];
+
     // 2. 산 칸.
     // 가 본 최고 난이도는 병합과 같은 상한([_tierCapFor] — 저장본 +1, 최종 보스 기록·최소 시간)까지만 믿는다
     // — 위조한 극한으로 칸·시간 풀을 늘리지 못하게.
@@ -3620,7 +3642,8 @@ class GameActions {
       1,
       (cfg.timeAt(d, lv).inMilliseconds *
               (1 - cutFor(d, lv)) *
-              multOf(d, lv) /
+              multOf(d, lv) *
+              cfg.modeMult(modeOf(d.id, lv)).time /
               1000)
           .round(),
     );
@@ -3735,7 +3758,8 @@ class GameActions {
     final sampleFx = researchEffects(cfg, levels, doctrines: doctrinesNow);
     final samplesNeed = started.fold<int>(
       0,
-      (a, s) => a + cfg.samplesAt(s.d, s.lv, sampleFx),
+      (a, s) =>
+          a + cfg.samplesAt(s.d, s.lv, sampleFx, mode: modeOf(s.d.id, s.lv)),
     );
     final paidBase = stored.researchSamples - samplesNeed;
     if (paidBase + allow < 0) ok = false;
@@ -3755,6 +3779,7 @@ class GameActions {
     if (ok) {
       return _ResearchVerdict(
         ok: true,
+        modes: modes,
         levels: levels,
         slots: slots,
         bought: bought,
@@ -3772,7 +3797,12 @@ class GameActions {
     final fossilCut = sampleFx.of(ResearchEffect.fossilCost);
     for (final s in started) {
       final c = cfg.costAt(s.d, s.lv);
-      pSamples += cfg.samplesAt(s.d, s.lv, sampleFx);
+      pSamples += cfg.samplesAt(
+        s.d,
+        s.lv,
+        sampleFx,
+        mode: modeOf(s.d.id, s.lv),
+      );
       pFossil += (c.fossil * (1 - fossilCut)).round();
       if (c.goldMinutes > 0) {
         pGold += _huntCap(stored, c.goldMinutes * (1 - costCut)).gold;
@@ -3786,6 +3816,7 @@ class GameActions {
     }
     return _ResearchVerdict(
       ok: false,
+      modes: stored.researchModes,
       levels: stored.researchLevels,
       slots: stored.researchSlots,
       bought: bought,
@@ -4958,10 +4989,13 @@ class GameActions {
       cfg: config.battle,
       rewardMult: rewardMult,
     );
-    // 승리 점수 방식: 이기면 후보의 점수, 지면 0(골드는 그대로 공식).
+    // 승리 점수 방식: 이기면 후보의 점수, 지면 0.
     final rw = winPoints == null
         ? base
-        : (gold: base.gold, trophyDelta: won ? winPoints : 0);
+        : (
+            gold: won ? duelWinGold(save, config.run, config.battle) : 0,
+            trophyDelta: won ? winPoints : 0,
+          );
     final t = now().toUtc();
     final injured = Map<String, DateTime>.from(save.injured);
     final byId = {for (final b in save.bugs) b.id: b};
@@ -6600,6 +6634,19 @@ class GameActions {
     if (clientCrystals > allowed) bad = true;
     if (bad) reasons.add('abyssCrystal');
     merged['abWt'] = top;
+    // 심연 축복(2026-12-28) — 깬 층의 정해진 3장 중 하나만, 이미 고른 층은 못 바꾼다.
+    final blessings = merged['abBl'];
+    merged['abBl'] = enforceBlessings(
+      cfg,
+      {
+        if (blessings is Map)
+          for (final e in blessings.entries) '${e.key}': '${e.value}',
+      },
+      kept: sameWeek ? stored.abyssBlessings : const {},
+      accountSeed: researchSeedOf(stored),
+      week: week ?? '',
+      top: top,
+    );
     merged['abC'] = clientCrystals.clamp(0, allowed);
     merged['upCap'] = caps;
     merged['abI'] = imp;
@@ -6892,7 +6939,11 @@ class GameActions {
   }) {
     final jelly = rank == null || floor <= 1
         ? 0
-        : config.run.abyss.rankJelly(rank);
+        : config.battle.peopleScaledJelly(
+            config.run.abyss.rankJelly(rank),
+            rank: rank,
+            people: total,
+          );
     var out = save.copyWith(abyssRewardWeek: week);
     if (jelly > 0) {
       final mats = Map<MaterialKind, int>.from(out.materials);
@@ -8297,6 +8348,7 @@ String _shortAmount(int v) {
 class _ResearchVerdict {
   const _ResearchVerdict({
     required this.ok,
+    required this.modes,
     required this.levels,
     required this.slots,
     required this.bought,
@@ -8310,6 +8362,9 @@ class _ResearchVerdict {
   });
 
   final bool ok;
+
+  /// 인정한 연구 방법 기록(`rsM`).
+  final Map<String, int> modes;
   final Map<String, int> levels;
   final List<ResearchSlot> slots;
   final int bought;

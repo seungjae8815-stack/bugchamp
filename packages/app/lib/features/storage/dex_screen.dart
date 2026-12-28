@@ -86,6 +86,8 @@ class DexScreen extends ConsumerWidget {
     final bugTab = Column(
       children: [
         _summary(l, save, cfg, all.length),
+        if ((run?.wildWishChance ?? 0) > 0)
+          _wishLine(l, locale, data.speciesById[save.wildWish], run!),
         const Divider(height: 1, color: Color(0x22FFFFFF)),
         Expanded(child: SafeGrid(child: bugGrid)),
       ],
@@ -883,6 +885,83 @@ class DexScreen extends ConsumerWidget {
     ),
   );
 
+  static String _pct(double v) => '${(v * 100).round()}%';
+
+  /// 찾는 곤충 한 줄(2026-12-28) — 정한 종 또는 정하는 법.
+  Widget _wishLine(
+    AppLocalizations l,
+    String locale,
+    Species? wish,
+    RunConfig run,
+  ) => Padding(
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+    child: Row(
+      children: [
+        if (wish != null) ...[
+          bugStageImage(
+            wish.id,
+            LifeStage.adult,
+            size: 26,
+            fallback: bugAvatar(wish, size: 24),
+          ),
+          const SizedBox(width: 6),
+        ],
+        Expanded(
+          child: Text(
+            wish == null
+                ? l.wildWishNone(_pct(run.wildWishChance))
+                : l.wildWishOn(
+                    wish.name.resolve(locale),
+                    _pct(run.wildWishChance),
+                  ),
+            style: TextStyle(
+              color: wish == null ? const Color(0xB3FFFFFF) : _honey,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// 상세 창의 "찾는 곤충으로 정하기" — 아직 야생에 안 나오는 종이면 언제부터인지.
+  Widget _wishButton(BuildContext context, AppLocalizations l, Species sp) =>
+      Consumer(
+        builder: (context, ref, _) {
+          final run = ref.watch(gameDataProvider).value?.runConfig;
+          final save = ref.watch(saveControllerProvider).value;
+          if (save == null || (run?.wildWishChance ?? 0) <= 0) {
+            return const SizedBox.shrink();
+          }
+          if (sp.wildFromTier > save.topTier) {
+            return Text(
+              l.wildWishLater,
+              style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 12),
+            );
+          }
+          final on = save.wildWish == sp.id;
+          return SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('wildWish'),
+              onPressed: () => ref
+                  .read(saveControllerProvider.notifier)
+                  .setWildWish(on ? null : sp.id),
+              icon: Icon(
+                on ? Icons.close_rounded : Icons.search_rounded,
+                size: 16,
+              ),
+              label: Text(on ? l.wildWishClear : l.wildWishSet),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _honey,
+                side: const BorderSide(color: Color(0x66EBA52F)),
+              ),
+            ),
+          );
+        },
+      );
+
   void _detail(
     BuildContext context,
     AppLocalizations l,
@@ -991,6 +1070,7 @@ class DexScreen extends ConsumerWidget {
                 ],
               ),
             ),
+            _wishButton(context, l, sp),
             // 종별 최대 크기 순위(2026-11-10) — 발견한 종만.
             if (found)
               Align(

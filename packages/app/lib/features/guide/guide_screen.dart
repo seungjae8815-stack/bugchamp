@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:core_battle/core_battle.dart';
 import 'package:core_models/core_models.dart' hide Element;
 import 'package:core_models/core_models.dart' as cm show Element;
@@ -579,6 +581,7 @@ class GuideScreen extends ConsumerWidget {
     final dex = data.dexConfig;
     final pet = data.petConfig;
     final fairy = data.fairyConfig;
+    final research = data.researchConfig;
     String hours(int sec) => _num(sec / 3600);
     // "30m ~ 16h" — 시간이 딱 떨어지면 h, 아니면 m.
     String dur(Duration d) => l.localeName == 'ko'
@@ -711,6 +714,45 @@ class GuideScreen extends ConsumerWidget {
                   ? l.guideStorageFeed
                   : l.guideStorageEssence,
             ),
+          ],
+        ),
+      if (research != null)
+        _Section(
+          icon: Icons.science_rounded,
+          title: l.guideResearchTitle,
+          children: [
+            _p(l.guideResearchBody),
+            _p(l.guideResearchSamples),
+            if (research.modes.isNotEmpty)
+              _p(
+                l.guideResearchModes(
+                  '×${fairyNum(research.modeMult(ResearchMode.rush).time)}',
+                  '×${fairyNum(research.modeMult(ResearchMode.rush).samples)}',
+                  '×${fairyNum(research.modeMult(ResearchMode.careful).time)}',
+                  '×${fairyNum(research.modeMult(ResearchMode.careful).samples)}',
+                ),
+              ),
+            if (research.branchBonusLevels.isNotEmpty)
+              _p(
+                l.guideResearchBonus(
+                  _pct(research.themeCut),
+                  research.branchBonusLevels.join('·'),
+                ),
+              ),
+            if (research.doctrines.isNotEmpty)
+              _p(
+                l.guideResearchDoctrine(
+                  '${research.doctrines.map((p) => p.requires.level).reduce(math.min)}',
+                  fairyNum(research.doctrineRespecSeconds / 3600),
+                ),
+              ),
+            if (research.keystoneLevel > 0)
+              _p(
+                l.guideResearchKeystone(
+                  '${research.resonanceLevel}',
+                  '${research.keystoneLevel}',
+                ),
+              ),
           ],
         ),
       if (fairy != null)

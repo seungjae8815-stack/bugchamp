@@ -1031,6 +1031,48 @@ void main() {
     expect(up(poor, forged).researchLevels['jaw'], lv - 1);
   });
 
+  test('연구 방법(2026-12-28) — 서두르기는 짧은 시간을 인정하되 샘플은 두 배로 · 방법을 안 적으면 되돌린다', () {
+    var lv = 1;
+    while (rc.costAt(jaw, lv).samples <= 5) {
+      lv++;
+    }
+    final s = stored(levels: {'jaw': lv - 1}, samples: 1000);
+    Map<String, dynamic> start(ResearchMode m, {bool tell = true}) {
+      final p = researchPrice(
+        s,
+        rc,
+        'jaw',
+        huntAtTop: (_) => (gold: 0, materialsEach: 0),
+        mode: m,
+      );
+      final op = startResearch(
+        s.copyWith(
+          gold: 1 << 50,
+          materials: {
+            for (final k in MaterialKind.values) k: 1 << 40,
+            MaterialKind.jelly: 1000,
+          },
+        ),
+        rc,
+        'jaw',
+        t0,
+        p,
+      );
+      expect(op.isOk, isTrue);
+      final out = op.save!.copyWith(gold: s.gold, materials: s.materials);
+      return (tell ? out : out.copyWith(researchModes: const {})).toJson();
+    }
+
+    final rush = up(s, start(ResearchMode.rush));
+    expect(rush.researchSlots.single.id, 'jaw');
+    expect(rush.researchModes, isNotEmpty);
+    final careful = up(s, start(ResearchMode.careful));
+    expect(careful.researchSlots.single.id, 'jaw');
+    expect(careful.researchSamples, greaterThan(rush.researchSamples));
+    // 서두르기 시간으로 시작하고 방법을 숨기면 샘플을 덜 낸 셈 — 인정하지 않는다.
+    expect(up(s, start(ResearchMode.rush, tell: false)).researchSlots, isEmpty);
+  });
+
   test('선행 연구가 열리지 않은 연구는 시작할 수 없다', () {
     final shell = rc.byId('shell')!;
     final req = shell.requires!;

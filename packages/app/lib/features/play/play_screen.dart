@@ -14,10 +14,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import 'pet_attackers.dart';
+import 'upgrade_fork_dialog.dart';
 import 'festival_sheet.dart';
 import 'newbie_sheet.dart';
 import 'today_sheet.dart';
 import 'offline_reward_table.dart';
+import 'abyss_blessing_dialog.dart';
 import 'abyss_imprint_dialog.dart';
 import 'achievements_dialog.dart';
 import 'buff_wait_dialog.dart';
@@ -1277,8 +1279,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     abyssFloor: abyss,
                   ))
             .toDouble();
-    // 심연 주간 변이(2026-11-10) — 몬스터 쪽 체력 배율.
-    final mut = _abyssMutation(ref.read(saveControllerProvider).requireValue);
+    // 심연 주간 변이·축복·강화 갈림길 — 몬스터 쪽 체력 배율.
+    final mut = _huntMods(ref.read(saveControllerProvider).requireValue);
     if (mut != null) _hpMax *= mut.of(_isBoss ? 'bossHp' : 'monsterHp');
     // 엘리트는 **적응형 체력 위에** 곱한다(월드 관문과 같은 층 — §7 기준 밖).
     // 기준에 넣으면 일반 몬스터까지 같이 세져 엘리트가 사건이 아니라 인플레가 된다.
@@ -1432,7 +1434,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
             equipped: _battleSave(save).equippedSkills,
             tune: _tuneOf(save),
           );
-    final mult = researchMult * skillMult;
+    final modMult = save == null ? 1.0 : _huntMods(save)?.of('killHeal') ?? 1.0;
+    final mult = researchMult * skillMult * modMult;
     _playerHp = math.min(
       _playerHpMax,
       _playerHp +
@@ -1638,6 +1641,14 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         )
       : null;
 
+  /// 지금 사냥에 곱하는 배율 전부 — 강화 갈림길 × (심연이면) 주간 변이 × 축복(2026-12-28).
+  AbyssMutation? _huntMods(SaveGame save) => huntMods(
+    save,
+    _config,
+    _clock.now().toUtc(),
+    mutation: _abyssMutation(save),
+  );
+
   /// 지금 열린 주말 이벤트(없으면 null) — 결투 시즌과 같은 고정 시간대(KST).
   ({WeekendEvent event, DateTime endsAt})? _weekendEvent() =>
       _config.weekendEvents.at(
@@ -1706,8 +1717,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         boostBonus: s.boostBonus,
       );
     }
-    // 심연 주간 변이(2026-11-10) — 내 쪽 배율. 심연 밖이면 null.
-    s = applyAbyssMutation(s, _abyssMutation(save));
+    // 심연 주간 변이·축복·강화 갈림길 — 내 쪽 배율.
+    s = applyAbyssMutation(s, _huntMods(save));
     // 주말 이벤트(2026-11-10) — 온라인 사냥 보상 배율(방치·선물 제외).
     s = applyWeekendEvent(s, _weekendEvent()?.event);
     // 맨 마지막에 치명확률 상한을 씌운다 — 업그레이드·펫·장비·버프가 **다
@@ -1759,7 +1770,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           tier: save.difficultyTier,
           abyssFloor: activeAbyssFloor(save),
         ) *
-        (_abyssMutation(save)?.of('threat') ?? 1.0);
+        (_huntMods(save)?.threatFor(boss: boss) ?? 1.0);
     final walkMul = walking ? _config.walkThreatMult : 1.0;
     if (walkMul <= 0) return;
     // 테라리엘(피해 감소) — 켜져 있는 동안만.
@@ -2289,6 +2300,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               topTier: save.topTier,
               now: now,
               pity: pityDue,
+              wish: save.wildWish,
             );
       // 종을 못 고르면(전부 기간 밖 등) **곤충만** 건너뛴다 — 여기서
       // return 하면 골드·재료·경험치까지 통째로 날아간다.
@@ -3660,8 +3672,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     }
     final now = _clock.now().toUtc();
     final guild = ref.read(guildBonusProvider);
-    // 심연이면 이번 주 변이까지(몬스터 체력·위협·내 능력치).
-    final mut = _abyssMutation(save);
+    // 강화 갈림길 · 심연이면 이번 주 변이·축복까지(몬스터 체력·위협·내 능력치).
+    final mut = _huntMods(save);
     final base = applyAbyssMutation(
       huntStatsOf(save, _data, now, guildBonus: guild),
       mut,
@@ -3686,7 +3698,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         (mut?.of('bossHp') ?? 1.0);
     final threat =
         habitatThreat(_config, depth, tier: tier, abyssFloor: abyss) *
-        (mut?.of('threat') ?? 1.0);
+        (mut?.threatFor(boss: false) ?? 1.0);
     int hits(CharacterStats s) =>
         (hp / math.max(1e-9, baselineHitPower(s))).ceil();
     double bossSec(CharacterStats s) =>
@@ -3904,6 +3916,38 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     );
   }
 
+  Widget _blessingRow(AppLocalizations l, SaveGame save) {
+    final n = pendingBlessingFloors(save, _config).length;
+    final color = n > 0 ? kHoney : const Color(0xFFD1C4E9);
+    return InkWell(
+      onTap: () => unawaited(showAbyssBlessingDialog(context)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+        child: Row(
+          children: [
+            Icon(Icons.style_rounded, size: 15, color: color),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                n > 0
+                    ? l.abyssBlessingPending(n)
+                    : l.abyssBlessingOwned(save.abyssBlessings.length),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 16, color: color),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// 이 강화 줄이 보이나 — 이미 찍은 줄은 늘 보인다([bossesToUnlock]).
   bool _upgradeOpen(SaveGame save, UpgradeKind k) =>
       save.upgradeLevel(k) > 0 || bossesToUnlock(_data, save, k.key) == 0;
@@ -3960,6 +4004,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 ),
               ),
             ),
+          // 심연 축복(2026-12-28) — 심연 안에서만. 창을 저절로 띄우지 않는다(창이 떠 있으면 맞지 않아 켜 두는 게 이득이 된다).
+          if (save.inAbyss && _config.abyss.blessings.isNotEmpty)
+            _blessingRow(l, save),
           // 수량 버튼(+1·+10·+100·최대)은 없앴다(2026-11-12 사장님) — 한 번에 1레벨씩.
           const SizedBox(height: 8),
           Expanded(
@@ -4000,6 +4047,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                   // (꾹 누르기로 연속 구매해도 누르는 순간의 잔액으로 다시 센다).
                   onBuy: () => unawaited(_buyUpgrade(l, kind)),
                   effect: fx.text[kind],
+                  forkOpen: openUpgradeForks(save, _config, kind).isNotEmpty,
+                  hasForks: _config.upgradeForks.containsKey(kind),
                   recommended: fx.best == kind,
                   isNew:
                       save.upgradeLevel(kind) == 0 &&
@@ -7312,10 +7361,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     }
   }
 
-  /// 새 곤충 발견(새 종·첫 이색)을 하나씩 보여 준다 — 일일보상 자동 열기와 같은 조건에서만.
+  /// 새 칭호와 새 곤충 발견(새 종·첫 이색)을 하나씩 보여 준다 — 일일보상 자동 열기와 같은 조건에서만.
   void _tickDiscovery(double dt) {
     final armed =
-        DiscoveryFeed.instance.pending.value.isNotEmpty &&
+        (DiscoveryFeed.instance.pending.value.isNotEmpty ||
+            PlayPrefs.instance.titlesNew.value.isNotEmpty) &&
         !_isBoss &&
         !_bossChallenge &&
         !_defeated &&
@@ -7324,6 +7374,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         !StartupPopupGate.busy &&
         _playVisible();
     if (!_discoveryWait.tick(dt, armed: armed)) return;
+    if (DiscoveryFeed.instance.pending.value.isEmpty) {
+      final got = PlayPrefs.instance.titlesNew.value;
+      PlayPrefs.instance.titlesNew.value = const [];
+      StartupPopupGate.hold();
+      unawaited(
+        showTitleGot(context, got).whenComplete(StartupPopupGate.release),
+      );
+      return;
+    }
     final d = DiscoveryFeed.instance.take();
     if (d == null) return;
     StartupPopupGate.hold();
@@ -7511,16 +7570,19 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     }
     _hopelessSave = save;
     _hopelessStage = _stage;
-    final st = huntStatsOf(
-      _bossSave(save),
-      _data,
-      _clock.now().toUtc(),
-      guildBonus: ref.read(guildBonusProvider),
+    final st = applyAbyssMutation(
+      huntStatsOf(
+        _bossSave(save),
+        _data,
+        _clock.now().toUtc(),
+        guildBonus: ref.read(guildBonusProvider),
+      ),
+      _huntMods(save),
     );
     final depth = _stage - 1;
     final tier = save.difficultyTier;
     final abyss = activeAbyssFloor(save);
-    final mut = _abyssMutation(save);
+    final mut = _huntMods(save);
     final bossHp =
         bossMaxHp(_config, depth, tier: tier, abyssFloor: abyss) *
         (mut?.of('bossHp') ?? 1.0);
@@ -7535,7 +7597,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           tier: tier,
           abyssFloor: abyss,
         ) *
-        (mut?.of('threat') ?? 1.0) *
+        (mut?.threatFor(boss: true) ?? 1.0) *
         100 /
         (100 + st.defense) *
         (1 - evadeChance(_config, st));
@@ -11309,6 +11371,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     ),
                   ),
                 ),
+                ?nearestTitleLine(
+                  ctx,
+                  ref.read(saveControllerProvider).value,
+                  _data,
+                ),
                 const SizedBox(height: 6),
                 for (final r in rows)
                   Padding(
@@ -12028,6 +12095,8 @@ class _UpgradeRow extends StatelessWidget {
     required this.buyAmount,
     required this.onBuy,
     this.effect,
+    this.forkOpen = false,
+    this.hasForks = false,
     this.recommended = false,
     this.isNew = false,
     this.capCost,
@@ -12053,6 +12122,10 @@ class _UpgradeRow extends StatelessWidget {
   /// 이번 구매가 사냥에서 바꾸는 것(몬스터 타수·보스 시간·한 대 피해·수입) — [_PlayScreenState._upgradeFx].
   final String? effect;
 
+  /// 갈림길이 있는 줄인가 · 지금 고를 것이 있나(2026-12-28).
+  final bool hasForks;
+  final bool forkOpen;
+
   /// 보스를 잡아 새로 열렸고 아직 안 산 줄.
   final bool isNew;
 
@@ -12071,6 +12144,19 @@ class _UpgradeRow extends StatelessWidget {
                 .where((a) => spec.maxLevel == null || a <= spec.maxLevel!)
                 .join('·'),
           );
+
+    void openInfo() => hasForks
+        ? unawaited(
+            showUpgradeForkDialog(
+              context,
+              kind: kind,
+              title: _statLabel(l, kind),
+              body: awakenInfo == null
+                  ? _statDesc(l, kind)
+                  : '${_statDesc(l, kind)}\n$awakenInfo',
+            ),
+          )
+        : _showUpgradeInfo(context, l, kind, cur, extra: awakenInfo);
 
     // 재료 추가비용(있으면).
     final matKind = spec.materialKind;
@@ -12097,8 +12183,7 @@ class _UpgradeRow extends StatelessWidget {
       child: Row(
         children: [
           InkWell(
-            onTap: () =>
-                _showUpgradeInfo(context, l, kind, cur, extra: awakenInfo),
+            onTap: openInfo,
             borderRadius: BorderRadius.circular(10),
             child: Stack(
               children: [
@@ -12166,8 +12251,7 @@ class _UpgradeRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: GestureDetector(
-              onTap: () =>
-                  _showUpgradeInfo(context, l, kind, cur, extra: awakenInfo),
+              onTap: openInfo,
               behavior: HitTestBehavior.opaque,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -12211,7 +12295,17 @@ class _UpgradeRow extends StatelessWidget {
                       fontSize: 11.5,
                     ),
                   ),
-                  if (effect != null && !maxed)
+                  if (forkOpen)
+                    Text(
+                      '${l.skillForkPick} ›',
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: kHoney,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11.5,
+                      ),
+                    )
+                  else if (effect != null && !maxed)
                     Text(
                       effect!,
                       maxLines: 1,

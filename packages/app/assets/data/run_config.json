@@ -29,6 +29,8 @@
  "eggsPerHourOnline": 10,
  "eggsPerHourOffline": 1.2,
  "_newSpeciesComment": "새 곤충(species.json wildFromTier — 가 본 최고 난이도 보통부터)이 합쳐서 야생 알에서 차지하는 몫(2026-12-27 사장님 확정). 기존 20종은 종마다 5% → 4%. 그냥 섞으면 3.3% 로 줄어 같은 종을 먹이는 성장이 느려진다.",
+ "_wildWishComment": "찾는 곤충(2026-12-28 사장님 확정, 세이브 wW) — 야생 알(실시간·방치·채집망)이 이 확률로 고른 종이 된다. 보스 알·뽑기에는 없다. 측정: docs/design_tools/egg_flow_sim.py --wish.",
+ "wildWishChance": 0.15,
  "newSpeciesDropShare": 0.2,
  "eggEarlySpecies": 10,
  "eggEarlyMult": 4,
@@ -434,6 +436,61 @@
  "unlockBosses": {"crit": 1, "critDamage": 1, "bossDamage": 1, "xp": 1, "bugFind": 1, "materialFind": 2, "moveSpeed": 2, "boost": 2, "bugBuff": 2, "tab:fairy": 1, "tab:research": 2},
  "_upgradeAwakenComment": "강화 각성(2026-11-10 사장님 확정 — 강화에 다음 목표가 보이게). levels 에 닿으면 같은 자리 bonus 레벨만큼 값이 덤으로 붙는다. 덤은 레벨당 몫에서 옮겨 온 것이라 최대 레벨 값은 그대로이고, 어느 레벨도 각성이 없을 때보다 낮지 않다(250레벨 줄은 레벨당 ×250/280, 둘 중 큰 쪽). 측정 73 → 71일. 그냥 얹으면 73 → 41일(강화 5종이 곱해진다). 치명·회피는 강화 예산(critBudgetUpgrade·evadeBudgetUpgrade)에 딱 맞춘 줄이라 넘친 몫이 헛돌아서 뺀다. 값을 바꾸면 balance_sim --tiers=4 --no-fairy 를 다시 잰다.",
  "upgradeAwaken": { "levels": [10, 25, 50, 100, 150, 200, 250], "bonus": [2, 3, 5, 5, 5, 5, 5], "exclude": ["crit", "moveSpeed"] },
+ "_upgradeForksComment": "강화 갈림길(2026-12-28 사장님 확정): 강화 줄이 이 레벨에 닿으면 둘 중 하나를 고른다(첫 선택은 바로 · 다시 고르기 무료 + repickHours 대기). 고른 것은 난이도가 바뀌어 강화가 초기화돼도 남아 그 레벨에 다시 닿으면 켜진다. mult 키는 심연 변이(abyss.mutations)와 같고 + mobThreat·bossThreat·killHeal·gold·materialFind. 켜 둔 사냥에만(방치 정산·선물·결투 밖). 바꾸면 balance_sim --tiers=4 --engage=0.5(끄고 재기 --no-forks).",
+ "upgradeForks": { "repickHours": 4, "lines": {
+  "attack": {
+   "50": [
+    {"id": "a", "name": {"ko": "무리 사냥꾼", "en": "Pack Hunter", "ja": "群れ狩り"}, "desc": {"ko": "일반 몬스터 체력 −6%", "en": "Enemy HP −6%", "ja": "通常モンスターの体力 −6%"}, "mult": {"monsterHp": 0.94}},
+    {"id": "b", "name": {"ko": "보스 사냥꾼", "en": "Boss Hunter", "ja": "ボス狩り"}, "desc": {"ko": "보스 체력 −6% · 최대 체력 −5%", "en": "Boss HP −6% · max HP −5%", "ja": "ボスの体力 −6% · 最大体力 −5%"}, "mult": {"bossHp": 0.94, "maxHp": 0.95}}
+   ],
+   "100": [
+    {"id": "a", "name": {"ko": "무리 사냥꾼", "en": "Pack Hunter", "ja": "群れ狩り"}, "desc": {"ko": "일반 몬스터 체력 −9%", "en": "Enemy HP −9%", "ja": "通常モンスターの体力 −9%"}, "mult": {"monsterHp": 0.91}},
+    {"id": "b", "name": {"ko": "보스 사냥꾼", "en": "Boss Hunter", "ja": "ボス狩り"}, "desc": {"ko": "보스 체력 −9% · 최대 체력 −8%", "en": "Boss HP −9% · max HP −8%", "ja": "ボスの体力 −9% · 最大体力 −8%"}, "mult": {"bossHp": 0.91, "maxHp": 0.92}}
+   ],
+   "150": [
+    {"id": "a", "name": {"ko": "무리 사냥꾼", "en": "Pack Hunter", "ja": "群れ狩り"}, "desc": {"ko": "일반 몬스터 체력 −12%", "en": "Enemy HP −12%", "ja": "通常モンスターの体力 −12%"}, "mult": {"monsterHp": 0.88}},
+    {"id": "b", "name": {"ko": "보스 사냥꾼", "en": "Boss Hunter", "ja": "ボス狩り"}, "desc": {"ko": "보스 체력 −12% · 최대 체력 −11%", "en": "Boss HP −12% · max HP −11%", "ja": "ボスの体力 −12% · 最大体力 −11%"}, "mult": {"bossHp": 0.88, "maxHp": 0.89}}
+   ]
+  },
+  "maxHp": {
+   "50": [
+    {"id": "a", "name": {"ko": "포식자", "en": "Predator", "ja": "捕食者"}, "desc": {"ko": "처치 회복 +12%", "en": "Heal on kill +12%", "ja": "撃破時の回復 +12%"}, "mult": {"killHeal": 1.12}},
+    {"id": "b", "name": {"ko": "강한 재생", "en": "Regrowth", "ja": "強い再生"}, "desc": {"ko": "체력 회복력 +2%", "en": "HP regen +2%", "ja": "体力回復力 +2%"}, "mult": {"hpRegen": 1.02}}
+   ],
+   "100": [
+    {"id": "a", "name": {"ko": "포식자", "en": "Predator", "ja": "捕食者"}, "desc": {"ko": "처치 회복 +18%", "en": "Heal on kill +18%", "ja": "撃破時の回復 +18%"}, "mult": {"killHeal": 1.18}},
+    {"id": "b", "name": {"ko": "강한 재생", "en": "Regrowth", "ja": "強い再生"}, "desc": {"ko": "체력 회복력 +3%", "en": "HP regen +3%", "ja": "体力回復力 +3%"}, "mult": {"hpRegen": 1.03}}
+   ],
+   "150": [
+    {"id": "a", "name": {"ko": "포식자", "en": "Predator", "ja": "捕食者"}, "desc": {"ko": "처치 회복 +24%", "en": "Heal on kill +24%", "ja": "撃破時の回復 +24%"}, "mult": {"killHeal": 1.24}},
+    {"id": "b", "name": {"ko": "강한 재생", "en": "Regrowth", "ja": "強い再生"}, "desc": {"ko": "체력 회복력 +4%", "en": "HP regen +4%", "ja": "体力回復力 +4%"}, "mult": {"hpRegen": 1.04}}
+   ]
+  },
+  "defense": {
+   "50": [
+    {"id": "a", "name": {"ko": "무리 갑옷", "en": "Pack Armor", "ja": "群れの鎧"}, "desc": {"ko": "일반 몬스터에게 받는 피해 −6%", "en": "Damage from normal enemies −6%", "ja": "通常モンスターから受ける被害 −6%"}, "mult": {"mobThreat": 0.94}},
+    {"id": "b", "name": {"ko": "보스 갑옷", "en": "Boss Armor", "ja": "ボスの鎧"}, "desc": {"ko": "보스에게 받는 피해 −6% · 공격력 −5%", "en": "Damage from bosses −6% · attack −5%", "ja": "ボスから受ける被害 −6% · 攻撃力 −5%"}, "mult": {"bossThreat": 0.94, "attack": 0.95}}
+   ],
+   "100": [
+    {"id": "a", "name": {"ko": "무리 갑옷", "en": "Pack Armor", "ja": "群れの鎧"}, "desc": {"ko": "일반 몬스터에게 받는 피해 −9%", "en": "Damage from normal enemies −9%", "ja": "通常モンスターから受ける被害 −9%"}, "mult": {"mobThreat": 0.91}},
+    {"id": "b", "name": {"ko": "보스 갑옷", "en": "Boss Armor", "ja": "ボスの鎧"}, "desc": {"ko": "보스에게 받는 피해 −9% · 공격력 −8%", "en": "Damage from bosses −9% · attack −8%", "ja": "ボスから受ける被害 −9% · 攻撃力 −8%"}, "mult": {"bossThreat": 0.91, "attack": 0.92}}
+   ],
+   "150": [
+    {"id": "a", "name": {"ko": "무리 갑옷", "en": "Pack Armor", "ja": "群れの鎧"}, "desc": {"ko": "일반 몬스터에게 받는 피해 −12%", "en": "Damage from normal enemies −12%", "ja": "通常モンスターから受ける被害 −12%"}, "mult": {"mobThreat": 0.88}},
+    {"id": "b", "name": {"ko": "보스 갑옷", "en": "Boss Armor", "ja": "ボスの鎧"}, "desc": {"ko": "보스에게 받는 피해 −12% · 공격력 −11%", "en": "Damage from bosses −12% · attack −11%", "ja": "ボスから受ける被害 −12% · 攻撃力 −11%"}, "mult": {"bossThreat": 0.88, "attack": 0.89}}
+   ]
+  },
+  "reward": {
+   "50": [
+    {"id": "a", "name": {"ko": "황금 손", "en": "Golden Touch", "ja": "黄金の手"}, "desc": {"ko": "사냥 골드 +2%", "en": "Hunting gold +2%", "ja": "狩りのゴールド +2%"}, "mult": {"gold": 1.02}},
+    {"id": "b", "name": {"ko": "수집가", "en": "Collector", "ja": "収集家"}, "desc": {"ko": "재료 발견 +6%", "en": "Material find +6%", "ja": "素材発見 +6%"}, "mult": {"materialFind": 1.06}}
+   ],
+   "100": [
+    {"id": "a", "name": {"ko": "황금 손", "en": "Golden Touch", "ja": "黄金の手"}, "desc": {"ko": "사냥 골드 +3%", "en": "Hunting gold +3%", "ja": "狩りのゴールド +3%"}, "mult": {"gold": 1.03}},
+    {"id": "b", "name": {"ko": "수집가", "en": "Collector", "ja": "収集家"}, "desc": {"ko": "재료 발견 +9%", "en": "Material find +9%", "ja": "素材発見 +9%"}, "mult": {"materialFind": 1.09}}
+   ]
+  }
+ } },
  "_upgradeLuckyComment": "강화 대성공(2026-11-10 사장님 확정 — 누르는 순간의 손맛). 한 레벨을 살 때 이 확률로 1레벨 덤(상한까지). 계정·난이도·레벨마다 정해진 값이라 다시 굴릴 수 없다(core_run upgradeLuckyAt).",
  "upgradeLucky": { "chance": 0.05 },
  "upgrades": [
@@ -711,6 +768,21 @@
   },
   "_imprintComment": "심연 각인(2026-11-10) — 심연 결정으로 사는 영구 능력치. 상한 돌파는 강화를 다 찍은 최상위만 쓴다(시뮬 유저는 16주가 지나도 상한 전에 골드에서 막힌다) — 각인이 모두의 벽을 민다. 1레벨당 perLevel 배율(공격·체력·보스 피해는 곱, 방어는 맷집에 곱, 회복은 체력을 따라간다). 비용 = costBase × costGrowth^레벨(올림). 극한 뒤에만 생기는 결정이라 90일 표 밖.",
   "imprint": { "perLevel": { "attack": 0.03, "maxHp": 0.03, "defense": 0.03, "bossDamage": 0.03 }, "costBase": 4, "costGrowth": 1.12 },
+  "_blessingsComment": "심연 축복(2026-12-28 사장님 확정): 그 주에 처음 깬 10층 배수마다 카드 3장 중 1장 — 그 주 심연 안에서만, 주가 바뀌면 사라진다. 어떤 3장이 나올지는 계정·주·층으로 정해진다(다시 굴릴 수 없고 서버가 같은 함수로 확인한다, core_save hunt_mods.dart). mult 키는 변이와 같다. icon = 강화 그림. 젤리로 다시 뽑기 없음. 바꾸면 balance_sim --abyss-weeks=16(끄고 재기 --no-blessings).",
+  "blessings": [
+   {"id": "fury", "icon": "attack", "name": {"ko": "분노", "en": "Fury", "ja": "怒り"}, "desc": {"ko": "공격력 +8%", "en": "Attack +8%", "ja": "攻撃力 +8%"}, "mult": {"attack": 1.08}},
+   {"id": "haste", "icon": "attackSpeed", "name": {"ko": "신속", "en": "Haste", "ja": "迅速"}, "desc": {"ko": "공격 속도 +7%", "en": "Attack speed +7%", "ja": "攻撃速度 +7%"}, "mult": {"attackSpeed": 1.07}},
+   {"id": "giantSlayer", "icon": "bossDamage", "name": {"ko": "거인 사냥", "en": "Giant Slayer", "ja": "巨人狩り"}, "desc": {"ko": "보스 피해 +10%", "en": "Boss damage +10%", "ja": "ボスダメージ +10%"}, "mult": {"bossDamage": 1.1}},
+   {"id": "sharpEye", "icon": "critDamage", "name": {"ko": "날카로운 눈", "en": "Sharp Eye", "ja": "鋭い目"}, "desc": {"ko": "치명 피해 +10%", "en": "Crit damage +10%", "ja": "会心ダメージ +10%"}, "mult": {"critDamage": 1.1}},
+   {"id": "vigor", "icon": "maxHp", "name": {"ko": "생명력", "en": "Vitality", "ja": "生命力"}, "desc": {"ko": "최대 체력 +10%", "en": "Max HP +10%", "ja": "最大体力 +10%"}, "mult": {"maxHp": 1.1}},
+   {"id": "shell", "icon": "defense", "name": {"ko": "두꺼운 껍질", "en": "Thick Shell", "ja": "厚い殻"}, "desc": {"ko": "방어 +8%", "en": "Defense +8%", "ja": "防御 +8%"}, "mult": {"defense": 1.08}},
+   {"id": "feast", "icon": "regen", "name": {"ko": "포식", "en": "Feast", "ja": "捕食"}, "desc": {"ko": "처치 회복 +20%", "en": "Heal on kill +20%", "ja": "撃破時の回復 +20%"}, "mult": {"killHeal": 1.2}},
+   {"id": "weaken", "icon": "boost", "name": {"ko": "약화의 안개", "en": "Weakening Mist", "ja": "弱体の霧"}, "desc": {"ko": "일반 몬스터 체력 −12%", "en": "Enemy HP −12%", "ja": "通常モンスターの体力 −12%"}, "mult": {"monsterHp": 0.88}},
+   {"id": "calm", "icon": "moveSpeed", "name": {"ko": "고요", "en": "Stillness", "ja": "静けさ"}, "desc": {"ko": "몬스터 공격 −7%", "en": "Enemy damage −7%", "ja": "敵の攻撃 −7%"}, "mult": {"threat": 0.93}},
+   {"id": "fortune", "icon": "reward", "name": {"ko": "황금 이슬", "en": "Golden Dew", "ja": "黄金の露"}, "desc": {"ko": "골드 +20%", "en": "Gold +20%", "ja": "ゴールド +20%"}, "mult": {"gold": 1.2}},
+   {"id": "glass", "icon": "critDamage", "name": {"ko": "유리 칼날", "en": "Glass Blade", "ja": "ガラスの刃"}, "desc": {"ko": "공격력 +18% · 최대 체력 −8%", "en": "Attack +18% · max HP −8%", "ja": "攻撃力 +18% · 最大体力 −8%"}, "mult": {"attack": 1.18, "maxHp": 0.92}},
+   {"id": "bulwark", "icon": "defense", "name": {"ko": "철벽", "en": "Bulwark", "ja": "鉄壁"}, "desc": {"ko": "방어 +18% · 공격 속도 −5%", "en": "Defense +18% · attack speed −5%", "ja": "防御 +18% · 攻撃速度 −5%"}, "mult": {"defense": 1.18, "attackSpeed": 0.95}}
+  ],
   "_mutationsComment": "심연 주간 변이(2026-11-10 사장님 확정) — 매주 하나가 모든 유저에게 같이 걸린다(주 id 해시, 두 주 연속 같지 않게). 몬스터 쪽 monsterHp·bossHp·threat · 내 쪽 attack·attackSpeed·critChance·critDamage·bossDamage·maxHp·defense·hpRegen·evade 배율. 하나를 올리면 하나를 내리는 맞바꿈이라 같은 층을 매주 다른 장비·펫·스킬로 오르게 한다. 순위는 같은 변이끼리 겨룬다.",
   "mutations": [
    { "id": "armored", "name": { "ko": "단단한 껍질", "en": "Hard Shells", "ja": "硬い殻" }, "desc": { "ko": "몬스터 체력 +60% · 몬스터 공격 −40%", "en": "Enemy HP +60% · enemy damage −40%", "ja": "敵の体力 +60% · 敵の攻撃 −40%" }, "mult": { "monsterHp": 1.6, "bossHp": 1.6, "threat": 0.6 } },
@@ -751,7 +823,6 @@
   {"id":"abyss50","kind":"abyss","goal":50,"title":{"ko":"심연 탐험가","en":"Abyss Explorer","ja":"深淵の探検家"},"desc":{"ko":"심연 50층","en":"Abyss floor 50","ja":"深淵50階"}},
   {"id":"abyss100","kind":"abyss","goal":100,"title":{"ko":"심연의 지배자","en":"Lord of the Abyss","ja":"深淵の支配者"},"desc":{"ko":"심연 100층","en":"Abyss floor 100","ja":"深淵100階"}},
   {"id":"league2","kind":"league","goal":2,"title":{"ko":"골드 결투가","en":"Gold Duelist","ja":"ゴールド決闘者"},"desc":{"ko":"결투 골드 리그","en":"Reach Gold league","ja":"ゴールドリーグ到達"}},
-  {"id":"league4","kind":"league","goal":4,"title":{"ko":"다이아 결투가","en":"Diamond Duelist","ja":"ダイヤ決闘者"},"desc":{"ko":"결투 다이아 리그","en":"Reach Diamond league","ja":"ダイヤリーグ到達"}},
   {"id":"lv50","kind":"level","goal":50,"title":{"ko":"숙련 채집가","en":"Seasoned Collector","ja":"熟練採集家"},"desc":{"ko":"캐릭터 레벨 50","en":"Character level 50","ja":"キャラLv.50"}},
   {"id":"lv100","kind":"level","goal":100,"title":{"ko":"전설의 채집가","en":"Legendary Collector","ja":"伝説の採集家"},"desc":{"ko":"캐릭터 레벨 100","en":"Character level 100","ja":"キャラLv.100"}},
   {"id":"forge10","kind":"forge","goal":10,"title":{"ko":"대장장이","en":"Blacksmith","ja":"鍛冶屋"},"desc":{"ko":"공방 11등급","en":"Workshop grade 11","ja":"工房11等級"}},
