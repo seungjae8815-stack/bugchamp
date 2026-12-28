@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:app/data/game_data.dart';
 import 'package:app/domain/providers.dart' show kResearchTabIndex;
+import 'package:app/domain/providers.dart' show kFairyTabIndex;
 import 'package:app/domain/red_dots.dart';
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart' show dailyDateKey;
@@ -122,6 +123,32 @@ void main() {
     expect(_dots(data, z2).storageTab, isTrue);
     expect(_dots(data, z2).equipTab, isTrue);
     expect(_dots(data, z2.copyWith(equippedBugIds: ['a'])).petHint, isFalse);
+  });
+
+  test('요정 — 다 깬 둥지 · 돌아온 심부름 · 동행 없음에만 켜진다', () {
+    const f = Fairy(id: 'f', kind: 'ignis', grade: FairyGrade.rare, sub: 'hp');
+    RedDots at(FairyState s) => _dots(data, base.copyWith(fairy: s));
+    FairyState nest(DateTime t) => FairyState(
+      nest: FairyNest(
+        eggId: 'e',
+        grade: FairyGrade.rare,
+        kind: 'ignis',
+        sub: 'hp',
+        baseRoll: 0,
+        subRoll: 0,
+        endsAt: t,
+      ),
+    );
+    final later = _now.add(const Duration(hours: 1));
+    expect(at(nest(_now)).fairyNest, isTrue);
+    expect(at(nest(later)).fairyTab, isFalse);
+    expect(at(const FairyState(fairies: [f])).fairyHint, isTrue);
+    const with1 = FairyState(fairies: [f], companionId: 'f');
+    expect(at(with1).fairyTab, isFalse);
+    final out = with1.copyWith(
+      errand: FairyErrand(id: 'dust', fairyIds: const [], endsAt: _now),
+    );
+    expect(at(out).tabDots, contains(kFairyTabIndex));
   });
 
   test('돌파가 끝난 곤충만 칸에 점 · 채집함 탭도 켜진다', () {

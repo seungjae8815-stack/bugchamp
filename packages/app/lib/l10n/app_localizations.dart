@@ -5785,7 +5785,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideFairyFeed.
   ///
   /// In en, this message translates to:
-  /// **'Feeding fairies of the same kind fills nutrients; when full, the grade goes up. Lower-grade fairies fill a little (Common {common}), higher-grade ones fill a lot (Epic {epic}), and Mythic needs {mythic}. Quality carries over when the grade rises. Companion fairies, leveled-up fairies and higher-grade fairies are never used as material. +{perLevel} stats per level · max level by grade {caps}.'**
+  /// **'Feeding fairies of the same kind fills nutrients; when full, the grade goes up. Lower-grade fairies fill a little (Common {common}), higher-grade ones fill a lot (Epic {epic}), and Mythic needs {mythic}. Quality carries over when the grade rises. Busy (companion, helper, errand), bonded, leveled-up and higher-grade fairies are never used as material. +{perLevel} stats per level · max level by grade {caps}.'**
   String guideFairyFeed(
     String common,
     String epic,
@@ -5821,7 +5821,7 @@ abstract class AppLocalizations {
   /// No description provided for @fairyFeedNote.
   ///
   /// In en, this message translates to:
-  /// **'Companion and leveled-up fairies, and fairies of a higher grade than this one, are never fed.'**
+  /// **'Fairies that are busy (companion, helper, errand), bonded, leveled-up or of a higher grade than this one are never fed.'**
   String get fairyFeedNote;
 
   /// No description provided for @fairyFeedUp.
@@ -7501,7 +7501,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgeFilterGradeHint.
   ///
   /// In en, this message translates to:
-  /// **'Anything below this grade is discarded.'**
+  /// **'Anything below this grade becomes star material or is sold.'**
   String get forgeFilterGradeHint;
 
   /// No description provided for @forgeFilterRangeHint.
@@ -7981,7 +7981,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgeFiltered.
   ///
   /// In en, this message translates to:
-  /// **'Discarded — no matching stat'**
+  /// **'No match — used as star material or sold'**
   String get forgeFiltered;
 
   /// No description provided for @elementWheelTitle.
@@ -9457,7 +9457,7 @@ abstract class AppLocalizations {
   /// No description provided for @fairyEmptyBox.
   ///
   /// In en, this message translates to:
-  /// **'No fairies yet. Draw a fairy egg and hatch it in the nest!'**
+  /// **'No fairies yet. First boss kills and elites drop fairy eggs — they hatch in the nest!'**
   String get fairyEmptyBox;
 
   /// No description provided for @fairyNest.
@@ -9595,7 +9595,7 @@ abstract class AppLocalizations {
   /// No description provided for @fairyGachaPity.
   ///
   /// In en, this message translates to:
-  /// **'Legendary+ guaranteed within {n}'**
+  /// **'Legendary guaranteed within {n}'**
   String fairyGachaPity(String n);
 
   /// No description provided for @fairyGachaOdds.
@@ -9607,7 +9607,7 @@ abstract class AppLocalizations {
   /// No description provided for @fairyGachaOddsNote.
   ///
   /// In en, this message translates to:
-  /// **'The draw sets only the egg grade. Type, bonus stat and quality are rolled when it hatches. Mythic comes only from merging.'**
+  /// **'The draw sets only the egg grade. Type, bonus stat and quality are set when the egg goes into the nest. Mythic comes only from feeding.'**
   String get fairyGachaOddsNote;
 
   /// No description provided for @fairyGachaGot.
@@ -11101,7 +11101,7 @@ abstract class AppLocalizations {
   /// No description provided for @fairyDexHelp.
   ///
   /// In en, this message translates to:
-  /// **'The Fairy Codex records every fairy you have ever obtained. Each of the 8 fairies has two rows to fill:\n• Grade dots — a dot lights up the first time you get that fairy at that grade.\n• Attribute stones — a stone lights up the first time you get that fairy with that bonus stat.\nA fairy is recorded when it hatches from an egg in the nest or is made by merging, and records stay even if you release the fairy. Fill cells to earn rewards below (fairy dust, accelerators, fossils). It does not give stats.'**
+  /// **'The Fairy Codex records every fairy you have ever obtained. Each of the 8 fairies has two rows to fill:\n• Grade dots — a dot lights up the first time you get that fairy at that grade.\n• Attribute stones — a stone lights up the first time you get that fairy with that bonus stat.\nA fairy is recorded when it hatches from an egg in the nest or when feeding raises its grade, and records stay even if you release the fairy. Fill cells to earn rewards below (fairy dust, accelerators, fossils). It does not give stats.'**
   String get fairyDexHelp;
 
   /// No description provided for @fairyDexLegendGrades.
@@ -11546,7 +11546,7 @@ abstract class AppLocalizations {
   /// No description provided for @fairyReleaseEquipped.
   ///
   /// In en, this message translates to:
-  /// **'Your companion fairy cannot be released'**
+  /// **'Companion, helper and errand fairies can\'t be released'**
   String get fairyReleaseEquipped;
 
   /// No description provided for @fairyReleaseBulkConfirm.
@@ -13181,14 +13181,21 @@ abstract class AppLocalizations {
   /// No description provided for @guideGearStarBody.
   ///
   /// In en, this message translates to:
-  /// **'Stars: feed same-slot gear as star material (the anvil button; filtered auto-forge gear counts too). After {need} materials, an upgrade timer ({hours} hours at Amber, shorter for lower grades) raises the star (jelly can skip it). Each star adds +{per} to option effects (except evasion), up to {max}. Stars stay with that item — new gear starts from zero.'**
+  /// **'Stars: feed same-slot gear as star material (the anvil button; filtered auto-forge gear counts too). After {need} materials, an upgrade timer ({hours} hours at Amber, shorter for lower grades) raises the star (jelly can skip it). Each star adds +{per} to option effects (except evasion), up to {max}. Swapping to gear of the same grade keeps the stars and saved materials; a different grade starts from zero.'**
   String guideGearStarBody(String need, String hours, String per, String max);
 
   /// No description provided for @guideGearTranscendBody.
   ///
   /// In en, this message translates to:
-  /// **'Forge Transcend: at forge grade {level} (max), transcending removes all equipped and anvil gear and restarts the forge from Grass, but every grade’s option max rises by +{pct} per step (up to {max} steps). Transcending takes time (Jelly finishes it now) and the bonus applies when you claim it. Each transcend makes forge upgrades cost more gold and time.'**
-  String guideGearTranscendBody(String level, String pct, String max);
+  /// **'Forge Transcend: at forge grade {level} (max), transcending removes all equipped and anvil gear and restarts the forge from Grass, but every grade’s option max rises by +{pct} per step (up to {max} steps). Transcending takes time (Jelly finishes it now) and the bonus applies when you claim it. Each transcend makes forge upgrades cost more gold and time. Crit chance ({crit}), evasion ({evade}) and skill cooldown reduction ({cd}) have a combined cap across all gear that does not rise — you just need fewer pieces to reach it.'**
+  String guideGearTranscendBody(
+    String level,
+    String pct,
+    String max,
+    String crit,
+    String evade,
+    String cd,
+  );
 
   /// No description provided for @guideHuntTitle.
   ///
@@ -14598,7 +14605,7 @@ abstract class AppLocalizations {
   /// No description provided for @fairyErrCompanion.
   ///
   /// In en, this message translates to:
-  /// **'Your companion fairy can\'t be merged or released'**
+  /// **'Companion, helper and errand fairies can\'t be merged or released'**
   String get fairyErrCompanion;
 
   /// No description provided for @fairyErrMismatch.
@@ -14926,7 +14933,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideSkillGrow.
   ///
   /// In en, this message translates to:
-  /// **'Unlock a skill with {unlock} of its shards, then train (level up) it with shards and time. Grade up turns {ratio} shards of one grade into 1 wild shard of the next grade; wild shards work for any skill of that grade.'**
+  /// **'Unlock a skill with its shards ({unlock}), then train (level up) it with shards and time. Grade up turns {ratio} shards of one grade into 1 wild shard of the next grade; wild shards work for any skill of that grade.'**
   String guideSkillGrow(String unlock, String ratio);
 
   /// No description provided for @guideSkillGet.
@@ -14989,13 +14996,13 @@ abstract class AppLocalizations {
   /// No description provided for @guideFairyBody.
   ///
   /// In en, this message translates to:
-  /// **'Fairies are companions that help you hunt. You pick one companion fairy, and its base and bonus stats plus its skill are added to hunting (it casts the skill on its own). Fairies help hunting only — never duels, contests or guild bosses.'**
+  /// **'Fairies are companions that help you hunt. Your companion fairy’s base and bonus stats plus its skill are added to hunting (it casts the skill on its own). Fairies help hunting only — never duels, contests or guild bosses.'**
   String get guideFairyBody;
 
   /// No description provided for @guideFairyEgg.
   ///
   /// In en, this message translates to:
-  /// **'Hatch fairy eggs in the fairy nest (one slot) to get fairies. Hatching takes {hatch}, shortened with accelerators. Eggs are guaranteed from first boss kills and drop from elites at {elite}. Fairy egg draws ({gacha} jelly) guarantee Legendary or better within {pity} draws. An egg’s grade is fixed from the start; its kind and bonus stat are set when it goes into the nest.'**
+  /// **'Hatch fairy eggs in the fairy nest (one slot) to get fairies. Hatching takes {hatch}, shortened with accelerators. Eggs are guaranteed from first boss kills and drop from elites at {elite}. Fairy egg draws ({gacha} jelly) guarantee a Legendary within {pity} draws. An egg’s grade is fixed from the start; its kind and bonus stat are set when it goes into the nest.'**
   String guideFairyEgg(String hatch, String elite, String gacha, String pity);
 
   /// No description provided for @guideFairyStone.
@@ -16639,7 +16646,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabTourFairyNest.
   ///
   /// In en, this message translates to:
-  /// **'Nest — put fairy eggs in to hatch.'**
+  /// **'Nest — fairy eggs hatch here. When it\'s empty, the next egg goes in by itself.'**
   String get tabTourFairyNest;
 
   /// No description provided for @tabTourFairyGacha.
@@ -17721,6 +17728,774 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your first skill can be any Common skill, free. You can only pick once.'**
   String get skillFreePickBody;
+
+  /// No description provided for @skillChainPop.
+  ///
+  /// In en, this message translates to:
+  /// **'Combo!'**
+  String get skillChainPop;
+
+  /// No description provided for @skillChainFound.
+  ///
+  /// In en, this message translates to:
+  /// **'New combo found! {a} → {b}'**
+  String skillChainFound(String a, String b);
+
+  /// No description provided for @skillGoalLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal skill {name} · {n} more new boss(es)'**
+  String skillGoalLeft(String name, String n);
+
+  /// No description provided for @skillGoalReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal skill {name} · all shards collected'**
+  String skillGoalReady(String name);
+
+  /// No description provided for @skillGoalHintTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a skill and set it as your goal: first boss kills will give its shards'**
+  String get skillGoalHintTab;
+
+  /// No description provided for @skillGoalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a goal skill in the Skills tab: first boss kills will give shards of that skill'**
+  String get skillGoalHint;
+
+  /// No description provided for @skillGoalSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as goal'**
+  String get skillGoalSet;
+
+  /// No description provided for @skillGoalClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear goal'**
+  String get skillGoalClear;
+
+  /// No description provided for @skillGoalBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal'**
+  String get skillGoalBadge;
+
+  /// No description provided for @skillGoalSetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'First boss kills now give {name} shards'**
+  String skillGoalSetDone(String name);
+
+  /// No description provided for @skillErrGoalGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pick this grade as a goal once you reach a higher difficulty'**
+  String get skillErrGoalGrade;
+
+  /// No description provided for @skillSetHunt.
+  ///
+  /// In en, this message translates to:
+  /// **'Hunt set'**
+  String get skillSetHunt;
+
+  /// No description provided for @skillSetBoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Boss set'**
+  String get skillSetBoss;
+
+  /// No description provided for @skillSetBossSame.
+  ///
+  /// In en, this message translates to:
+  /// **'Boss fights currently use your hunt set. Change anything here to create a separate boss set.'**
+  String get skillSetBossSame;
+
+  /// No description provided for @skillSetBossOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Switches to this set when a boss fight starts'**
+  String get skillSetBossOwn;
+
+  /// No description provided for @skillSetReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as hunt'**
+  String get skillSetReset;
+
+  /// No description provided for @skillOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a slot to move it forward. Order creates combos.'**
+  String get skillOrderHint;
+
+  /// No description provided for @skillChainsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Combos'**
+  String get skillChainsButton;
+
+  /// No description provided for @skillChainsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skill combos'**
+  String get skillChainsTitle;
+
+  /// No description provided for @skillChainsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'After the skill in one slot is used, the skill in the next slot gets one stronger cast. Works with auto-cast too. Combos you trigger are recorded here.'**
+  String get skillChainsBody;
+
+  /// No description provided for @skillChainPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power +{v}%'**
+  String skillChainPower(String v);
+
+  /// No description provided for @skillChainDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration +{v}%'**
+  String skillChainDuration(String v);
+
+  /// No description provided for @skillChainBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Power +{v}% per blocked hit (up to {n})'**
+  String skillChainBlocked(String v, String n);
+
+  /// No description provided for @skillChainMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials ×{v} from monsters finished by it'**
+  String skillChainMaterial(String v);
+
+  /// No description provided for @skillAbyssWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Boosted in the Abyss this week: {names} (×{x})'**
+  String skillAbyssWeekly(String names, String x);
+
+  /// No description provided for @skillForkPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a path'**
+  String get skillForkPick;
+
+  /// No description provided for @skillForkAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Lv.{lv} path'**
+  String skillForkAt(String lv);
+
+  /// No description provided for @skillForkLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens at Lv.{lv}'**
+  String skillForkLocked(String lv);
+
+  /// No description provided for @skillForkWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Active in {time}'**
+  String skillForkWait(String time);
+
+  /// No description provided for @skillForkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first pick is active right away. Changing it later is free but takes {h} hours.'**
+  String skillForkNote(String h);
+
+  /// No description provided for @skillForkConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to {type}? This path has no effect for {h} hours.'**
+  String skillForkConfirm(String type, String h);
+
+  /// No description provided for @skillForkChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get skillForkChange;
+
+  /// No description provided for @skillModPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power +{v}%'**
+  String skillModPower(String v);
+
+  /// No description provided for @skillModBossPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power +{v}% vs bosses'**
+  String skillModBossPower(String v);
+
+  /// No description provided for @skillModHuntPower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power +{v}% vs non-boss monsters'**
+  String skillModHuntPower(String v);
+
+  /// No description provided for @skillModLonger.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration +{v}%'**
+  String skillModLonger(String v);
+
+  /// No description provided for @skillModShorter.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration -{v}%'**
+  String skillModShorter(String v);
+
+  /// No description provided for @skillModCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooldown -{v}%'**
+  String skillModCooldown(String v);
+
+  /// No description provided for @skillModTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Timing bonus ×{v}'**
+  String skillModTiming(String v);
+
+  /// No description provided for @skillModReflect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reflected damage ×{v}'**
+  String skillModReflect(String v);
+
+  /// No description provided for @skillModRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Cooldown refund ×{v}'**
+  String skillModRefund(String v);
+
+  /// No description provided for @skillModGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'Invulnerable for {v}s after reviving'**
+  String skillModGuard(String v);
+
+  /// No description provided for @skillModPets.
+  ///
+  /// In en, this message translates to:
+  /// **'Always counts as {v} bugs'**
+  String skillModPets(String v);
+
+  /// No description provided for @skillModAutoReflect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reflects even on auto-cast'**
+  String get skillModAutoReflect;
+
+  /// No description provided for @skillTimeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Timing bonus (when you tap)'**
+  String get skillTimeTitle;
+
+  /// No description provided for @skillTimeBossHp.
+  ///
+  /// In en, this message translates to:
+  /// **'Boss HP at {v}% or less'**
+  String skillTimeBossHp(String v);
+
+  /// No description provided for @skillTimeElite.
+  ///
+  /// In en, this message translates to:
+  /// **'Against an elite monster'**
+  String get skillTimeElite;
+
+  /// No description provided for @skillTimeEliteHp.
+  ///
+  /// In en, this message translates to:
+  /// **'Elite HP at {v}% or less'**
+  String skillTimeEliteHp(String v);
+
+  /// No description provided for @skillTimeFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Within {v}s of a monster appearing'**
+  String skillTimeFresh(String v);
+
+  /// No description provided for @skillTimePets.
+  ///
+  /// In en, this message translates to:
+  /// **'With all {v} bugs standing'**
+  String skillTimePets(String v);
+
+  /// No description provided for @skillTimeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'Within {v}s before a bite'**
+  String skillTimeWindow(String v);
+
+  /// No description provided for @skillTimePower.
+  ///
+  /// In en, this message translates to:
+  /// **'power ×{v}'**
+  String skillTimePower(String v);
+
+  /// No description provided for @skillTimeDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'duration ×{v}'**
+  String skillTimeDuration(String v);
+
+  /// No description provided for @skillTimeReflect.
+  ///
+  /// In en, this message translates to:
+  /// **'reflects damage and cuts cooldown by {v}%'**
+  String skillTimeReflect(String v);
+
+  /// No description provided for @skillElementTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Element bonus from your first bug'**
+  String get skillElementTitle;
+
+  /// No description provided for @skillElementNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Equip a bug to gain a bonus from its element'**
+  String get skillElementNone;
+
+  /// No description provided for @skillElementFire.
+  ///
+  /// In en, this message translates to:
+  /// **'Burning damage for {s}s'**
+  String skillElementFire(String s);
+
+  /// No description provided for @skillElementWater.
+  ///
+  /// In en, this message translates to:
+  /// **'Heals {v}% of max HP'**
+  String skillElementWater(String v);
+
+  /// No description provided for @skillElementWood.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration +{v}%'**
+  String skillElementWood(String v);
+
+  /// No description provided for @skillElementWoodBurst.
+  ///
+  /// In en, this message translates to:
+  /// **'Power +{v}%'**
+  String skillElementWoodBurst(String v);
+
+  /// No description provided for @skillElementMetal.
+  ///
+  /// In en, this message translates to:
+  /// **'For {s}s, damage dealt +{v}%'**
+  String skillElementMetal(String s, String v);
+
+  /// No description provided for @skillElementEarth.
+  ///
+  /// In en, this message translates to:
+  /// **'For {s}s, damage taken -{v}%'**
+  String skillElementEarth(String s, String v);
+
+  /// No description provided for @skillTintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Effect color'**
+  String get skillTintTitle;
+
+  /// No description provided for @skillTintLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'At max level, spend spare shards to change its color'**
+  String get skillTintLocked;
+
+  /// No description provided for @skillTintNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} shards per color · looks only, no change in power'**
+  String skillTintNote(String n);
+
+  /// No description provided for @skillTintConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Get the {name} color for {n} shards?'**
+  String skillTintConfirm(String name, String n);
+
+  /// No description provided for @skillTintDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get skillTintDefault;
+
+  /// No description provided for @skillDetailOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get skillDetailOpen;
+
+  /// No description provided for @guideSkillGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a goal skill in its details and every shard from first boss kills goes to that skill. Reaching new difficulties lets you pick higher grades as goals.'**
+  String get guideSkillGoal;
+
+  /// No description provided for @guideSkillFork.
+  ///
+  /// In en, this message translates to:
+  /// **'At Lv.5 and Lv.10 each skill offers a choice of two paths. Changing is free but takes {h} hours to activate.'**
+  String guideSkillFork(String h);
+
+  /// No description provided for @guideSkillChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Slot order matters: {n} hidden combos make the skill in the next slot stronger once after the one before it is used. Set up a separate boss set and it switches in automatically for boss fights.'**
+  String guideSkillChain(String n);
+
+  /// No description provided for @guideSkillTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a skill while its button shines for a timing bonus. Your first bug\'s element adds a small bonus to active skills, and two skills are boosted in the Abyss each week.'**
+  String get guideSkillTiming;
+
+  /// No description provided for @fairyHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Helper fairy'**
+  String get fairyHelper;
+
+  /// No description provided for @fairyIsHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Helper'**
+  String get fairyIsHelper;
+
+  /// No description provided for @fairyHelperHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds no stats, but casts its skill at {p}% power.'**
+  String fairyHelperHint(String p);
+
+  /// No description provided for @fairyHelperLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens at {tier}'**
+  String fairyHelperLocked(String tier);
+
+  /// No description provided for @fairyHelperEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a helper'**
+  String get fairyHelperEmpty;
+
+  /// No description provided for @fairyHelperSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Make helper'**
+  String get fairyHelperSet;
+
+  /// No description provided for @fairyHelperUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove helper'**
+  String get fairyHelperUnset;
+
+  /// No description provided for @fairyErrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Errand'**
+  String get fairyErrand;
+
+  /// No description provided for @fairyErrandSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send on an errand'**
+  String get fairyErrandSend;
+
+  /// No description provided for @fairyErrandGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get fairyErrandGo;
+
+  /// No description provided for @fairyErrandHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Send {n} resting fairies and they return with gifts. They bring more when all of them are good at it.'**
+  String fairyErrandHint(String n);
+
+  /// No description provided for @fairyErrandBack.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'re back!'**
+  String get fairyErrandBack;
+
+  /// No description provided for @fairyErrandClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim'**
+  String get fairyErrandClaim;
+
+  /// No description provided for @fairyErrandGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Received · {items}'**
+  String fairyErrandGot(String items);
+
+  /// No description provided for @fairyErrandPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Fairies {n}/{max}'**
+  String fairyErrandPick(String n, String max);
+
+  /// No description provided for @fairyErrandAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-pick'**
+  String get fairyErrandAuto;
+
+  /// No description provided for @fairyErrandGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good at it'**
+  String get fairyErrandGood;
+
+  /// No description provided for @fairyErrandNeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs {n} resting fairies'**
+  String fairyErrandNeed(String n);
+
+  /// No description provided for @fairyErrandReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Reward · {items}'**
+  String fairyErrandReward(String items);
+
+  /// No description provided for @fairyErrandStone.
+  ///
+  /// In en, this message translates to:
+  /// **'Random attribute stone ×{n}'**
+  String fairyErrandStone(String n);
+
+  /// No description provided for @fairyErrandAccel.
+  ///
+  /// In en, this message translates to:
+  /// **'{t} accelerator ×{n}'**
+  String fairyErrandAccel(String t, String n);
+
+  /// No description provided for @fairyErrandDust.
+  ///
+  /// In en, this message translates to:
+  /// **'Fairy dust ×{n}'**
+  String fairyErrandDust(String n);
+
+  /// No description provided for @fairyWish.
+  ///
+  /// In en, this message translates to:
+  /// **'Wished fairy'**
+  String get fairyWish;
+
+  /// No description provided for @fairyWishNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get fairyWishNone;
+
+  /// No description provided for @fairyWishHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the next egg you place, the fairy you pick hatches {p}% of the time ({q}% without a pick). The others share the rest evenly.'**
+  String fairyWishHint(String p, String q);
+
+  /// No description provided for @fairyNextEgg.
+  ///
+  /// In en, this message translates to:
+  /// **'Next egg'**
+  String get fairyNextEgg;
+
+  /// No description provided for @fairyNextAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest egg first'**
+  String get fairyNextAuto;
+
+  /// No description provided for @fairyNextOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Place by hand'**
+  String get fairyNextOff;
+
+  /// No description provided for @fairyNextNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Legendary eggs only go in by themselves if you reserve them.'**
+  String get fairyNextNote;
+
+  /// No description provided for @fairyNextClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get fairyNextClear;
+
+  /// No description provided for @fairyNextPut.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserve'**
+  String get fairyNextPut;
+
+  /// No description provided for @fairyNestAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Hatch the next egg automatically'**
+  String get fairyNestAuto;
+
+  /// No description provided for @fairyNewAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first fairy joins you right away!'**
+  String get fairyNewAuto;
+
+  /// No description provided for @fairyNewNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get fairyNewNow;
+
+  /// No description provided for @fairyBond.
+  ///
+  /// In en, this message translates to:
+  /// **'Bond {n}/{max}'**
+  String fairyBond(String n, String max);
+
+  /// No description provided for @fairyBondNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{t} more hunting together to the next step'**
+  String fairyBondNext(String t);
+
+  /// No description provided for @fairyBondFull.
+  ///
+  /// In en, this message translates to:
+  /// **'You are the best of friends'**
+  String get fairyBondFull;
+
+  /// No description provided for @fairyBondHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It gives no power. It opens new lines and gestures, and at the end you can name your fairy.'**
+  String get fairyBondHint;
+
+  /// No description provided for @fairyNameGive.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a name'**
+  String get fairyNameGive;
+
+  /// No description provided for @fairyNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {n} letters · empty = original name'**
+  String fairyNameHint(String n);
+
+  /// No description provided for @fairyCastAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast skills automatically'**
+  String get fairyCastAuto;
+
+  /// No description provided for @fairyCastAutoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, tap the fairy while hunting to cast'**
+  String get fairyCastAutoHint;
+
+  /// No description provided for @fairyTapBonus.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap while hunting for ×{x} · {when}'**
+  String fairyTapBonus(String x, String when);
+
+  /// No description provided for @fairyWhenSelfHp.
+  ///
+  /// In en, this message translates to:
+  /// **'Your HP at {v}% or less'**
+  String fairyWhenSelfHp(String v);
+
+  /// No description provided for @fairyWhenBig.
+  ///
+  /// In en, this message translates to:
+  /// **'Against an elite or boss'**
+  String get fairyWhenBig;
+
+  /// No description provided for @fairyWhenBoost.
+  ///
+  /// In en, this message translates to:
+  /// **'While tapping has you sped up'**
+  String get fairyWhenBoost;
+
+  /// No description provided for @fairyWhenPets.
+  ///
+  /// In en, this message translates to:
+  /// **'With all your bugs standing'**
+  String get fairyWhenPets;
+
+  /// No description provided for @fairyErrLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Not open yet'**
+  String get fairyErrLocked;
+
+  /// No description provided for @fairyErrErrand.
+  ///
+  /// In en, this message translates to:
+  /// **'That fairy is on an errand — wait until it returns'**
+  String get fairyErrErrand;
+
+  /// No description provided for @fairyErrErrandBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'An errand is already under way'**
+  String get fairyErrErrandBusy;
+
+  /// No description provided for @fairyErrBadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the right number of fairies'**
+  String get fairyErrBadCount;
+
+  /// No description provided for @notifFairyNestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A fairy has hatched!'**
+  String get notifFairyNestTitle;
+
+  /// No description provided for @notifFairyNestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A new fairy is waiting in the nest.'**
+  String get notifFairyNestBody;
+
+  /// No description provided for @notifFairyErrandTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your fairies are back!'**
+  String get notifFairyErrandTitle;
+
+  /// No description provided for @notifFairyErrandBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Come and collect what they brought.'**
+  String get notifFairyErrandBody;
+
+  /// No description provided for @guideFairyFun.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap your fairy while hunting to cast a ready skill; at the right moment it hits ×{x}. Hunting together builds a bond that opens new lines. Send {n} resting fairies on errands, and from {tier} a helper fairy casts its skill at {p}% power. Pick a wished fairy and it hatches {w}% of the time.'**
+  String guideFairyFun(String x, String n, String tier, String p, String w);
 }
 
 class _AppLocalizationsDelegate

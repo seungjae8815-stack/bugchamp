@@ -712,8 +712,8 @@ class _SquareButton extends StatelessWidget {
                 // 판 그림은 여백이 거의 없어 아이콘보다 크게 — 아래 숫자가 있으면 조금 작게.
                 gameImage(
                   'assets/images/ui/icon/$art.webp',
-                  width: sub == null ? 30 : 24,
-                  height: sub == null ? 30 : 24,
+                  width: sub == null ? 30 : 23,
+                  height: sub == null ? 30 : 23,
                   fallback: Icon(icon, color: fg, size: 18),
                 )
               else

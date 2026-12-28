@@ -3332,7 +3332,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String perLevel,
     String caps,
   ) {
-    return '같은 종류 요정을 먹이면 양분이 차고, 가득 차면 등급이 올라요. 등급이 낮은 요정일수록 조금(일반 $common), 높을수록 많이(영웅 $epic) 채우고, 신화까지 양분이 $mythic 필요해요. 등급이 올라도 품질은 그대로 이어 가요. 동행 중·레벨을 올린 요정과 더 높은 등급 요정은 재료가 되지 않아요. 레벨 1당 능력치 +$perLevel · 등급별 최대 레벨 $caps.';
+    return '같은 종류 요정을 먹이면 양분이 차고, 가득 차면 등급이 올라요. 등급이 낮은 요정일수록 조금(일반 $common), 높을수록 많이(영웅 $epic) 채우고, 신화까지 양분이 $mythic 필요해요. 등급이 올라도 품질은 그대로 이어 가요. 동행·도우미·심부름 중인 요정, 정든 요정, 레벨을 올린 요정과 더 높은 등급 요정은 재료가 되지 않아요. 레벨 1당 능력치 +$perLevel · 등급별 최대 레벨 $caps.';
   }
 
   @override
@@ -3349,7 +3349,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fairyFeedNone => '먹일 수 있는 같은 종류 요정이 없어요';
 
   @override
-  String get fairyFeedNote => '동행 중·레벨을 올린 요정과 이 요정보다 등급이 높은 요정은 먹이지 않아요.';
+  String get fairyFeedNote =>
+      '동행·도우미·심부름 중이거나 정든 요정, 레벨을 올린 요정, 이 요정보다 등급이 높은 요정은 먹이지 않아요.';
 
   @override
   String fairyFeedUp(String grade) {
@@ -4348,7 +4349,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get forgeFilterGrade => '최소 등급';
 
   @override
-  String get forgeFilterGradeHint => '이 등급 미만은 버립니다.';
+  String get forgeFilterGradeHint => '이 등급 미만은 별 재료로 쓰거나 팔아요.';
 
   @override
   String forgeFilterRangeHint(String tier) {
@@ -4655,7 +4656,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get forgeStrikeAutoHint => '챕터를 깰 때마다 자동으로 늘어나요';
 
   @override
-  String get forgeFiltered => '필터에 안 맞아 버렸습니다';
+  String get forgeFiltered => '필터에 안 맞아 별 재료로 쓰거나 팔았어요';
 
   @override
   String get elementWheelTitle => '오행 상성';
@@ -5546,7 +5547,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get fairyEmptyBox => '아직 요정이 없어요. 요정 알을 뽑아 둥지에서 깨워 보세요!';
+  String get fairyEmptyBox =>
+      '아직 요정이 없어요. 보스를 처음 잡거나 정예를 잡으면 요정 알이 나와요. 알은 둥지에서 깨어나요!';
 
   @override
   String get fairyNest => '요정 둥지';
@@ -5630,7 +5632,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String fairyGachaPity(String n) {
-    return '$n회 안에 전설 이상 확정';
+    return '$n회 안에 전설 확정';
   }
 
   @override
@@ -5638,7 +5640,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get fairyGachaOddsNote =>
-      '뽑기는 알의 등급만 정해요. 종류·부가 능력치·개체값은 둥지에서 깰 때 정해져요. 신화는 합성으로만 얻어요.';
+      '뽑기는 알의 등급만 정해요. 종류·부가 능력치·개체값은 알을 둥지에 넣을 때 정해져요. 신화는 먹이기로만 얻어요.';
 
   @override
   String fairyGachaGot(String n) {
@@ -6543,7 +6545,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get fairyDexHelp =>
-      '요정 도감은 지금까지 얻어 본 요정을 기록하는 곳이에요. 요정 8종마다 두 가지를 모아요.\n• 등급 점 — 그 요정을 그 등급으로 처음 얻으면 그 색의 점이 켜져요.\n• 속성석 — 그 요정을 그 부가 능력치로 처음 얻으면 그 속성석이 밝아져요.\n알을 둥지에서 부화시키거나 합성으로 새 요정을 얻을 때 기록되고, 요정을 분해해도 기록은 남아요. 칸을 모을수록 아래 보상(요정 가루·가속기·화석)을 받아요. 능력치를 올려 주지는 않아요.';
+      '요정 도감은 지금까지 얻어 본 요정을 기록하는 곳이에요. 요정 8종마다 두 가지를 모아요.\n• 등급 점 — 그 요정을 그 등급으로 처음 얻으면 그 색의 점이 켜져요.\n• 속성석 — 그 요정을 그 부가 능력치로 처음 얻으면 그 속성석이 밝아져요.\n알을 둥지에서 부화시키거나 먹이기로 등급이 오를 때 기록되고, 요정을 분해해도 기록은 남아요. 칸을 모을수록 아래 보상(요정 가루·가속기·화석)을 받아요. 능력치를 올려 주지는 않아요.';
 
   @override
   String get fairyDexLegendGrades => '등급 점 (켜짐 = 그 등급으로 얻어 봄)';
@@ -6830,7 +6832,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get fairyReleaseEquipped => '동행 중인 요정은 분해할 수 없어요';
+  String get fairyReleaseEquipped => '동행·도우미·심부름 중인 요정은 분해할 수 없어요';
 
   @override
   String fairyReleaseBulkConfirm(String n, String dust) {
@@ -7860,12 +7862,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guideGearStarBody(String need, String hours, String per, String max) {
-    return '별 강화: 같은 부위 장비를 별 재료로 먹여요(모루의 별 재료 버튼, 자동 제련에서 걸러진 장비도 쌓여요). 재료 $need개가 모이면 강화 시간(호박 기준 $hours시간, 낮은 등급일수록 짧아요)을 거쳐 별이 올라요(젤리로 당길 수 있어요). 별 1개마다 옵션 효과 +$per(회피 제외), 최대 $max성. 별은 그 장비에만 붙어서 새 장비로 바꾸면 처음부터예요.';
+    return '별 강화: 같은 부위 장비를 별 재료로 먹여요(모루의 별 재료 버튼, 자동 제련에서 걸러진 장비도 쌓여요). 재료 $need개가 모이면 강화 시간(호박 기준 $hours시간, 낮은 등급일수록 짧아요)을 거쳐 별이 올라요(젤리로 당길 수 있어요). 별 1개마다 옵션 효과 +$per(회피 제외), 최대 $max성. 같은 등급 장비로 바꾸면 별과 모은 재료를 이어받고, 다른 등급으로 바꾸면 처음부터예요.';
   }
 
   @override
-  String guideGearTranscendBody(String level, String pct, String max) {
-    return '공방 초월: 공방 $level등급(최대)에서 초월하면 낀 장비와 모루 위 장비가 전부 사라지고 공방이 풀잎 등급부터 다시 시작해요. 대신 모든 등급의 옵션 최대치가 단계마다 +$pct 올라요(최대 $max단계). 초월에는 시간이 걸리고(젤리로 즉시 완료) 효과는 끝나고 받을 때 붙어요. 초월할수록 공방 등급업 골드·시간이 단계마다 올라요.';
+  String guideGearTranscendBody(
+    String level,
+    String pct,
+    String max,
+    String crit,
+    String evade,
+    String cd,
+  ) {
+    return '공방 초월: 공방 $level등급(최대)에서 초월하면 낀 장비와 모루 위 장비가 전부 사라지고 공방이 풀잎 등급부터 다시 시작해요. 대신 모든 등급의 옵션 최대치가 단계마다 +$pct 올라요(최대 $max단계). 초월에는 시간이 걸리고(젤리로 즉시 완료) 효과는 끝나고 받을 때 붙어요. 초월할수록 공방 등급업 골드·시간이 단계마다 올라요. 치명타 확률($crit)·회피($evade)·스킬 쿨타임 감소($cd)는 장비를 모두 합친 상한이 있고, 이 상한은 초월해도 그대로예요 — 대신 더 적은 부위로 채울 수 있어요.';
   }
 
   @override
@@ -8756,7 +8765,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fairyErrNoFairy => '요정을 찾을 수 없어요 — 화면을 다시 열어 주세요';
 
   @override
-  String get fairyErrCompanion => '동행 중인 요정은 합성·분해할 수 없어요';
+  String get fairyErrCompanion => '동행·도우미·심부름 중인 요정은 합성·분해할 수 없어요';
 
   @override
   String get fairyErrMismatch => '같은 종류·같은 등급 요정끼리만 합성할 수 있어요';
@@ -8981,7 +8990,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guideSkillGrow(String unlock, String ratio) {
-    return '그 스킬 조각 $unlock개로 해금하고, 조각과 시간을 들여 수련(레벨업)해요. 같은 등급 조각 $ratio개로 한 단계 위 등급 만능 조각 1개를 만드는 승급도 있어요. 만능 조각은 그 등급 스킬 어디에나 쓸 수 있어요.';
+    return '그 스킬 조각($unlock개)으로 해금하고, 조각과 시간을 들여 수련(레벨업)해요. 같은 등급 조각 $ratio개로 한 단계 위 등급 만능 조각 1개를 만드는 승급도 있어요. 만능 조각은 그 등급 스킬 어디에나 쓸 수 있어요.';
   }
 
   @override
@@ -9028,11 +9037,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guideFairyBody =>
-      '요정은 사냥을 돕는 동반자예요. 동행 요정은 한 마리만 정할 수 있고, 그 요정의 기본·부가 능력치와 스킬이 사냥에 더해져요(스킬은 알아서 써요). 요정은 사냥에만 힘을 보태고 결투·대회·길드 보스에는 들어가지 않아요.';
+      '요정은 사냥을 돕는 동반자예요. 동행 요정 한 마리의 기본·부가 능력치와 스킬이 사냥에 더해져요(스킬은 알아서 써요). 요정은 사냥에만 힘을 보태고 결투·대회·길드 보스에는 들어가지 않아요.';
 
   @override
   String guideFairyEgg(String hatch, String elite, String gacha, String pity) {
-    return '요정은 요정 알을 요정 둥지(한 칸)에서 부화시켜 얻어요. 부화 시간은 $hatch이고 가속기로 줄일 수 있어요. 알은 보스를 처음 잡을 때 확정, 정예를 잡을 때 $elite 확률로 나와요. 요정 알 뽑기(젤리 $gacha)는 $pity회 안에 전설 이상이 확정이에요. 알의 등급은 처음부터 정해져 있고, 종류·부가 능력치는 둥지에 넣을 때 정해져요.';
+    return '요정은 요정 알을 요정 둥지(한 칸)에서 부화시켜 얻어요. 부화 시간은 $hatch이고 가속기로 줄일 수 있어요. 알은 보스를 처음 잡을 때 확정, 정예를 잡을 때 $elite 확률로 나와요. 요정 알 뽑기(젤리 $gacha)는 $pity회 안에 전설이 확정이에요. 알의 등급은 처음부터 정해져 있고, 종류·부가 능력치는 둥지에 넣을 때 정해져요.';
   }
 
   @override
@@ -10019,7 +10028,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tabTourFairyCompanion => '동행 요정이에요. 데리고 다니는 요정의 효과가 사냥에 붙어요.';
 
   @override
-  String get tabTourFairyNest => '둥지 — 요정 알을 넣어 부화시켜요.';
+  String get tabTourFairyNest => '둥지 — 요정 알이 여기서 깨요. 둥지가 비면 다음 알이 스스로 들어가요.';
 
   @override
   String get tabTourFairyGacha => '요정 알 뽑기 — 젤리로 요정 알을 뽑아요.';
@@ -10716,4 +10725,513 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get skillFreePickBody =>
       '첫 스킬은 일반 스킬 중 하나를 무료로 열 수 있어요. 한 번만 고를 수 있어요.';
+
+  @override
+  String get skillChainPop => '연계!';
+
+  @override
+  String skillChainFound(String a, String b) {
+    return '새 연계를 찾았어요! $a → $b';
+  }
+
+  @override
+  String skillGoalLeft(String name, String n) {
+    return '목표 스킬 $name · 새 보스 $n마리만 더';
+  }
+
+  @override
+  String skillGoalReady(String name) {
+    return '목표 스킬 $name · 조각이 다 모였어요';
+  }
+
+  @override
+  String get skillGoalHintTab => '스킬을 눌러 목표로 정하면, 보스를 처음 잡을 때 그 스킬 조각이 들어와요';
+
+  @override
+  String get skillGoalHint => '스킬 탭에서 목표 스킬을 정하면, 보스를 처음 잡을 때 그 스킬 조각이 들어와요';
+
+  @override
+  String get skillGoalSet => '목표로 정하기';
+
+  @override
+  String get skillGoalClear => '목표 풀기';
+
+  @override
+  String get skillGoalBadge => '목표';
+
+  @override
+  String skillGoalSetDone(String name) {
+    return '이제 보스를 처음 잡으면 $name 조각이 들어와요';
+  }
+
+  @override
+  String get skillErrGoalGrade => '이 등급은 더 높은 난이도에 가면 목표로 고를 수 있어요';
+
+  @override
+  String get skillSetHunt => '사냥 세트';
+
+  @override
+  String get skillSetBoss => '보스 세트';
+
+  @override
+  String get skillSetBossSame =>
+      '지금은 보스전에서도 사냥 세트를 써요. 여기서 장착을 바꾸면 보스 세트가 따로 생겨요.';
+
+  @override
+  String get skillSetBossOwn => '보스전에 들어가면 이 세트로 바뀌어요';
+
+  @override
+  String get skillSetReset => '사냥 세트와 같게';
+
+  @override
+  String get skillOrderHint => '칸을 누르면 앞으로 옮겨요. 순서에 따라 연계가 생겨요.';
+
+  @override
+  String get skillChainsButton => '연계';
+
+  @override
+  String get skillChainsTitle => '스킬 연계';
+
+  @override
+  String get skillChainsBody =>
+      '앞 칸 스킬을 쓴 다음 바로 뒤 칸 스킬이 한 번 강해져요. 자동 발동에서도 돼요. 터뜨린 연계는 여기에 적혀요.';
+
+  @override
+  String skillChainPower(String v) {
+    return '위력 +$v%';
+  }
+
+  @override
+  String skillChainDuration(String v) {
+    return '지속 시간 +$v%';
+  }
+
+  @override
+  String skillChainBlocked(String v, String n) {
+    return '막은 한 대마다 위력 +$v% (최대 $n대)';
+  }
+
+  @override
+  String skillChainMaterial(String v) {
+    return '이 스킬로 잡은 몬스터의 재료 ×$v';
+  }
+
+  @override
+  String skillAbyssWeekly(String names, String x) {
+    return '이번 주 심연에서 강한 스킬: $names (×$x)';
+  }
+
+  @override
+  String get skillForkPick => '갈림길 고르기';
+
+  @override
+  String skillForkAt(String lv) {
+    return 'Lv.$lv 갈림길';
+  }
+
+  @override
+  String skillForkLocked(String lv) {
+    return 'Lv.$lv에 열려요';
+  }
+
+  @override
+  String skillForkWait(String time) {
+    return '$time 뒤에 켜져요';
+  }
+
+  @override
+  String skillForkNote(String h) {
+    return '처음 고르면 바로 켜지고, 나중에 바꾸면 무료지만 $h시간 뒤에 켜져요.';
+  }
+
+  @override
+  String skillForkConfirm(String type, String h) {
+    return '$type으로 바꿀까요? $h시간 동안 이 갈림길 효과가 없어요.';
+  }
+
+  @override
+  String get skillForkChange => '바꾸기';
+
+  @override
+  String skillModPower(String v) {
+    return '위력 +$v%';
+  }
+
+  @override
+  String skillModBossPower(String v) {
+    return '보스에게 위력 +$v%';
+  }
+
+  @override
+  String skillModHuntPower(String v) {
+    return '일반·정예 몬스터에게 위력 +$v%';
+  }
+
+  @override
+  String skillModLonger(String v) {
+    return '지속 시간 +$v%';
+  }
+
+  @override
+  String skillModShorter(String v) {
+    return '지속 시간 -$v%';
+  }
+
+  @override
+  String skillModCooldown(String v) {
+    return '쿨타임 -$v%';
+  }
+
+  @override
+  String skillModTiming(String v) {
+    return '타이밍 보너스 ×$v';
+  }
+
+  @override
+  String skillModReflect(String v) {
+    return '반사 피해 ×$v';
+  }
+
+  @override
+  String skillModRefund(String v) {
+    return '쿨타임 환급 ×$v';
+  }
+
+  @override
+  String skillModGuard(String v) {
+    return '부활 뒤 $v초 동안 무적';
+  }
+
+  @override
+  String skillModPets(String v) {
+    return '곤충이 몇 마리든 $v마리로 계산';
+  }
+
+  @override
+  String get skillModAutoReflect => '자동으로 써도 반사';
+
+  @override
+  String get skillTimeTitle => '타이밍 보너스 (직접 누를 때)';
+
+  @override
+  String skillTimeBossHp(String v) {
+    return '보스 체력이 $v% 이하일 때';
+  }
+
+  @override
+  String get skillTimeElite => '정예 몬스터일 때';
+
+  @override
+  String skillTimeEliteHp(String v) {
+    return '정예 몬스터 체력이 $v% 이하일 때';
+  }
+
+  @override
+  String skillTimeFresh(String v) {
+    return '몬스터가 나온 뒤 $v초 안';
+  }
+
+  @override
+  String skillTimePets(String v) {
+    return '곤충 $v마리가 모두 서 있을 때';
+  }
+
+  @override
+  String skillTimeWindow(String v) {
+    return '몬스터가 물기 직전 $v초 안';
+  }
+
+  @override
+  String skillTimePower(String v) {
+    return '위력 ×$v';
+  }
+
+  @override
+  String skillTimeDuration(String v) {
+    return '지속 시간 ×$v';
+  }
+
+  @override
+  String skillTimeReflect(String v) {
+    return '피해를 되돌려 주고 쿨타임이 $v% 줄어요';
+  }
+
+  @override
+  String get skillElementTitle => '첫 번째 곤충의 오행 덤';
+
+  @override
+  String get skillElementNone => '곤충을 장착하면 첫 번째 곤충의 오행에 따라 덤이 붙어요';
+
+  @override
+  String skillElementFire(String s) {
+    return '$s초 동안 이어지는 피해';
+  }
+
+  @override
+  String skillElementWater(String v) {
+    return '최대 체력의 $v% 회복';
+  }
+
+  @override
+  String skillElementWood(String v) {
+    return '지속 시간 +$v%';
+  }
+
+  @override
+  String skillElementWoodBurst(String v) {
+    return '위력 +$v%';
+  }
+
+  @override
+  String skillElementMetal(String s, String v) {
+    return '$s초 동안 주는 피해 +$v%';
+  }
+
+  @override
+  String skillElementEarth(String s, String v) {
+    return '$s초 동안 받는 피해 -$v%';
+  }
+
+  @override
+  String get skillTintTitle => '발동 효과 색';
+
+  @override
+  String get skillTintLocked => '최대 레벨이 되면 남는 조각으로 색을 바꿀 수 있어요';
+
+  @override
+  String skillTintNote(String n) {
+    return '한 색에 조각 $n개 · 보이는 것만 바뀌고 힘은 그대로예요';
+  }
+
+  @override
+  String skillTintConfirm(String name, String n) {
+    return '$name 색을 조각 $n개로 살까요?';
+  }
+
+  @override
+  String get skillTintDefault => '기본';
+
+  @override
+  String get skillDetailOpen => '자세히';
+
+  @override
+  String get guideSkillGoal =>
+      '스킬 상세 창에서 목표 스킬을 정하면 보스를 처음 잡을 때 나오는 조각이 모두 그 스킬로 들어와요. 새 난이도에 갈수록 더 높은 등급을 목표로 고를 수 있어요.';
+
+  @override
+  String guideSkillFork(String h) {
+    return '스킬이 Lv.5와 Lv.10이 되면 갈림길에서 둘 중 하나를 골라요. 바꾸는 건 무료지만 $h시간 뒤에 켜져요.';
+  }
+
+  @override
+  String guideSkillChain(String n) {
+    return '칸 순서도 중요해요. 앞 칸 스킬을 쓰면 바로 뒤 칸 스킬이 한 번 강해지는 연계가 $n가지 숨어 있어요. 보스 세트를 따로 짜 두면 보스전에 들어갈 때 저절로 바뀌어요.';
+  }
+
+  @override
+  String get guideSkillTiming =>
+      '스킬 버튼이 반짝일 때 직접 누르면 타이밍 보너스가 붙어요. 첫 번째 곤충의 오행에 따라 액티브 스킬에 덤이 붙고, 심연에서는 매주 스킬 두 개가 더 강해져요.';
+
+  @override
+  String get fairyHelper => '도우미 요정';
+
+  @override
+  String get fairyIsHelper => '도우미';
+
+  @override
+  String fairyHelperHint(String p) {
+    return '능력치는 더하지 않고, 스킬만 $p% 위력으로 함께 써요.';
+  }
+
+  @override
+  String fairyHelperLocked(String tier) {
+    return '$tier 난이도부터';
+  }
+
+  @override
+  String get fairyHelperEmpty => '도우미 정하기';
+
+  @override
+  String get fairyHelperSet => '도우미로 두기';
+
+  @override
+  String get fairyHelperUnset => '도우미 그만두기';
+
+  @override
+  String get fairyErrand => '심부름';
+
+  @override
+  String get fairyErrandSend => '심부름 보내기';
+
+  @override
+  String get fairyErrandGo => '보내기';
+
+  @override
+  String fairyErrandHint(String n) {
+    return '쉬는 요정 $n마리를 보내면 선물을 가지고 돌아와요. 모두 잘하는 요정이면 더 많이 가져와요.';
+  }
+
+  @override
+  String get fairyErrandBack => '돌아왔어요!';
+
+  @override
+  String get fairyErrandClaim => '받기';
+
+  @override
+  String fairyErrandGot(String items) {
+    return '받았어요 · $items';
+  }
+
+  @override
+  String fairyErrandPick(String n, String max) {
+    return '요정 $n/$max';
+  }
+
+  @override
+  String get fairyErrandAuto => '알아서 고르기';
+
+  @override
+  String get fairyErrandGood => '잘해요';
+
+  @override
+  String fairyErrandNeed(String n) {
+    return '쉬는 요정이 $n마리 있어야 해요';
+  }
+
+  @override
+  String fairyErrandReward(String items) {
+    return '받을 것 · $items';
+  }
+
+  @override
+  String fairyErrandStone(String n) {
+    return '무작위 속성석 ×$n';
+  }
+
+  @override
+  String fairyErrandAccel(String t, String n) {
+    return '$t 가속기 ×$n';
+  }
+
+  @override
+  String fairyErrandDust(String n) {
+    return '요정 가루 ×$n';
+  }
+
+  @override
+  String get fairyWish => '찾는 요정';
+
+  @override
+  String get fairyWishNone => '정하지 않음';
+
+  @override
+  String fairyWishHint(String p, String q) {
+    return '다음에 둥지에 넣는 알부터 고른 요정이 $p% 확률로 나와요(정하지 않으면 $q%). 나머지 요정은 고르게 나와요.';
+  }
+
+  @override
+  String get fairyNextEgg => '다음 알';
+
+  @override
+  String get fairyNextAuto => '빨리 깨는 알부터';
+
+  @override
+  String get fairyNextOff => '손으로 넣기';
+
+  @override
+  String get fairyNextNote => '전설 알은 예약했을 때만 스스로 들어가요.';
+
+  @override
+  String get fairyNextClear => '예약 풀기';
+
+  @override
+  String get fairyNextPut => '예약하기';
+
+  @override
+  String get fairyNestAuto => '다음 알 이어서 깨기';
+
+  @override
+  String get fairyNewAuto => '첫 요정이라 바로 함께 다녀요!';
+
+  @override
+  String get fairyNewNow => '지금 동행';
+
+  @override
+  String fairyBond(String n, String max) {
+    return '유대 $n/$max';
+  }
+
+  @override
+  String fairyBondNext(String t) {
+    return '$t 더 함께 사냥하면 다음 단계';
+  }
+
+  @override
+  String get fairyBondFull => '가장 친한 사이예요';
+
+  @override
+  String get fairyBondHint =>
+      '힘은 오르지 않아요. 새 대사와 몸짓이 열리고, 끝까지 가면 이름을 지어 줄 수 있어요.';
+
+  @override
+  String get fairyNameGive => '이름 지어 주기';
+
+  @override
+  String fairyNameHint(String n) {
+    return '최대 $n자 · 비우면 원래 이름';
+  }
+
+  @override
+  String get fairyCastAuto => '스킬 알아서 쓰기';
+
+  @override
+  String get fairyCastAutoHint => '끄면 사냥 화면에서 요정을 눌러야 써요';
+
+  @override
+  String fairyTapBonus(String x, String when) {
+    return '사냥 중 눌러 주면 ×$x · $when';
+  }
+
+  @override
+  String fairyWhenSelfHp(String v) {
+    return '내 체력이 $v% 이하일 때';
+  }
+
+  @override
+  String get fairyWhenBig => '정예나 보스와 싸울 때';
+
+  @override
+  String get fairyWhenBoost => '화면을 두드려 빨라졌을 때';
+
+  @override
+  String get fairyWhenPets => '곤충이 모두 서 있을 때';
+
+  @override
+  String get fairyErrLocked => '아직 열리지 않았어요';
+
+  @override
+  String get fairyErrErrand => '심부름 간 요정이에요 — 돌아온 뒤에 할 수 있어요';
+
+  @override
+  String get fairyErrErrandBusy => '이미 심부름을 보냈어요';
+
+  @override
+  String get fairyErrBadCount => '요정 수를 맞춰 골라 주세요';
+
+  @override
+  String get notifFairyNestTitle => '요정이 깨어났어요!';
+
+  @override
+  String get notifFairyNestBody => '둥지에서 새 요정이 기다리고 있어요.';
+
+  @override
+  String get notifFairyErrandTitle => '요정들이 돌아왔어요!';
+
+  @override
+  String get notifFairyErrandBody => '심부름에서 가져온 선물을 받아 주세요.';
+
+  @override
+  String guideFairyFun(String x, String n, String tier, String p, String w) {
+    return '사냥 화면에서 요정을 누르면 찬 스킬을 바로 쓰고, 순간이 맞으면 위력이 ×$x가 돼요. 함께 사냥할수록 유대가 쌓여 새 대사가 열려요. 쉬는 요정 $n마리는 심부름을 보낼 수 있고, $tier 난이도부터는 도우미 요정이 스킬을 $p% 위력으로 함께 써요. 찾는 요정을 정하면 그 요정이 $w% 확률로 나와요.';
+  }
 }

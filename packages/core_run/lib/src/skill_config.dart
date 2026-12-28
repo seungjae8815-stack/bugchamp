@@ -8,6 +8,7 @@ import 'enums.dart';
 import 'jelly_cost.dart';
 import 'pet_config.dart' show applySpeciesPassives;
 import 'run_math.dart' show baselineHitPower;
+import 'skill_tuning.dart';
 
 /// 스킬이 액티브인지 패시브인지. **칸은 나누지 않는다** — 액티브 5개로 화력을
 /// 몰든 패시브 5개로 방치 효율을 올리든 본인이 고른다. 나누는 순간 선택이 사라진다.
@@ -48,6 +49,7 @@ class SkillDef {
     this.duration = Duration.zero,
     this.durationPerLevel = 0,
     this.timing = const {},
+    this.forks = const {},
   });
 
   final String id;
@@ -77,6 +79,17 @@ class SkillDef {
       duration.inMilliseconds / 1000 +
       durationPerLevel * (level - 1).clamp(0, 1 << 20);
 
+  /// 갈림길 — 레벨(5·10)마다 둘 중 하나.
+  final Map<int, List<SkillForkOption>> forks;
+
+  /// 갈림길 선택 키(세이브).
+  String forkKey(int level) => '$id@$level';
+
+  /// 효과값이 배율인 액티브(1 을 넘는 몫만 커진다).
+  bool get scalesAboveOne =>
+      isActive &&
+      const {'attackSpeed', 'materialFind', 'petPower'}.contains(effect);
+
   /// 직접 눌렀을 때만 붙는 타이밍 보너스 수치(스킬마다 키가 다르다). 없으면 빈 맵.
   final Map<String, double> timing;
 
@@ -105,6 +118,14 @@ class SkillDef {
       if (json['timing'] is Map)
         for (final e in (json['timing'] as Map).entries)
           e.key as String: (e.value as num).toDouble(),
+    },
+    forks: {
+      if (json['forks'] is Map)
+        for (final e in (json['forks'] as Map).entries)
+          int.parse('${e.key}'): [
+            for (final o in e.value as List)
+              SkillForkOption.fromJson(Map<String, dynamic>.from(o as Map)),
+          ],
     },
   );
 }
@@ -137,7 +158,17 @@ class SkillConfig {
     required this.skills,
     this.slotsByTier = const [2, 3, 4, 5],
     this.maxLevel = 10,
-    this.unlockShards = 100,
+    this.unlockShardsByGrade = const {},
+    this.goalMaxGradeByTier = const [],
+    this.forkTypes = const {},
+    this.forkRepickHours = 4,
+    this.chains = const [],
+    this.elements = const {},
+    this.abyssWeeklyPower = 1,
+    this.abyssWeeklyActives = const [],
+    this.abyssWeeklyPassives = const [],
+    this.tints = const [],
+    this.tintShards = 100,
     this.levelShardsBase = const {},
     this.levelShardsGrowth = 1.2,
     this.trainMinutesBase = const {},
@@ -170,8 +201,101 @@ class SkillConfig {
 
   final int maxLevel;
 
-  /// 해금(레벨 1)에 필요한 그 스킬의 조각.
-  final int unlockShards;
+  /// 해금(레벨 1)에 필요한 그 스킬의 조각 — 등급마다 다르다(2026-12-28, 예전엔 모두 100).
+  final Map<Grade, int> unlockShardsByGrade;
+
+  int unlockShardsFor(Grade g) => unlockShardsByGrade[g] ?? 100;
+
+  /// 목표 스킬로 고를 수 있는 가장 높은 등급 — 인덱스 = 처음 가 본 최고 난이도.
+  final List<Grade> goalMaxGradeByTier;
+
+  bool goalAllowed(SkillDef def, int topTier) =>
+      goalMaxGradeByTier.isNotEmpty &&
+      def.grade.index <=
+          goalMaxGradeByTier[topTier.clamp(0, goalMaxGradeByTier.length - 1)]
+              .index;
+
+  /// 갈림길 이름표(형태 이름) · 다시 고를 때 기다리는 시간.
+  final Map<String, LocalizedText> forkTypes;
+  final double forkRepickHours;
+
+  final List<SkillChain> chains;
+  final Map<Element, SkillElementFx> elements;
+
+  /// 심연 이번 주 스킬 — 심연 안에서만 위력 배율.
+  final double abyssWeeklyPower;
+  final List<String> abyssWeeklyActives;
+  final List<String> abyssWeeklyPassives;
+
+  /// 효과 색 · 색 하나에 드는 조각.
+  final List<SkillTint> tints;
+  final int tintShards;
+
+  SkillTint? tintById(String? id) {
+    for (final t in tints) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// 이번 주([weekId] = `yyyy-mm-dd`) 심연에서 강해지는 스킬(액티브 하나 · 패시브 하나). 모든 유저에게 같다.
+  Set<String> abyssWeeklySkills(String? weekId) {
+    final day = weekId == null
+        ? null
+        : DateTime.tryParse('${weekId}T00:00:00Z');
+    if (day == null || abyssWeeklyPower <= 1) return const {};
+    final week = day.millisecondsSinceEpoch ~/ (7 * 86400000);
+    return {
+      for (final pool in [abyssWeeklyActives, abyssWeeklyPassives])
+        if (pool.isNotEmpty) pool[week % pool.length],
+    };
+  }
+
+  /// [equipped] 의 [index] 칸 스킬이 바로 앞 칸과 이루는 연계(없으면 null).
+  SkillChain? chainInto(List<String> equipped, int index) {
+    if (index <= 0 || index >= equipped.length) return null;
+    for (final c in chains) {
+      if (c.to == equipped[index] && c.from == equipped[index - 1]) return c;
+    }
+    return null;
+  }
+
+  /// 갈림길·주간 배율까지 반영한 수치 — 앱·시뮬·설명이 모두 이 함수를 쓴다.
+  SkillStat statAt(
+    SkillDef def,
+    int level, [
+    SkillTuning tune = SkillTuning.none,
+  ]) {
+    final mods = <String, double>{};
+    final stats = <UpgradeKind, double>{};
+    for (final e in def.forks.entries) {
+      final pick = tune.forks[def.forkKey(e.key)];
+      if (level < e.key || pick == null || pick < 0 || pick >= e.value.length) {
+        continue;
+      }
+      final o = e.value[pick];
+      for (final m in o.mods.entries) {
+        mods[m.key] = (mods[m.key] ?? 1) * m.value;
+      }
+      for (final m in o.stats.entries) {
+        stats[m.key] = (stats[m.key] ?? 0) + m.value;
+      }
+    }
+    final weekly = tune.weekly.contains(def.id) ? abyssWeeklyPower : 1.0;
+    return SkillStat(
+      base: def.valueAt(level),
+      scalesAboveOne: def.scalesAboveOne,
+      // 방벽은 켜짐이 곧 효과라 주간 배율이 지속 시간에 붙는다.
+      seconds:
+          def.durationAt(level) *
+          (mods['duration'] ?? 1) *
+          (def.effect == 'invulnerable' ? weekly : 1),
+      cooldown: def.cooldown.inMilliseconds / 1000 * (mods['cooldown'] ?? 1),
+      weekly: weekly,
+      mods: mods,
+      stats: stats,
+    );
+  }
 
   /// 레벨 L → L+1 조각 = base[등급] × growth^(L-1).
   final Map<Grade, int> levelShardsBase;
@@ -371,7 +495,49 @@ class SkillConfig {
           .toList(growable: false),
       slotsByTier: ints(json['slotsByTier'], const [2, 3, 4, 5]),
       maxLevel: (json['maxLevel'] as num?)?.toInt() ?? 10,
-      unlockShards: (json['unlockShards'] as num?)?.toInt() ?? 100,
+      unlockShardsByGrade: gradeMap(
+        json['unlockShardsByGrade'],
+        (n) => n.toInt(),
+      ),
+      goalMaxGradeByTier: [
+        for (final g in (json['goalMaxGradeByTier'] as List? ?? const []))
+          Grade.fromKey(g as String),
+      ],
+      forkTypes: {
+        for (final e in (json['forkTypes'] as Map? ?? const {}).entries)
+          '${e.key}': LocalizedText.fromJson(
+            Map<String, dynamic>.from(e.value as Map),
+          ),
+      },
+      forkRepickHours: (json['forkRepickHours'] as num?)?.toDouble() ?? 4,
+      chains: [
+        for (final c in (json['chains'] as List? ?? const []))
+          SkillChain.fromJson(Map<String, dynamic>.from(c as Map)),
+      ],
+      elements: {
+        for (final e in (json['elements'] as Map? ?? const {}).entries)
+          Element.fromKey('${e.key}'): SkillElementFx.fromJson(
+            Map<String, dynamic>.from(e.value as Map),
+          ),
+      },
+      abyssWeeklyPower:
+          ((json['abyssWeekly'] as Map?)?['power'] as num?)?.toDouble() ?? 1,
+      abyssWeeklyActives: [
+        for (final v
+            in ((json['abyssWeekly'] as Map?)?['actives'] as List?) ?? const [])
+          '$v',
+      ],
+      abyssWeeklyPassives: [
+        for (final v
+            in ((json['abyssWeekly'] as Map?)?['passives'] as List?) ??
+                const [])
+          '$v',
+      ],
+      tints: [
+        for (final t in (json['tints'] as List? ?? const []))
+          SkillTint.fromJson(Map<String, dynamic>.from(t as Map)),
+      ],
+      tintShards: (json['tintShards'] as num?)?.toInt() ?? 100,
       levelShardsBase: gradeMap(json['levelShardsBase'], (n) => n.toInt()),
       levelShardsGrowth: (json['levelShardsGrowth'] as num?)?.toDouble() ?? 1.2,
       trainMinutesBase: gradeMap(json['trainMinutesBase'], (n) => n.toDouble()),
@@ -426,11 +592,14 @@ Map<UpgradeKind, double> skillPassiveStats(
   required Map<String, int> levels,
   required List<String> equipped,
   required int petCount,
+  SkillTuning tune = SkillTuning.none,
 }) {
   final out = <UpgradeKind, double>{};
   void add(UpgradeKind k, double v) => out[k] = (out[k] ?? 0) + v;
   for (final (def, lv) in _equippedPassives(cfg, levels, equipped)) {
-    final v = def.valueAt(lv);
+    final st = cfg.statAt(def, lv, tune);
+    final v = st.value();
+    st.stats.forEach(add);
     switch (def.effect) {
       case 'materialFind':
         add(UpgradeKind.materialFind, v);
@@ -440,7 +609,7 @@ Map<UpgradeKind, double> skillPassiveStats(
         // 끈기 — applySpeciesPassives 가 보스 피해를 **곱**으로 얹는다.
         add(UpgradeKind.bossDamage, v);
       case 'perPetAttack':
-        add(UpgradeKind.attack, v * petCount);
+        add(UpgradeKind.attack, v * math.max(petCount, st.mod('pets', 0)));
     }
   }
   return out;
@@ -455,6 +624,7 @@ CharacterStats applySkillPassives(
   required List<String> equipped,
   required int petCount,
   double critBudget = 1.0,
+  SkillTuning tune = SkillTuning.none,
 }) => applySpeciesPassives(
   s,
   skillPassiveStats(
@@ -462,6 +632,7 @@ CharacterStats applySkillPassives(
     levels: levels,
     equipped: equipped,
     petCount: petCount,
+    tune: tune,
   ),
   critBudget: critBudget,
 );
@@ -483,25 +654,30 @@ double skillKillHealMult(
   SkillConfig cfg, {
   required Map<String, int> levels,
   required List<String> equipped,
+  SkillTuning tune = SkillTuning.none,
 }) {
   var m = 1.0;
   for (final (def, lv) in _equippedPassives(cfg, levels, equipped)) {
-    if (def.effect == 'killHeal') m += def.valueAt(lv);
+    if (def.effect == 'killHeal') m += cfg.statAt(def, lv, tune).value();
   }
   return m;
 }
 
 /// 탈피(패배 시 부활) — 장착했으면 (부활 체력 비율, 쿨타임), 아니면 null.
-({double hpFraction, Duration cooldown})? skillRevive(
+/// guard = 일어난 뒤 피해를 받지 않는 시간(초, 갈림길).
+({double hpFraction, Duration cooldown, double guard})? skillRevive(
   SkillConfig cfg, {
   required Map<String, int> levels,
   required List<String> equipped,
+  SkillTuning tune = SkillTuning.none,
 }) {
   for (final (def, lv) in _equippedPassives(cfg, levels, equipped)) {
     if (def.effect == 'revive') {
+      final st = cfg.statAt(def, lv, tune);
       return (
-        hpFraction: def.valueAt(lv).clamp(0.05, 1.0).toDouble(),
-        cooldown: def.cooldown,
+        hpFraction: st.value().clamp(0.05, 1.0).toDouble(),
+        cooldown: Duration(milliseconds: (st.cooldown * 1000).round()),
+        guard: st.mod('guard', 0),
       );
     }
   }

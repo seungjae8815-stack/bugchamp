@@ -2422,6 +2422,63 @@ void main() {
         expect(r.save!.fairy.autoReleaseUpTo, FairyGrade.rare);
       });
 
+      test('도우미·심부름·유대·이름을 모르는 앱(feat 31)이 올려도 지켜진다', () {
+        final before = withFairy(
+          FairyState(
+            fairies: [
+              fy(1, FairyGrade.common).copyWith(bond: 1800, name: '별이'),
+              fy(2, FairyGrade.common),
+              fy(3, FairyGrade.common),
+            ],
+            companionId: 'f1',
+            helperId: 'f2',
+            wishKind: kind,
+            errand: FairyErrand(
+              id: fc.errands.first.id,
+              fairyIds: const ['f3'],
+              endsAt: DateTime.utc(2027),
+            ),
+            seq: 3,
+          ),
+        );
+        final j =
+            jsonDecode(jsonEncode(before.toJson())) as Map<String, dynamic>;
+        j['feat'] = 31;
+        final fj = j['fairy'] as Map;
+        for (final k in kFairyKeysSinceFeat32) {
+          fj.remove(k);
+        }
+        for (final x in fj['f'] as List) {
+          (x as Map)
+            ..remove('bd')
+            ..remove('nm');
+        }
+        expect(actions.mergeSave(before, j).save!.fairy, before.fairy);
+      });
+
+      test('정체를 고친 업로드를 되돌려도 유대·이름은 남는다 · 심부름 보상은 잘리지 않는다', () {
+        final before = withFairy(
+          FairyState(
+            fairies: [fy(1, FairyGrade.common)],
+            companionId: 'f1',
+            seq: 1,
+          ),
+        );
+        final up = before.copyWith(
+          fairy: before.fairy.copyWith(
+            fairies: [fy(1, FairyGrade.mythic).copyWith(bond: 40, name: '별이')],
+            dust: 36,
+            stones: {sub: 2},
+          ),
+        );
+        final r = actions.mergeSave(before, up.toJson()).save!.fairy;
+        expect(r.fairies.single.grade, FairyGrade.common);
+        expect(r.fairies.single.bond, 40);
+        expect(r.fairies.single.name, '별이');
+        expect(r.dust, 36);
+        expect(r.stones, {sub: 2});
+      });
+
       test('요정함 확장은 최대치로 자른다(조작 업로드)', () {
         final before = withFairy(const FairyState(seq: 1));
         final j = withFairy(const FairyState(seq: 1, boxExtra: 999)).toJson();
@@ -2495,12 +2552,38 @@ void main() {
         final st = stored().copyWith(materials: {MaterialKind.jelly: 1000});
         final client = st.copyWith(
           materials: {MaterialKind.jelly: 1000 - sk.gachaJellyCost * 10},
-          skillShards: {legend.id: sk.gachaShards * 10},
+          skillLevels: {legend.id: 1}, // 조각 100 = 전설 해금
           skillGachaPity: 3,
         );
         final r = actions.mergeSave(st, client.toJson());
-        expect(r.save!.skillShards[legend.id], sk.gachaShards * 10);
+        expect(r.save!.skillLevels[legend.id], 1);
         expect(r.extra['clamped'], isFalse);
+      });
+
+      test('스킬 재미 요소(skX) — 규칙 안으로 접고, 모르는 구버전 업로드에선 저장본을 지킨다', () {
+        final st = stored().copyWith(
+          skillLevels: {'gale_hunt': 5},
+          skillExtras: const SkillExtras(
+            goal: 'gale_hunt',
+            forks: {'gale_hunt@5': 1},
+          ),
+        );
+        final junk = st.toJson()
+          ..['skX'] = {
+            'g': 'nope',
+            'f': {'gale_hunt@5': 0, 'x@5': 1},
+          };
+        final r = actions.mergeSave(st, junk);
+        expect(r.save!.skillExtras.toJson(), {
+          'f': {'gale_hunt@5': 0},
+        });
+        final old = st.toJson()
+          ..remove('skX')
+          ..['feat'] = 31;
+        expect(
+          actions.mergeSave(st, old).save!.skillExtras.toJson(),
+          st.skillExtras.toJson(),
+        );
       });
 
       test('첫 스킬 무료(일반 하나)는 받고 · 표식은 지워 올려도 남는다', () {

@@ -97,6 +97,9 @@ class NotificationService {
   /// 일요일 새벽은 조용한 시간(22~8시)이라 미뤄지면 마감 1시간 전에야 울려서 전날 저녁으로 잡았다.
   static const int kotkId = 940;
 
+  /// 요정 둥지(+0)·심부름(+1) 완료 알림(2026-12-28).
+  static const int fairyIdBase = 950;
+
   Future<void> scheduleKotk({
     required DateTime at,
     required String title,
@@ -314,6 +317,54 @@ class NotificationService {
     for (var i = 0; i < 8; i++) {
       try {
         await _plugin.cancel(hatchIdBase + i);
+      } catch (_) {}
+    }
+  }
+
+  /// 요정 둥지·심부름이 끝나는 시각에 1회씩. 이미 지난 시각은 건너뛴다(부화 알림과 같은 방식).
+  Future<void> scheduleFairy({
+    required DateTime? nest,
+    required String nestTitle,
+    required String nestBody,
+    required DateTime? errand,
+    required String errandTitle,
+    required String errandBody,
+    bool quiet = true,
+  }) async {
+    if (!_ready) return;
+    await cancelFairy();
+    final now = tz.TZDateTime.now(tz.local);
+    for (final (i, t, title, body) in [
+      (0, nest, nestTitle, nestBody),
+      (1, errand, errandTitle, errandBody),
+    ]) {
+      if (t == null) continue;
+      final at = _avoidQuiet(
+        tz.TZDateTime.from(t.toLocal(), tz.local),
+        quiet: quiet,
+      );
+      if (!at.isAfter(now)) continue;
+      try {
+        await _plugin.zonedSchedule(
+          fairyIdBase + i,
+          title,
+          body,
+          at,
+          _details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      } catch (e) {
+        debugPrint('scheduleFairy failed: $e');
+      }
+    }
+  }
+
+  Future<void> cancelFairy() async {
+    for (var i = 0; i < 2; i++) {
+      try {
+        await _plugin.cancel(fairyIdBase + i);
       } catch (_) {}
     }
   }

@@ -41,54 +41,21 @@ class ItemTierDef {
   );
 }
 
-/// 부위 1종의 정의 — 담당 축, 기본치, 등급별 이름.
+/// 부위 1종의 정의 — 등급별 이름. 부위 기본 스탯은 없다(2026-09-09 폐지, 옵션이 전부다).
 @immutable
 class ItemSlotDef {
-  const ItemSlotDef({
-    required this.slot,
-    required this.baseStat,
-    required this.baseValue,
-    required this.names,
-    this.storageSlots = const [],
-  });
+  const ItemSlotDef({required this.slot, required this.names});
 
   final EquipSlot slot;
-
-  /// 이 부위가 담당하는 축. 부위마다 달라야 "무엇을 먼저 맞출까"가 생긴다.
-  final ItemOptionKind baseStat;
-
-  /// 등급 1(풀잎)에서의 기본 수치(%). 등급 배수를 곱해 쓴다.
-  final double baseValue;
 
   /// 등급별 이름(길이 = 등급 수).
   final List<LocalizedText> names;
 
-  /// 채집함 부위 전용 — 등급별 추가 칸 수. 다른 부위는 빈 목록.
-  final List<int> storageSlots;
-
-  /// 등급 [tier] 에서의 기본 수치(%).
-  double valueAt(int tier, List<ItemTierDef> tiers) {
-    if (tiers.isEmpty) return baseValue;
-    final t = tier.clamp(0, tiers.length - 1);
-    return baseValue * tiers[t].statMult;
-  }
-
-  /// 등급 [tier] 에서 늘어나는 채집함 칸(해당 없으면 0).
-  int storageAt(int tier) => storageSlots.isEmpty
-      ? 0
-      : storageSlots[tier.clamp(0, storageSlots.length - 1)];
-
   factory ItemSlotDef.fromJson(Map<String, dynamic> json) => ItemSlotDef(
     slot: EquipSlot.fromKey(json['slot'] as String),
-    baseStat: ItemOptionKind.fromKey(json['baseStat'] as String),
-    baseValue: (json['baseValue'] as num).toDouble(),
     names: [
       for (final n in (json['names'] as List))
         LocalizedText.fromJson(Map<String, dynamic>.from(n as Map)),
-    ],
-    storageSlots: [
-      for (final v in (json['storageSlots'] as List? ?? const []))
-        (v as num).toInt(),
     ],
   );
 }

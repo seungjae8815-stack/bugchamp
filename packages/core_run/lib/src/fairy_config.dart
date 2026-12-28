@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 
 import 'character_stats.dart';
 import 'jelly_cost.dart';
+import 'skill_tuning.dart';
 
 /// 요정 능력치 키 — 데이터 검사가 이 목록으로 오타를 잡는다.
 /// 모르는 키는 로딩을 통과하고 **능력치만 조용히 사라진다**(종 패시브와 같은 구멍).
@@ -42,9 +43,13 @@ class FairySkillDef {
     this.perLevel = 0,
     this.cooldown = Duration.zero,
     this.duration = Duration.zero,
+    this.timing = const {},
   });
 
   final String effect;
+
+  /// 직접 눌렀을 때 더 세지는 순간([fairyTimingNow] 의 조건 키 → 기준값).
+  final Map<String, double> timing;
 
   /// 일반 등급 · 레벨 1 효과값. 등급 배율([FairyConfig.gradeSkillMult])이 곱해진다.
   final double base;
@@ -60,6 +65,82 @@ class FairySkillDef {
     perLevel: (json['perLevel'] as num?)?.toDouble() ?? 0,
     cooldown: Duration(seconds: (json['cooldown'] as num?)?.toInt() ?? 0),
     duration: Duration(seconds: (json['duration'] as num?)?.toInt() ?? 0),
+    timing: {
+      if (json['timing'] is Map)
+        for (final e in (json['timing'] as Map).entries)
+          e.key as String: (e.value as num).toDouble(),
+    },
+  );
+}
+
+/// 직접 누르기의 순간 조건 키 — 데이터 검사가 이 목록으로 오타를 잡는다.
+const Set<String> kFairyTimingKeys = {
+  'fresh',
+  'window',
+  'petsUp',
+  'bossHpBelow',
+  'selfHpBelow',
+  'big',
+  'boost',
+};
+
+/// 지금 요정을 누르면 더 센가. 몬스터 쪽 조건은 스킬과 같은 [skillTimingNow], 여기서 더하는 것은
+/// 내 체력(`selfHpBelow`) · 정예나 보스(`big`) · 연타 중(`boost`). 조건이 여럿이면 모두 맞아야 한다.
+bool fairyTimingNow(
+  Map<String, double> timing,
+  SkillMoment m, {
+  required double hpRatio,
+  required bool boosting,
+}) {
+  if (timing.isEmpty) return false;
+  if (timing['selfHpBelow'] case final v? when hpRatio > v) return false;
+  if (timing.containsKey('big') && !m.boss && !m.elite) return false;
+  if (timing.containsKey('boost') && !boosting) return false;
+  final foe = {
+    for (final e in timing.entries)
+      if (!const {'selfHpBelow', 'big', 'boost'}.contains(e.key))
+        e.key: e.value,
+  };
+  return foe.isEmpty || skillTimingNow(foe, m);
+}
+
+/// 요정 심부름 한 가지(fairies.json → errands). 요정 [FairyConfig.errandTeam] 마리를 [hours] 시간 보낸다.
+/// ❌ 젤리 없음(되풀이되는 통로, §2.6).
+@immutable
+class FairyErrandDef {
+  const FairyErrandDef({
+    required this.id,
+    required this.name,
+    required this.hours,
+    required this.good,
+    this.dustPerPower = 0,
+    this.stones = 0,
+    this.accelId,
+    this.accels = 0,
+  });
+
+  final String id;
+  final LocalizedText name;
+  final int hours;
+
+  /// 이 심부름을 잘하는 요정 종류. 가루는 그 요정 몫이 2배, 물건은 셋 다 잘하면 1개 더.
+  final Set<String> good;
+
+  /// 가루 = 이 값 × 팀의 힘 합([FairyConfig.errandPower] · 잘하면 ×2).
+  final double dustPerPower;
+  final int stones;
+  final String? accelId;
+  final int accels;
+
+  factory FairyErrandDef.fromJson(Map<String, dynamic> j) => FairyErrandDef(
+    id: j['id'] as String,
+    name: LocalizedText.fromJson(Map<String, dynamic>.from(j['name'] as Map)),
+    hours: (j['hours'] as num).toInt(),
+    good: {for (final k in j['good'] as List) k as String},
+    dustPerPower: (j['dustPerPower'] as num?)?.toDouble() ?? 0,
+    stones: (j['stones'] as num?)?.toInt() ?? 0,
+    accelId: j['accelId'] as String?,
+    accels: (j['accels'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -72,6 +153,7 @@ class FairyKindDef {
     required this.title,
     required this.stats,
     required this.skill,
+    this.lines = const [],
   });
 
   final String id;
@@ -85,6 +167,9 @@ class FairyKindDef {
   /// 기본 능력치: 키 → 비중(주 능력치 1.0). 실제 값 = 비중 × 등급 계수 × 레벨 배율.
   final Map<String, double> stats;
   final FairySkillDef skill;
+
+  /// 유대가 쌓일수록 열리는 대사(앞에서부터 — [FairyConfig.linesOf]).
+  final List<LocalizedText> lines;
 
   factory FairyKindDef.fromJson(Map<String, dynamic> json) => FairyKindDef(
     id: json['id'] as String,
@@ -101,6 +186,11 @@ class FairyKindDef {
     skill: FairySkillDef.fromJson(
       Map<String, dynamic>.from(json['skill'] as Map),
     ),
+    lines: [
+      if (json['lines'] is List)
+        for (final t in json['lines'] as List)
+          LocalizedText.fromJson(Map<String, dynamic>.from(t as Map)),
+    ],
   );
 }
 
@@ -173,9 +263,80 @@ class FairyConfig {
     this.rerollDailyCap = 0,
     this.dexMilestones = const [],
     this.drops = const FairyDrops(),
+    this.wishChance = 0,
+    this.helperFromTier = 0,
+    this.helperSkillMult = 0,
+    this.tapMult = 1,
+    this.tapWindow = 0,
+    this.bondMinutes = const [],
+    this.errands = const [],
+    this.errandTeam = 3,
+    this.errandPower = const {},
   });
 
   final List<FairyKindDef> kinds;
+
+  // ── 2026-12-28 사장님 확정(요정 재미 요소) ──
+
+  /// 찾는 요정이 나올 확률(나머지 종류는 균등). 0 이면 끔.
+  final double wishChance;
+
+  /// 도우미 자리 — 가 본 최고 난이도가 이 값 이상일 때 열리고, 능력치 없이 스킬만 [helperSkillMult] 배.
+  /// 자리는 팔지 않는다(§2.8 — 칸 수는 무료로 못 따라가는 영구 전력).
+  final int helperFromTier;
+  final double helperSkillMult;
+
+  /// 직접 누르기 — 순간이 맞으면 효과 × [tapMult]. 자동은 준비된 뒤 [tapWindow] 초를 기다려 주고,
+  /// 기다린 만큼 다음 쿨타임에서 뺀다(자동만 쓰는 사람이 손해 보지 않게).
+  final double tapMult;
+  final double tapWindow;
+
+  /// 유대 단계마다 필요한 같이 사냥한 시간(분, 누적).
+  final List<int> bondMinutes;
+
+  /// 심부름 목록 · 한 팀 마릿수 · 등급별 힘(가루 몫).
+  final List<FairyErrandDef> errands;
+  final int errandTeam;
+  final Map<FairyGrade, double> errandPower;
+
+  bool helperOpen(int topTier) =>
+      helperSkillMult > 0 && topTier >= helperFromTier;
+
+  /// 유대 단계(0 = 아직).
+  int bondLevel(int minutes) =>
+      bondMinutes.where((need) => minutes >= need).length;
+  int get bondMax => bondMinutes.length;
+
+  /// 지금 유대에서 들을 수 있는 대사 — 처음부터 하나, 단계마다 하나씩 더.
+  List<LocalizedText> linesOf(Fairy f) {
+    final all = byId(f.kind)?.lines ?? const <LocalizedText>[];
+    return all.take(1 + bondLevel(f.bond)).toList();
+  }
+
+  FairyErrandDef? errandById(String id) {
+    for (final e in errands) {
+      if (e.id == id) return e;
+    }
+    return null;
+  }
+
+  /// [team] 이 [d] 심부름에서 가져올 것 — 보내기 전에 보여 주는 값과 받는 값이 같다(운 없음).
+  ({int dust, int stones, int accels}) errandReward(
+    FairyErrandDef d,
+    List<Fairy> team,
+  ) {
+    var power = 0.0;
+    for (final f in team) {
+      power += (errandPower[f.grade] ?? 1) * (d.good.contains(f.kind) ? 2 : 1);
+    }
+    final all =
+        team.length >= errandTeam && team.every((f) => d.good.contains(f.kind));
+    return (
+      dust: (d.dustPerPower * power).round(),
+      stones: d.stones <= 0 ? 0 : d.stones + (all ? 1 : 0),
+      accels: d.accels <= 0 ? 0 : d.accels + (all ? 1 : 0),
+    );
+  }
 
   /// 등급별 주 능력치 범위(레벨 1). 0.03 = +3%. 개체값이 이 사이의 자리를 정한다 —
   /// **등급마다 최대치가 다르고**, 같은 등급이라도 개체마다 세기가 다르다(뽑는 재미).
@@ -404,8 +565,19 @@ class FairyConfig {
         (1 + s.perLevel * (f.level - 1).clamp(0, 1 << 10));
   }
 
-  /// 부화 종류 — 전 종류 균등.
-  String rollKind(math.Random rng) => kinds[rng.nextInt(kinds.length)].id;
+  /// 부화 종류 — 전 종류 균등. [wish](찾는 요정)가 있으면 그 종류가 [wishChance], 나머지는 균등.
+  /// 찾는 요정이 없으면 난수를 예전과 같은 수만큼만 쓴다(같은 seed 의 결과가 그대로).
+  String rollKind(math.Random rng, {String? wish}) {
+    if (wish == null || wishChance <= 0 || byId(wish) == null) {
+      return kinds[rng.nextInt(kinds.length)].id;
+    }
+    if (rng.nextDouble() < wishChance || kinds.length == 1) return wish;
+    final rest = [
+      for (final k in kinds)
+        if (k.id != wish) k.id,
+    ];
+    return rest[rng.nextInt(rest.length)];
+  }
 
   /// 부가 능력치를 굴린다. [stoneSub] 가 있으면 그 능력치가 [stoneChance],
   /// 아니면 나머지 중 균등. 없으면 전부 균등.
@@ -512,6 +684,22 @@ class FairyConfig {
         for (final m in json['dexMilestones'] as List)
           FairyDexMilestone.fromJson(Map<String, dynamic>.from(m as Map)),
     ],
+    wishChance: (json['wishChance'] as num?)?.toDouble() ?? 0,
+    helperFromTier: (json['helperFromTier'] as num?)?.toInt() ?? 0,
+    helperSkillMult: (json['helperSkillMult'] as num?)?.toDouble() ?? 0,
+    tapMult: (json['tapMult'] as num?)?.toDouble() ?? 1,
+    tapWindow: (json['tapWindow'] as num?)?.toDouble() ?? 0,
+    bondMinutes: [
+      if (json['bondMinutes'] is List)
+        for (final m in json['bondMinutes'] as List) (m as num).toInt(),
+    ],
+    errands: [
+      if (json['errands'] is List)
+        for (final e in json['errands'] as List)
+          FairyErrandDef.fromJson(Map<String, dynamic>.from(e as Map)),
+    ],
+    errandTeam: (json['errandTeam'] as num?)?.toInt() ?? 3,
+    errandPower: _byGrade(json['errandPower'], (v) => v.toDouble()),
   );
 }
 
@@ -589,7 +777,7 @@ double fairyDefenseFor(double defense, double reduce) {
 /// 곤충 피해 배율(티타니아 등 `petShare`). 1 = 없음.
 double fairyPetMult(Map<String, double> bonus) => 1 + (bonus['petShare'] ?? 0);
 
-/// 요정 스킬을 **지금** 쓸까 — 요정 스킬은 늘 자동이다(요정 칸에는 누르는 버튼이 없다).
+/// 요정 스킬을 **지금** 쓸까(자동). 직접 누를 때도 같은 판정을 쓰되 회복만 [healBelow] 를 넓힌다.
 ///
 /// - 회복: 체력이 [healBelow] 아래일 때만(꽉 찬 체력에 쓰면 쿨만 날린다).
 /// - 보스 일격: 보스전에서만(일반 몬스터에 쓰면 정작 보스 때 쿨이다).

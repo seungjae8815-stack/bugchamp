@@ -44,6 +44,9 @@ class RedDots {
     this.breedingDone = false,
     this.petHint = false,
     this.gearHint = false,
+    this.fairyNest = false,
+    this.fairyErrand = false,
+    this.fairyHint = false,
   });
 
   /// 새로 부화한 곤충·끝난 알이 기다림 · 산란이 끝남 — 하단 탭 점은 이것만 센다(빈 칸은 화면 안의 점만).
@@ -53,6 +56,11 @@ class RedDots {
   /// 사냥터 2 부터 펫·장비가 하나도 없음 — 첫 안내 창 대신 탭 점(2026-12-28 사장님 확정).
   final bool petHint;
   final bool gearHint;
+
+  /// 요정 둥지의 알이 다 깸 · 심부름에서 돌아옴 · 요정이 있는데 동행이 없음(2026-12-28).
+  final bool fairyNest;
+  final bool fairyErrand;
+  final bool fairyHint;
 
   /// 매일 결투 상자를 받을 수 있음(2026-12-27).
   final bool duelChest;
@@ -120,6 +128,7 @@ class RedDots {
       petHint;
   bool get battleTab => ticketFree || league || duelChest;
   bool get researchTab => researchDone;
+  bool get fairyTab => fairyNest || fairyErrand || fairyHint;
 
   /// 빨간 점을 달 하단 탭 번호(길드 가입 신청은 길드 서비스가 따로 더한다).
   Set<int> get tabDots => {
@@ -128,6 +137,7 @@ class RedDots {
     if (equipTab) kEquipTabIndex,
     if (skillsTab) kSkillTabIndex,
     if (researchTab) kResearchTabIndex,
+    if (fairyTab) kFairyTabIndex,
     if (shopFree) kShopTabIndex,
   };
 }
@@ -358,6 +368,11 @@ RedDots computeRedDots({
         save.equippedBugIds.isEmpty &&
         save.bugs.any((b) => stageOf(b) == LifeStage.adult),
     gearHint: pastFirstZone && save.equippedItems.isEmpty,
+    fairyNest: due(save.fairy.nest?.endsAt),
+    fairyErrand: due(save.fairy.errand?.endsAt),
+    fairyHint:
+        save.fairy.companion == null &&
+        save.fairy.fairies.any((x) => !save.fairy.isBusy(x.id)),
     breeding: breedDone || breedIdle,
     dex: dex,
     breakthroughBugs: breakthroughBugs,

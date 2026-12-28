@@ -100,6 +100,20 @@ double? displayCombatPower(SaveGame save, GameData? data, DateTime now) {
   );
 }
 
+/// 지금 켜져 있는 스킬 보정 — 갈림길 + (심연 안이면) 이번 주 스킬. 사냥·설명 문구가 모두 이 값을 쓴다.
+SkillTuning skillTuneOf(SaveGame save, GameData data, DateTime now) =>
+    save.skillExtras.tuning(
+      now,
+      weekly: save.inAbyss ? abyssWeeklySkillsNow(data, now) : const {},
+    );
+
+/// 이번 주 심연에서 강해지는 스킬.
+Set<String> abyssWeeklySkillsNow(GameData data, DateTime now) =>
+    data.skillConfig?.abyssWeeklySkills(
+      abyssWeekId(now.toUtc(), data.battleConfig ?? const BattleConfig()),
+    ) ??
+    const {};
+
 /// 사냥 능력치 — 플레이 화면의 실제 능력치에서 **버프·지속형 액티브만 뺀** 값(치명 상한 전).
 ///
 /// 펫 → 장비 → 종 패시브 → 스킬 패시브 → 동행 요정 → 길드 → 연구 → 도감 순으로 얹는다. 플레이 화면(`_stats`)이
@@ -125,6 +139,7 @@ CharacterStats huntStatsUncapped(
       skills,
       levels: save.skillLevels,
       equipped: save.equippedSkills,
+      tune: skillTuneOf(save, data, now),
       petCount: save.equippedBugIds.length,
       critBudget: config.critBudgetOther,
     );

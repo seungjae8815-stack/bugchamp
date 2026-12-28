@@ -1,5 +1,5 @@
 {
- "_comment": "장비 — 부위 8 × 등급 10 = 80종. 수치는 여기서만 바꾼다(§6). 기본 스탯은 baseValue(%) × 등급 statMult, 하위 옵션은 등급 options 개수만큼 optionPool 에서 중복 없이 굴린다.",
+ "_comment": "장비 — 부위 8 × 등급 10 = 80종. 수치는 여기서만 바꾼다(§6). 부위 기본 스탯은 없다(2026-09-09 폐지) — 등급 options 개수만큼 optionPool 에서 중복 없이 굴린 옵션이 전부다.",
  "schemaVersion": 1,
  "_tierBoostComment": "2026-09-09 상위 3등급(키틴·갑충·호박) statMult 와 전투 옵션 최대치 +40%. 장비가 후반을 끄는 구조 — balance_sim 의 평균 유저 장비 가정(x1.70@900)과 한 세트다. 한쪽만 만지면 시뮬과 게임이 갈린다.",
  "tiers": [
@@ -337,8 +337,6 @@
  "slots": [
   {
    "slot": "tool",
-   "baseStat": "attack",
-   "baseValue": 8.0,
    "names": [
     {
      "ko": "풀잎 잠자리채",
@@ -394,8 +392,6 @@
   },
   {
    "slot": "hat",
-   "baseStat": "bugFind",
-   "baseValue": 6.0,
    "names": [
     {
      "ko": "풀잎 두건",
@@ -451,8 +447,6 @@
   },
   {
    "slot": "top",
-   "baseStat": "maxHp",
-   "baseValue": 10.0,
    "names": [
     {
      "ko": "풀잎 조끼",
@@ -508,8 +502,6 @@
   },
   {
    "slot": "bottom",
-   "baseStat": "defense",
-   "baseValue": 8.0,
    "names": [
     {
      "ko": "풀잎 바지",
@@ -565,8 +557,6 @@
   },
   {
    "slot": "shoes",
-   "baseStat": "attackSpeed",
-   "baseValue": 5.0,
    "names": [
     {
      "ko": "짚신",
@@ -622,8 +612,6 @@
   },
   {
    "slot": "necklace",
-   "baseStat": "gold",
-   "baseValue": 8.0,
    "names": [
     {
      "ko": "풀잎 목걸이",
@@ -679,8 +667,6 @@
   },
   {
    "slot": "ring",
-   "baseStat": "critChance",
-   "baseValue": 2.0,
    "names": [
     {
      "ko": "풀 매듭 반지",
@@ -736,8 +722,6 @@
   },
   {
    "slot": "box",
-   "baseStat": "material",
-   "baseValue": 8.0,
    "names": [
     {
      "ko": "풀잎 바구니",
@@ -789,18 +773,6 @@
      "en": "Amber Case",
      "ja": "琥珀の標本箱"
     }
-   ],
-   "storageSlots": [
-    1,
-    1,
-    2,
-    2,
-    3,
-    3,
-    4,
-    4,
-    5,
-    5
    ]
   }
  ],

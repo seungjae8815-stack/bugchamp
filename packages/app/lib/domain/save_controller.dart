@@ -22,7 +22,13 @@ import 'package:core_save/core_save.dart'
         pickFreeSkill,
         grantEliteShards,
         drawSkills,
-        sweepBoss;
+        sweepBoss,
+        moveSkillForward,
+        clearBossSkillSet,
+        setSkillGoal,
+        chooseSkillFork,
+        setSkillTint,
+        noteSkillChain;
 import '../data/game_data.dart';
 import '../data/save_repository.dart';
 import 'bug_auto_filter.dart';
@@ -908,6 +914,12 @@ class SaveController extends AsyncNotifier<SaveGame> {
         pet: petCfg,
         speciesById: data.speciesById,
         secondsOf: (egg) => hatchBaseSeconds(data, before, egg),
+      );
+    }
+    // 요정 알 이어 깨기(2026-12-28) — 자동 부화와 같은 자리: 어느 길로 얻은 알이든 둥지가 비면 스스로 들어간다.
+    if (data?.fairyConfig case final fc?) {
+      save = save.copyWith(
+        fairy: autoPlaceFairyEgg(save.fairy, fc, math.Random.new, now: now),
       );
     }
     final withDex = _withUpdatedDex(save, now);
@@ -5130,8 +5142,30 @@ class SaveController extends AsyncNotifier<SaveGame> {
 
   /// 스킬 장착/해제. 실패면 사유 키(`slots_full`·`not_owned`)를 돌려준다 —
   /// 눌렀는데 아무 일도 없으면 고장으로 읽힌다.
-  Future<String?> toggleSkill(String id) =>
-      _skillOp((s, cfg) => toggleSkillEquip(s, cfg, id));
+  Future<String?> toggleSkill(String id, {bool boss = false}) =>
+      _skillOp((s, cfg) => toggleSkillEquip(s, cfg, id, boss: boss));
+
+  /// 스킬 재미 요소(2026-12-28) — 칸 순서 · 보스 세트 · 목표 · 갈림길 · 효과 색 · 연계 기록. 규칙은 `core_save` 한 곳.
+  Future<String?> moveSkillForward(int index, {bool boss = false}) =>
+      _skillOp((s, cfg) => core_skill.moveSkillForward(s, index, boss: boss));
+  Future<String?> clearBossSkillSet() =>
+      _skillOp((s, cfg) => core_skill.clearBossSkillSet(s));
+  Future<String?> setSkillGoal(String? id) =>
+      _skillOp((s, cfg) => core_skill.setSkillGoal(s, cfg, id));
+  Future<String?> chooseSkillFork(String id, int level, int option) => _skillOp(
+    (s, cfg) => core_skill.chooseSkillFork(
+      s,
+      cfg,
+      id,
+      level,
+      option,
+      ref.read(clockProvider).now().toUtc(),
+    ),
+  );
+  Future<String?> setSkillTint(String id, String? tint) =>
+      _skillOp((s, cfg) => core_skill.setSkillTint(s, cfg, id, tint));
+  Future<String?> noteSkillChain(String chainId) =>
+      _skillOp((s, cfg) => SkillOp.ok(core_skill.noteSkillChain(s, chainId)));
 
   /// 만능 조각을 섞어 미해금 스킬을 연다(2026-10-10). 규칙은 `core_save` 한 곳.
   Future<String?> unlockSkill(String id) =>
@@ -5344,6 +5378,57 @@ class SaveController extends AsyncNotifier<SaveGame> {
   /// 가루가 닿는 데까지 한 번에(1.0.22).
   Future<FairyOp> fairyLevelUpMax(String id) =>
       _fairyOp((f, cfg, _) => levelUpFairyMax(f, cfg, id));
+
+  // 재미 요소(2026-12-28, core_save `fairy_progress.dart` 의 같은 이름 함수).
+
+  /// 다음에 깰 알 예약([eggId] null = 풀기). [stoneSub] 는 둥지에 들어갈 때 쓴다.
+  Future<FairyOp> fairyReserveEgg(String? eggId, {String? stoneSub}) =>
+      _fairyOp((f, _, _) => reserveFairyEgg(f, eggId, stoneSub: stoneSub));
+
+  /// 찾는 요정(null = 없음) — 다음에 둥지에 넣는 알부터.
+  Future<FairyOp> fairySetWish(String? kind) =>
+      _fairyOp((f, cfg, _) => setFairyWish(f, cfg, kind));
+
+  Future<FairyOp> fairySetHelper(String? id) => _fairyOp(
+    (f, cfg, _) =>
+        setFairyHelper(f, cfg, id, topTier: state.requireValue.maxTierReached),
+  );
+
+  Future<FairyOp> fairySendErrand(String errandId, List<String> ids) =>
+      _fairyOp(
+        (f, cfg, _) => sendFairyErrand(
+          f,
+          cfg,
+          errandId: errandId,
+          fairyIds: ids,
+          now: _fairyNow,
+        ),
+      );
+
+  Future<FairyOp> fairyClaimErrand() =>
+      _fairyOp((f, cfg, _) => claimFairyErrand(f, cfg, now: _fairyNow));
+
+  Future<FairyOp> fairyName(String id, String name) =>
+      _fairyOp((f, cfg, _) => nameFairy(f, cfg, id, name));
+
+  /// 둥지 이어 깨기 · 스킬 자동 발동을 켜고 끈다.
+  Future<FairyOp> fairySetAuto({bool? nest, bool? cast}) => _fairyOp(
+    (f, _, _) => FairyOp.ok(
+      f.copyWith(
+        nestManual: nest == null ? null : !nest,
+        castManual: cast == null ? null : !cast,
+      ),
+    ),
+  );
+
+  /// 함께 사냥한 1분 — 동행·도우미의 유대. 더 오를 것이 없으면 저장하지 않는다.
+  Future<void> fairyBondTick() async {
+    final cfg = ref.read(gameDataProvider).value?.fairyConfig;
+    final s = state.value;
+    if (cfg == null || s == null) return;
+    final next = addFairyBond(s.fairy, cfg);
+    if (!identical(next, s.fairy)) await _commit(s.copyWith(fairy: next));
+  }
 
   Future<FairyOp> fairySetCompanion(String? id) =>
       _fairyOp((f, _, _) => setFairyCompanion(f, id));

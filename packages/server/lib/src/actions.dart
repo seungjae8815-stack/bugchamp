@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:core_battle/core_battle.dart';
@@ -341,8 +342,8 @@ class GameActions {
   /// 세이브 기능 수준(`feat`)별로 **그 수준에서 새로 생긴, 기기가 쓰는 필드**.
   /// 서버 소유 필드는 [_serverOwnedKeys] 가 따로 지킨다.
   static const _fieldsSinceFeat = {
-    // 받을 보스 알 · 자동 부화 끄기(2026-12-26).
-    32: ['bE', 'hM'],
+    // 받을 보스 알 · 자동 부화 끄기(2026-12-26) · 스킬 재미 요소(2026-12-28).
+    32: ['bE', 'hM', 'skX'],
     14: [
       'duelTraining',
       'trainingJob',
@@ -701,6 +702,38 @@ class GameActions {
         final merged = Map<String, dynamic>.from(cf);
         for (final k in const ['ar', 'bx']) {
           if (sf.containsKey(k) && !cf.containsKey(k)) merged[k] = sf[k];
+        }
+        out['fairy'] = merged;
+      }
+    }
+    // 요정 재미 요소(feat 32, 2026-12-28) — 도우미·심부름·찾는 요정·예약과 요정마다의 유대·이름. 같은 이유로
+    // 모르는 칸만 되돌린다. 구버전 앱에서 사라진 요정은 되살리지 않는다(id 가 남은 요정에만 얹는다).
+    if (feat >= 15 && feat < 32) {
+      final sf = storedJson['fairy'];
+      final cf = out['fairy'] ?? incoming['fairy'];
+      if (sf is Map && cf is Map) {
+        final merged = Map<String, dynamic>.from(cf);
+        for (final k in kFairyKeysSinceFeat32) {
+          if (sf.containsKey(k) && !cf.containsKey(k)) merged[k] = sf[k];
+        }
+        final sl = sf['f'], cl = cf['f'];
+        if (sl is List && cl is List) {
+          final old = {
+            for (final x in sl)
+              if (x is Map && kFairyUnitKeysSinceFeat32.any(x.containsKey))
+                x['i']: x,
+          };
+          merged['f'] = [
+            for (final x in cl)
+              if (x is Map && old.containsKey(x['i']))
+                {
+                  for (final k in kFairyUnitKeysSinceFeat32)
+                    if (old[x['i']]!.containsKey(k)) k: old[x['i']]![k],
+                  ...x,
+                }
+              else
+                x,
+          ];
         }
         out['fairy'] = merged;
       }
@@ -1259,7 +1292,9 @@ class GameActions {
           freePick = false;
           continue;
         }
-        levelCost += lv == 0 ? cfg.unlockShards : cfg.shardsForLevel(def, lv);
+        levelCost += lv == 0
+            ? cfg.unlockShardsFor(def.grade)
+            : cfg.shardsForLevel(def, lv);
       }
     }
     if (count(out) - count(stored) + levelCost > allow) {
@@ -1273,6 +1308,7 @@ class GameActions {
   }
 
   static bool _sameSkills(SaveGame a, SaveGame b) =>
+      jsonEncode(a.skillExtras) == jsonEncode(b.skillExtras) &&
       _sameIntMap(a.skillGradeShards, b.skillGradeShards) &&
       a.skillTrainingId == b.skillTrainingId &&
       a.skillTrainingEndsAt == b.skillTrainingEndsAt &&
@@ -1457,6 +1493,10 @@ class GameActions {
       clearNest: nest != null && !known(nest.kind, nest.sub),
       clearCompanion:
           f.companionId != null && !fairies.any((x) => x.id == f.companionId),
+      clearHelper:
+          f.helperId != null && !fairies.any((x) => x.id == f.helperId),
+      clearErrand: f.errand != null && cfg.errandById(f.errand!.id) == null,
+      clearWish: f.wishKind != null && !kinds.contains(f.wishKind),
       stones: {
         for (final e in f.stones.entries)
           if (subs.contains(e.key)) e.key: e.value,
@@ -1540,7 +1580,11 @@ class GameActions {
       }
       changed = true;
       fairies.add(
-        o.copyWith(level: x.level.clamp(o.level, cfg.maxLevelOf(o.grade))),
+        o.copyWith(
+          level: x.level.clamp(o.level, cfg.maxLevelOf(o.grade)),
+          bond: max(o.bond, x.bond),
+          name: x.name,
+        ),
       );
     }
     final eggs = <FairyEgg>[];

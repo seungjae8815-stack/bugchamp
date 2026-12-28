@@ -7,6 +7,7 @@
 // 실행:
 //   cd packages\core_save ; dart run tool/fairy_sim.dart
 //   dart run tool/fairy_sim.dart --runs=400 --elites=180 --checkins=3 --write
+//   dart run tool/fairy_sim.dart --set=wishChance=0 --errand=off --set=levelDustGrowth=1.15   # 2026-12-28 전과 비교
 //
 // ⚠️ 가정(결과를 읽을 때 감안):
 //  - 무료 유저: 뽑기·가속기·속성석을 젤리로 사지 않는다(90일 표는 무료 기준 — §2.8).
@@ -55,6 +56,9 @@ typedef _Snap = ({
 /// `--merge` — 먹이기가 켜져 있어도 옛 3마리 합성으로 돌린다(전후 비교용, 2026-11-09).
 var _useMerge = false;
 
+/// 매 접속마다 보내는 심부름(`--errand=dust|accel|stone|off`, 2026-12-28). 쉬는 요정 3마리가 있을 때만.
+String _errand = 'dust';
+
 void main(List<String> args) {
   _useMerge = args.contains('--merge');
   var runs = 300;
@@ -80,9 +84,14 @@ void main(List<String> args) {
   }
 
   final root = _root;
-  final cfg = FairyConfig.fromJson(
-    _json('$root/packages/app/assets/data/fairies.json'),
-  );
+  // 수치 쓸어보기 — `--set=wishChance=0.2` 처럼 fairies.json 의 숫자 하나를 덮는다(여러 번).
+  final fj = _json('$root/packages/app/assets/data/fairies.json');
+  for (final a in args) {
+    final m = RegExp(r'^--set=(\w+)=([\d.]+)$').firstMatch(a);
+    if (m != null) fj[m.group(1)!] = num.parse(m.group(2)!);
+    if (a.startsWith('--errand=')) _errand = a.substring(9);
+  }
+  final cfg = FairyConfig.fromJson(fj);
   final run = _json('$root/packages/app/assets/data/run_config.json');
   final targetsPath = '$root/packages/core_run/tool/balance_targets.json';
   final targets = _json(targetsPath);
@@ -104,7 +113,8 @@ void main(List<String> args) {
   final snaps = <int, List<_Snap>>{for (final d in _report) d: []};
   for (var r = 0; r < runs; r++) {
     final rng = math.Random(1000 + r);
-    var f = FairyState.empty;
+    // 원하는 종류 하나를 끝까지 찾는 유저(먹이기 재료가 모여 등급이 가장 빨리 오른다 — 상한).
+    var f = FairyState(wishKind: cfg.wishChance > 0 ? 'ignis' : null);
     var eggsGot = 0;
     var dustGot = 0;
     var bossIdx = 0;
@@ -258,6 +268,9 @@ FairyState _checkin(
       }
     }
   }
+  // 심부름 — 돌아왔으면 받고, 먹이고 동행을 고른 뒤 쉬는 요정이 셋이면 다시 보낸다.
+  final back = claimFairyErrand(f, cfg, now: now);
+  if (back.isOk) f = back.state!;
   // 4) 자동 합성 — 먹이기가 켜졌으면(2026-11-09) 자동 먹이기(앱 화면과 같은 함수). `--merge` 면 옛 합성으로 비교.
   if (cfg.gaugeOn && !_useMerge) {
     final fed = autoFeedFairies(f, cfg);
@@ -268,13 +281,29 @@ FairyState _checkin(
   // 5) 동행 = 가장 좋은 요정.
   if (f.fairies.isNotEmpty) {
     final best = ([...f.fairies]..sort(_better)).first;
-    f = setFairyCompanion(f, best.id).state!;
+    f = setFairyCompanion(f, best.id).state ?? f;
+  }
+  if (_errand != 'off' && f.errand == null) {
+    final idle = [
+      for (final x in f.fairies)
+        if (!f.isBusy(x.id)) x,
+    ]..sort(_better);
+    if (idle.length >= cfg.errandTeam) {
+      final op = sendFairyErrand(
+        f,
+        cfg,
+        errandId: _errand,
+        fairyIds: [for (final x in idle.take(cfg.errandTeam)) x.id],
+        now: now,
+      );
+      if (op.isOk) f = op.state!;
+    }
   }
   // 6) 요정함이 차면(알이 넘치지 않게 5칸 여유) 낮은 요정부터 분해 — 동행은 빼고.
   while (f.boxUsed > cfg.boxCap - 5) {
     final cands = [
       for (final x in f.fairies)
-        if (x.id != f.companionId) x,
+        if (!f.isBusy(x.id)) x,
     ]..sort((a, b) => _better(b, a));
     if (cands.isEmpty) break;
     f = releaseFairy(f, cfg, cands.first.id).state!;

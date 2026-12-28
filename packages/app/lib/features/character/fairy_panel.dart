@@ -16,9 +16,13 @@ import '../../ui/fairy_art.dart';
 import '../../ui/format.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/jelly_confirm.dart';
+import '../../ui/red_dot.dart';
+import '../../ui/tier_label.dart';
 import '../../ui/toast.dart';
 import '../../ui/colors.dart';
 import '../../ui/tour.dart';
+
+part 'fairy_extras.dart';
 
 const _honey = kHoney;
 
@@ -43,7 +47,9 @@ class _FairyPanelState extends ConsumerState<FairyPanel> {
     // 둥지 남은 시간·다 깼다는 표시가 세이브가 안 바뀌어도 움직여야 한다(스킬 수련 바와 같다).
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       final s = ref.read(saveControllerProvider).value;
-      if (mounted && s?.fairy.nest != null) setState(() {});
+      if (mounted && (s?.fairy.nest != null || s?.fairy.errand != null)) {
+        setState(() {});
+      }
     });
   }
 
@@ -76,26 +82,41 @@ class _FairyPanelState extends ConsumerState<FairyPanel> {
           'fairy.companion',
           _CompanionCard(fairy: f.companion, cfg: cfg),
         ),
+        const SizedBox(height: 6),
+        _SideCards(save: save, cfg: cfg, open: _open),
         const SizedBox(height: 8),
         // 요정 입문 패키지 — 안 산 사람에게만 한 줄(2026-11-26).
         const StoreHintLine(productId: 'fairy_starter'),
         Row(
           children: [
-            Text(
-              l.fairyBoxTitle('${f.boxUsed}', '${cfg.boxCapOf(f.boxExtra)}'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 13,
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: l.fairyBoxTitle(
+                        '${f.boxUsed}',
+                        '${cfg.boxCapOf(f.boxExtra)}',
+                      ),
+                    ),
+                    if (eggs.isNotEmpty)
+                      TextSpan(
+                        text: '  ${l.fairyEggCount('${eggs.length}')}',
+                        style: const TextStyle(
+                          color: Colors.white60,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            if (eggs.isNotEmpty)
-              Text(
-                l.fairyEggCount('${eggs.length}'),
-                style: const TextStyle(color: Colors.white60, fontSize: 12),
-              ),
-            const Spacer(),
             _BoxExpandButton(cfg: cfg, boxExtra: f.boxExtra),
           ],
         ),
@@ -123,7 +144,8 @@ class _FairyPanelState extends ConsumerState<FairyPanel> {
                     for (final x in fairies)
                       _FairyCell(
                         fairy: x,
-                        companion: x.id == f.companionId,
+                        companion: f.isBusy(x.id),
+                        companionLabel: _fairyBusyTag(l, f, x.id),
                         onTap: () => _open(_FairyDetailDialog(id: x.id)),
                       ),
                     for (final e in eggs)
@@ -200,6 +222,7 @@ class _FairyPanelState extends ConsumerState<FairyPanel> {
               fairyNestImage(size: 18),
               () => _open(const _NestDialog()),
               badge: ready,
+              dot: ready,
             ),
           ),
         ),
@@ -285,37 +308,41 @@ class _FairyPanelState extends ConsumerState<FairyPanel> {
     Widget art,
     VoidCallback onTap, {
     bool badge = false,
-  }) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(10),
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-      decoration: BoxDecoration(
-        color: const Color(0x33121A10),
+    bool dot = false,
+  }) => RedDotBadge(show: dot, child: _btnBody(text, art, onTap, badge));
+
+  Widget _btnBody(String text, Widget art, VoidCallback onTap, bool badge) =>
+      InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: badge ? _honey : const Color(0x22FFFFFF)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(height: 18, child: Center(child: art)),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              text,
-              maxLines: 1,
-              style: TextStyle(
-                color: badge ? _honey : Colors.white,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+          decoration: BoxDecoration(
+            color: const Color(0x33121A10),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: badge ? _honey : const Color(0x22FFFFFF)),
           ),
-        ],
-      ),
-    ),
-  );
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(height: 18, child: Center(child: art)),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  text,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: badge ? _honey : Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 String _err(AppLocalizations l, String? e) => switch (e) {
@@ -333,6 +360,10 @@ String _err(AppLocalizations l, String? e) => switch (e) {
   'no_accel' => l.fairyErrNoAccel,
   'no_fairy' => l.fairyErrNoFairy,
   'companion' => l.fairyErrCompanion,
+  'locked' => l.fairyErrLocked,
+  'errand' => l.fairyErrErrand,
+  'errand_busy' => l.fairyErrErrandBusy,
+  'bad_count' => l.fairyErrBadCount,
   'mismatch' => l.fairyErrMismatch,
   'max_grade' => l.fairyErrMaxGrade,
   'max_level' => l.fairyErrMaxLevel,
@@ -496,26 +527,30 @@ Future<bool> _confirm(BuildContext context, String title, String body) async {
 }
 
 /// 이름 · 칭호(두 줄).
-Widget _nameBlock(AppLocalizations l, FairyKindDef? def, String locale) =>
-    Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          def?.name.resolve(locale) ?? '?',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w900,
-            fontSize: 15,
-          ),
-        ),
-        if (def != null)
-          Text(
-            def.title.resolve(locale),
-            style: const TextStyle(color: Colors.white60, fontSize: 11),
-          ),
-      ],
-    );
+Widget _nameBlock(
+  AppLocalizations l,
+  FairyKindDef? def,
+  String locale, {
+  String name = '',
+}) => Column(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Text(
+      name.isNotEmpty ? name : def?.name.resolve(locale) ?? '?',
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w900,
+        fontSize: 15,
+      ),
+    ),
+    if (def != null)
+      Text(
+        def.title.resolve(locale),
+        style: const TextStyle(color: Colors.white60, fontSize: 11),
+      ),
+  ],
+);
 
 /// 등급 · 레벨 · 품질 한 줄.
 Widget _gradeLine(AppLocalizations l, Fairy f) => Text(
@@ -653,7 +688,7 @@ class _CompanionCard extends StatelessWidget {
                         l.fairyCompanion,
                         style: const TextStyle(color: _honey, fontSize: 10.5),
                       ),
-                      _nameBlock(l, cfg.byId(f.kind), locale),
+                      _nameBlock(l, cfg.byId(f.kind), locale, name: f.name),
                       const SizedBox(height: 2),
                       _gradeLine(l, f),
                       ..._statLines(l, f, cfg),
@@ -769,7 +804,9 @@ class _FairyCell extends ConsumerWidget {
                       FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          def?.name.resolve(locale) ?? fairy.kind,
+                          fairy.name.isNotEmpty
+                              ? fairy.name
+                              : def?.name.resolve(locale) ?? fairy.kind,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -865,7 +902,10 @@ class _EggCell extends StatelessWidget {
 ///
 /// 종류는 넣는 순간 정해지지만 **깰 때까지 보여 주지 않는다**(깨는 순간이 두근거림이다).
 class _NestDialog extends ConsumerStatefulWidget {
-  const _NestDialog();
+  const _NestDialog({this.reserve = false});
+
+  /// 둥지가 찬 동안 **다음 알**을 고른다(넣지 않고 예약만, 2026-12-28).
+  final bool reserve;
 
   @override
   ConsumerState<_NestDialog> createState() => _NestDialogState();
@@ -906,12 +946,17 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
       onPressed: popOnTap(context),
       child: Text(l.actionClose),
     );
-    if (nest == null) {
+    if (nest == null || widget.reserve) {
       return GameDialog(
-        title: l.fairyNest,
+        title: widget.reserve ? l.fairyNextEgg : l.fairyNest,
         iconWidget: fairyNestImage(size: 40),
         actions: [
           close,
+          if (widget.reserve && f.nextEggId != null)
+            OutlinedButton(
+              onPressed: _busy ? null : () => _reserve(null),
+              child: Text(l.fairyNextClear),
+            ),
           // 알을 고르기 전에도 켜 둔다 — 꺼진 버튼(흐린 그림)이 "글씨가 안 보인다"로 읽혔다(2026-10-01).
           FilledButton(
             onPressed: _busy
@@ -924,7 +969,7 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
                               : l.fairyNestPickEgg,
                         )
                       : _place(f),
-            child: Text(l.fairyNestPut),
+            child: Text(widget.reserve ? l.fairyNextPut : l.fairyNestPut),
           ),
         ],
         child: _pickBody(l, f, cfg),
@@ -962,6 +1007,10 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
             const SizedBox(height: 10),
             for (final a in cfg.accelerators) _accelRow(l, f, a),
           ],
+          const SizedBox(height: 10),
+          if (f.eggs.isNotEmpty) _nextRow(l, f),
+          _wishRow(l, f, cfg),
+          _autoSwitch(l, f),
         ],
       ),
     );
@@ -986,7 +1035,8 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          l.fairyNestEmpty,
+          widget.reserve ? l.fairyNextNote : l.fairyNestEmpty,
+          textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white70, fontSize: 12),
         ),
         const SizedBox(height: 8),
@@ -1032,7 +1082,7 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
         // 속성석 = **한 줄에 하나**(이름 + 그 아래 효과) · 이 칸만 끌어서 내린다(2026-10-01 사장님 —
         // 격자일 땐 "받는 피해 감소"처럼 긴 이름이 두 줄로 내려가 칸 크기가 제각각이었다).
         SizedBox(
-          height: 196,
+          height: 180,
           child: Scrollbar(
             controller: _stoneScroll,
             thumbVisibility: true,
@@ -1048,7 +1098,11 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
                     color: Colors.white38,
                   ),
                   name: l.fairyStoneNone,
-                  effect: l.fairyNestKindHint('${cfg.kinds.length}'),
+                  effect: switch (cfg.byId(f.wishKind ?? '')) {
+                    final k? =>
+                      '${l.fairyWish} · ${k.name.resolve(l.localeName)} ${_pct0(cfg.wishChance)}%',
+                    _ => l.fairyNestKindHint('${cfg.kinds.length}'),
+                  },
                   trailing: const SizedBox.shrink(),
                   onTap: () => setState(() => _stone = null),
                 ),
@@ -1084,6 +1138,69 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
         ),
       ],
     );
+  }
+
+  /// 둥지가 비면 들어갈 알 — 예약한 알, 없으면 빨리 깨는 알부터.
+  Widget _nextRow(AppLocalizations l, FairyState f) {
+    final egg = f.eggs.where((e) => e.id == f.nextEggId).firstOrNull;
+    final stone = egg == null ? null : f.nextStone;
+    return _fairyStoneRow(
+      selected: egg != null,
+      icon: fairyEggImage(egg?.grade ?? FairyGrade.common, size: 28),
+      name: l.fairyNextEgg,
+      effect: egg == null
+          ? (f.nestManual ? l.fairyNextOff : l.fairyNextAuto)
+          : [
+              fairyGradeLabel(l, egg.grade),
+              if (stone != null) l.fairyStoneName(fairyStatLabel(l, stone)),
+            ].join(' · '),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+      onTap: () => _openSub(const _NestDialog(reserve: true)),
+    );
+  }
+
+  Widget _wishRow(AppLocalizations l, FairyState f, FairyConfig cfg) {
+    if (cfg.wishChance <= 0) return const SizedBox.shrink();
+    final k = cfg.byId(f.wishKind ?? '');
+    return _fairyStoneRow(
+      selected: k != null,
+      icon: k == null
+          ? const _DimFairy(kind: 'ignis')
+          : fairyPortrait(k.id, size: 30),
+      name: l.fairyWish,
+      effect: k == null
+          ? l.fairyWishNone
+          : '${k.name.resolve(l.localeName)} · ${_pct0(cfg.wishChance)}%',
+      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white54),
+      onTap: () => _openSub(const _WishDialog()),
+    );
+  }
+
+  Widget _autoSwitch(AppLocalizations l, FairyState f) => _fairySwitch(
+    l.fairyNestAuto,
+    !f.nestManual,
+    (v) => ref.read(saveControllerProvider.notifier).fairySetAuto(nest: v),
+    hint: l.fairyNextNote,
+  );
+
+  Future<void> _openSub(Widget dialog) => showDialog<void>(
+    context: context,
+    barrierColor: const Color(0xB3000000),
+    builder: (_) => fairyButtons(dialog),
+  );
+
+  Future<void> _reserve(String? eggId) async {
+    setState(() => _busy = true);
+    final r = await ref
+        .read(saveControllerProvider.notifier)
+        .fairyReserveEgg(eggId, stoneSub: eggId == null ? null : _stone);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!r.isOk) {
+      showCenterToast(context, _err(AppLocalizations.of(context), r.error));
+      return;
+    }
+    Navigator.of(context).pop();
   }
 
   Widget _choice({
@@ -1182,6 +1299,7 @@ class _NestDialogState extends ConsumerState<_NestDialog> {
       showCenterToast(context, AppLocalizations.of(context).fairyNestPickEgg);
       return;
     }
+    if (widget.reserve) return _reserve(egg.id);
     setState(() => _busy = true);
     final r = await ref
         .read(saveControllerProvider.notifier)
@@ -1311,10 +1429,29 @@ class _NewFairyDialog extends ConsumerWidget {
     final locale = Localizations.localeOf(context).languageCode;
     final cfg = ref.watch(gameDataProvider).value!.fairyConfig!;
     final def = cfg.byId(fairy.kind);
+    final fs = ref.watch(saveControllerProvider).requireValue.fairy;
+    final comp = fs.companion;
+    final joined = fs.companionId == fairy.id;
     return GameDialog(
       title: l.fairyNew,
       actions: [
         TextButton(onPressed: popOnTap(context), child: Text(l.actionClose)),
+        // 깨 놓고 요정함에만 두지 않게 — 보는 자리에서 바로 바꿔 데려간다(2026-12-28).
+        if (!joined && fs.fairyById(fairy.id) != null)
+          FilledButton(
+            onPressed: () async {
+              final r = await ref
+                  .read(saveControllerProvider.notifier)
+                  .fairySetCompanion(fairy.id);
+              if (!context.mounted) return;
+              if (!r.isOk) {
+                showCenterToast(context, _err(l, r.error));
+                return;
+              }
+              Navigator.of(context).pop();
+            },
+            child: Text(l.fairyGoCompanion),
+          ),
       ],
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1325,6 +1462,62 @@ class _NewFairyDialog extends ConsumerWidget {
           _gradeLine(l, fairy),
           ..._statLines(l, fairy, cfg),
           _skillLine(l, fairy, cfg),
+          if (joined)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                l.fairyNewAuto,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: _honey,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            )
+          else if (comp != null)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 10),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0x22000000),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Column(
+                    children: [
+                      Text(
+                        l.fairyNewNow,
+                        style: const TextStyle(color: _honey, fontSize: 10.5),
+                      ),
+                      fairyGlow(comp, size: 50),
+                    ],
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _fairyNameText(comp, cfg, locale),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        _gradeLine(l, comp),
+                        ..._statLines(l, comp, cfg),
+                        _skillLine(l, comp, cfg),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -1376,7 +1569,7 @@ class _FairyDetailState extends ConsumerState<_FairyDetailDialog> {
     }
 
     return GameDialog(
-      title: def?.name.resolve(locale) ?? '?',
+      title: _fairyNameText(f, cfg, locale),
       subtitle: def?.title.resolve(locale),
       actions: [
         TextButton(onPressed: popOnTap(context), child: Text(l.actionClose)),
@@ -1419,6 +1612,7 @@ class _FairyDetailState extends ConsumerState<_FairyDetailDialog> {
           const SizedBox(height: 4),
           ..._statLines(l, f, cfg),
           _skillLine(l, f, cfg),
+          _tapBonusLine(l, def, cfg),
           const SizedBox(height: 12),
           Wrap(
             spacing: 6,
@@ -1434,6 +1628,19 @@ class _FairyDetailState extends ConsumerState<_FairyDetailDialog> {
                       ),
                 child: Text(isComp ? l.fairyStopCompanion : l.fairyGoCompanion),
               ),
+              if (!isComp && cfg.helperOpen(save.maxTierReached))
+                OutlinedButton(
+                  onPressed: _busy
+                      ? null
+                      : () => run(
+                          () => ctrl.fairySetHelper(
+                            fs.helperId == f.id ? null : f.id,
+                          ),
+                        ),
+                  child: Text(
+                    fs.helperId == f.id ? l.fairyHelperUnset : l.fairyHelperSet,
+                  ),
+                ),
               FilledButton.tonal(
                 onPressed: maxLv || _busy
                     ? null
@@ -1538,11 +1745,24 @@ class _FairyDetailState extends ConsumerState<_FairyDetailDialog> {
                         ),
                 ),
               OutlinedButton(
-                onPressed: isComp || _busy ? null : () => _release(f, cfg),
+                onPressed: fs.isBusy(f.id) || _busy
+                    ? null
+                    : () => _release(f, cfg),
                 child: Text(l.fairyRelease),
               ),
             ],
           ),
+          // 버튼 **아래**에 — 위에 두면 작은 폰에서 레벨업·먹이기가 화면 밖으로 밀린다.
+          _BondBox(fairy: f, cfg: cfg),
+          if (isComp || fs.helperId == f.id) ...[
+            const SizedBox(height: 6),
+            _fairySwitch(
+              l.fairyCastAuto,
+              !fs.castManual,
+              (v) => ctrl.fairySetAuto(cast: v),
+              hint: l.fairyCastAutoHint,
+            ),
+          ],
         ],
       ),
     );
@@ -1923,7 +2143,7 @@ class _MergeDialogState extends ConsumerState<_MergeDialog> {
     final cands = [
       for (final x in fs.fairies)
         if (x.id != main.id &&
-            x.id != fs.companionId &&
+            !fs.isBusy(x.id) &&
             x.kind == main.kind &&
             x.grade == main.grade)
           x,
@@ -2060,7 +2280,7 @@ class _MergeHubDialogState extends ConsumerState<_MergeHubDialog> {
     final first = _picked.isEmpty ? null : fs.fairyById(_picked.first);
     final list = [...fs.fairies]..sort(_fairyOrder);
     bool pickable(Fairy x) =>
-        x.id != fs.companionId &&
+        !fs.isBusy(x.id) &&
         x.grade.next != null &&
         (first == null || (x.kind == first.kind && x.grade == first.grade));
     // 첫 번째로 고른 요정의 등급이 마릿수를 정한다(영웅 → 전설만 4마리, 2026-10-04).
@@ -2482,12 +2702,12 @@ class _ReleaseHubDialogState extends ConsumerState<_ReleaseHubDialog> {
                   for (final x in list)
                     _FairyCell(
                       fairy: x,
-                      companion: x.id == fs.companionId,
-                      companionLabel: l.fairyEquippedTag,
+                      companion: fs.isBusy(x.id),
+                      companionLabel: _fairyBusyTag(l, fs, x.id),
                       selected: _fairies.contains(x.id),
-                      dim: x.id == fs.companionId,
+                      dim: fs.isBusy(x.id),
                       onTap: () {
-                        if (x.id == fs.companionId) {
+                        if (fs.isBusy(x.id)) {
                           showCenterToast(context, l.fairyReleaseEquipped);
                           return;
                         }
@@ -3260,9 +3480,19 @@ Future<void> _showFairyHelp(
                 ),
                 style: body,
               ),
-            head(l.fairyHelpMergeHead),
-            Text(l.fairyHelpMerge('${cfg.mergeCount}'), style: body),
-            if (cfg.mergeCountOf(FairyGrade.epic) != cfg.mergeCount)
+            if (cfg.gaugeOn) ...[
+              head(l.fairyFeedTitle),
+              Text(l.fairyFeedBody, style: body),
+              Text(
+                l.fairyFeedNote,
+                style: body.copyWith(color: Colors.white70, fontSize: 11.5),
+              ),
+            ] else ...[
+              head(l.fairyHelpMergeHead),
+              Text(l.fairyHelpMerge('${cfg.mergeCount}'), style: body),
+            ],
+            if (!cfg.gaugeOn &&
+                cfg.mergeCountOf(FairyGrade.epic) != cfg.mergeCount)
               Text(
                 l.fairyMergeEpicNote('${cfg.mergeCountOf(FairyGrade.epic)}'),
                 style: body,

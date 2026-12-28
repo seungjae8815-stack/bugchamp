@@ -3411,7 +3411,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String perLevel,
     String caps,
   ) {
-    return 'Feeding fairies of the same kind fills nutrients; when full, the grade goes up. Lower-grade fairies fill a little (Common $common), higher-grade ones fill a lot (Epic $epic), and Mythic needs $mythic. Quality carries over when the grade rises. Companion fairies, leveled-up fairies and higher-grade fairies are never used as material. +$perLevel stats per level · max level by grade $caps.';
+    return 'Feeding fairies of the same kind fills nutrients; when full, the grade goes up. Lower-grade fairies fill a little (Common $common), higher-grade ones fill a lot (Epic $epic), and Mythic needs $mythic. Quality carries over when the grade rises. Busy (companion, helper, errand), bonded, leveled-up and higher-grade fairies are never used as material. +$perLevel stats per level · max level by grade $caps.';
   }
 
   @override
@@ -3429,7 +3429,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fairyFeedNote =>
-      'Companion and leveled-up fairies, and fairies of a higher grade than this one, are never fed.';
+      'Fairies that are busy (companion, helper, errand), bonded, leveled-up or of a higher grade than this one are never fed.';
 
   @override
   String fairyFeedUp(String grade) {
@@ -4443,7 +4443,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgeFilterGrade => 'Min grade';
 
   @override
-  String get forgeFilterGradeHint => 'Anything below this grade is discarded.';
+  String get forgeFilterGradeHint =>
+      'Anything below this grade becomes star material or is sold.';
 
   @override
   String forgeFilterRangeHint(String tier) {
@@ -4757,7 +4758,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get forgeStrikeAutoHint => 'Grows automatically as you clear chapters';
 
   @override
-  String get forgeFiltered => 'Discarded — no matching stat';
+  String get forgeFiltered => 'No match — used as star material or sold';
 
   @override
   String get elementWheelTitle => 'Elemental Chart';
@@ -5662,7 +5663,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fairyEmptyBox =>
-      'No fairies yet. Draw a fairy egg and hatch it in the nest!';
+      'No fairies yet. First boss kills and elites drop fairy eggs — they hatch in the nest!';
 
   @override
   String get fairyNest => 'Fairy Nest';
@@ -5746,7 +5747,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String fairyGachaPity(String n) {
-    return 'Legendary+ guaranteed within $n';
+    return 'Legendary guaranteed within $n';
   }
 
   @override
@@ -5754,7 +5755,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fairyGachaOddsNote =>
-      'The draw sets only the egg grade. Type, bonus stat and quality are rolled when it hatches. Mythic comes only from merging.';
+      'The draw sets only the egg grade. Type, bonus stat and quality are set when the egg goes into the nest. Mythic comes only from feeding.';
 
   @override
   String fairyGachaGot(String n) {
@@ -6674,7 +6675,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fairyDexHelp =>
-      'The Fairy Codex records every fairy you have ever obtained. Each of the 8 fairies has two rows to fill:\n• Grade dots — a dot lights up the first time you get that fairy at that grade.\n• Attribute stones — a stone lights up the first time you get that fairy with that bonus stat.\nA fairy is recorded when it hatches from an egg in the nest or is made by merging, and records stay even if you release the fairy. Fill cells to earn rewards below (fairy dust, accelerators, fossils). It does not give stats.';
+      'The Fairy Codex records every fairy you have ever obtained. Each of the 8 fairies has two rows to fill:\n• Grade dots — a dot lights up the first time you get that fairy at that grade.\n• Attribute stones — a stone lights up the first time you get that fairy with that bonus stat.\nA fairy is recorded when it hatches from an egg in the nest or when feeding raises its grade, and records stay even if you release the fairy. Fill cells to earn rewards below (fairy dust, accelerators, fossils). It does not give stats.';
 
   @override
   String get fairyDexLegendGrades =>
@@ -6968,7 +6969,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get fairyReleaseEquipped => 'Your companion fairy cannot be released';
+  String get fairyReleaseEquipped =>
+      'Companion, helper and errand fairies can\'t be released';
 
   @override
   String fairyReleaseBulkConfirm(String n, String dust) {
@@ -8018,12 +8020,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guideGearStarBody(String need, String hours, String per, String max) {
-    return 'Stars: feed same-slot gear as star material (the anvil button; filtered auto-forge gear counts too). After $need materials, an upgrade timer ($hours hours at Amber, shorter for lower grades) raises the star (jelly can skip it). Each star adds +$per to option effects (except evasion), up to $max. Stars stay with that item — new gear starts from zero.';
+    return 'Stars: feed same-slot gear as star material (the anvil button; filtered auto-forge gear counts too). After $need materials, an upgrade timer ($hours hours at Amber, shorter for lower grades) raises the star (jelly can skip it). Each star adds +$per to option effects (except evasion), up to $max. Swapping to gear of the same grade keeps the stars and saved materials; a different grade starts from zero.';
   }
 
   @override
-  String guideGearTranscendBody(String level, String pct, String max) {
-    return 'Forge Transcend: at forge grade $level (max), transcending removes all equipped and anvil gear and restarts the forge from Grass, but every grade’s option max rises by +$pct per step (up to $max steps). Transcending takes time (Jelly finishes it now) and the bonus applies when you claim it. Each transcend makes forge upgrades cost more gold and time.';
+  String guideGearTranscendBody(
+    String level,
+    String pct,
+    String max,
+    String crit,
+    String evade,
+    String cd,
+  ) {
+    return 'Forge Transcend: at forge grade $level (max), transcending removes all equipped and anvil gear and restarts the forge from Grass, but every grade’s option max rises by +$pct per step (up to $max steps). Transcending takes time (Jelly finishes it now) and the bonus applies when you claim it. Each transcend makes forge upgrades cost more gold and time. Crit chance ($crit), evasion ($evade) and skill cooldown reduction ($cd) have a combined cap across all gear that does not rise — you just need fewer pieces to reach it.';
   }
 
   @override
@@ -8942,7 +8951,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fairyErrCompanion =>
-      'Your companion fairy can\'t be merged or released';
+      'Companion, helper and errand fairies can\'t be merged or released';
 
   @override
   String get fairyErrMismatch =>
@@ -9170,7 +9179,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guideSkillGrow(String unlock, String ratio) {
-    return 'Unlock a skill with $unlock of its shards, then train (level up) it with shards and time. Grade up turns $ratio shards of one grade into 1 wild shard of the next grade; wild shards work for any skill of that grade.';
+    return 'Unlock a skill with its shards ($unlock), then train (level up) it with shards and time. Grade up turns $ratio shards of one grade into 1 wild shard of the next grade; wild shards work for any skill of that grade.';
   }
 
   @override
@@ -9217,11 +9226,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideFairyBody =>
-      'Fairies are companions that help you hunt. You pick one companion fairy, and its base and bonus stats plus its skill are added to hunting (it casts the skill on its own). Fairies help hunting only — never duels, contests or guild bosses.';
+      'Fairies are companions that help you hunt. Your companion fairy’s base and bonus stats plus its skill are added to hunting (it casts the skill on its own). Fairies help hunting only — never duels, contests or guild bosses.';
 
   @override
   String guideFairyEgg(String hatch, String elite, String gacha, String pity) {
-    return 'Hatch fairy eggs in the fairy nest (one slot) to get fairies. Hatching takes $hatch, shortened with accelerators. Eggs are guaranteed from first boss kills and drop from elites at $elite. Fairy egg draws ($gacha jelly) guarantee Legendary or better within $pity draws. An egg’s grade is fixed from the start; its kind and bonus stat are set when it goes into the nest.';
+    return 'Hatch fairy eggs in the fairy nest (one slot) to get fairies. Hatching takes $hatch, shortened with accelerators. Eggs are guaranteed from first boss kills and drop from elites at $elite. Fairy egg draws ($gacha jelly) guarantee a Legendary within $pity draws. An egg’s grade is fixed from the start; its kind and bonus stat are set when it goes into the nest.';
   }
 
   @override
@@ -10253,7 +10262,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your companion fairy. Its effect applies while hunting.';
 
   @override
-  String get tabTourFairyNest => 'Nest — put fairy eggs in to hatch.';
+  String get tabTourFairyNest =>
+      'Nest — fairy eggs hatch here. When it\'s empty, the next egg goes in by itself.';
 
   @override
   String get tabTourFairyGacha => 'Fairy egg draw — spend jelly on fairy eggs.';
@@ -10967,4 +10977,521 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get skillFreePickBody =>
       'Your first skill can be any Common skill, free. You can only pick once.';
+
+  @override
+  String get skillChainPop => 'Combo!';
+
+  @override
+  String skillChainFound(String a, String b) {
+    return 'New combo found! $a → $b';
+  }
+
+  @override
+  String skillGoalLeft(String name, String n) {
+    return 'Goal skill $name · $n more new boss(es)';
+  }
+
+  @override
+  String skillGoalReady(String name) {
+    return 'Goal skill $name · all shards collected';
+  }
+
+  @override
+  String get skillGoalHintTab =>
+      'Tap a skill and set it as your goal: first boss kills will give its shards';
+
+  @override
+  String get skillGoalHint =>
+      'Set a goal skill in the Skills tab: first boss kills will give shards of that skill';
+
+  @override
+  String get skillGoalSet => 'Set as goal';
+
+  @override
+  String get skillGoalClear => 'Clear goal';
+
+  @override
+  String get skillGoalBadge => 'Goal';
+
+  @override
+  String skillGoalSetDone(String name) {
+    return 'First boss kills now give $name shards';
+  }
+
+  @override
+  String get skillErrGoalGrade =>
+      'You can pick this grade as a goal once you reach a higher difficulty';
+
+  @override
+  String get skillSetHunt => 'Hunt set';
+
+  @override
+  String get skillSetBoss => 'Boss set';
+
+  @override
+  String get skillSetBossSame =>
+      'Boss fights currently use your hunt set. Change anything here to create a separate boss set.';
+
+  @override
+  String get skillSetBossOwn => 'Switches to this set when a boss fight starts';
+
+  @override
+  String get skillSetReset => 'Same as hunt';
+
+  @override
+  String get skillOrderHint =>
+      'Tap a slot to move it forward. Order creates combos.';
+
+  @override
+  String get skillChainsButton => 'Combos';
+
+  @override
+  String get skillChainsTitle => 'Skill combos';
+
+  @override
+  String get skillChainsBody =>
+      'After the skill in one slot is used, the skill in the next slot gets one stronger cast. Works with auto-cast too. Combos you trigger are recorded here.';
+
+  @override
+  String skillChainPower(String v) {
+    return 'Power +$v%';
+  }
+
+  @override
+  String skillChainDuration(String v) {
+    return 'Duration +$v%';
+  }
+
+  @override
+  String skillChainBlocked(String v, String n) {
+    return 'Power +$v% per blocked hit (up to $n)';
+  }
+
+  @override
+  String skillChainMaterial(String v) {
+    return 'Materials ×$v from monsters finished by it';
+  }
+
+  @override
+  String skillAbyssWeekly(String names, String x) {
+    return 'Boosted in the Abyss this week: $names (×$x)';
+  }
+
+  @override
+  String get skillForkPick => 'Choose a path';
+
+  @override
+  String skillForkAt(String lv) {
+    return 'Lv.$lv path';
+  }
+
+  @override
+  String skillForkLocked(String lv) {
+    return 'Opens at Lv.$lv';
+  }
+
+  @override
+  String skillForkWait(String time) {
+    return 'Active in $time';
+  }
+
+  @override
+  String skillForkNote(String h) {
+    return 'Your first pick is active right away. Changing it later is free but takes $h hours.';
+  }
+
+  @override
+  String skillForkConfirm(String type, String h) {
+    return 'Switch to $type? This path has no effect for $h hours.';
+  }
+
+  @override
+  String get skillForkChange => 'Change';
+
+  @override
+  String skillModPower(String v) {
+    return 'Power +$v%';
+  }
+
+  @override
+  String skillModBossPower(String v) {
+    return 'Power +$v% vs bosses';
+  }
+
+  @override
+  String skillModHuntPower(String v) {
+    return 'Power +$v% vs non-boss monsters';
+  }
+
+  @override
+  String skillModLonger(String v) {
+    return 'Duration +$v%';
+  }
+
+  @override
+  String skillModShorter(String v) {
+    return 'Duration -$v%';
+  }
+
+  @override
+  String skillModCooldown(String v) {
+    return 'Cooldown -$v%';
+  }
+
+  @override
+  String skillModTiming(String v) {
+    return 'Timing bonus ×$v';
+  }
+
+  @override
+  String skillModReflect(String v) {
+    return 'Reflected damage ×$v';
+  }
+
+  @override
+  String skillModRefund(String v) {
+    return 'Cooldown refund ×$v';
+  }
+
+  @override
+  String skillModGuard(String v) {
+    return 'Invulnerable for ${v}s after reviving';
+  }
+
+  @override
+  String skillModPets(String v) {
+    return 'Always counts as $v bugs';
+  }
+
+  @override
+  String get skillModAutoReflect => 'Reflects even on auto-cast';
+
+  @override
+  String get skillTimeTitle => 'Timing bonus (when you tap)';
+
+  @override
+  String skillTimeBossHp(String v) {
+    return 'Boss HP at $v% or less';
+  }
+
+  @override
+  String get skillTimeElite => 'Against an elite monster';
+
+  @override
+  String skillTimeEliteHp(String v) {
+    return 'Elite HP at $v% or less';
+  }
+
+  @override
+  String skillTimeFresh(String v) {
+    return 'Within ${v}s of a monster appearing';
+  }
+
+  @override
+  String skillTimePets(String v) {
+    return 'With all $v bugs standing';
+  }
+
+  @override
+  String skillTimeWindow(String v) {
+    return 'Within ${v}s before a bite';
+  }
+
+  @override
+  String skillTimePower(String v) {
+    return 'power ×$v';
+  }
+
+  @override
+  String skillTimeDuration(String v) {
+    return 'duration ×$v';
+  }
+
+  @override
+  String skillTimeReflect(String v) {
+    return 'reflects damage and cuts cooldown by $v%';
+  }
+
+  @override
+  String get skillElementTitle => 'Element bonus from your first bug';
+
+  @override
+  String get skillElementNone => 'Equip a bug to gain a bonus from its element';
+
+  @override
+  String skillElementFire(String s) {
+    return 'Burning damage for ${s}s';
+  }
+
+  @override
+  String skillElementWater(String v) {
+    return 'Heals $v% of max HP';
+  }
+
+  @override
+  String skillElementWood(String v) {
+    return 'Duration +$v%';
+  }
+
+  @override
+  String skillElementWoodBurst(String v) {
+    return 'Power +$v%';
+  }
+
+  @override
+  String skillElementMetal(String s, String v) {
+    return 'For ${s}s, damage dealt +$v%';
+  }
+
+  @override
+  String skillElementEarth(String s, String v) {
+    return 'For ${s}s, damage taken -$v%';
+  }
+
+  @override
+  String get skillTintTitle => 'Effect color';
+
+  @override
+  String get skillTintLocked =>
+      'At max level, spend spare shards to change its color';
+
+  @override
+  String skillTintNote(String n) {
+    return '$n shards per color · looks only, no change in power';
+  }
+
+  @override
+  String skillTintConfirm(String name, String n) {
+    return 'Get the $name color for $n shards?';
+  }
+
+  @override
+  String get skillTintDefault => 'Default';
+
+  @override
+  String get skillDetailOpen => 'Details';
+
+  @override
+  String get guideSkillGoal =>
+      'Set a goal skill in its details and every shard from first boss kills goes to that skill. Reaching new difficulties lets you pick higher grades as goals.';
+
+  @override
+  String guideSkillFork(String h) {
+    return 'At Lv.5 and Lv.10 each skill offers a choice of two paths. Changing is free but takes $h hours to activate.';
+  }
+
+  @override
+  String guideSkillChain(String n) {
+    return 'Slot order matters: $n hidden combos make the skill in the next slot stronger once after the one before it is used. Set up a separate boss set and it switches in automatically for boss fights.';
+  }
+
+  @override
+  String get guideSkillTiming =>
+      'Tap a skill while its button shines for a timing bonus. Your first bug\'s element adds a small bonus to active skills, and two skills are boosted in the Abyss each week.';
+
+  @override
+  String get fairyHelper => 'Helper fairy';
+
+  @override
+  String get fairyIsHelper => 'Helper';
+
+  @override
+  String fairyHelperHint(String p) {
+    return 'Adds no stats, but casts its skill at $p% power.';
+  }
+
+  @override
+  String fairyHelperLocked(String tier) {
+    return 'Opens at $tier';
+  }
+
+  @override
+  String get fairyHelperEmpty => 'Pick a helper';
+
+  @override
+  String get fairyHelperSet => 'Make helper';
+
+  @override
+  String get fairyHelperUnset => 'Remove helper';
+
+  @override
+  String get fairyErrand => 'Errand';
+
+  @override
+  String get fairyErrandSend => 'Send on an errand';
+
+  @override
+  String get fairyErrandGo => 'Send';
+
+  @override
+  String fairyErrandHint(String n) {
+    return 'Send $n resting fairies and they return with gifts. They bring more when all of them are good at it.';
+  }
+
+  @override
+  String get fairyErrandBack => 'They\'re back!';
+
+  @override
+  String get fairyErrandClaim => 'Claim';
+
+  @override
+  String fairyErrandGot(String items) {
+    return 'Received · $items';
+  }
+
+  @override
+  String fairyErrandPick(String n, String max) {
+    return 'Fairies $n/$max';
+  }
+
+  @override
+  String get fairyErrandAuto => 'Auto-pick';
+
+  @override
+  String get fairyErrandGood => 'Good at it';
+
+  @override
+  String fairyErrandNeed(String n) {
+    return 'Needs $n resting fairies';
+  }
+
+  @override
+  String fairyErrandReward(String items) {
+    return 'Reward · $items';
+  }
+
+  @override
+  String fairyErrandStone(String n) {
+    return 'Random attribute stone ×$n';
+  }
+
+  @override
+  String fairyErrandAccel(String t, String n) {
+    return '$t accelerator ×$n';
+  }
+
+  @override
+  String fairyErrandDust(String n) {
+    return 'Fairy dust ×$n';
+  }
+
+  @override
+  String get fairyWish => 'Wished fairy';
+
+  @override
+  String get fairyWishNone => 'None';
+
+  @override
+  String fairyWishHint(String p, String q) {
+    return 'From the next egg you place, the fairy you pick hatches $p% of the time ($q% without a pick). The others share the rest evenly.';
+  }
+
+  @override
+  String get fairyNextEgg => 'Next egg';
+
+  @override
+  String get fairyNextAuto => 'Fastest egg first';
+
+  @override
+  String get fairyNextOff => 'Place by hand';
+
+  @override
+  String get fairyNextNote =>
+      'Legendary eggs only go in by themselves if you reserve them.';
+
+  @override
+  String get fairyNextClear => 'Clear';
+
+  @override
+  String get fairyNextPut => 'Reserve';
+
+  @override
+  String get fairyNestAuto => 'Hatch the next egg automatically';
+
+  @override
+  String get fairyNewAuto => 'Your first fairy joins you right away!';
+
+  @override
+  String get fairyNewNow => 'Current';
+
+  @override
+  String fairyBond(String n, String max) {
+    return 'Bond $n/$max';
+  }
+
+  @override
+  String fairyBondNext(String t) {
+    return '$t more hunting together to the next step';
+  }
+
+  @override
+  String get fairyBondFull => 'You are the best of friends';
+
+  @override
+  String get fairyBondHint =>
+      'It gives no power. It opens new lines and gestures, and at the end you can name your fairy.';
+
+  @override
+  String get fairyNameGive => 'Give a name';
+
+  @override
+  String fairyNameHint(String n) {
+    return 'Up to $n letters · empty = original name';
+  }
+
+  @override
+  String get fairyCastAuto => 'Cast skills automatically';
+
+  @override
+  String get fairyCastAutoHint =>
+      'When off, tap the fairy while hunting to cast';
+
+  @override
+  String fairyTapBonus(String x, String when) {
+    return 'Tap while hunting for ×$x · $when';
+  }
+
+  @override
+  String fairyWhenSelfHp(String v) {
+    return 'Your HP at $v% or less';
+  }
+
+  @override
+  String get fairyWhenBig => 'Against an elite or boss';
+
+  @override
+  String get fairyWhenBoost => 'While tapping has you sped up';
+
+  @override
+  String get fairyWhenPets => 'With all your bugs standing';
+
+  @override
+  String get fairyErrLocked => 'Not open yet';
+
+  @override
+  String get fairyErrErrand =>
+      'That fairy is on an errand — wait until it returns';
+
+  @override
+  String get fairyErrErrandBusy => 'An errand is already under way';
+
+  @override
+  String get fairyErrBadCount => 'Pick the right number of fairies';
+
+  @override
+  String get notifFairyNestTitle => 'A fairy has hatched!';
+
+  @override
+  String get notifFairyNestBody => 'A new fairy is waiting in the nest.';
+
+  @override
+  String get notifFairyErrandTitle => 'Your fairies are back!';
+
+  @override
+  String get notifFairyErrandBody => 'Come and collect what they brought.';
+
+  @override
+  String guideFairyFun(String x, String n, String tier, String p, String w) {
+    return 'Tap your fairy while hunting to cast a ready skill; at the right moment it hits ×$x. Hunting together builds a bond that opens new lines. Send $n resting fairies on errands, and from $tier a helper fairy casts its skill at $p% power. Pick a wished fairy and it hatches $w% of the time.';
+  }
 }

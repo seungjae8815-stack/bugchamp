@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:app/data/game_data.dart';
 import 'package:app/data/save_repository.dart';
 import 'package:app/domain/providers.dart';
@@ -26,7 +29,12 @@ class _FakeRepo implements SaveRepository {
 
 Map<String, dynamic> _name(String s) => {'ko': s, 'en': s, 'ja': s};
 
-GameData _fixtureData() => GameData.fromDecoded(
+GameData _fixtureData({
+  Map<String, dynamic>? skills,
+  Map<String, dynamic>? fairies,
+}) => GameData.fromDecoded(
+  skillConfig: skills,
+  fairyConfig: fairies,
   species: {
     'species': [
       {
@@ -113,9 +121,9 @@ GameData _fixtureData() => GameData.fromDecoded(
   },
 );
 
-Widget _wrap(SaveRepository repo) => ProviderScope(
+Widget _wrap(SaveRepository repo, {GameData? data}) => ProviderScope(
   overrides: [
-    gameDataProvider.overrideWith((ref) => _fixtureData()),
+    gameDataProvider.overrideWith((ref) => data ?? _fixtureData()),
     saveRepositoryProvider.overrideWithValue(repo),
     // 초기 세이브(lastSeen 2026-01-01)와 30초 차 → 오프라인 보상 미발동
     clockProvider.overrideWithValue(
@@ -170,5 +178,86 @@ void main() {
       tester.widget<Text>(find.byKey(const Key('goldHud'))).data,
       isNot('0'),
     );
+  });
+
+  testWidgets('스킬 연계 — 앞 칸을 쓴 뒤 뒤 칸이 나가면 기록된다', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final repo = _FakeRepo(
+      SaveGame.initial(createdAt: DateTime.utc(2026, 1, 1)).copyWith(
+        skillLevels: const {'gale_hunt': 5, 'crit_strike': 5},
+        equippedSkills: const ['gale_hunt', 'crit_strike'],
+        skillExtras: const SkillExtras(
+          forks: {'gale_hunt@5': 1, 'crit_strike@5': 0},
+          tints: {'gale_hunt': 'gold'},
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      _wrap(
+        repo,
+        data: _fixtureData(
+          skills:
+              jsonDecode(File('assets/data/skills.json').readAsStringSync())
+                  as Map<String, dynamic>,
+        ),
+      ),
+    );
+    await tester.pump();
+    await _advance(tester, 4.0);
+    expect((await repo.load()).skillExtras.chainsFound, {
+      'gale_hunt>crit_strike',
+    });
+    await _advance(tester, 5.0);
+  });
+
+  testWidgets('요정 — 저절로 스킬을 쓰고, 찼을 때 누르면 바로 쓰고, 아니면 말을 한다', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Fairy fy(String id, String kind) =>
+        Fairy(id: id, kind: kind, grade: FairyGrade.epic, sub: 'hp');
+    final repo = _FakeRepo(
+      SaveGame.initial(createdAt: DateTime.utc(2026, 1, 1)).copyWith(
+        maxTierReached: 1,
+        fairy: FairyState(
+          fairies: [fy('a', 'sylphid'), fy('b', 'undine')],
+          companionId: 'a',
+          helperId: 'b',
+          castManual: true,
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      _wrap(
+        repo,
+        data: _fixtureData(
+          fairies:
+              jsonDecode(File('assets/data/fairies.json').readAsStringSync())
+                  as Map<String, dynamic>,
+        ),
+      ),
+    );
+    await tester.pump();
+    await _advance(tester, 4.0);
+    final fairy = find.byKey(const ValueKey('fairy.seat0'));
+    expect(fairy, findsOneWidget);
+    expect(find.byKey(const ValueKey('fairy.seat1')), findsOneWidget);
+    // 직접 발동만 켜 뒀으니 찬 채로 기다린다.
+    Finder ready() => find.descendant(of: fairy, matching: find.text('✦'));
+    expect(ready(), findsOneWidget);
+    // 걷는 중·처치 중엔 말만 하므로 싸우는 순간까지 몇 번 누른다.
+    for (var i = 0; i < 12 && ready().evaluate().isNotEmpty; i++) {
+      await tester.tap(fairy, warnIfMissed: false);
+      await _advance(tester, 0.4);
+    }
+    expect(ready(), findsNothing);
+    // 쿨타임 중에 누르면 한마디(대사 첫 줄).
+    await _advance(tester, 3.0);
+    await tester.tap(fairy, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text("Great wind! Let's go!"), findsOneWidget);
+    await _advance(tester, 5.0);
   });
 }

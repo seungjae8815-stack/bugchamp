@@ -3325,7 +3325,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String perLevel,
     String caps,
   ) {
-    return '同じ種類の妖精を食べさせると養分がたまり、満タンで等級が上がります。等級が低いほど少し（一般$common）、高いほど多く（英雄$epic）たまり、神話には養分$mythicが必要です。等級が上がっても品質は引き継ぎます。同行中・レベルを上げた妖精と、より高い等級の妖精は素材になりません。レベル1ごとに能力+$perLevel・等級別の最大レベル$caps。';
+    return '同じ種類の妖精を食べさせると養分がたまり、満タンで等級が上がります。等級が低いほど少し（一般$common）、高いほど多く（英雄$epic）たまり、神話には養分$mythicが必要です。等級が上がっても品質は引き継ぎます。同行・お手伝い・おつかい中の妖精、きずなが深い妖精、レベルを上げた妖精と、より高い等級の妖精は素材になりません。レベル1ごとに能力+$perLevel・等級別の最大レベル$caps。';
   }
 
   @override
@@ -3342,7 +3342,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get fairyFeedNone => '食べさせられる同じ種類の妖精がいません';
 
   @override
-  String get fairyFeedNote => '同行中・レベルを上げた妖精と、この妖精より等級が高い妖精は食べさせません。';
+  String get fairyFeedNote =>
+      '同行・お手伝い・おつかい中の妖精、きずなが深い妖精、レベルを上げた妖精、この妖精より等級が高い妖精は食べさせません。';
 
   @override
   String fairyFeedUp(String grade) {
@@ -4341,7 +4342,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get forgeFilterGrade => '最低グレード';
 
   @override
-  String get forgeFilterGradeHint => 'このグレード未満は捨てます。';
+  String get forgeFilterGradeHint => 'このグレード未満は星素材にするか売却します。';
 
   @override
   String forgeFilterRangeHint(String tier) {
@@ -4648,7 +4649,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get forgeStrikeAutoHint => 'チャプターを進めると自動で増えます';
 
   @override
-  String get forgeFiltered => '条件に合わず破棄しました';
+  String get forgeFiltered => '条件に合わず、星素材にするか売却しました';
 
   @override
   String get elementWheelTitle => '五行相性';
@@ -5537,7 +5538,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get fairyEmptyBox => 'まだ妖精がいません。妖精の卵を引いて巣で孵してみましょう！';
+  String get fairyEmptyBox => 'まだ妖精がいません。ボスの初撃破や精鋭から妖精の卵が出ます。卵は巣で孵ります！';
 
   @override
   String get fairyNest => '妖精の巣';
@@ -5621,7 +5622,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String fairyGachaPity(String n) {
-    return '$n回以内に伝説以上確定';
+    return '$n回以内に伝説確定';
   }
 
   @override
@@ -5629,7 +5630,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fairyGachaOddsNote =>
-      'ガチャは卵の等級だけを決めます。種類・付加能力・個体値は孵化時に決まります。神話は合成でのみ入手できます。';
+      'ガチャは卵の等級だけを決めます。種類・付加能力・個体値は卵を巣に入れたときに決まります。神話は食べさせることでのみ手に入ります。';
 
   @override
   String fairyGachaGot(String n) {
@@ -6534,7 +6535,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get fairyDexHelp =>
-      '妖精図鑑は、これまでに手に入れた妖精を記録します。妖精8種それぞれに2つの項目があります。\n• 等級の点 — その妖精をその等級で初めて手に入れると、その色の点が灯ります。\n• 属性石 — その妖精をその付加能力で初めて手に入れると、その属性石が明るくなります。\n巣で卵を孵化させるか、合成で新しい妖精を手に入れると記録され、分解しても記録は残ります。マスを集めるほど下の報酬（妖精の粉・加速器・化石）がもらえます。能力値は上がりません。';
+      '妖精図鑑は、これまでに手に入れた妖精を記録します。妖精8種それぞれに2つの項目があります。\n• 等級の点 — その妖精をその等級で初めて手に入れると、その色の点が灯ります。\n• 属性石 — その妖精をその付加能力で初めて手に入れると、その属性石が明るくなります。\n巣で卵を孵化させるか、食べさせて等級が上がると記録され、分解しても記録は残ります。マスを集めるほど下の報酬（妖精の粉・加速器・化石）がもらえます。能力値は上がりません。';
 
   @override
   String get fairyDexLegendGrades => '等級の点（点灯 = その等級で入手済み）';
@@ -6821,7 +6822,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get fairyReleaseEquipped => '同行中の妖精は分解できません';
+  String get fairyReleaseEquipped => '同行・お手伝い・おつかい中の妖精は分解できません';
 
   @override
   String fairyReleaseBulkConfirm(String n, String dust) {
@@ -7849,12 +7850,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guideGearStarBody(String need, String hours, String per, String max) {
-    return '星強化: 同じ部位の装備を星素材にします(金床の星素材ボタン、自動製錬で除外された装備もたまります)。素材が$need個そろうと強化時間(琥珀で$hours時間、低い等級ほど短い)を経て星が上がります(ゼリーで短縮可)。星1つごとにオプション効果+$per(回避除く)、最大$maxつ星。星はその装備だけのもので、新しい装備はゼロからです。';
+    return '星強化: 同じ部位の装備を星素材にします(金床の星素材ボタン、自動製錬で除外された装備もたまります)。素材が$need個そろうと強化時間(琥珀で$hours時間、低い等級ほど短い)を経て星が上がります(ゼリーで短縮可)。星1つごとにオプション効果+$per(回避除く)、最大$maxつ星。同じ等級の装備に替えると星とためた素材を引き継ぎ、違う等級に替えるとゼロからです。';
   }
 
   @override
-  String guideGearTranscendBody(String level, String pct, String max) {
-    return '工房超越: 工房$level等級(最大)で超越すると、装備中と金床の上の装備がすべて消え、工房は草等級からやり直しです。代わりにすべての等級のオプション最大値が段階ごとに+$pct上がります(最大$max段階)。超越には時間がかかり(ゼリーで即完了)、効果は完了して受け取ったときに付きます。超越するほど工房アップグレードのゴールド・時間が段階ごとに上がります。';
+  String guideGearTranscendBody(
+    String level,
+    String pct,
+    String max,
+    String crit,
+    String evade,
+    String cd,
+  ) {
+    return '工房超越: 工房$level等級(最大)で超越すると、装備中と金床の上の装備がすべて消え、工房は草等級からやり直しです。代わりにすべての等級のオプション最大値が段階ごとに+$pct上がります(最大$max段階)。超越には時間がかかり(ゼリーで即完了)、効果は完了して受け取ったときに付きます。超越するほど工房アップグレードのゴールド・時間が段階ごとに上がります。会心率($crit)・回避($evade)・スキル再使用短縮($cd)には装備全体の合計上限があり、超越しても上がりません。その代わり、より少ない部位で上限に届きます。';
   }
 
   @override
@@ -8743,7 +8751,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get fairyErrNoFairy => '妖精が見つかりません — 画面を開き直してください';
 
   @override
-  String get fairyErrCompanion => '同行中の妖精は合成・分解できません';
+  String get fairyErrCompanion => '同行・お手伝い・おつかい中の妖精は合成・分解できません';
 
   @override
   String get fairyErrMismatch => '同じ種類・同じ等級の妖精同士でのみ合成できます';
@@ -8968,7 +8976,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guideSkillGrow(String unlock, String ratio) {
-    return 'そのスキルのかけら$unlock個で解放し、かけらと時間で修練（レベルアップ）します。同じ等級のかけら$ratio個で1段階上の等級の万能のかけら1個を作る昇級もあります。万能のかけらはその等級のどのスキルにも使えます。';
+    return 'そのスキルのかけら（$unlock）で解放し、かけらと時間で修練（レベルアップ）します。同じ等級のかけら$ratio個で1段階上の等級の万能のかけら1個を作る昇級もあります。万能のかけらはその等級のどのスキルにも使えます。';
   }
 
   @override
@@ -9015,11 +9023,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guideFairyBody =>
-      '妖精は狩りを手伝う仲間です。同行の妖精は1体だけ選べ、その妖精の基本・付加能力とスキルが狩りに加わります（スキルは自動で使います）。妖精は狩りだけを助け、決闘・大会・ギルドボスには入りません。';
+      '妖精は狩りを手伝う仲間です。同行の妖精1体の基本・付加能力とスキルが狩りに加わります（スキルは自動で使います）。妖精は狩りだけを助け、決闘・大会・ギルドボスには入りません。';
 
   @override
   String guideFairyEgg(String hatch, String elite, String gacha, String pity) {
-    return '妖精は妖精の卵を妖精の巣（1枠）で孵化させて手に入れます。孵化時間は$hatchで、加速器で短縮できます。卵はボス初撃破で確定、精鋭撃破で$eliteの確率で出ます。妖精の卵ガチャ（ゼリー$gacha）は$pity回以内に伝説以上が確定です。卵の等級は最初から決まっていて、種類・付加能力は巣に入れたときに決まります。';
+    return '妖精は妖精の卵を妖精の巣（1枠）で孵化させて手に入れます。孵化時間は$hatchで、加速器で短縮できます。卵はボス初撃破で確定、精鋭撃破で$eliteの確率で出ます。妖精の卵ガチャ（ゼリー$gacha）は$pity回以内に伝説が確定です。卵の等級は最初から決まっていて、種類・付加能力は巣に入れたときに決まります。';
   }
 
   @override
@@ -9997,7 +10005,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabTourFairyCompanion => '同行中の妖精です。連れている妖精の効果が狩りに付きます。';
 
   @override
-  String get tabTourFairyNest => '巣 — 妖精の卵を入れて孵化させます。';
+  String get tabTourFairyNest => '巣 — 妖精の卵がここで孵ります。空くと次の卵が自動で入ります。';
 
   @override
   String get tabTourFairyGacha => '妖精の卵ガチャ — ゼリーで妖精の卵を引きます。';
@@ -10688,4 +10696,511 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get skillFreePickBody => '最初のスキルは一般スキルから1つ無料で解放できます。選べるのは1回だけです。';
+
+  @override
+  String get skillChainPop => '連携！';
+
+  @override
+  String skillChainFound(String a, String b) {
+    return '新しい連携を発見！ $a → $b';
+  }
+
+  @override
+  String skillGoalLeft(String name, String n) {
+    return '目標スキル $name · 新しいボスあと$n体';
+  }
+
+  @override
+  String skillGoalReady(String name) {
+    return '目標スキル $name · かけらが集まりました';
+  }
+
+  @override
+  String get skillGoalHintTab => 'スキルを押して目標にすると、ボス初撃破でそのスキルのかけらが手に入ります';
+
+  @override
+  String get skillGoalHint => 'スキルタブで目標スキルを決めると、ボス初撃破でそのスキルのかけらが手に入ります';
+
+  @override
+  String get skillGoalSet => '目標にする';
+
+  @override
+  String get skillGoalClear => '目標を外す';
+
+  @override
+  String get skillGoalBadge => '目標';
+
+  @override
+  String skillGoalSetDone(String name) {
+    return 'ボス初撃破で$nameのかけらが手に入ります';
+  }
+
+  @override
+  String get skillErrGoalGrade => 'この等級は、より高い難易度に行くと目標に選べます';
+
+  @override
+  String get skillSetHunt => '狩りセット';
+
+  @override
+  String get skillSetBoss => 'ボスセット';
+
+  @override
+  String get skillSetBossSame => '今はボス戦でも狩りセットを使います。ここで装備を変えるとボスセットが別に作られます。';
+
+  @override
+  String get skillSetBossOwn => 'ボス戦に入るとこのセットに変わります';
+
+  @override
+  String get skillSetReset => '狩りと同じに';
+
+  @override
+  String get skillOrderHint => '枠を押すと前へ移動します。順番で連携が生まれます。';
+
+  @override
+  String get skillChainsButton => '連携';
+
+  @override
+  String get skillChainsTitle => 'スキル連携';
+
+  @override
+  String get skillChainsBody =>
+      '前の枠のスキルを使うと、すぐ後ろの枠のスキルが一度だけ強くなります。自動発動でも有効です。発動した連携はここに記録されます。';
+
+  @override
+  String skillChainPower(String v) {
+    return '威力 +$v%';
+  }
+
+  @override
+  String skillChainDuration(String v) {
+    return '持続時間 +$v%';
+  }
+
+  @override
+  String skillChainBlocked(String v, String n) {
+    return '防いだ1発ごとに威力 +$v%（最大$n発）';
+  }
+
+  @override
+  String skillChainMaterial(String v) {
+    return 'このスキルで倒したモンスターの素材 ×$v';
+  }
+
+  @override
+  String skillAbyssWeekly(String names, String x) {
+    return '今週の深淵で強いスキル：$names（×$x）';
+  }
+
+  @override
+  String get skillForkPick => '分かれ道を選ぶ';
+
+  @override
+  String skillForkAt(String lv) {
+    return 'Lv.$lv 分かれ道';
+  }
+
+  @override
+  String skillForkLocked(String lv) {
+    return 'Lv.$lvで開放';
+  }
+
+  @override
+  String skillForkWait(String time) {
+    return '$time後に有効';
+  }
+
+  @override
+  String skillForkNote(String h) {
+    return '最初の選択はすぐ有効になります。後から変えるのは無料ですが、$h時間後に有効になります。';
+  }
+
+  @override
+  String skillForkConfirm(String type, String h) {
+    return '$typeに変えますか？$h時間はこの分かれ道の効果がありません。';
+  }
+
+  @override
+  String get skillForkChange => '変える';
+
+  @override
+  String skillModPower(String v) {
+    return '威力 +$v%';
+  }
+
+  @override
+  String skillModBossPower(String v) {
+    return 'ボスに威力 +$v%';
+  }
+
+  @override
+  String skillModHuntPower(String v) {
+    return '通常・精鋭モンスターに威力 +$v%';
+  }
+
+  @override
+  String skillModLonger(String v) {
+    return '持続時間 +$v%';
+  }
+
+  @override
+  String skillModShorter(String v) {
+    return '持続時間 -$v%';
+  }
+
+  @override
+  String skillModCooldown(String v) {
+    return 'クールタイム -$v%';
+  }
+
+  @override
+  String skillModTiming(String v) {
+    return 'タイミングボーナス ×$v';
+  }
+
+  @override
+  String skillModReflect(String v) {
+    return '反射ダメージ ×$v';
+  }
+
+  @override
+  String skillModRefund(String v) {
+    return 'クールタイム払い戻し ×$v';
+  }
+
+  @override
+  String skillModGuard(String v) {
+    return '復活後$v秒間無敵';
+  }
+
+  @override
+  String skillModPets(String v) {
+    return '昆虫が何匹でも$v匹として計算';
+  }
+
+  @override
+  String get skillModAutoReflect => '自動発動でも反射';
+
+  @override
+  String get skillTimeTitle => 'タイミングボーナス（自分で押した時）';
+
+  @override
+  String skillTimeBossHp(String v) {
+    return 'ボスのHPが$v%以下の時';
+  }
+
+  @override
+  String get skillTimeElite => '精鋭モンスターの時';
+
+  @override
+  String skillTimeEliteHp(String v) {
+    return '精鋭モンスターのHPが$v%以下の時';
+  }
+
+  @override
+  String skillTimeFresh(String v) {
+    return 'モンスター出現から$v秒以内';
+  }
+
+  @override
+  String skillTimePets(String v) {
+    return '昆虫$v匹が全員立っている時';
+  }
+
+  @override
+  String skillTimeWindow(String v) {
+    return '噛まれる直前$v秒以内';
+  }
+
+  @override
+  String skillTimePower(String v) {
+    return '威力 ×$v';
+  }
+
+  @override
+  String skillTimeDuration(String v) {
+    return '持続時間 ×$v';
+  }
+
+  @override
+  String skillTimeReflect(String v) {
+    return 'ダメージを反射し、クールタイムが$v%減少';
+  }
+
+  @override
+  String get skillElementTitle => '1匹目の昆虫の五行ボーナス';
+
+  @override
+  String get skillElementNone => '昆虫を装備すると、1匹目の五行に応じたボーナスが付きます';
+
+  @override
+  String skillElementFire(String s) {
+    return '$s秒間続くダメージ';
+  }
+
+  @override
+  String skillElementWater(String v) {
+    return '最大HPの$v%回復';
+  }
+
+  @override
+  String skillElementWood(String v) {
+    return '持続時間 +$v%';
+  }
+
+  @override
+  String skillElementWoodBurst(String v) {
+    return '威力 +$v%';
+  }
+
+  @override
+  String skillElementMetal(String s, String v) {
+    return '$s秒間与えるダメージ +$v%';
+  }
+
+  @override
+  String skillElementEarth(String s, String v) {
+    return '$s秒間受けるダメージ -$v%';
+  }
+
+  @override
+  String get skillTintTitle => '発動エフェクトの色';
+
+  @override
+  String get skillTintLocked => '最大レベルになると、余ったかけらで色を変えられます';
+
+  @override
+  String skillTintNote(String n) {
+    return '1色につきかけら$n個・見た目だけで強さは変わりません';
+  }
+
+  @override
+  String skillTintConfirm(String name, String n) {
+    return '$nameの色をかけら$n個で手に入れますか？';
+  }
+
+  @override
+  String get skillTintDefault => '基本';
+
+  @override
+  String get skillDetailOpen => '詳細';
+
+  @override
+  String get guideSkillGoal =>
+      'スキル詳細で目標スキルを決めると、ボス初撃破のかけらがすべてそのスキルに入ります。新しい難易度に行くほど高い等級を目標にできます。';
+
+  @override
+  String guideSkillFork(String h) {
+    return 'スキルがLv.5とLv.10になると、2つの道から1つを選びます。変更は無料ですが、有効になるまで$h時間かかります。';
+  }
+
+  @override
+  String guideSkillChain(String n) {
+    return '枠の順番も大切です。前の枠のスキルを使うと、すぐ後ろのスキルが一度強くなる連携が$n種類隠れています。ボスセットを別に組んでおくと、ボス戦で自動的に切り替わります。';
+  }
+
+  @override
+  String get guideSkillTiming =>
+      'スキルボタンが光っている時に押すとタイミングボーナスが付きます。1匹目の昆虫の五行に応じてアクティブスキルにおまけが付き、深淵では毎週2つのスキルが強くなります。';
+
+  @override
+  String get fairyHelper => 'お手伝い妖精';
+
+  @override
+  String get fairyIsHelper => 'お手伝い';
+
+  @override
+  String fairyHelperHint(String p) {
+    return '能力値は加わらず、スキルだけを$p%の威力で一緒に使います。';
+  }
+
+  @override
+  String fairyHelperLocked(String tier) {
+    return '$tierから';
+  }
+
+  @override
+  String get fairyHelperEmpty => 'お手伝いを選ぶ';
+
+  @override
+  String get fairyHelperSet => 'お手伝いにする';
+
+  @override
+  String get fairyHelperUnset => 'お手伝いをやめる';
+
+  @override
+  String get fairyErrand => 'おつかい';
+
+  @override
+  String get fairyErrandSend => 'おつかいに出す';
+
+  @override
+  String get fairyErrandGo => '出発';
+
+  @override
+  String fairyErrandHint(String n) {
+    return '休んでいる妖精$n体を送ると、おみやげを持って帰ります。全員が得意ならもっと持ってきます。';
+  }
+
+  @override
+  String get fairyErrandBack => '帰ってきたよ！';
+
+  @override
+  String get fairyErrandClaim => '受け取る';
+
+  @override
+  String fairyErrandGot(String items) {
+    return '受け取りました · $items';
+  }
+
+  @override
+  String fairyErrandPick(String n, String max) {
+    return '妖精 $n/$max';
+  }
+
+  @override
+  String get fairyErrandAuto => 'おまかせ';
+
+  @override
+  String get fairyErrandGood => '得意';
+
+  @override
+  String fairyErrandNeed(String n) {
+    return '休んでいる妖精が$n体必要です';
+  }
+
+  @override
+  String fairyErrandReward(String items) {
+    return 'もらえるもの · $items';
+  }
+
+  @override
+  String fairyErrandStone(String n) {
+    return 'ランダム属性石 ×$n';
+  }
+
+  @override
+  String fairyErrandAccel(String t, String n) {
+    return '$t加速器 ×$n';
+  }
+
+  @override
+  String fairyErrandDust(String n) {
+    return '妖精の粉 ×$n';
+  }
+
+  @override
+  String get fairyWish => '探す妖精';
+
+  @override
+  String get fairyWishNone => '決めない';
+
+  @override
+  String fairyWishHint(String p, String q) {
+    return '次に巣へ入れる卵から、選んだ妖精が$p%の確率で生まれます（決めない場合$q%）。残りは均等です。';
+  }
+
+  @override
+  String get fairyNextEgg => '次の卵';
+
+  @override
+  String get fairyNextAuto => '早く孵る卵から';
+
+  @override
+  String get fairyNextOff => '手で入れる';
+
+  @override
+  String get fairyNextNote => '伝説の卵は予約したときだけ自動で入ります。';
+
+  @override
+  String get fairyNextClear => '予約を解除';
+
+  @override
+  String get fairyNextPut => '予約する';
+
+  @override
+  String get fairyNestAuto => '次の卵を続けて孵す';
+
+  @override
+  String get fairyNewAuto => '初めての妖精なので、すぐに同行します！';
+
+  @override
+  String get fairyNewNow => '今の同行';
+
+  @override
+  String fairyBond(String n, String max) {
+    return 'きずな $n/$max';
+  }
+
+  @override
+  String fairyBondNext(String t) {
+    return 'あと$t一緒に狩ると次の段階';
+  }
+
+  @override
+  String get fairyBondFull => 'いちばんの仲良しです';
+
+  @override
+  String get fairyBondHint => '強さは変わりません。新しいセリフとしぐさが開き、最後には名前をつけられます。';
+
+  @override
+  String get fairyNameGive => '名前をつける';
+
+  @override
+  String fairyNameHint(String n) {
+    return '最大$n文字 · 空欄なら元の名前';
+  }
+
+  @override
+  String get fairyCastAuto => 'スキルを自動で使う';
+
+  @override
+  String get fairyCastAutoHint => 'オフにすると、狩り画面で妖精をタップしたときだけ使います';
+
+  @override
+  String fairyTapBonus(String x, String when) {
+    return '狩り中にタップで×$x · $when';
+  }
+
+  @override
+  String fairyWhenSelfHp(String v) {
+    return '自分の体力が$v%以下のとき';
+  }
+
+  @override
+  String get fairyWhenBig => '精鋭かボスと戦うとき';
+
+  @override
+  String get fairyWhenBoost => '連打で速くなっているとき';
+
+  @override
+  String get fairyWhenPets => '虫がすべて立っているとき';
+
+  @override
+  String get fairyErrLocked => 'まだ開いていません';
+
+  @override
+  String get fairyErrErrand => 'おつかい中の妖精です。帰ってきてからできます';
+
+  @override
+  String get fairyErrErrandBusy => 'すでにおつかいに出しています';
+
+  @override
+  String get fairyErrBadCount => '妖精の数を合わせて選んでください';
+
+  @override
+  String get notifFairyNestTitle => '妖精が生まれました！';
+
+  @override
+  String get notifFairyNestBody => '巣で新しい妖精が待っています。';
+
+  @override
+  String get notifFairyErrandTitle => '妖精たちが帰ってきました！';
+
+  @override
+  String get notifFairyErrandBody => 'おつかいのおみやげを受け取りましょう。';
+
+  @override
+  String guideFairyFun(String x, String n, String tier, String p, String w) {
+    return '狩り画面で妖精をタップすると、たまったスキルをすぐに使い、ちょうどよい瞬間なら威力が×$xになります。一緒に狩るほどきずなが深まり、新しいセリフが開きます。休んでいる妖精$n体はおつかいに出せ、$tierからはお手伝い妖精がスキルを$p%の威力で一緒に使います。探す妖精を決めると$w%の確率で生まれます。';
+  }
 }

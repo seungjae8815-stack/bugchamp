@@ -916,6 +916,19 @@ final _ceilingData = CeilingData.load();
 /// 스킬 수치를 쓸어보기 위한 것. [_skillConfig] 를 처음 읽기 **전에** 채워야 한다.
 final List<(String, String, num)> _skillOverrides = [];
 
+/// `--skill-level=N` — 날짜 곡선 대신 모든 스킬을 N 레벨로(스킬끼리 견주기).
+int? _skillLevel;
+
+/// `--forks=0|1` — 모든 갈림길에서 첫째(0)·둘째(1)를 고른 유저. 없으면 첫째.
+int _forkPick = 0;
+
+final SkillTuning _skillTune = SkillTuning(
+  forks: {
+    for (final d in _skillConfig?.skills ?? const <SkillDef>[])
+      for (final lv in d.forks.keys) d.forkKey(lv): _forkPick,
+  },
+);
+
 final SkillConfig? _skillConfig = () {
   final f = File('../app/assets/data/skills.json');
   if (!f.existsSync()) return null;
@@ -936,9 +949,17 @@ final SkillConfig? _skillConfig = () {
 final FairyConfig? _fairyConfig = () {
   final f = File('../app/assets/data/fairies.json');
   if (!f.existsSync()) return null;
-  return FairyConfig.fromJson(
-    jsonDecode(f.readAsStringSync()) as Map<String, dynamic>,
-  );
+  final j = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+  for (final e in _fairySet.entries) {
+    final [id, key] = e.key.split('.');
+    for (final k in j['kinds'] as List) {
+      if ((k as Map)['id'] != id) continue;
+      key == 'skill'
+          ? (k['skill'] as Map)['base'] = e.value
+          : (k['stats'] as Map)[key] = e.value;
+    }
+  }
+  return FairyConfig.fromJson(j);
 }();
 
 /// `--no-fairy` — 요정을 빼고 잰다(요정이 90일 표를 얼마나 당기는지 비교).
@@ -963,6 +984,12 @@ bool _noGuild = true;
 /// 기본 = 공격형(이그니스 + 보스 피해) — 90일 표에 가장 크게 작용하는 쪽(보수적 = 빠르게 잰다).
 String _fairyKind = 'ignis';
 String _fairySub = 'bossDamage';
+
+/// 도우미 요정 종류(`--fairy-helper=<id>|off`, 2026-12-28).
+String _fairyHelper = 'ignis';
+
+/// 기본 능력치·스킬 비중 쓸어보기(`--fairy-set=ignis.attack=1.3` · `--fairy-set=ignis.skill=0.8`).
+final Map<String, double> _fairySet = {};
 
 /// 시뮬 유저가 끼는 스킬 순서(balance_targets.json → skillLoadout).
 /// `--loadout=molting,pupa_guard,sap_drink` 로 바꿔 끼워 잴 수 있다(방어형 로드아웃 비교).
@@ -1874,24 +1901,28 @@ class _Player {
       equipped: equipped,
       petCount: 3,
       critBudget: config.critBudgetOther,
+      tune: _skillTune,
     );
     var atkSpeed = 1.0, attack = 1.0;
-    for (final id in equipped) {
+    for (final (i, id) in equipped.indexed) {
       final def = cfg.byId(id);
       if (def == null || !def.isActive) continue;
-      final cd = def.cooldown.inMilliseconds / 1000 * _skillCdMult;
+      final st = cfg.statAt(def, lv, _skillTune);
+      final cd = st.cooldown * _skillCdMult;
       if (cd <= 0) continue;
-      final v = def.valueAt(lv);
+      final chain = _chainGain(cfg, equipped, i, lv);
+      final v = st.value(extra: 1 + chain.power);
+      final dur = st.seconds * (1 + chain.duration);
       switch (def.effect) {
         case 'attackSpeed':
-          final up = (def.durationAt(lv) / cd).clamp(0.0, 1.0);
+          final up = (dur / cd).clamp(0.0, 1.0);
           atkSpeed *= 1 + (v - 1) * up;
         case 'burstDamage' || 'areaDamage':
           // 쿨마다 "값 초 분량" 한 방(skillBurstDamage) → 초당 피해 × (1 + 값/쿨).
           attack *= 1 + v / cd;
         case 'petPower':
           // 여왕의 부름 — 곤충 몫(_petShare)만 × 값. 캐릭터 몫은 그대로.
-          final up = (def.durationAt(lv) / cd).clamp(0.0, 1.0);
+          final up = (dur / cd).clamp(0.0, 1.0);
           attack *= 1 + _petShare * (v - 1) * up;
       }
     }
@@ -1941,6 +1972,27 @@ class _Player {
     );
   }
 
+  /// 스킬을 쓰는 요정들 — 동행(×1) + 도우미(보통 난이도부터, 능력치 없이 스킬만). 도우미는 한 등급 아래·레벨 1
+  /// 로 본다(가루는 동행에 다 쓰는 유저). 종류는 `--fairy-helper=`(기본 ignis · `off` 면 뺀다).
+  List<({Fairy f, double mult})> get _fairyCasters {
+    final cfg = _fairyConfig;
+    final f = _fairy;
+    if (cfg == null || f == null) return const [];
+    return [
+      (f: f, mult: 1.0),
+      if (_fairyHelper != 'off' && cfg.helperOpen(_tier) && f.grade.index > 0)
+        (
+          f: Fairy(
+            id: 'sim2',
+            kind: _fairyHelper,
+            grade: FairyGrade.values[f.grade.index - 1],
+            sub: f.sub,
+          ),
+          mult: cfg.helperSkillMult,
+        ),
+    ];
+  }
+
   CharacterStats _applyFairy(CharacterStats s, {required bool activeAvg}) {
     final cfg = _fairyConfig;
     final f = _fairy;
@@ -1950,14 +2002,15 @@ class _Player {
     // 곤충 몫(티타니아 등)은 곤충 피해에만 — 캐릭터 몫은 그대로(스킬 petPower 와 같은 규약).
     var attack = 1 + _petShare * (bonus['petShare'] ?? 0);
     var speed = 1.0;
-    final def = cfg.byId(f.kind);
-    if (activeAvg && def != null) {
+    for (final c in _fairyCasters) {
+      final def = cfg.byId(c.f.kind);
+      if (!activeAvg || def == null) continue;
       final sk = def.skill;
       final cd = sk.cooldown.inMilliseconds / 1000 * _skillCdMult;
       final up = cd <= 0
           ? 0.0
           : (sk.duration.inMilliseconds / 1000 / cd).clamp(0.0, 1.0);
-      final v = cfg.skillValue(f);
+      final v = cfg.skillValue(c.f) * c.mult;
       if (cd > 0) {
         switch (sk.effect) {
           case 'burstDamage':
@@ -2020,11 +2073,36 @@ class _Player {
     }
   }
 
+  /// 칸 순서 연계의 평균 몫 — 뒤 스킬 한 번마다 앞 스킬이 적어도 한 번 돌았을 비율(쿨 비)만큼.
+  ({double power, double duration}) _chainGain(
+    SkillConfig cfg,
+    List<String> equipped,
+    int i,
+    int lv,
+  ) {
+    final c = cfg.chainInto(equipped, i);
+    final from = c == null ? null : cfg.byId(c.from);
+    final to = c == null ? null : cfg.byId(c.to);
+    if (c == null || from == null || to == null) return (power: 0, duration: 0);
+    final a = cfg.statAt(from, lv, _skillTune).cooldown;
+    final b = cfg.statAt(to, lv, _skillTune).cooldown;
+    final rate = a <= 0 ? 0.0 : (b / a).clamp(0.0, 1.0);
+    return switch (c.effect) {
+      'power' => (power: c.value * rate, duration: 0),
+      'duration' => (power: 0, duration: c.value * rate),
+      // 보스 물기(2.5초)마다 한 대 — 방벽 지속 동안 막은 수.
+      'blocked' => (power: c.value * c.max * rate, duration: 0),
+      _ => (power: 0, duration: 0),
+    };
+  }
+
   /// 지금 끼고 있는 스킬 — 로드아웃 순서대로 열린 칸만큼, 채움만큼의 레벨. 없으면 null.
   ({List<String> equipped, Map<String, int> levels, int lv})? get _skillEquip {
     final cfg = _skillConfig;
     if (cfg == null) return null;
-    final lv = (skillFill * cfg.maxLevel).floor().clamp(0, cfg.maxLevel);
+    final lv =
+        _skillLevel ??
+        (skillFill * cfg.maxLevel).floor().clamp(0, cfg.maxLevel);
     if (lv <= 0) return null;
     final equipped = _skillLoadout.take(cfg.slotsFor(_tier)).toList();
     return (
@@ -2052,19 +2130,30 @@ class _Player {
         guard: null,
       );
     }
-    final r = skillRevive(cfg, levels: eq.levels, equipped: eq.equipped);
+    final r = skillRevive(
+      cfg,
+      levels: eq.levels,
+      equipped: eq.equipped,
+      tune: _skillTune,
+    );
     ({double duration, double cooldown})? guard;
     for (final id in eq.equipped) {
       final def = cfg.byId(id);
       if (def?.effect != 'invulnerable' || !def!.isActive) continue;
-      final cd = def.cooldown.inMilliseconds / 1000 * _skillCdMult;
-      final dur = def.durationAt(eq.levels[id] ?? eq.lv);
+      final st = cfg.statAt(def, eq.levels[id] ?? eq.lv, _skillTune);
+      final cd = st.cooldown * _skillCdMult;
+      final dur = st.seconds;
       if (cd > 0 && dur > 0) guard = (duration: dur, cooldown: cd);
     }
     return (
       healMult:
           researchKillHealMult(_research) *
-          skillKillHealMult(cfg, levels: eq.levels, equipped: eq.equipped),
+          skillKillHealMult(
+            cfg,
+            levels: eq.levels,
+            equipped: eq.equipped,
+            tune: _skillTune,
+          ),
       revive: r == null
           ? null
           : (
@@ -2114,12 +2203,14 @@ class _Player {
     final cfg = _skillConfig;
     final eq = _skillEquip;
     if (cfg == null || eq == null || sec <= 0) return dmg;
-    for (final id in eq.equipped) {
+    for (final (i, id) in eq.equipped.indexed) {
       final def = cfg.byId(id);
       if (def == null || !def.isActive) continue;
-      final cd = def.cooldown.inMilliseconds / 1000 * _skillCdMult;
-      final dur = def.durationAt(eq.lv);
-      final v = def.valueAt(eq.lv);
+      final sk = cfg.statAt(def, eq.lv, _skillTune);
+      final chain = _chainGain(cfg, eq.equipped, i, eq.lv);
+      final cd = sk.cooldown * _skillCdMult;
+      final dur = sk.seconds * (1 + chain.duration);
+      final v = sk.value(boss: true, extra: 1 + chain.power);
       // 0 초에 첫 발, 그 뒤 쿨마다.
       for (var t = 0.0; t < sec; t += cd <= 0 ? sec : cd) {
         switch (def.effect) {
@@ -2143,14 +2234,27 @@ class _Player {
 
   /// 보스전 [sec] 초 동안 요정 스킬이 더하는 피해 — 스킬 액티브와 같은 규약(시작 때 준비됨, 쿨마다).
   double _fairyBossExtra(CharacterStats st, double hit, double sec) {
+    var sum = 0.0;
+    for (final c in _fairyCasters) {
+      sum += _fairyCastExtra(c.f, c.mult, st, hit, sec);
+    }
+    return sum;
+  }
+
+  double _fairyCastExtra(
+    Fairy f,
+    double mult,
+    CharacterStats st,
+    double hit,
+    double sec,
+  ) {
     final cfg = _fairyConfig;
-    final f = _fairy;
-    final def = f == null ? null : cfg?.byId(f.kind);
-    if (cfg == null || f == null || def == null || sec <= 0) return 0;
+    final def = cfg?.byId(f.kind);
+    if (cfg == null || def == null || sec <= 0) return 0;
     final sk = def.skill;
     final cd = sk.cooldown.inMilliseconds / 1000 * _skillCdMult;
     final dur = sk.duration.inMilliseconds / 1000;
-    final v = cfg.skillValue(f);
+    final v = cfg.skillValue(f) * mult;
     var extra = 0.0;
     for (var t = 0.0; t < sec; t += cd <= 0 ? sec : cd) {
       switch (sk.effect) {
@@ -3525,6 +3629,15 @@ _Opts _parseArgs(List<String> args) {
       _fairyKind = fk.group(1)!;
       continue;
     }
+    if (a.startsWith('--fairy-helper=')) {
+      _fairyHelper = a.substring(15);
+      continue;
+    }
+    final fx = RegExp(r'^--fairy-set=(\w+\.\w+)=(.+)$').firstMatch(a);
+    if (fx != null) {
+      _fairySet[fx.group(1)!] = double.parse(fx.group(2)!);
+      continue;
+    }
     final fs = RegExp(r'^--fairy-sub=(.+)$').firstMatch(a);
     if (fs != null) {
       _fairySub = fs.group(1)!;
@@ -3535,6 +3648,10 @@ _Opts _parseArgs(List<String> args) {
       _skillLoadout = lo.group(1)!.split(',').map((e) => e.trim()).toList();
       continue;
     }
+    final sl = RegExp(r'^--skill-level=(\d+)$').firstMatch(a);
+    if (sl != null) _skillLevel = int.parse(sl.group(1)!);
+    final fp = RegExp(r'^--forks=([01])$').firstMatch(a);
+    if (fp != null) _forkPick = int.parse(fp.group(1)!);
     final sk = RegExp(r'^--skill=([a-z_]+)\.([A-Za-z]+)=(.+)$').firstMatch(a);
     if (sk != null) {
       _skillOverrides.add((
@@ -3673,6 +3790,8 @@ _Opts _parseArgs(List<String> args) {
       mult = double.parse(m.group(2)!);
       continue;
     }
+    // 스킬 손잡이는 main 이 따로 읽는다.
+    if (m.group(1) == 'skill-level' || m.group(1) == 'forks') continue;
     if (m.group(1) == 'worlds') {
       worlds = int.parse(m.group(2)!);
       continue;

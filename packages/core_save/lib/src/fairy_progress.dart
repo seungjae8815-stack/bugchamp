@@ -148,7 +148,7 @@ FairyOp placeFairyEgg(
   }
   final egg = s.eggs[idx];
   // 순서 고정(종류 → 부가 → 기본 개체값 → 부가 개체값) — 바꾸면 같은 seed 의 결과가 달라진다.
-  final kind = cfg.rollKind(rng);
+  final kind = cfg.rollKind(rng, wish: s.wishKind);
   final sub = cfg.rollSub(rng, stoneSub: stoneSub);
   final baseRoll = cfg.rollQuality(rng);
   final subRoll = cfg.rollQuality(rng);
@@ -156,6 +156,7 @@ FairyOp placeFairyEgg(
     s.copyWith(
       eggs: [...s.eggs]..removeAt(idx),
       stones: stones,
+      clearNext: s.nextEggId == egg.id,
       nest: FairyNest(
         eggId: egg.id,
         grade: egg.grade,
@@ -189,8 +190,193 @@ FairyOp collectFairyNest(FairyState s, {required DateTime now}) {
       clearNest: true,
       seq: seq,
       dex: _dexWith(s.dex, f),
+      // 첫 요정은 저절로 동행한다(2026-12-28 — 깨 놓고 데리고 다니지 않는 유저가 많았다).
+      companionId: s.fairies.isEmpty ? f.id : null,
     ),
     extra: {'fairy': f},
+  );
+}
+
+/// 빈 둥지에 다음 알을 이어 넣는다(2026-12-28 사장님 확정). 넣을 것이 없으면 [s] 그대로.
+///
+/// 순서: 예약한 알(속성석과 함께) → 깨는 시간이 짧은 알. **전설 알은 예약했을 때만** 넣는다 — 속성석을 쓸 만한
+/// 알이 돌 없이 들어가 버리지 않게. 예약에 적힌 속성석이 그사이 없어졌으면 그 알을 돌 없이 넣지 않고 예약만 푼다.
+FairyState autoPlaceFairyEgg(
+  FairyState s,
+  FairyConfig cfg,
+  math.Random Function() rng, {
+  required DateTime now,
+}) {
+  final want = s.nextEggId;
+  if (want != null && !s.eggs.any((e) => e.id == want) ||
+      want != null &&
+          s.nextStone != null &&
+          (s.stones[s.nextStone] ?? 0) <= 0) {
+    s = s.copyWith(clearNext: true);
+  }
+  if (s.nest != null || s.nestManual || s.eggs.isEmpty) return s;
+  final reserved = s.nextEggId;
+  String? pick = reserved;
+  if (pick == null) {
+    final cands = [
+      for (final e in s.eggs)
+        if (e.grade.index < FairyGrade.legendary.index) e,
+    ];
+    if (cands.isEmpty) return s;
+    pick = cands
+        .reduce(
+          (a, b) =>
+              cfg.hatchDuration(b.grade) < cfg.hatchDuration(a.grade) ? b : a,
+        )
+        .id;
+  }
+  final op = placeFairyEgg(
+    s,
+    cfg,
+    rng(),
+    eggId: pick,
+    now: now,
+    stoneSub: reserved == null ? null : s.nextStone,
+  );
+  return op.state ?? s;
+}
+
+/// 다음에 넣을 알을 예약한다([stoneSub] = 함께 쓸 속성석). [eggId] 가 null 이면 예약을 푼다.
+FairyOp reserveFairyEgg(FairyState s, String? eggId, {String? stoneSub}) {
+  final clean = s.copyWith(clearNext: true);
+  if (eggId == null) return FairyOp.ok(clean);
+  if (!s.eggs.any((e) => e.id == eggId)) return const FairyOp.fail('no_egg');
+  if (stoneSub != null && (s.stones[stoneSub] ?? 0) <= 0) {
+    return const FairyOp.fail('no_stone');
+  }
+  return FairyOp.ok(clean.copyWith(nextEggId: eggId, nextStone: stoneSub));
+}
+
+/// 찾는 요정 종류(null = 없음).
+FairyOp setFairyWish(FairyState s, FairyConfig cfg, String? kind) {
+  if (kind == null) return FairyOp.ok(s.copyWith(clearWish: true));
+  if (cfg.byId(kind) == null) return const FairyOp.fail('no_fairy');
+  return FairyOp.ok(s.copyWith(wishKind: kind));
+}
+
+/// 도우미 요정(null = 비움). 동행 요정을 도우미로 고르면 둘이 자리를 바꾼다.
+FairyOp setFairyHelper(
+  FairyState s,
+  FairyConfig cfg,
+  String? id, {
+  required int topTier,
+}) {
+  if (id == null) return FairyOp.ok(s.copyWith(clearHelper: true));
+  if (!cfg.helperOpen(topTier)) return const FairyOp.fail('locked');
+  if (s.fairyById(id) == null) return const FairyOp.fail('no_fairy');
+  if (s.errand?.fairyIds.contains(id) ?? false) {
+    return const FairyOp.fail('errand');
+  }
+  if (id != s.companionId) return FairyOp.ok(s.copyWith(helperId: id));
+  final swap = s.helperId;
+  return FairyOp.ok(
+    s.copyWith(helperId: id, companionId: swap, clearCompanion: swap == null),
+  );
+}
+
+/// 심부름을 보낸다 — 맡은 일이 없는 요정 [FairyConfig.errandTeam] 마리.
+FairyOp sendFairyErrand(
+  FairyState s,
+  FairyConfig cfg, {
+  required String errandId,
+  required List<String> fairyIds,
+  required DateTime now,
+}) {
+  if (s.errand != null) return const FairyOp.fail('errand_busy');
+  final d = cfg.errandById(errandId);
+  if (d == null) return const FairyOp.fail('off');
+  if (fairyIds.length != cfg.errandTeam ||
+      fairyIds.toSet().length != fairyIds.length) {
+    return const FairyOp.fail('bad_count');
+  }
+  for (final id in fairyIds) {
+    if (s.fairyById(id) == null) return const FairyOp.fail('no_fairy');
+    if (s.isBusy(id) || s.reroll?.fairyId == id) {
+      return const FairyOp.fail('companion');
+    }
+  }
+  return FairyOp.ok(
+    s.copyWith(
+      errand: FairyErrand(
+        id: errandId,
+        fairyIds: List.unmodifiable(fairyIds),
+        endsAt: now.toUtc().add(Duration(hours: d.hours)),
+      ),
+    ),
+  );
+}
+
+/// 심부름 보상을 받는다. 결과 `extra['dust']`·`['stones']`(부가 → 개수)·`['accels']`(id → 개수).
+///
+/// 어떤 속성석인지는 끝나는 시각으로 정해진다 — 받기 전에 껐다 켜도 바뀌지 않는다.
+/// ⚠️ 서버는 이 보상을 업로드 여유(가루 500 · 속성석+가속기 10) 안에서 인정한다 — 보상을 키우면 함께 본다.
+FairyOp claimFairyErrand(
+  FairyState s,
+  FairyConfig cfg, {
+  required DateTime now,
+}) {
+  final e = s.errand;
+  if (e == null) return const FairyOp.fail('nest_empty');
+  if (now.toUtc().isBefore(e.endsAt)) return const FairyOp.fail('not_ready');
+  final d = cfg.errandById(e.id);
+  if (d == null) return FairyOp.ok(s.copyWith(clearErrand: true));
+  final r = cfg.errandReward(d, [
+    for (final id in e.fairyIds) ?s.fairyById(id),
+  ]);
+  final rng = math.Random(e.endsAt.millisecondsSinceEpoch ~/ 1000);
+  final subs = cfg.subWeight.keys.toList();
+  final stones = <String, int>{};
+  for (var i = 0; i < r.stones && subs.isNotEmpty; i++) {
+    final k = subs[rng.nextInt(subs.length)];
+    stones[k] = (stones[k] ?? 0) + 1;
+  }
+  final accels = <String, int>{
+    if (r.accels > 0 && d.accelId != null) d.accelId!: r.accels,
+  };
+  return FairyOp.ok(
+    grantFairyItems(
+      s.copyWith(clearErrand: true),
+      stones: stones,
+      accelerators: accels,
+      dust: r.dust,
+    ),
+    extra: {'dust': r.dust, 'stones': stones, 'accels': accels},
+  );
+}
+
+/// 같이 사냥한 1분 — 동행·도우미의 유대가 1 오른다(끝까지 찼으면 그대로).
+FairyState addFairyBond(FairyState s, FairyConfig cfg) {
+  if (cfg.bondMinutes.isEmpty) return s;
+  final max = cfg.bondMinutes.last;
+  bool grows(Fairy f) =>
+      (f.id == s.companionId || f.id == s.helperId) && f.bond < max;
+  if (!s.fairies.any(grows)) return s;
+  return s.copyWith(
+    fairies: [
+      for (final f in s.fairies) grows(f) ? f.copyWith(bond: f.bond + 1) : f,
+    ],
+  );
+}
+
+/// 이름 짓기 — 유대가 끝까지 찬 요정만. 빈 이름이면 지운다.
+FairyOp nameFairy(FairyState s, FairyConfig cfg, String id, String name) {
+  final f = s.fairyById(id);
+  if (f == null) return const FairyOp.fail('no_fairy');
+  if (cfg.bondMax == 0 || cfg.bondLevel(f.bond) < cfg.bondMax) {
+    return const FairyOp.fail('locked');
+  }
+  return FairyOp.ok(
+    s.copyWith(
+      fairies: [
+        for (final x in s.fairies)
+          x.id == id ? x.copyWith(name: fairyNameOf(name)) : x,
+      ],
+    ),
   );
 }
 
@@ -280,10 +466,17 @@ FairyState grantFairyItems(
   );
 }
 
-/// 자동 합성 재료로 쓸 수 있나 — 동행 중·레벨 2 이상(투자한 요정)은 빠진다
+/// 이만큼(분) 같이 사냥한 요정은 재료로 쓰지 않는다 — 정든 요정이 조용히 사라지지 않게.
+const int kFairyBondKeep = 120;
+
+/// 자동 합성 재료로 쓸 수 있나 — 동행·도우미·심부름 중 · 레벨 2 이상 · 정들었거나 이름을 지은 요정은 빠진다
 /// (곤충 자동 합성과 같은 원칙: 투자한 개체가 조용히 사라지면 클레임).
 bool fairyIsFodder(FairyState s, Fairy f) =>
-    f.id != s.companionId && f.level <= 1 && f.id != s.reroll?.fairyId;
+    !s.isBusy(f.id) &&
+    f.level <= 1 &&
+    f.bond < kFairyBondKeep &&
+    f.name.isEmpty &&
+    f.id != s.reroll?.fairyId;
 
 /// 같은 종류·같은 등급 [FairyConfig.mergeCountOf] 마리 → 한 등급 위 1마리(등급 오름은 확정).
 /// 마릿수는 재료 등급마다 다를 수 있다(2026-10-04: 영웅 → 전설만 4마리).
@@ -307,7 +500,7 @@ FairyOp mergeFairies(
   for (final id in ids) {
     final f = s.fairyById(id);
     if (f == null) return const FairyOp.fail('no_fairy');
-    if (f.id == s.companionId) return const FairyOp.fail('companion');
+    if (s.isBusy(f.id)) return const FairyOp.fail('companion');
     picked.add(f);
   }
   final first = picked.first;
@@ -592,15 +785,8 @@ FairyOp chooseFairyReroll(FairyState s, {required bool accept}) {
   if (r == null) return const FairyOp.fail('no_reroll');
   final f = s.fairyById(r.fairyId);
   if (!accept || f == null) return FairyOp.ok(s.copyWith(clearReroll: true));
-  final made = Fairy(
-    id: f.id,
-    kind: f.kind,
-    grade: f.grade,
-    sub: r.sub,
-    baseRoll: r.baseRoll,
-    subRoll: r.subRoll,
-    level: f.level,
-  );
+  // copyWith 로 — 새로 만들던 시절 모아 둔 양분이 재굴림을 받는 순간 사라졌다(2026-12-28).
+  final made = f.copyWith(sub: r.sub, baseRoll: r.baseRoll, subRoll: r.subRoll);
   return FairyOp.ok(
     s.copyWith(
       fairies: [for (final x in s.fairies) x.id == f.id ? made : x],
@@ -650,18 +836,25 @@ FairyOp levelUpFairyMax(FairyState s, FairyConfig cfg, String id) {
   );
 }
 
-/// 동행 요정을 정한다. null 이면 해제.
+/// 동행 요정을 정한다. null 이면 해제. 도우미를 고르면 둘이 자리를 바꾼다.
 FairyOp setFairyCompanion(FairyState s, String? id) {
   if (id == null) return FairyOp.ok(s.copyWith(clearCompanion: true));
   if (s.fairyById(id) == null) return const FairyOp.fail('no_fairy');
-  return FairyOp.ok(s.copyWith(companionId: id));
+  if (s.errand?.fairyIds.contains(id) ?? false) {
+    return const FairyOp.fail('errand');
+  }
+  if (id != s.helperId) return FairyOp.ok(s.copyWith(companionId: id));
+  final swap = s.companionId;
+  return FairyOp.ok(
+    s.copyWith(companionId: id, helperId: swap, clearHelper: swap == null),
+  );
 }
 
 /// 분해 → 요정 가루(등급 가루 + 쓴 레벨업 가루 환급). ❌ 젤리 없음.
 FairyOp releaseFairy(FairyState s, FairyConfig cfg, String id) {
   final f = s.fairyById(id);
   if (f == null) return const FairyOp.fail('no_fairy');
-  if (f.id == s.companionId) return const FairyOp.fail('companion');
+  if (s.isBusy(f.id)) return const FairyOp.fail('companion');
   final got = (cfg.releaseDust[f.grade] ?? 0) + _refund(cfg, [f]);
   return FairyOp.ok(
     s.copyWith(
@@ -691,7 +884,7 @@ FairyOp releaseFairiesBulk(
   if (fIds.length != fairyIds.length || eIds.length != eggIds.length) {
     return const FairyOp.fail('bad_count');
   }
-  if (s.companionId != null && fIds.contains(s.companionId)) {
+  if (fIds.any(s.isBusy)) {
     return const FairyOp.fail('companion');
   }
   var got = 0;
@@ -812,7 +1005,7 @@ int fairyStateValue(FairyState s) =>
 ///
 /// - 레벨은 등급 상한까지.
 /// - 요정함 상한([FairyConfig.boxCap] + 산 알 여유)을 넘으면 알부터, 그다음 **등급 → 레벨 → 품질이 낮은 요정부터**
-///   가루로 바꾼다(분해와 같은 가루 + 레벨업 환급, 동행 요정은 남긴다). 품질만 보던 시절엔 품질 낮은
+///   가루로 바꾼다(분해와 같은 가루 + 레벨업 환급, 동행·도우미·심부름 중인 요정은 남긴다). 품질만 보던 시절엔 품질 낮은
 ///   신화 50레벨이 일반보다 먼저 사라질 수 있었다(2026-10-01 점검). 세이브 크기 방어선(§2.1).
 FairyState enforceFairyRules(FairyState s, FairyConfig cfg) {
   // 젤리로 늘린 칸은 설정 최대치까지만(서버 업로드도 이 함수로 자른다 — 채집함 상한과 같다).
@@ -839,7 +1032,7 @@ FairyState enforceFairyRules(FairyState s, FairyConfig cfg) {
     final order =
         [
           for (final f in fairies)
-            if (f.id != s.companionId) f,
+            if (!s.isBusy(f.id)) f,
         ]..sort((a, b) {
           final g = a.grade.index.compareTo(b.grade.index);
           if (g != 0) return g;

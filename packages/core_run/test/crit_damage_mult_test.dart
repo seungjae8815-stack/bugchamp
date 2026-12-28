@@ -105,7 +105,8 @@ void main() {
   test('요정 치명 피해는 곱 · 비중은 강화 치명 피해 10 기준으로 ÷10', () {
     final s = applyFairyStats(stats(critDamage: 10), const {'critDamage': 0.1});
     expect(s.critDamage, closeTo(11, 1e-9));
-    // 볼테아 신화 50레벨 최고 개체값: 예전 비중 4 → 가산 약 +1.01, 지금 0.4 → ×1.10(강화 10 에서 같은 값).
+    // 볼테아 신화 50레벨 최고 개체값: 예전 비중 4 → 가산 약 +1.01, 0.4 → ×1.10(강화 10 에서 같은 값).
+    // 2026-12-28 공격형 요정을 올리면서 0.6.
     const f = Fairy(
       id: 't',
       kind: 'voltea',
@@ -116,7 +117,7 @@ void main() {
       subRoll: 0,
     );
     final v = fairies.mainBonus(f)['critDamage']!;
-    expect(v, closeTo(0.101, 0.002));
+    expect(v, closeTo(0.152, 0.002));
     expect(10 * (1 + v), closeTo(10 + v * 10, 1e-9));
     expect(fairies.subWeight['critDamage'], closeTo(0.15, 1e-12));
   });

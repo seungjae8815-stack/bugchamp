@@ -7,8 +7,8 @@
 
   "maxLevel": 10,
 
-  "_shardComment": "해금 = 그 스킬 조각 unlockShards 개(자동으로 레벨 1). 레벨 L → L+1 수련에 드는 조각 = levelShardsBase[등급] × levelShardsGrowth^(L-1). 모자란 조각은 그 등급의 만능 조각으로 1:1 메운다.",
-  "unlockShards": 100,
+  "_shardComment": "해금 = 그 스킬 조각 unlockShardsByGrade[등급] 개(자동으로 레벨 1 · 2026-12-28 일반 30·희귀 60, 예전엔 모두 100 — 쉬움 유저 282명 중 스킬 2개 이상이 0명이었다). 레벨 L → L+1 수련에 드는 조각 = levelShardsBase[등급] × levelShardsGrowth^(L-1). 모자란 조각은 그 등급의 만능 조각으로 1:1 메운다.",
+  "unlockShardsByGrade": { "common": 30, "rare": 60, "epic": 100, "legendary": 100 },
   "levelShardsBase": { "common": 20, "rare": 20, "epic": 20, "legendary": 20 },
   "levelShardsGrowth": 1.2,
 
@@ -48,134 +48,321 @@
   "sweepJellyCost": 10,
   "sweepMaxPerDay": 10,
 
-  "_activeComment": "액티브(홈 스킬 바, 2026-09-15 확정): 자동발동은 효율 벌칙 없음(100%). 직접 누를 이유 = timing 보너스 — 자동은 쿨이 차면 바로 써서 못 받는다. burstDamage·areaDamage = **지금 초당 피해 × 값(초)** 즉시 피해(skillBurstDamage — 예전 `공격력 × 값` 은 공속·치명이 자랄수록 묽어졌다) · attackSpeed·materialFind·petPower = duration 초 동안 × 값 · invulnerable = duration 초 동안 피해 무효. 회심의 일격 timing: 보스 체력 bossHpBelow 이하에서 누르면 × mult. 번데기 방벽 timing: 물기 window 초 전 안에 누르면 막은 물기마다 공격력 × reflectAttackMult 반사 + 쿨타임 cooldownRefund 만큼 환급. 쿨타임·지속은 전투 화면 세션에만 있다(세이브 X) — 재화를 주는 액티브가 없어 껐다 켜기로 얻는 게 없다.",
-  "_bossBalanceComment": "보스 관문 기여(2026-09-22 사장님 확정): 스킬 한 칸이 잡을 수 있는 보스 체력을 몇 % 넓히나 = 희귀 약 15% · 영웅 약 25% · 전설 약 40%(중간 레벨). 보스전은 10초 안팎이라 지속 10초 버프는 싸움 내내 켜져 있다 — 방벽 8초·질풍 10초·탈피 50% 가 전설 이상(60~130%)이던 이유. 수치를 바꾸면 balance_sim --tiers=4 의 \"스킬 한 칸의 보스 관문 기여\" 표를 보고, 전체 세기가 바뀌면 --fit-tiers 로 zoneTiers 를 다시 뽑는다.",
+  "_activeComment": "액티브(홈 스킬 바, 2026-09-15 확정): 자동발동은 효율 벌칙 없음(100%). 직접 누를 이유 = timing 보너스 — 자동은 쿨이 차면 바로 써서 못 받는다. burstDamage·areaDamage = **지금 초당 피해 × 값(초)** 즉시 피해(skillBurstDamage — 예전 `공격력 × 값` 은 공속·치명이 자랄수록 묽어졌다) · attackSpeed·materialFind·petPower = duration 초 동안 × 값 · invulnerable = duration 초 동안 피해 무효. timing(2026-12-28 액티브 6종 모두)은 조건(bossHpBelow·elite·eliteHpBelow·fresh·petsUp·window) + 보너스(mult·durationMult·reflectAttackMult·cooldownRefund). 좋은 순간에는 버튼이 반짝인다. 쿨타임·지속은 전투 화면 세션에만 있다(세이브 X) — 재화를 주는 액티브가 없어 껐다 켜기로 얻는 게 없다.",
+  "_bossBalanceComment": "보스 관문 기여(2026-09-22 사장님 확정): 스킬 한 칸이 잡을 수 있는 보스 체력을 몇 % 넓히나 = 희귀 약 15% · 영웅 약 25% · 전설 약 40%(중간 레벨). 보스전은 10초 안팎이라 지속 10초 버프는 싸움 내내 켜져 있다 — 방벽 8초·질풍 10초·탈피 50% 가 전설 이상(60~130%)이던 이유. 수치를 바꾸면 balance_sim --tiers=4 의 \"스킬 한 칸의 보스 관문 기여\" 표를 보고, 전체 세기가 바뀌면 --fit-tiers 로 zoneTiers 를 다시 뽑는다. 2026-12-28 액티브를 이 폭으로 되돌렸다(난이도마다 갈린다 — 회심 41~70 · 방벽 24~72%).",
   "_effectComment": "패시브 효과 키: materialFind·bugFind·bossDamage(**곱** — 보스 피해 ×(1+값), skillBossDamageMult · 가산이면 강화로 11배까지 자라는 보스 피해에 묽어진다) · perPetAttack(장착 펫 1마리당 공격 +) · killHeal(처치 회복 ×(1+값)) · revive(패배 시 최대 체력 값 비율로 부활, cooldown 초). 액티브 효과는 홈 스킬 바(5단계)에서 붙는다.",
-  "_guardComment": "번데기 방벽 durationPerLevel 0.25(2026-10-10 실기 지적): 효과가 켜짐 여부라 perLevel 이 0 이었고, 수련해도 무적 4초·쿨 120초가 그대로라 레벨이 의미가 없었다. 무적 시간이 레벨마다 0.25초 → Lv10 6.25초(+56%, 회심의 일격 +64% · 탈피 +77% 와 비슷한 폭). 1레벨은 그대로 4초라 아무도 약해지지 않는다. 기본 로드아웃(balance_targets)에는 없어 90일 표는 안 움직인다 — 보스 관문 기여는 balance_sim --loadout 으로 본다.",
+  "_guardComment": "번데기 방벽은 켜짐 여부라 레벨은 지속 시간으로 자란다(durationPerLevel 0.5). 2026-12-28 지속·쿨타임을 다시 맞췄다 — 보스 관문 기여는 balance_sim --loadout 으로 본다.",
+  "_funComment": "스킬 재미 요소 8종(2026-12-28 사장님 확정, CLAUDE.md §2.8). 규칙은 core_run skill_tuning.dart · core_save skill_progress.dart. ⚠️ 온라인 사냥에만 — 결투·대회·방치 정산에는 없다.",
+
+  "_goalComment": "목표 스킬: 고른 스킬로 보스 첫 처치 조각(bossFirstKillShards, 심연 10층 첫 도달 포함)이 들어간다. goalMaxGradeByTier[처음 가 본 최고 난이도] = 고를 수 있는 가장 높은 등급.",
+  "goalMaxGradeByTier": ["rare", "epic", "legendary", "legendary"],
+
+  "_forkComment": "갈림길: 스킬 레벨 5·10 에서 둘 중 하나(skills[].forks). 첫 선택은 바로, 다시 고르기는 무료 + forkRepickHours 시간 대기(그동안 그 갈림길 효과 없음). mods 키는 kSkillForkMods, stats 는 패시브에 함께 붙는 능력치(UpgradeKind 키). 두 쪽은 어느 하나가 늘 정답이 되지 않게 비슷한 폭으로.",
+  "forkRepickHours": 4,
+  "forkTypes": {
+    "long": {"ko": "지속형", "en": "Lasting", "ja": "持続型"},
+    "strong": {"ko": "강화형", "en": "Potent", "ja": "強化型"},
+    "rapid": {"ko": "연타형", "en": "Rapid", "ja": "連発型"},
+    "focus": {"ko": "집중형", "en": "Focused", "ja": "集中型"},
+    "boss": {"ko": "마무리형", "en": "Finisher", "ja": "とどめ型"},
+    "hunt": {"ko": "사냥형", "en": "Hunter", "ja": "狩り型"},
+    "few": {"ko": "정예형", "en": "Elite", "ja": "精鋭型"},
+    "reflect": {"ko": "반사형", "en": "Thorned", "ja": "反射型"},
+    "guardian": {"ko": "수호형", "en": "Guardian", "ja": "守護型"},
+    "merchant": {"ko": "상인형", "en": "Merchant", "ja": "商人型"},
+    "scholar": {"ko": "학자형", "en": "Scholar", "ja": "学者型"},
+    "gatherer": {"ko": "채집형", "en": "Gatherer", "ja": "採集型"},
+    "sharp": {"ko": "예리형", "en": "Keen", "ja": "鋭利型"},
+    "sturdy": {"ko": "튼튼형", "en": "Sturdy", "ja": "頑丈型"},
+    "armor": {"ko": "갑옷형", "en": "Armored", "ja": "甲殻型"}
+  },
+
+  "_chainComment": "칸 순서 연계: 앞 칸(from)을 쓴 뒤 바로 뒤 칸(to)을 쓰면 한 번 강해진다(자동 발동에서도). power 위력 +값 · duration 지속 +값 · blocked 방벽이 막은 한 대마다 위력 +값(최대 max) · materialKill 이 스킬로 잡으면 그 몬스터 재료 ×(1+값).",
+  "chains": [
+    {"from": "gale_hunt", "to": "crit_strike", "effect": "power", "value": 0.5},
+    {"from": "pupa_guard", "to": "crit_strike", "effect": "blocked", "value": 0.25, "max": 3},
+    {"from": "lure_sap", "to": "net_sweep", "effect": "materialKill", "value": 2},
+    {"from": "queen_call", "to": "gale_hunt", "effect": "duration", "value": 0.5},
+    {"from": "gale_hunt", "to": "queen_call", "effect": "duration", "value": 0.4},
+    {"from": "crit_strike", "to": "pupa_guard", "effect": "duration", "value": 0.4},
+    {"from": "net_sweep", "to": "lure_sap", "effect": "duration", "value": 0.5},
+    {"from": "net_sweep", "to": "gale_hunt", "effect": "power", "value": 0.4}
+  ],
+
+  "_elementComment": "첫 번째 장착 곤충의 오행 덤(액티브를 쓸 때): 화 seconds 초 동안 값(초 분량) 피해 · 수 최대 체력 값 회복 · 목 지속 +값(지속이 없는 스킬은 위력 +burst) · 금 seconds 초 동안 주는 피해 +값 · 토 seconds 초 동안 받는 피해 −값.",
+  "elements": {
+    "fire": {"value": 0.8, "seconds": 4},
+    "water": {"value": 0.08},
+    "wood": {"value": 0.2, "burst": 0.1},
+    "metal": {"value": 0.08, "seconds": 6},
+    "earth": {"value": 0.15, "seconds": 6}
+  },
+
+  "_abyssWeeklyComment": "심연 이번 주 스킬: 매주(결투 시즌 주) 액티브 하나 · 패시브 하나가 심연 안에서만 위력 × power(방벽은 지속). 두 목록 길이는 서로소여야 짝이 고루 돈다.",
+  "abyssWeekly": {
+    "power": 1.5,
+    "actives": ["gale_hunt", "crit_strike", "queen_call", "net_sweep", "pupa_guard"],
+    "passives": ["tenacity", "sap_drink", "swarm", "molting"]
+  },
+
+  "_tintComment": "효과 색: 만렙 스킬의 남는 조각 tintShards 개(그 등급 만능 포함)로 발동 효과 색을 산다. 보이는 것만 바뀐다. scale = 효과 크기.",
+  "tintShards": 60,
+  "tints": [
+    {"id": "ember", "name": {"ko": "불씨", "en": "Ember", "ja": "火の粉"}, "color": "FF7043", "scale": 1.1},
+    {"id": "frost", "name": {"ko": "서리", "en": "Frost", "ja": "霜"}, "color": "4FC3F7", "scale": 1.1},
+    {"id": "leaf", "name": {"ko": "새잎", "en": "Leaf", "ja": "若葉"}, "color": "9CCC65", "scale": 1.1},
+    {"id": "violet", "name": {"ko": "밤안개", "en": "Dusk", "ja": "夜霧"}, "color": "CE93D8", "scale": 1.2},
+    {"id": "gold", "name": {"ko": "황금", "en": "Golden", "ja": "黄金"}, "color": "FFD54F", "scale": 1.35}
+  ],
+
   "skills": [
     {
       "id": "lure_sap",
       "kind": "active",
       "grade": "common",
-      "name": { "ko": "유인 수액", "en": "Luring Sap", "ja": "誘引樹液" },
+      "name": {"ko": "유인 수액", "en": "Luring Sap", "ja": "誘引樹液"},
       "effect": "materialFind",
       "base": 3.0,
       "perLevel": 0.2,
-      "cooldown": 120,
-      "duration": 20
+      "cooldown": 90,
+      "duration": 20,
+      "timing": {"eliteHpBelow": 0.4, "durationMult": 1.5},
+      "forks": {
+        "5": [
+          {"type": "long", "mods": {"duration": 1.5}},
+          {"type": "strong", "mods": {"power": 1.4}}
+        ],
+        "10": [
+          {"type": "rapid", "mods": {"cooldown": 0.7}},
+          {"type": "focus", "mods": {"timing": 2.0}}
+        ]
+      }
     },
     {
       "id": "gatherer_hand",
       "kind": "passive",
       "grade": "common",
-      "name": { "ko": "채집가의 손", "en": "Gatherer's Hand", "ja": "採集者の手" },
+      "name": {"ko": "채집가의 손", "en": "Gatherer's Hand", "ja": "採集者の手"},
       "effect": "materialFind",
       "base": 0.1,
-      "perLevel": 0.02
+      "perLevel": 0.02,
+      "forks": {
+        "5": [
+          {"type": "strong", "mods": {"power": 1.4}},
+          {"type": "merchant", "stats": {"reward": 0.06}}
+        ],
+        "10": [
+          {"type": "strong", "mods": {"power": 1.4}},
+          {"type": "scholar", "stats": {"xp": 0.12}}
+        ]
+      }
     },
     {
       "id": "scholar_eye",
       "kind": "passive",
       "grade": "common",
-      "name": { "ko": "곤충학자의 눈", "en": "Entomologist's Eye", "ja": "昆虫学者の目" },
+      "name": {"ko": "곤충학자의 눈", "en": "Entomologist's Eye", "ja": "昆虫学者の目"},
       "effect": "bugFind",
       "base": 0.1,
-      "perLevel": 0.02
+      "perLevel": 0.02,
+      "forks": {
+        "5": [
+          {"type": "strong", "mods": {"power": 1.4}},
+          {"type": "gatherer", "stats": {"materialFind": 0.1}}
+        ],
+        "10": [
+          {"type": "strong", "mods": {"power": 1.4}},
+          {"type": "scholar", "stats": {"xp": 0.12}}
+        ]
+      }
     },
     {
       "id": "gale_hunt",
       "kind": "active",
       "grade": "rare",
-      "name": { "ko": "질풍 채집", "en": "Gale Hunt", "ja": "疾風採集" },
+      "name": {"ko": "질풍 채집", "en": "Gale Hunt", "ja": "疾風採集"},
       "effect": "attackSpeed",
-      "base": 1.35,
-      "perLevel": 0.03,
-      "cooldown": 90,
-      "duration": 4
+      "base": 1.4,
+      "perLevel": 0.04,
+      "cooldown": 45,
+      "duration": 8,
+      "timing": {"fresh": 1.5, "durationMult": 1.5},
+      "forks": {
+        "5": [
+          {"type": "long", "mods": {"duration": 1.35}},
+          {"type": "strong", "mods": {"power": 1.35}}
+        ],
+        "10": [
+          {"type": "rapid", "mods": {"cooldown": 0.75}},
+          {"type": "focus", "mods": {"timing": 2.0}}
+        ]
+      }
     },
     {
       "id": "net_sweep",
       "kind": "active",
       "grade": "rare",
-      "name": { "ko": "포충망 휘두르기", "en": "Net Sweep", "ja": "捕虫網の一振り" },
+      "name": {"ko": "포충망 휘두르기", "en": "Net Sweep", "ja": "捕虫網の一振り"},
       "effect": "areaDamage",
-      "base": 1.3,
-      "perLevel": 0.1,
-      "cooldown": 75,
-      "duration": 0
+      "base": 3.0,
+      "perLevel": 0.3,
+      "cooldown": 30,
+      "duration": 0,
+      "timing": {"elite": 1, "mult": 2.0},
+      "forks": {
+        "5": [
+          {"type": "hunt", "mods": {"huntPower": 1.7}},
+          {"type": "boss", "mods": {"bossPower": 1.35}}
+        ],
+        "10": [
+          {"type": "rapid", "mods": {"cooldown": 0.75}},
+          {"type": "focus", "mods": {"timing": 1.6}}
+        ]
+      }
     },
     {
       "id": "tenacity",
       "kind": "passive",
       "grade": "rare",
-      "name": { "ko": "끈기", "en": "Tenacity", "ja": "粘り強さ" },
+      "name": {"ko": "끈기", "en": "Tenacity", "ja": "粘り強さ"},
       "effect": "bossDamage",
       "base": 0.12,
-      "perLevel": 0.02
+      "perLevel": 0.02,
+      "forks": {
+        "5": [
+          {"type": "strong", "mods": {"power": 1.25}},
+          {"type": "sharp", "stats": {"critDamage": 0.06}}
+        ],
+        "10": [
+          {"type": "strong", "mods": {"power": 1.25}},
+          {"type": "sturdy", "stats": {"maxHp": 0.1}}
+        ]
+      }
     },
     {
       "id": "queen_call",
       "kind": "active",
       "grade": "epic",
-      "name": { "ko": "여왕의 부름", "en": "Queen's Call", "ja": "女王の呼び声" },
+      "name": {"ko": "여왕의 부름", "en": "Queen's Call", "ja": "女王の呼び声"},
       "effect": "petPower",
-      "base": 1.8,
-      "perLevel": 0.05,
-      "cooldown": 180,
-      "duration": 4
+      "base": 2.5,
+      "perLevel": 0.1,
+      "cooldown": 60,
+      "duration": 15,
+      "timing": {"petsUp": 3, "durationMult": 1.5},
+      "forks": {
+        "5": [
+          {"type": "long", "mods": {"duration": 1.35}},
+          {"type": "strong", "mods": {"power": 1.35}}
+        ],
+        "10": [
+          {"type": "rapid", "mods": {"cooldown": 0.75}},
+          {"type": "focus", "mods": {"timing": 2.0}}
+        ]
+      }
     },
     {
       "id": "swarm",
       "kind": "passive",
       "grade": "epic",
-      "name": { "ko": "군집", "en": "Swarm", "ja": "群れ" },
+      "name": {"ko": "군집", "en": "Swarm", "ja": "群れ"},
       "effect": "perPetAttack",
       "base": 0.06,
-      "perLevel": 0.01
+      "perLevel": 0.01,
+      "forks": {
+        "5": [
+          {"type": "strong", "mods": {"power": 1.25}},
+          {"type": "few", "mods": {"pets": 3.4}}
+        ],
+        "10": [
+          {"type": "strong", "mods": {"power": 1.25}},
+          {"type": "sturdy", "stats": {"maxHp": 0.12}}
+        ]
+      }
     },
     {
       "id": "sap_drink",
       "kind": "passive",
       "grade": "epic",
-      "name": { "ko": "흡즙", "en": "Sap Drinker", "ja": "吸汁" },
+      "name": {"ko": "흡즙", "en": "Sap Drinker", "ja": "吸汁"},
       "effect": "killHeal",
       "base": 0.2,
-      "perLevel": 0.04
+      "perLevel": 0.04,
+      "forks": {
+        "5": [
+          {"type": "strong", "mods": {"power": 1.4}},
+          {"type": "sturdy", "stats": {"maxHp": 0.08}}
+        ],
+        "10": [
+          {"type": "strong", "mods": {"power": 1.4}},
+          {"type": "armor", "stats": {"defense": 0.1}}
+        ]
+      }
     },
     {
       "id": "crit_strike",
       "kind": "active",
       "grade": "legendary",
-      "name": { "ko": "회심의 일격", "en": "Decisive Strike", "ja": "会心の一撃" },
+      "name": {"ko": "회심의 일격", "en": "Decisive Strike", "ja": "会心の一撃"},
       "effect": "burstDamage",
-      "base": 3.5,
-      "perLevel": 0.25,
-      "cooldown": 60,
+      "base": 6.0,
+      "perLevel": 0.45,
+      "cooldown": 30,
       "duration": 0,
-      "timing": { "bossHpBelow": 0.3, "mult": 2.0 }
+      "timing": {"bossHpBelow": 0.3, "mult": 2.0},
+      "forks": {
+        "5": [
+          {"type": "boss", "mods": {"bossPower": 1.35}},
+          {"type": "rapid", "mods": {"cooldown": 0.7}}
+        ],
+        "10": [
+          {"type": "strong", "mods": {"power": 1.25}},
+          {"type": "focus", "mods": {"timing": 1.6}}
+        ]
+      }
     },
     {
       "id": "pupa_guard",
       "kind": "active",
       "grade": "legendary",
-      "name": { "ko": "번데기 방벽", "en": "Pupa Guard", "ja": "蛹の防壁" },
+      "name": {"ko": "번데기 방벽", "en": "Pupa Guard", "ja": "蛹の防壁"},
       "effect": "invulnerable",
       "base": 1.0,
       "perLevel": 0.0,
-      "cooldown": 120,
-      "duration": 4,
-      "durationPerLevel": 0.25,
-      "timing": { "window": 0.5, "reflectAttackMult": 5.0, "cooldownRefund": 0.5 }
+      "cooldown": 60,
+      "duration": 8,
+      "durationPerLevel": 0.5,
+      "timing": {"window": 0.5, "reflectAttackMult": 5.0, "cooldownRefund": 0.5},
+      "forks": {
+        "5": [
+          {"type": "long", "mods": {"duration": 1.3}},
+          {"type": "reflect", "mods": {"duration": 0.7, "autoReflect": 1, "reflect": 1.5}}
+        ],
+        "10": [
+          {"type": "rapid", "mods": {"cooldown": 0.8}},
+          {"type": "focus", "mods": {"reflect": 2.0, "refund": 1.4}}
+        ]
+      }
     },
     {
       "id": "molting",
       "kind": "passive",
       "grade": "legendary",
-      "name": { "ko": "탈피", "en": "Molting", "ja": "脱皮" },
+      "name": {"ko": "탈피", "en": "Molting", "ja": "脱皮"},
       "effect": "revive",
       "base": 0.35,
       "perLevel": 0.03,
-      "cooldown": 180
+      "cooldown": 180,
+      "forks": {
+        "5": [
+          {"type": "strong", "mods": {"power": 1.25}},
+          {"type": "rapid", "mods": {"cooldown": 0.7}}
+        ],
+        "10": [
+          {"type": "strong", "mods": {"power": 1.25}},
+          {"type": "guardian", "mods": {"guard": 4}}
+        ]
+      }
     }
   ]
 }

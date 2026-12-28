@@ -3410,8 +3410,15 @@ class KeepWordsKo extends AppLocalizationsKo {
       keepWords(super.guideGearStarBody(need, hours, per, max));
 
   @override
-  String guideGearTranscendBody(String level, String pct, String max) =>
-      keepWords(super.guideGearTranscendBody(level, pct, max));
+  String guideGearTranscendBody(
+    String level,
+    String pct,
+    String max,
+    String crit,
+    String evade,
+    String cd,
+  ) =>
+      keepWords(super.guideGearTranscendBody(level, pct, max, crit, evade, cd));
 
   @override
   String get guideHuntDefenseBody => keepWords(super.guideHuntDefenseBody);
@@ -5045,4 +5052,264 @@ class KeepWordsKo extends AppLocalizationsKo {
 
   @override
   String get skillFreePickBody => keepWords(super.skillFreePickBody);
+
+  @override
+  String skillChainFound(String a, String b) =>
+      keepWords(super.skillChainFound(a, b));
+
+  @override
+  String skillGoalLeft(String name, String n) =>
+      keepWords(super.skillGoalLeft(name, n));
+
+  @override
+  String skillGoalReady(String name) => keepWords(super.skillGoalReady(name));
+
+  @override
+  String get skillGoalHintTab => keepWords(super.skillGoalHintTab);
+
+  @override
+  String get skillGoalHint => keepWords(super.skillGoalHint);
+
+  @override
+  String skillGoalSetDone(String name) =>
+      keepWords(super.skillGoalSetDone(name));
+
+  @override
+  String get skillErrGoalGrade => keepWords(super.skillErrGoalGrade);
+
+  @override
+  String get skillSetBossSame => keepWords(super.skillSetBossSame);
+
+  @override
+  String get skillSetBossOwn => keepWords(super.skillSetBossOwn);
+
+  @override
+  String get skillOrderHint => keepWords(super.skillOrderHint);
+
+  @override
+  String get skillChainsBody => keepWords(super.skillChainsBody);
+
+  @override
+  String skillChainPower(String v) => keepWords(super.skillChainPower(v));
+
+  @override
+  String skillChainDuration(String v) => keepWords(super.skillChainDuration(v));
+
+  @override
+  String skillChainBlocked(String v, String n) =>
+      keepWords(super.skillChainBlocked(v, n));
+
+  @override
+  String skillChainMaterial(String v) => keepWords(super.skillChainMaterial(v));
+
+  @override
+  String skillAbyssWeekly(String names, String x) =>
+      keepWords(super.skillAbyssWeekly(names, x));
+
+  @override
+  String skillForkAt(String lv) => keepWords(super.skillForkAt(lv));
+
+  @override
+  String skillForkLocked(String lv) => keepWords(super.skillForkLocked(lv));
+
+  @override
+  String skillForkWait(String time) => keepWords(super.skillForkWait(time));
+
+  @override
+  String skillForkNote(String h) => keepWords(super.skillForkNote(h));
+
+  @override
+  String skillForkConfirm(String type, String h) =>
+      keepWords(super.skillForkConfirm(type, h));
+
+  @override
+  String skillModPower(String v) => keepWords(super.skillModPower(v));
+
+  @override
+  String skillModBossPower(String v) => keepWords(super.skillModBossPower(v));
+
+  @override
+  String skillModHuntPower(String v) => keepWords(super.skillModHuntPower(v));
+
+  @override
+  String skillModLonger(String v) => keepWords(super.skillModLonger(v));
+
+  @override
+  String skillModShorter(String v) => keepWords(super.skillModShorter(v));
+
+  @override
+  String skillModCooldown(String v) => keepWords(super.skillModCooldown(v));
+
+  @override
+  String skillModTiming(String v) => keepWords(super.skillModTiming(v));
+
+  @override
+  String skillModReflect(String v) => keepWords(super.skillModReflect(v));
+
+  @override
+  String skillModRefund(String v) => keepWords(super.skillModRefund(v));
+
+  @override
+  String skillModGuard(String v) => keepWords(super.skillModGuard(v));
+
+  @override
+  String skillModPets(String v) => keepWords(super.skillModPets(v));
+
+  @override
+  String get skillTimeTitle => keepWords(super.skillTimeTitle);
+
+  @override
+  String skillTimeBossHp(String v) => keepWords(super.skillTimeBossHp(v));
+
+  @override
+  String skillTimeEliteHp(String v) => keepWords(super.skillTimeEliteHp(v));
+
+  @override
+  String skillTimeFresh(String v) => keepWords(super.skillTimeFresh(v));
+
+  @override
+  String skillTimePets(String v) => keepWords(super.skillTimePets(v));
+
+  @override
+  String skillTimeWindow(String v) => keepWords(super.skillTimeWindow(v));
+
+  @override
+  String skillTimePower(String v) => keepWords(super.skillTimePower(v));
+
+  @override
+  String skillTimeDuration(String v) => keepWords(super.skillTimeDuration(v));
+
+  @override
+  String skillTimeReflect(String v) => keepWords(super.skillTimeReflect(v));
+
+  @override
+  String get skillElementNone => keepWords(super.skillElementNone);
+
+  @override
+  String skillElementFire(String s) => keepWords(super.skillElementFire(s));
+
+  @override
+  String skillElementWater(String v) => keepWords(super.skillElementWater(v));
+
+  @override
+  String skillElementWood(String v) => keepWords(super.skillElementWood(v));
+
+  @override
+  String skillElementWoodBurst(String v) =>
+      keepWords(super.skillElementWoodBurst(v));
+
+  @override
+  String skillElementMetal(String s, String v) =>
+      keepWords(super.skillElementMetal(s, v));
+
+  @override
+  String skillElementEarth(String s, String v) =>
+      keepWords(super.skillElementEarth(s, v));
+
+  @override
+  String get skillTintLocked => keepWords(super.skillTintLocked);
+
+  @override
+  String skillTintNote(String n) => keepWords(super.skillTintNote(n));
+
+  @override
+  String skillTintConfirm(String name, String n) =>
+      keepWords(super.skillTintConfirm(name, n));
+
+  @override
+  String get guideSkillGoal => keepWords(super.guideSkillGoal);
+
+  @override
+  String guideSkillFork(String h) => keepWords(super.guideSkillFork(h));
+
+  @override
+  String guideSkillChain(String n) => keepWords(super.guideSkillChain(n));
+
+  @override
+  String get guideSkillTiming => keepWords(super.guideSkillTiming);
+
+  @override
+  String fairyHelperHint(String p) => keepWords(super.fairyHelperHint(p));
+
+  @override
+  String fairyHelperLocked(String tier) =>
+      keepWords(super.fairyHelperLocked(tier));
+
+  @override
+  String fairyErrandHint(String n) => keepWords(super.fairyErrandHint(n));
+
+  @override
+  String fairyErrandGot(String items) => keepWords(super.fairyErrandGot(items));
+
+  @override
+  String fairyErrandPick(String n, String max) =>
+      keepWords(super.fairyErrandPick(n, max));
+
+  @override
+  String fairyErrandNeed(String n) => keepWords(super.fairyErrandNeed(n));
+
+  @override
+  String fairyErrandReward(String items) =>
+      keepWords(super.fairyErrandReward(items));
+
+  @override
+  String fairyErrandStone(String n) => keepWords(super.fairyErrandStone(n));
+
+  @override
+  String fairyErrandAccel(String t, String n) =>
+      keepWords(super.fairyErrandAccel(t, n));
+
+  @override
+  String fairyErrandDust(String n) => keepWords(super.fairyErrandDust(n));
+
+  @override
+  String fairyWishHint(String p, String q) =>
+      keepWords(super.fairyWishHint(p, q));
+
+  @override
+  String get fairyNextNote => keepWords(super.fairyNextNote);
+
+  @override
+  String get fairyNewAuto => keepWords(super.fairyNewAuto);
+
+  @override
+  String fairyBond(String n, String max) => keepWords(super.fairyBond(n, max));
+
+  @override
+  String fairyBondNext(String t) => keepWords(super.fairyBondNext(t));
+
+  @override
+  String get fairyBondHint => keepWords(super.fairyBondHint);
+
+  @override
+  String fairyNameHint(String n) => keepWords(super.fairyNameHint(n));
+
+  @override
+  String get fairyCastAutoHint => keepWords(super.fairyCastAutoHint);
+
+  @override
+  String fairyTapBonus(String x, String when) =>
+      keepWords(super.fairyTapBonus(x, when));
+
+  @override
+  String fairyWhenSelfHp(String v) => keepWords(super.fairyWhenSelfHp(v));
+
+  @override
+  String get fairyWhenBoost => keepWords(super.fairyWhenBoost);
+
+  @override
+  String get fairyErrErrand => keepWords(super.fairyErrErrand);
+
+  @override
+  String get fairyErrBadCount => keepWords(super.fairyErrBadCount);
+
+  @override
+  String get notifFairyNestBody => keepWords(super.notifFairyNestBody);
+
+  @override
+  String get notifFairyErrandBody => keepWords(super.notifFairyErrandBody);
+
+  @override
+  String guideFairyFun(String x, String n, String tier, String p, String w) =>
+      keepWords(super.guideFairyFun(x, n, tier, p, w));
 }

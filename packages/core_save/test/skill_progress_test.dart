@@ -25,9 +25,11 @@ void main() {
 
   group('조각 · 해금', () {
     test('해금 조각이 모이면 자동으로 레벨 1 · 남는 조각은 그대로', () {
-      var s = grantSkillShards(fresh(), cfg, {common.id: cfg.unlockShards - 1});
+      var s = grantSkillShards(fresh(), cfg, {
+        common.id: cfg.unlockShardsFor(common.grade) - 1,
+      });
       expect(s.skillLevels[common.id], isNull);
-      expect(s.skillShards[common.id], cfg.unlockShards - 1);
+      expect(s.skillShards[common.id], cfg.unlockShardsFor(common.grade) - 1);
 
       s = grantSkillShards(s, cfg, {common.id: 3});
       expect(s.skillLevels[common.id], 1);
@@ -61,11 +63,11 @@ void main() {
     test('만능 조각을 섞어 해금 — 자기 조각 먼저, 모자란 만큼 만능(2026-10-10)', () {
       final s0 = fresh().copyWith(
         skillShards: {legend.id: 30},
-        skillGradeShards: {legend.grade.key: cfg.unlockShards},
+        skillGradeShards: {legend.grade.key: cfg.unlockShardsFor(legend.grade)},
       );
       final cost = skillUnlockCost(s0, cfg, legend);
       expect(cost.shards, 30);
-      expect(cost.gradeShards, cfg.unlockShards - 30);
+      expect(cost.gradeShards, cfg.unlockShardsFor(legend.grade) - 30);
       expect(cost.enough, isTrue);
 
       final r = unlockSkill(s0, cfg, legend.id);
@@ -338,7 +340,10 @@ void main() {
       expect(draws.length, 10);
       final got =
           s.skillShards.values.fold(0, (a, b) => a + b) +
-          s.skillLevels.length * cfg.unlockShards;
+          s.skillLevels.keys.fold<int>(
+            0,
+            (a, id) => a + cfg.unlockShardsFor(cfg.byId(id)!.grade),
+          );
       expect(got, cfg.gachaShards * 10);
     });
 

@@ -102,14 +102,16 @@ void main() {
       expect(draw.isOk, isTrue);
       var s = c.read(saveControllerProvider).requireValue;
       expect(s.materialCount(MaterialKind.jelly), 1000 - cfg.gachaJelly);
-      expect(s.fairy.eggs.length, 1);
-
-      final put = await ctrl.fairyPlaceEgg(
-        s.fairy.eggs.single.id,
-        rng: Random(2),
-      );
-      expect(put.isOk, isTrue);
-      s = c.read(saveControllerProvider).requireValue;
+      // 전설 알은 스스로 안 들어가고(속성석을 쓸 틈), 나머지는 뽑는 즉시 빈 둥지로(2026-12-28).
+      expect(s.fairy.eggs.length + (s.fairy.nest == null ? 0 : 1), 1);
+      if (s.fairy.nest == null) {
+        final put = await ctrl.fairyPlaceEgg(
+          s.fairy.eggs.single.id,
+          rng: Random(2),
+        );
+        expect(put.isOk, isTrue);
+        s = c.read(saveControllerProvider).requireValue;
+      }
       expect(s.fairy.nest, isNotNull);
 
       // 가장 큰 가속기를 사서 쓰면 끝난다(전설 알 16시간보다 짧을 수 있어 반복).
@@ -126,6 +128,56 @@ void main() {
       s = c.read(saveControllerProvider).requireValue;
       expect(s.fairy.fairies.length, 1);
       expect(s.fairy.nest, isNull);
+      expect(s.fairy.companionId, s.fairy.fairies.single.id);
+    });
+
+    test('이어 깨기 — 꺼내면 다음 알이 들어간다 · 끄면 안 들어간다', () async {
+      final seed = _seed(
+        fairy: FairyState(
+          eggs: const [
+            FairyEgg(id: 'a', grade: FairyGrade.common),
+            FairyEgg(id: 'b', grade: FairyGrade.rare),
+          ],
+          nest: FairyNest(
+            eggId: 'z',
+            grade: FairyGrade.common,
+            kind: 'ignis',
+            sub: 'hp',
+            baseRoll: 1,
+            subRoll: 1,
+            endsAt: _t0,
+          ),
+          seq: 3,
+        ),
+      );
+      for (final auto in [true, false]) {
+        final c = _make(seed);
+        await c.read(saveControllerProvider.future);
+        final ctrl = c.read(saveControllerProvider.notifier);
+        await ctrl.fairySetAuto(nest: auto);
+        await ctrl.fairyCollectNest();
+        final f = c.read(saveControllerProvider).requireValue.fairy;
+        expect(f.nest?.eggId, auto ? 'a' : null);
+      }
+    });
+
+    test('함께 사냥한 시간 — 동행의 유대만 오른다', () async {
+      final c = _make(
+        _seed(
+          fairy: const FairyState(
+            fairies: [
+              Fairy(id: 'f1', kind: 'ignis', grade: FairyGrade.rare, sub: 'hp'),
+              Fairy(id: 'f2', kind: 'ignis', grade: FairyGrade.rare, sub: 'hp'),
+            ],
+            companionId: 'f1',
+            seq: 2,
+          ),
+        ),
+      );
+      await c.read(saveControllerProvider.future);
+      await c.read(saveControllerProvider.notifier).fairyBondTick();
+      final f = c.read(saveControllerProvider).requireValue.fairy;
+      expect((f.fairyById('f1')!.bond, f.fairyById('f2')!.bond), (1, 0));
     });
 
     test('보스 첫 처치 = 요정 알 확정 · 다시 잡으면 없음(무료 경로)', () async {
@@ -191,7 +243,11 @@ void main() {
   });
 
   group('요정 탭 화면', () {
-    Future<void> pump(WidgetTester tester, SaveGame seed) async {
+    Future<void> pump(
+      WidgetTester tester,
+      SaveGame seed, {
+      String lang = 'ko',
+    }) async {
       // 폰 크기(360×740) — 넓은 기본 창에선 안 보이는 넘침을 잡는다.
       tester.view.physicalSize = const Size(1080, 2220);
       tester.view.devicePixelRatio = 3;
@@ -201,11 +257,11 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: c,
-          child: const MaterialApp(
-            locale: Locale('ko'),
+          child: MaterialApp(
+            locale: Locale(lang),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(body: FairyPanel()),
+            home: const Scaffold(body: FairyPanel()),
           ),
         ),
       );
@@ -228,6 +284,7 @@ void main() {
               FairyEgg(id: 'e2', grade: FairyGrade.legendary),
             ],
             stones: {'bossDamage': 1},
+            nestManual: true,
             seq: 2,
           ),
         ),
@@ -319,5 +376,100 @@ void main() {
         await tester.pumpAndSettle(const Duration(milliseconds: 300));
       }
     });
+
+    // 새 창들(2026-12-28)이 세 언어 · 360폭에서 넘치지 않는다.
+    for (final lang in ['ko', 'en', 'ja']) {
+      testWidgets('도우미·심부름·찾는 요정·예약·유대 창 ($lang)', (tester) async {
+        final l = lookupAppLocalizations(Locale(lang));
+        Fairy fy(String id, String kind, {int bond = 0}) => Fairy(
+          id: id,
+          kind: kind,
+          grade: FairyGrade.epic,
+          sub: 'critDamage',
+          baseRoll: 500,
+          subRoll: 500,
+          bond: bond,
+        );
+        await pump(
+          tester,
+          _seed(
+            fairy: FairyState(
+              fairies: [
+                fy('f1', 'terrariel', bond: 5000),
+                fy('f2', 'titania'),
+                fy('f3', 'undine'),
+                fy('f4', 'asteria'),
+              ],
+              eggs: const [FairyEgg(id: 'e1', grade: FairyGrade.legendary)],
+              nest: FairyNest(
+                eggId: 'z',
+                grade: FairyGrade.common,
+                kind: 'ignis',
+                sub: 'hp',
+                baseRoll: 1,
+                subRoll: 1,
+                endsAt: _t0.add(const Duration(hours: 1)),
+              ),
+              companionId: 'f1',
+              stones: const {'hp': 1},
+              seq: 9,
+            ),
+          ).copyWith(maxTierReached: 1),
+          lang: lang,
+        );
+        expect(tester.takeException(), isNull, reason: '첫 화면');
+        Future<void> tap(Finder f) async {
+          await tester.ensureVisible(f);
+          await tester.tap(f);
+          await tester.pumpAndSettle(const Duration(milliseconds: 300));
+          expect(tester.takeException(), isNull, reason: '$f');
+        }
+
+        FairyState now() => ProviderScope.containerOf(
+          tester.element(find.byType(FairyPanel)),
+        ).read(saveControllerProvider).requireValue.fairy;
+        Future<void> close() => tap(find.text(l.actionClose).last);
+
+        // 도우미
+        await tap(find.text(l.fairyHelperEmpty));
+        await tap(find.textContaining(l.fairyGradeEpic).last);
+        expect(now().helperId, isNotNull);
+        await tap(find.text(l.fairyIsHelper).last);
+        expect(now().helperId, isNull);
+        await close();
+
+        // 심부름 — 알아서 고르기 → 보내기 → 기다리기
+        await tap(find.text(l.fairyErrandSend));
+        await tap(find.text(l.fairyErrandAuto));
+        await tap(find.text(l.fairyErrandGo));
+        expect(now().errand!.fairyIds.toSet(), {'f2', 'f3', 'f4'});
+        await close();
+
+        // 둥지 — 찾는 요정 · 다음 알 예약
+        await tap(find.text(l.fairyNestBtn).first);
+        await tap(find.text(l.fairyWish));
+        await tap(
+          find.text(switch (lang) {
+            'ko' => '루나리스',
+            'en' => 'Lunaris',
+            _ => 'ルナリス',
+          }).last,
+        );
+        expect(now().wishKind, 'lunaris');
+        await tap(find.text(l.fairyNextEgg));
+        await tap(find.text(l.fairyNextPut));
+        expect(now().nextEggId, 'e1');
+        await close();
+
+        // 상세 — 유대가 끝까지 차 이름을 지어 준다 · 도움말
+        await tap(find.text(l.fairyIsCompanion).last);
+        await tap(find.text(l.fairyNameGive));
+        await tester.enterText(find.byType(TextFormField), '바위');
+        await tap(find.text(l.mailConfirm).last);
+        expect(now().companion!.name, '바위');
+        expect(find.text('바위'), findsWidgets);
+        await tap(find.text(l.fairyHelpTitle));
+      });
+    }
   });
 }

@@ -16,6 +16,8 @@ import '../../ui/format.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/labels.dart';
 import '../../ui/toast.dart';
+import '../../domain/combat_power.dart';
+import 'skill_detail_dialog.dart';
 import 'skill_gacha_dialog.dart';
 import 'skill_grade_up_dialog.dart';
 import '../../ui/colors.dart';
@@ -42,6 +44,11 @@ class SkillPanel extends ConsumerStatefulWidget {
 
 class _SkillPanelState extends ConsumerState<SkillPanel> {
   Timer? _tick;
+
+  /// 지금 고치는 세트 — 보스 세트인가.
+  bool _boss = false;
+
+  List<String> get _set => skillSetOf(widget.save, boss: _boss);
 
   @override
   void initState() {
@@ -129,7 +136,7 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
               // 오른쪽 [Upgrade] 버튼이 잘렸다(2026-10-09 점검).
               Expanded(
                 child: Text(
-                  l.skillSlotsInfo('${save.equippedSkills.length}', '$slots'),
+                  l.skillSlotsInfo('${_set.length}', '$slots'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -225,18 +232,80 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 5,
+            runSpacing: 5,
+            children: [
+              _button(
+                l.skillSetHunt,
+                () => setState(() => _boss = false),
+                on: !_boss,
+              ),
+              _button(
+                l.skillSetBoss,
+                () => setState(() => _boss = true),
+                on: _boss,
+              ),
+              _button(
+                '${l.skillChainsButton} '
+                '${save.skillExtras.chainsFound.length}/${cfg.chains.length}',
+                () => showSkillChains(context, cfg, save),
+              ),
+            ],
+          ),
           const SizedBox(height: 6),
-          tourMark(
-            'skill.slots',
-            Wrap(
-              spacing: 5,
-              runSpacing: 5,
-              children: [
-                for (var i = 0; i < cfg.maxSlots; i++)
-                  _slotChip(cfg, save, i, slots, locale),
-              ],
+          Row(
+            children: [
+              Expanded(
+                child: tourMark(
+                  'skill.slots',
+                  Wrap(
+                    runSpacing: 5,
+                    children: [
+                      for (var i = 0; i < cfg.maxSlots; i++) ...[
+                        if (i > 0) _slotLink(cfg, save, i),
+                        _slotChip(cfg, save, i, slots, locale),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (_boss && save.skillExtras.bossSet != null)
+                _button(l.skillSetReset, () => _run(_ctrl.clearBossSkillSet())),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              !_boss
+                  ? l.skillOrderHint
+                  : save.skillExtras.bossSet == null
+                  ? l.skillSetBossSame
+                  : '${l.skillSetBossOwn} · ${l.skillOrderHint}',
+              style: const TextStyle(color: Colors.white54, fontSize: 10.5),
             ),
           ),
+          if (_goalText(l, cfg, save, locale) case final goal?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                goal,
+                style: const TextStyle(
+                  color: Color(0xFFCE93D8),
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          if (_abyssText(l, cfg, save, locale) case final week?)
+            Padding(
+              padding: const EdgeInsets.only(top: 3),
+              child: Text(
+                week,
+                style: const TextStyle(color: Color(0xFF80DEEA), fontSize: 11),
+              ),
+            ),
           if (more)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -246,6 +315,63 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  String? _goalText(
+    AppLocalizations l,
+    SkillConfig cfg,
+    SaveGame save,
+    String locale,
+  ) {
+    final goal = activeSkillGoal(save, cfg);
+    if (goal == null) return l.skillGoalHintTab;
+    final name = goal.name.resolve(locale);
+    final left = skillGoalBossesLeft(save, cfg, goal);
+    return left > 0 ? l.skillGoalLeft(name, '$left') : l.skillGoalReady(name);
+  }
+
+  /// 심연이 열린 사람에게만 — 이번 주 강해지는 스킬 둘.
+  String? _abyssText(
+    AppLocalizations l,
+    SkillConfig cfg,
+    SaveGame save,
+    String locale,
+  ) {
+    final data = ref.read(gameDataProvider).value;
+    if (!save.abyssUnlocked || data == null) return null;
+    final names = [
+      for (final id in abyssWeeklySkillsNow(
+        data,
+        ref.read(clockProvider).now(),
+      ))
+        ?cfg.byId(id)?.name.resolve(locale),
+    ];
+    return names.isEmpty
+        ? null
+        : l.skillAbyssWeekly(names.join(' · '), '${cfg.abyssWeeklyPower}');
+  }
+
+  Future<void> _run(Future<String?> op) async {
+    final err = await op;
+    if (!mounted || err == null) return;
+    showCenterToast(context, skillErrText(AppLocalizations.of(context), err));
+  }
+
+  /// 칸 사이 — 찾은 연계가 이어지면 꿀색 줄.
+  Widget _slotLink(SkillConfig cfg, SaveGame save, int i) {
+    final chain = cfg.chainInto(_set, i);
+    final linked =
+        chain != null && save.skillExtras.chainsFound.contains(chain.id);
+    return SizedBox(
+      width: 7,
+      height: _kSlotChip,
+      child: Center(
+        child: Container(
+          height: 4,
+          color: linked ? _honey : Colors.transparent,
+        ),
       ),
     );
   }
@@ -308,9 +434,7 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
     String locale,
   ) {
     final open = i < slots;
-    final def = i < save.equippedSkills.length
-        ? cfg.byId(save.equippedSkills[i])
-        : null;
+    final def = i < _set.length ? cfg.byId(_set[i]) : null;
     final color = def == null ? Colors.white24 : gradeColor(def.grade);
     // 액티브는 **원**, 패시브는 **둥근 사각**(사장님 지시 2026-09-20).
     // 홈 스킬 바에서 누를 수 있는 칸이 원이라 모양이 곧 "누르는 것"이라는
@@ -351,7 +475,12 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
       message:
           '${def.name.resolve(locale)} · '
           '${def.isActive ? AppLocalizations.of(context).skillKindActive : AppLocalizations.of(context).skillKindPassive}',
-      child: chip,
+      child: GestureDetector(
+        onTap: i == 0
+            ? null
+            : () => _run(_ctrl.moveSkillForward(i, boss: _boss)),
+        child: chip,
+      ),
     );
   }
 
@@ -432,9 +561,12 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
     final lv = save.skillLevels[def.id] ?? 0;
     final owned = lv > 0;
     final maxed = lv >= cfg.maxLevel;
-    final equipped = save.equippedSkills.contains(def.id);
+    final equipped = _set.contains(def.id);
+    final isGoal = !maxed && save.skillExtras.goal == def.id;
     final have = save.skillShards[def.id] ?? 0;
-    final need = owned ? cfg.shardsForLevel(def, lv) : cfg.unlockShards;
+    final need = owned
+        ? cfg.shardsForLevel(def, lv)
+        : cfg.unlockShardsFor(def.grade);
     // 모자란 만큼 메울 수 있는 그 등급 만능 조각(수련·해금 둘 다, 2026-10-10) — 진행도에 같이 보여야
     // "만능 조각이 있는데 왜 안 되지"가 안 생긴다.
     final wild = math.min(
@@ -472,117 +604,132 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
             ),
             const SizedBox(width: 6),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          def.isActive
-                              ? Icons.bolt_rounded
-                              : Icons.auto_awesome_rounded,
-                          size: 15,
-                          color: def.isActive
-                              ? const Color(0xFF4FC3F7)
-                              : _honey,
-                        ),
-                        const SizedBox(width: 4),
-                        // 이름 + 등급을 한 칸으로 — 따로 두면 빈 칸(Spacer)이 자리를 절반 가져가
-                        // 영어·일본어 이름이 "Lurin…" 으로 잘렸다(2026-12-27 에뮬 점검).
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              children: [
-                                Text(
-                                  def.name.resolve(locale),
-                                  style: TextStyle(
-                                    color: owned
-                                        ? Colors.white
-                                        : Colors.white60,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 13,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  '${gradeLabel(l, def.grade)} · '
-                                  '${def.isActive ? l.skillKindActive : l.skillKindPassive}',
-                                  style: TextStyle(
-                                    color: color,
-                                    fontSize: 10.5,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        if (!owned)
-                          Icon(
-                            Icons.lock_rounded,
-                            size: 14,
-                            color: Colors.white38,
-                            semanticLabel: l.skillLocked,
-                          )
-                        else
-                          Text(
-                            maxed ? l.skillMaxLevel : 'Lv.$lv',
-                            style: const TextStyle(
-                              color: _honey,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11.5,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _effectText(l, def, lv.clamp(1, cfg.maxLevel)),
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 11,
-                      ),
-                    ),
-                    if (!maxed) ...[
-                      const SizedBox(height: 4),
+              child: InkWell(
+                onTap: () => _open(SkillDetailDialog(def: def)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Row(
                         children: [
+                          Icon(
+                            def.isActive
+                                ? Icons.bolt_rounded
+                                : Icons.auto_awesome_rounded,
+                            size: 15,
+                            color: def.isActive
+                                ? const Color(0xFF4FC3F7)
+                                : _honey,
+                          ),
+                          const SizedBox(width: 4),
+                          // 이름 + 등급을 한 칸으로 — 따로 두면 빈 칸(Spacer)이 자리를 절반 가져가
+                          // 영어·일본어 이름이 "Lurin…" 으로 잘렸다(2026-12-27 에뮬 점검).
                           Expanded(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(3),
-                              child: LinearProgressIndicator(
-                                value: need <= 0
-                                    ? 1
-                                    : ((have + wild) / need).clamp(0.0, 1.0),
-                                minHeight: 4,
-                                backgroundColor: const Color(0x22FFFFFF),
-                                color: color,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Row(
+                                children: [
+                                  Text(
+                                    def.name.resolve(locale),
+                                    style: TextStyle(
+                                      color: owned
+                                          ? Colors.white
+                                          : Colors.white60,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    '${gradeLabel(l, def.grade)} · '
+                                    '${def.isActive ? l.skillKindActive : l.skillKindPassive}',
+                                    style: TextStyle(
+                                      color: color,
+                                      fontSize: 10.5,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            maxLines: 1,
-                            wild > 0
-                                ? l.skillShardProgressWild(
-                                    '$have',
-                                    '$wild',
-                                    '$need',
-                                  )
-                                : l.skillShardProgress('$have', '$need'),
-                            style: const TextStyle(
-                              color: Colors.white54,
-                              fontSize: 10.5,
+                          if (!owned)
+                            Icon(
+                              Icons.lock_rounded,
+                              size: 14,
+                              color: Colors.white38,
+                              semanticLabel: l.skillLocked,
+                            )
+                          else
+                            Text(
+                              maxed ? l.skillMaxLevel : 'Lv.$lv',
+                              style: const TextStyle(
+                                color: _honey,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                              ),
                             ),
-                          ),
                         ],
                       ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _effectText(l, def, lv.clamp(1, cfg.maxLevel)),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 11,
+                        ),
+                      ),
+                      if (!maxed) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(3),
+                                child: LinearProgressIndicator(
+                                  value: need <= 0
+                                      ? 1
+                                      : ((have + wild) / need).clamp(0.0, 1.0),
+                                  minHeight: 4,
+                                  backgroundColor: const Color(0x22FFFFFF),
+                                  color: color,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              maxLines: 1,
+                              wild > 0
+                                  ? l.skillShardProgressWild(
+                                      '$have',
+                                      '$wild',
+                                      '$need',
+                                    )
+                                  : l.skillShardProgress('$have', '$need'),
+                              style: const TextStyle(
+                                color: Colors.white54,
+                                fontSize: 10.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 3),
+                      // 누르면 상세 — 고를 갈림길이 있으면 그 말을, 목표면 목표 표시를 앞에.
+                      Text(
+                        '${[if (isGoal) l.skillGoalBadge, openForks(save, def).isNotEmpty ? l.skillForkPick : l.skillDetailOpen].join(' · ')} ›',
+                        style: TextStyle(
+                          color: isGoal || openForks(save, def).isNotEmpty
+                              ? _honey
+                              : Colors.white60,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -632,54 +779,23 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
   }
 
   String _effectText(AppLocalizations l, SkillDef def, int lv) {
-    final v = def.valueAt(lv);
-    String pct(double x) => (x * 100).toStringAsFixed(x * 100 < 10 ? 1 : 0);
-    String mult(double x) => x.toStringAsFixed(x == x.roundToDouble() ? 0 : 1);
-    // 지속 시간도 레벨로 자랄 수 있다(번데기 방벽) — 소수 한 자리까지.
-    final dur = def.durationAt(lv);
-    final d = dur == dur.roundToDouble()
-        ? dur.toStringAsFixed(0)
-        : dur.toStringAsFixed(1);
-    final text = switch (def.effect) {
-      'materialFind' when def.isActive => l.skillFxMaterialBurst(mult(v), d),
-      'materialFind' => l.skillFxMaterialFind(pct(v)),
-      'bugFind' => l.skillFxBugFind(pct(v)),
-      'bossDamage' => l.skillFxBossDamage(pct(v)),
-      'perPetAttack' => l.skillFxPerPetAttack(pct(v)),
-      'killHeal' => l.skillFxKillHeal(pct(v)),
-      'revive' => l.skillFxRevive(pct(v)),
-      'attackSpeed' => l.skillFxAttackSpeed(mult(v), d),
-      'areaDamage' => l.skillFxAreaDamage(mult(v)),
-      'petPower' => l.skillFxPetPower(mult(v), d),
-      'burstDamage' => l.skillFxBurstDamage(mult(v)),
-      'invulnerable' => l.skillFxInvulnerable(d),
-      _ => def.effect,
-    };
-    if (def.cooldown <= Duration.zero) return text;
-    // 장비 "스킬 쿨타임 감소"·연구 "스킬 숙련"이 있으면 줄어든 값을 보여 준다(사냥 화면 `_skillCdMult` 와 같은 식).
-    final secs = (def.cooldown.inMilliseconds / 1000 * _cooldownMult()).round();
-    return '$text · ${l.skillCooldown('$secs')}';
-  }
-
-  double _cooldownMult() {
-    final save = ref.read(saveControllerProvider).value;
-    final data = ref.read(gameDataProvider).value;
-    final run = data?.runConfig;
-    if (save == null || data == null || run == null) return 1;
-    return skillCooldownMult(
-      run,
-      gearCut: equipmentSkillCooldownCut(
-        equipmentBonus(save.equippedItems.values, data.itemConfig),
-        budget: run.skillCooldownBudgetGear,
+    final data = ref.read(gameDataProvider).requireValue;
+    return skillEffectText(
+      l,
+      def,
+      data.skillConfig!.statAt(
+        def,
+        lv,
+        skillTuneOf(widget.save, data, ref.read(clockProvider).now()),
       ),
-      research: data.researchFxOf(save),
+      skillCooldownMultOf(widget.save, data),
     );
   }
 
   Future<void> _toggle(AppLocalizations l, SkillDef def) async {
-    final err = await _ctrl.toggleSkill(def.id);
+    final err = await _ctrl.toggleSkill(def.id, boss: _boss);
     if (!mounted || err == null) return;
-    showCenterToast(context, _errText(l, err));
+    showCenterToast(context, skillErrText(l, err));
   }
 
   /// 만능 조각을 섞어 해금 — 무엇을 얼마나 태우는지 먼저 보여 주고 확인받는다(만능은 되돌릴 수 없다).
@@ -722,7 +838,7 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
       context,
       err == null
           ? l.skillUnlocked(def.name.resolve(locale))
-          : _errText(l, err),
+          : skillErrText(l, err),
     );
   }
 
@@ -778,7 +894,7 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
     if (!mounted) return;
     showCenterToast(
       context,
-      err == null ? l.skillUnlocked(name) : _errText(l, err),
+      err == null ? l.skillUnlocked(name) : skillErrText(l, err),
     );
   }
 
@@ -831,7 +947,7 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
     if (ok != true || !mounted) return;
     final err = await _ctrl.startSkillTraining(def.id);
     if (!mounted || err == null) return;
-    showCenterToast(context, _errText(l, err));
+    showCenterToast(context, skillErrText(l, err));
   }
 
   Future<void> _confirmInstant(
@@ -875,7 +991,7 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
     final err = await _ctrl.completeSkillTraining(viaJelly: viaJelly);
     if (!mounted) return;
     if (err != null) {
-      showCenterToast(context, _errText(l, err));
+      showCenterToast(context, skillErrText(l, err));
       return;
     }
     final save = ref.read(saveControllerProvider).value;
@@ -886,21 +1002,6 @@ class _SkillPanelState extends ConsumerState<SkillPanel> {
       l.skillLevelUpDone(def.name.resolve(locale), '${save.skillLevels[id]}'),
     );
   }
-
-  String _errText(AppLocalizations l, String err) => switch (err) {
-    'not_enough_shards' => l.skillErrNotEnoughShards,
-    'training_busy' => l.skillErrTrainingBusy,
-    'not_enough_jelly' => l.notEnoughJelly,
-    'slots_full' => l.skillSlotsFull,
-    'already_owned' => l.skillErrAlreadyOwned,
-    'not_owned' => l.skillErrNotOwned,
-    'max_level' => l.skillErrMaxLevel,
-    'not_ready' => l.skillErrNotReady,
-    'max_grade' => l.skillErrMaxGrade,
-    'no_free' => l.skillErrNoFree,
-    // 매핑 안 된 서버 코드를 원문으로 띄우지 않는다(2026-10-02 출시 점검).
-    _ => l.guildErrGeneric,
-  };
 
   /// 승급 안내 띠 — "안 쓰는 조각으로 영웅 만능 조각 12개를 만들 수 있어요" + 바로 승급 창.
   Widget? _gradeUpHint(
@@ -1068,7 +1169,7 @@ class _SkillArt extends StatelessWidget {
   }
 }
 
-/// **놀고 있는 조각**(장착하지 않은 스킬의 조각 + 그 등급 만능 조각)으로 만들 수 있는 윗등급 만능 조각 수.
+/// **놀고 있는 조각**(장착하지도 목표로 정하지도 않은 스킬의 조각 + 그 등급 만능 조각)으로 만들 수 있는 윗등급 만능 조각 수.
 /// 장착 스킬의 조각은 수련 재료라 세지 않는다(승급 창도 기본은 아무것도 고르지 않는다).
 Map<Grade, int> skillIdleGradeUps(SkillConfig cfg, SaveGame save) {
   final ratio = cfg.gradeUpRatio;
@@ -1078,7 +1179,12 @@ Map<Grade, int> skillIdleGradeUps(SkillConfig cfg, SaveGame save) {
     final g = kSkillGrades[i];
     var idle = save.gradeShards(g);
     for (final d in cfg.skills) {
-      if (d.grade != g || save.equippedSkills.contains(d.id)) continue;
+      if (d.grade != g ||
+          save.equippedSkills.contains(d.id) ||
+          skillSetOf(save, boss: true).contains(d.id) ||
+          save.skillExtras.goal == d.id) {
+        continue;
+      }
       idle += save.skillShards[d.id] ?? 0;
     }
     final n = idle ~/ ratio;

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:core_models/core_models.dart';
@@ -6,6 +7,7 @@ import 'package:core_run/core_run.dart';
 import 'boss_dex.dart';
 import 'first_free.dart';
 import 'save_game.dart';
+import 'skill_extras.dart';
 import 'tier_progress.dart';
 
 /// 캐릭터 스킬 진행 규칙(CLAUDE.md §2.8) — **조각 · 해금 · 수련 · 등급 승급 · 장착**.
@@ -33,7 +35,7 @@ class SkillOp {
 
 /// 조각을 넣는다 — 해금까지 한 번에 정리한다.
 ///
-/// 미보유 스킬은 조각이 [SkillConfig.unlockShards] 개 모이면 **자동으로 레벨 1**.
+/// 미보유 스킬은 조각이 등급별 해금 수([SkillConfig.unlockShardsFor])만큼 모이면 **자동으로 레벨 1**.
 /// "조각이 다 모였는데 버튼을 또 눌러야" 하면 모은 순간의 기쁨이 한 박자 늦는다.
 /// 만렙 스킬 조각은 그대로 쌓인다 — 등급 승급 재료다.
 SaveGame grantSkillShards(
@@ -56,9 +58,10 @@ SaveGame _unlockReady(SaveGame s, SkillConfig cfg) {
   var changed = false;
   for (final def in cfg.skills) {
     final have = bag[def.id] ?? 0;
-    if ((levels[def.id] ?? 0) > 0 || have < cfg.unlockShards) continue;
+    final need = cfg.unlockShardsFor(def.grade);
+    if ((levels[def.id] ?? 0) > 0 || have < need) continue;
     levels[def.id] = 1;
-    final left = have - cfg.unlockShards;
+    final left = have - need;
     if (left > 0) {
       bag[def.id] = left;
     } else {
@@ -78,8 +81,9 @@ SaveGame _unlockReady(SaveGame s, SkillConfig cfg) {
   SkillConfig cfg,
   SkillDef def,
 ) {
-  final fromOwn = math.min(cfg.unlockShards, s.skillShards[def.id] ?? 0);
-  final short = cfg.unlockShards - fromOwn;
+  final need = cfg.unlockShardsFor(def.grade);
+  final fromOwn = math.min(need, s.skillShards[def.id] ?? 0);
+  final short = need - fromOwn;
   return (
     shards: fromOwn,
     gradeShards: short,
@@ -89,7 +93,7 @@ SaveGame _unlockReady(SaveGame s, SkillConfig cfg) {
 
 /// 첫 스킬 무료(2026-11-26 사장님 A안) — 조각이 12개 스킬에 흩어져 들어와 무료 유저 첫 해금이 다 챙겨도 약 15일·
 /// 보스만 잡으면 약 58일이었다(결제자도 19명 중 5명만 스킬을 열었다). **일반** 스킬 하나를 조각 없이 연다 · 계정당 1회
-/// (`ffu` 의 [kFreeSkillPickKey] — 서버가 줄지 않게 합치고, 그 업로드의 해금 조각 100 을 한 번 봐준다).
+/// (`ffu` 의 [kFreeSkillPickKey] — 서버가 줄지 않게 합치고, 그 업로드의 해금 조각 몫을 한 번 봐준다).
 const kFreeSkillPickKey = 'skillPick';
 
 /// 무료로 고를 수 있는 일반 스킬이 남았나.
@@ -299,17 +303,185 @@ Map<String, int> _addGrade(Map<String, int> m, Grade g, int delta) {
   return out;
 }
 
-/// 장착/해제. 칸은 처음 가 본 최고 난이도로 열린다.
-SkillOp toggleSkillEquip(SaveGame s, SkillConfig cfg, String id) {
-  final next = [...s.equippedSkills];
-  if (next.remove(id)) return SkillOp.ok(s.copyWith(equippedSkills: next));
+/// 지금 쓸 장착 목록 — [boss] 면 보스 세트(따로 정하지 않았으면 사냥 세트).
+List<String> skillSetOf(SaveGame s, {required bool boss}) =>
+    (boss ? s.skillExtras.bossSet : null) ?? s.equippedSkills;
+
+SaveGame _withSkillSet(SaveGame s, List<String> set, {required bool boss}) =>
+    boss
+    ? s.copyWith(skillExtras: s.skillExtras.copyWith(bossSet: set))
+    : s.copyWith(equippedSkills: set);
+
+/// 장착/해제. 칸은 처음 가 본 최고 난이도로 열린다. [boss] 면 보스 세트를 고친다(처음이면 사냥 세트에서 시작).
+SkillOp toggleSkillEquip(
+  SaveGame s,
+  SkillConfig cfg,
+  String id, {
+  bool boss = false,
+}) {
+  final next = [...skillSetOf(s, boss: boss)];
+  if (next.remove(id)) return SkillOp.ok(_withSkillSet(s, next, boss: boss));
   if (cfg.byId(id) == null) return const SkillOp.fail('unknown_skill');
   if ((s.skillLevels[id] ?? 0) <= 0) return const SkillOp.fail('not_owned');
   if (next.length >= cfg.slotsFor(s.topTier)) {
     return const SkillOp.fail('slots_full');
   }
   next.add(id);
-  return SkillOp.ok(s.copyWith(equippedSkills: next));
+  return SkillOp.ok(_withSkillSet(s, next, boss: boss));
+}
+
+/// [index] 칸을 한 칸 앞으로 — 칸 순서가 연계를 정한다.
+SkillOp moveSkillForward(SaveGame s, int index, {bool boss = false}) {
+  final next = [...skillSetOf(s, boss: boss)];
+  if (index <= 0 || index >= next.length) return const SkillOp.fail('bad_slot');
+  next.insert(index - 1, next.removeAt(index));
+  return SkillOp.ok(_withSkillSet(s, next, boss: boss));
+}
+
+/// 보스 세트를 없애고 사냥 세트를 그대로 쓴다.
+SkillOp clearBossSkillSet(SaveGame s) => SkillOp.ok(
+  s.copyWith(skillExtras: s.skillExtras.copyWith(clearBossSet: true)),
+);
+
+// ───────────────────────── 목표 스킬 ─────────────────────────
+
+/// 지금 조각을 받을 목표 스킬 — 만렙이거나 아직 고를 수 없는 등급이면 null.
+SkillDef? activeSkillGoal(SaveGame s, SkillConfig cfg) {
+  final def = cfg.byId(s.skillExtras.goal ?? '');
+  if (def == null || !cfg.goalAllowed(def, s.topTier)) return null;
+  return (s.skillLevels[def.id] ?? 0) >= cfg.maxLevel ? null : def;
+}
+
+/// 목표 스킬 정하기([id] null = 목표 없음).
+SkillOp setSkillGoal(SaveGame s, SkillConfig cfg, String? id) {
+  if (id == null) {
+    return SkillOp.ok(
+      s.copyWith(skillExtras: s.skillExtras.copyWith(clearGoal: true)),
+    );
+  }
+  final def = cfg.byId(id);
+  if (def == null) return const SkillOp.fail('unknown_skill');
+  if (!cfg.goalAllowed(def, s.topTier)) return const SkillOp.fail('goal_grade');
+  if ((s.skillLevels[id] ?? 0) >= cfg.maxLevel) {
+    return const SkillOp.fail('max_level');
+  }
+  return SkillOp.ok(s.copyWith(skillExtras: s.skillExtras.copyWith(goal: id)));
+}
+
+/// 목표까지 남은 새 보스 수(해금 또는 다음 수련) — 0 이면 조각은 다 모였다. 만능 조각은 세지 않는다
+/// (유저가 고른 곳에만 쓰는 조각이라).
+int skillGoalBossesLeft(SaveGame s, SkillConfig cfg, SkillDef def) {
+  final lv = s.skillLevels[def.id] ?? 0;
+  final need = lv > 0
+      ? cfg.shardsForLevel(def, lv)
+      : cfg.unlockShardsFor(def.grade);
+  final short = need - (s.skillShards[def.id] ?? 0);
+  if (short <= 0 || cfg.bossFirstKillShards <= 0) return 0;
+  return (short / cfg.bossFirstKillShards).ceil();
+}
+
+// ───────────────────────── 갈림길 ─────────────────────────
+
+/// 고를 수 있는데 아직 안 고른 갈림길 레벨(낮은 것부터).
+List<int> openForks(SaveGame s, SkillDef def) => [
+  for (final lv in def.forks.keys.toList()..sort())
+    if ((s.skillLevels[def.id] ?? 0) >= lv &&
+        s.skillExtras.forks[def.forkKey(lv)] == null)
+      lv,
+];
+
+/// 갈림길 고르기 — 처음은 바로, 다시 고르면 [SkillConfig.forkRepickHours] 뒤에 켜진다(무료).
+SkillOp chooseSkillFork(
+  SaveGame s,
+  SkillConfig cfg,
+  String id,
+  int level,
+  int option,
+  DateTime now,
+) {
+  final def = cfg.byId(id);
+  final options = def?.forks[level];
+  if (def == null || options == null)
+    return const SkillOp.fail('unknown_skill');
+  if (option < 0 || option >= options.length) {
+    return const SkillOp.fail('bad_option');
+  }
+  if ((s.skillLevels[id] ?? 0) < level) return const SkillOp.fail('fork_level');
+  final x = s.skillExtras;
+  final key = def.forkKey(level);
+  final had = x.forks[key];
+  if (had == option) return SkillOp.ok(s);
+  final sec = now.toUtc().millisecondsSinceEpoch ~/ 1000;
+  return SkillOp.ok(
+    s.copyWith(
+      skillExtras: x.copyWith(
+        forks: {...x.forks, key: option},
+        forkReadyAt: had == null
+            ? x.forkReadyAt
+            : {
+                for (final e in x.forkReadyAt.entries)
+                  if (e.value > sec) e.key: e.value,
+                key: sec + (cfg.forkRepickHours * 3600).round(),
+              },
+      ),
+    ),
+  );
+}
+
+// ───────────────────────── 연계 · 효과 색 ─────────────────────────
+
+/// 처음 터진 연계를 기록한다(이미 있으면 같은 세이브).
+SaveGame noteSkillChain(SaveGame s, String chainId) =>
+    s.skillExtras.chainsFound.contains(chainId)
+    ? s
+    : s.copyWith(
+        skillExtras: s.skillExtras.copyWith(
+          chainsFound: {...s.skillExtras.chainsFound, chainId},
+        ),
+      );
+
+String _tintKey(String skill, String tint) => '$skill:$tint';
+
+bool skillTintOwned(SaveGame s, String skill, String tint) =>
+    s.skillExtras.tintsOwned.contains(_tintKey(skill, tint));
+
+/// 효과 색 고르기 — 만렙 스킬만. 처음이면 그 스킬 조각(모자라면 그 등급 만능)을 쓴다. [tint] null = 원래 색.
+SkillOp setSkillTint(SaveGame s, SkillConfig cfg, String id, String? tint) {
+  final def = cfg.byId(id);
+  // 패시브는 발동 효과가 없다 — 사도 보이는 게 없으므로 팔지 않는다.
+  if (def == null || !def.isActive) return const SkillOp.fail('unknown_skill');
+  final x = s.skillExtras;
+  if (tint == null) {
+    return SkillOp.ok(
+      s.copyWith(skillExtras: x.copyWith(tints: {...x.tints}..remove(id))),
+    );
+  }
+  if (cfg.tintById(tint) == null) return const SkillOp.fail('bad_option');
+  if ((s.skillLevels[id] ?? 0) < cfg.maxLevel) {
+    return const SkillOp.fail('tint_level');
+  }
+  var out = s;
+  if (!skillTintOwned(s, id, tint)) {
+    final own = math.min(cfg.tintShards, s.skillShards[id] ?? 0);
+    final wild = cfg.tintShards - own;
+    if (wild > s.gradeShards(def.grade)) {
+      return const SkillOp.fail('not_enough_shards');
+    }
+    final bag = {...s.skillShards, id: (s.skillShards[id] ?? 0) - own}
+      ..removeWhere((_, v) => v <= 0);
+    out = s.copyWith(
+      skillShards: bag,
+      skillGradeShards: _addGrade(s.skillGradeShards, def.grade, -wild),
+    );
+  }
+  return SkillOp.ok(
+    out.copyWith(
+      skillExtras: x.copyWith(
+        tints: {...x.tints, id: tint},
+        tintsOwned: {...x.tintsOwned, _tintKey(id, tint)},
+      ),
+    ),
+  );
 }
 
 /// 사냥터 보스 처치 조각. [firstKill] = 그 난이도에서 이 보스를 처음 잡았나.
@@ -320,7 +492,11 @@ SkillOp toggleSkillEquip(SaveGame s, SkillConfig cfg, String id) {
   required int tier,
   required bool firstKill,
 }) {
-  final shards = cfg.rollBossShards(rng, tier: tier, firstKill: firstKill);
+  // 목표 스킬을 정했으면 첫 처치 조각은 그 스킬로(2026-12-28).
+  final goal = firstKill ? activeSkillGoal(s, cfg) : null;
+  final shards = goal != null
+      ? {goal.id: cfg.bossFirstKillShards}
+      : cfg.rollBossShards(rng, tier: tier, firstKill: firstKill);
   return (save: grantSkillShards(s, cfg, shards), shards: shards);
 }
 
@@ -345,12 +521,17 @@ SaveGame enforceSkillRules(SaveGame s, SkillConfig cfg) {
       if (e.value > 0) e.key: e.value.clamp(1, cfg.maxLevel),
   };
   final slots = cfg.slotsFor(s.topTier);
-  final equipped = <String>[];
-  for (final id in s.equippedSkills) {
-    if (equipped.length >= slots) break;
-    if ((levels[id] ?? 0) <= 0 || equipped.contains(id)) continue;
-    equipped.add(id);
+  List<String> fit(List<String> ids) {
+    final out = <String>[];
+    for (final id in ids) {
+      if (out.length >= slots) break;
+      if ((levels[id] ?? 0) <= 0 || out.contains(id)) continue;
+      out.add(id);
+    }
+    return out;
   }
+
+  final equipped = fit(s.equippedSkills);
   Map<String, int> positive(Map<String, int> m) => {
     for (final e in m.entries)
       if (e.value > 0) e.key: e.value,
@@ -362,12 +543,62 @@ SaveGame enforceSkillRules(SaveGame s, SkillConfig cfg) {
       !_sameList(equipped, s.equippedSkills) ||
       !_sameMap(bag, s.skillShards) ||
       !_sameMap(grades, s.skillGradeShards);
-  if (!changed) return s;
-  return s.copyWith(
-    skillLevels: levels,
-    equippedSkills: equipped,
-    skillShards: bag,
-    skillGradeShards: grades,
+  var out = !changed
+      ? s
+      : s.copyWith(
+          skillLevels: levels,
+          equippedSkills: equipped,
+          skillShards: bag,
+          skillGradeShards: grades,
+        );
+  if (!s.skillExtras.isEmpty) {
+    final x = _fitExtras(s.skillExtras, cfg, levels, fit);
+    if (jsonEncode(x) != jsonEncode(s.skillExtras)) {
+      out = out.copyWith(skillExtras: x);
+    }
+  }
+  // 해금 조각이 낮아져(2026-12-28 일반 30 · 희귀 60) 이미 다 모인 스킬은 바로 연다.
+  return _unlockReady(out, cfg);
+}
+
+/// 모르는 id·범위 밖 선택을 버린다(앱 로드 · 서버 업로드 공용 — 업로드로 쓰레기를 쌓지 못하게).
+SkillExtras _fitExtras(
+  SkillExtras x,
+  SkillConfig cfg,
+  Map<String, int> levels,
+  List<String> Function(List<String>) fit,
+) {
+  final forks = <String, int>{};
+  for (final def in cfg.skills) {
+    for (final e in def.forks.entries) {
+      final key = def.forkKey(e.key);
+      final pick = x.forks[key];
+      if (pick == null || pick < 0 || pick >= e.value.length) continue;
+      if ((levels[def.id] ?? 0) >= e.key) forks[key] = pick;
+    }
+  }
+  final owned = {
+    for (final d in cfg.skills)
+      for (final t in cfg.tints)
+        if (x.tintsOwned.contains(_tintKey(d.id, t.id))) _tintKey(d.id, t.id),
+  };
+  return SkillExtras(
+    goal: cfg.byId(x.goal ?? '') == null ? null : x.goal,
+    bossSet: x.bossSet == null ? null : fit(x.bossSet!),
+    forks: forks,
+    forkReadyAt: {
+      for (final e in x.forkReadyAt.entries)
+        if (forks.containsKey(e.key)) e.key: e.value,
+    },
+    chainsFound: {
+      for (final c in cfg.chains)
+        if (x.chainsFound.contains(c.id)) c.id,
+    },
+    tints: {
+      for (final e in x.tints.entries)
+        if (owned.contains(_tintKey(e.key, e.value))) e.key: e.value,
+    },
+    tintsOwned: owned,
   );
 }
 

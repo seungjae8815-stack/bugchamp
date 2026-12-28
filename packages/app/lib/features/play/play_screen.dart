@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:core_models/core_models.dart';
+import 'package:core_models/core_models.dart' as core_element show Element;
 import 'package:core_run/core_run.dart';
 import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
@@ -136,6 +137,10 @@ const double _kCharHpBarWidth = 64;
 /// 2026-10-01 사장님: 왼쪽으로 조금 더, 아래로 살짝(-0.78·0.78 → -0.86·0.64).
 const double _kFairyAlignX = -0.86;
 const double _kFairyLift = 0.64;
+
+/// 도우미 요정 자리 — 동행 요정 위쪽, 캐릭터 머리 위.
+const double _kFairyHelperAlignX = -0.5;
+const double _kFairyHelperLift = 1.25;
 
 /// 스킬 효과 그림 한 변. 캐릭터를 **감싸야** 하므로 더 크다 — 그림
 /// 가운데가 비어 있게 그려졌다(프롬프트 조건).
@@ -312,6 +317,42 @@ class _Pop {
   final double baseY; // 시작 세로 위치(−1 상단 ~ 1 하단).
   double delay; // 이 시간(초)이 지난 뒤부터 떠오르기 시작.
   double age = 0;
+}
+
+/// 요정 한 자리(동행·도우미)의 스킬 상태 — 화면 세션에만 있다.
+class _FairySeat {
+  String? id;
+
+  /// 남은 쿨타임 · 준비된 뒤 지난 시간(초).
+  double cd = 0;
+  double readyT = 0;
+
+  /// 지속형 스킬(피해 감소·공속·곤충)의 남은 시간 · 그 발동의 배율(순간을 맞춰 누르면 커진다).
+  double on = 0;
+  double mult = 1;
+
+  /// 볼테아 — 모든 공격이 치명인 남은 시간(초). 타수가 아니라 시간인 이유: 공속이 빨라지면
+  /// "다음 N타"는 순식간에 끝나 후반 가치가 사라졌다(2026-10-01 시뮬).
+  double critT = 0;
+
+  /// 시전 그림 · 폴짝 뛰기를 보여 줄 남은 시간.
+  double castT = 0;
+  double hopT = 0;
+
+  void reset(double cooldown) {
+    cd = cooldown;
+    readyT = on = critT = 0;
+    mult = 1;
+  }
+
+  void tick(double dt) {
+    if (cd <= 0) readyT += dt;
+    cd = math.max(0, cd - dt);
+    on = math.max(0, on - dt);
+    critT = math.max(0, critT - dt);
+    castT = math.max(0, castT - dt);
+    hopT = math.max(0, hopT - dt);
+  }
 }
 
 class _Impact {
@@ -638,21 +679,16 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   final Map<String, double> _skillCd = {};
 
   // ── 동행 요정(docs/design_fairy.md) ── 스킬 바와 같은 이유로 화면 세션에만 둔다.
-  /// 요정 스킬 남은 쿨타임(초). 요정 스킬은 늘 자동이다(요정 칸에는 누르는 버튼이 없다).
-  double _fairyCd = 0;
+  /// 0 = 동행 · 1 = 도우미(보통 난이도부터 — 능력치 없이 스킬만 절반, 2026-12-28).
+  final List<_FairySeat> _fairySeats = [_FairySeat(), _FairySeat()];
 
-  /// 지속형 요정 스킬(피해 감소·공속·곤충)의 남은 시간(초).
-  double _fairyOn = 0;
+  /// 요정이 하는 말(누르면)과 남은 시간(초) · 말한 자리.
+  String _fairySay = '';
+  double _fairySayT = 0;
+  int _fairySaySeat = 0;
 
-  /// 볼테아 — 모든 공격이 치명인 남은 시간(초). 타수가 아니라 시간인 이유: 공속이 빨라지면
-  /// "다음 N타"는 순식간에 끝나 후반 가치가 사라졌다(2026-10-01 시뮬).
-  double _fairyCritT = 0;
-
-  /// 지금 스킬 상태가 누구 것인지 — 동행이 바뀌면 [_fairyNow] 가 상태를 비운다.
-  String? _fairyCompId;
-
-  /// 시전 그림을 보여 줄 남은 시간(초). 0 이면 날갯짓.
-  double _fairyCastT = 0;
+  /// 함께 사냥한 시간(초) — 60 이 차면 유대 1분([SaveController.fairyBondTick]).
+  double _fairyBondT = 0;
 
   /// 날갯짓·둥실 흔들림에 쓰는 누적 시간(초).
   double _fairyAnimT = 0;
@@ -743,7 +779,62 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
 
   /// 이번 방벽이 타이밍 보너스(반사)를 받았나 · 쿨 환급을 이미 받았나.
   bool _guardReflect = false;
+  bool _guardTimed = false;
   bool _guardRefunded = false;
+
+  /// 켜진 지속형 스킬의 효과값 — 쓰는 순간의 갈림길·연계까지 담는다.
+  final Map<String, double> _skillOnValue = {};
+
+  /// 준비된 연계 id → 방벽이 막은 횟수. 뒤 칸 스킬을 쓰면 비운다.
+  final Map<String, int> _chainReady = {};
+
+  /// 스킬로 잡은 몬스터의 재료 배율(유인 수액 → 포충망 연계).
+  double _killMaterialMult = 1;
+
+  /// 오행 덤 — 남은 시간(초)과 세기. 화(이어지는 피해) · 금(주는 피해) · 토(받는 피해).
+  double _burnT = 0, _burnDps = 0;
+  double _metalT = 0, _metalUp = 0;
+  double _earthT = 0, _earthCut = 0;
+
+  /// 탈피 뒤 무적(수호형 갈림길) · 몬스터가 나온 뒤 지난 시간.
+  double _reviveGuardT = 0;
+  double _sinceSpawn = 0;
+
+  SaveGame? _bossSaveSrc, _bossSaveOut;
+
+  /// 보스 세트를 장착한 것으로 본 세이브(보스 세트가 없으면 그대로).
+  SaveGame _bossSave(SaveGame save) {
+    final set = save.skillExtras.bossSet;
+    if (set == null) return save;
+    if (!identical(save, _bossSaveSrc)) {
+      _bossSaveSrc = save;
+      _bossSaveOut = save.copyWith(equippedSkills: set);
+    }
+    return _bossSaveOut!;
+  }
+
+  /// 지금 싸움에 쓰는 스킬 세트 — 보스전이면 보스 세트(2026-12-28). 쿨타임은 스킬마다 이어진다.
+  SaveGame _battleSave(SaveGame save) => _isBoss ? _bossSave(save) : save;
+
+  SkillTuning _tuneOf(SaveGame save) =>
+      skillTuneOf(save, _data, _clock.now().toUtc());
+
+  SkillTint? _fxTint(String skill) => _data.skillConfig?.tintById(
+    ref.read(saveControllerProvider).value?.skillExtras.tints[skill],
+  );
+
+  SkillMoment _moment() {
+    final pets = _split?.pets ?? const <PetAttacker>[];
+    return (
+      boss: _isBoss,
+      elite: _isElite && !_isBoss,
+      hpFraction: _hpMax <= 0 ? 1.0 : _hp / _hpMax,
+      sinceSpawn: _sinceSpawn,
+      timeToBite: _timeToBite(),
+      petsUp: pets.where((p) => !_petDown.containsKey(p.bugId)).length,
+      petsEquipped: pets.length,
+    );
+  }
 
   @override
   void initState() {
@@ -1204,6 +1295,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _walking = false;
     _walkT = 0;
     _attackAcc = 0;
+    _sinceSpawn = 0;
     _playerStruckT = -1;
     // ⚠️ `_enemyAtkAcc` 는 **일부러 리셋하지 않는다.** 리셋하면 몬스터가 공격
     // 주기(1.5초)를 채우기 전에 죽는 구간에서 **평생 한 대도 못 때린다** —
@@ -1337,7 +1429,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         : skillKillHealMult(
             skills,
             levels: save.skillLevels,
-            equipped: save.equippedSkills,
+            equipped: _battleSave(save).equippedSkills,
+            tune: _tuneOf(save),
           );
     final mult = researchMult * skillMult;
     _playerHp = math.min(
@@ -1368,6 +1461,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     if (_lastBite <= 0) return;
     final save = ref.read(saveControllerProvider).value;
     if (save != null && _skillEffectOn(save, 'invulnerable')) return;
+    if (_reviveGuardT > 0) return;
     if (_rollEvade(_lastEvade)) return;
     _spreadDamage(_lastBite);
     _enemyLunge = 1;
@@ -1579,7 +1673,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     );
   }
 
-  CharacterStats _stats(SaveGame save) {
+  CharacterStats _stats(SaveGame hunting) {
+    final save = _battleSave(hunting);
     // 버프 아래 층(펫·장비·종 패시브·스킬 패시브·요정·길드·도감)은 교환소와 같은 함수다.
     var s = huntStatsUncapped(
       save,
@@ -1670,7 +1765,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     // 테라리엘(피해 감소) — 켜져 있는 동안만.
     final fairyGuard = 1 - _fairyOnValue(save, 'damageReduce').clamp(0.0, 0.8);
     final incoming =
-        threat * 100 / (100 + stats.defense) * walkMul * fairyGuard;
+        threat *
+        100 /
+        (100 + stats.defense) *
+        walkMul *
+        fairyGuard *
+        (_earthT > 0 ? 1 - _earthCut : 1);
     // 안내 창(사냥터 클리어·게스트 경고·튜토리얼 등)이 화면을 가리는 동안은 맞지 않는다 — 사냥터 2 에 막 도착해
     // 창을 읽는 사이 창 뒤에서 쓰러져 아래 칸으로 내려갔고, 쓰러졌다는 안내도 못 봤다(2026-11-12 에뮬 점검).
     // 내 공격·처치는 그대로 돈다(방치 게임 — 창이 떠도 사냥은 계속된다). 다른 탭을 볼 때는 그대로 맞는다(무적이 되지 않게).
@@ -1706,7 +1806,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _lastEvade = evadeChance(_config, stats);
     if (burst <= 0) return;
     // 번데기 방벽(액티브) — 막는다. 타이밍을 맞춰 눌렀으면 반사.
-    if (_skillEffectOn(save, 'invulnerable')) {
+    if (_reviveGuardT > 0 || _skillEffectOn(save, 'invulnerable')) {
       _onGuardBlock(save, stats, boss: boss, walking: walking);
       return;
     }
@@ -1935,6 +2035,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       return;
     }
 
+    _sinceSpawn += dt;
+    if (_burnT > 0) _hp -= _burnDps * math.min(dt, _burnT);
     // 액티브 스킬 — 자동발동 + 직접 누른 것. 즉발 피해로 몬스터가 죽으면 여기서 끝.
     _castSkills(save, stats);
     _castFairySkill(save, stats);
@@ -1946,7 +2048,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     // 플레이어 공격
     // ⚠️ 부스트는 **플레이어 공격에만** 실린다(몬스터 공격은 아래에서 따로).
     final dmgMul = _boostMult;
-    var perHit = stats.attack * dmgMul;
+    var perHit = stats.attack * dmgMul * (_metalT > 0 ? 1 + _metalUp : 1);
     if (_isBoss) perHit *= stats.bossDamage;
 
     // 분배는 `_step` 머리에서 이미 잡았다(피격도 써야 하므로).
@@ -1967,7 +2069,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       _attackAcc -= interval;
       var dmg = perHit;
       // 볼테아 — 켜진 동안 모든 공격 치명.
-      final crit = _fairyCritT > 0 || _rng.nextDouble() < stats.critChance;
+      final crit =
+          _fairySeats.any((x) => x.critT > 0) ||
+          _rng.nextDouble() < stats.critChance;
       if (crit) dmg *= stats.critDamage;
       _hp -= dmg;
       if (_playerStruckT < 0) _playerStruckT = 0;
@@ -2304,6 +2408,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         };
       }
     }
+    if (_killMaterialMult > 1) {
+      mats = mats?.map(
+        (k, v) => MapEntry(
+          k,
+          k == MaterialKind.fossil ? v : (v * _killMaterialMult).round(),
+        ),
+      );
+    }
+    _killMaterialMult = 1;
 
     ref
         .read(saveControllerProvider.notifier)
@@ -2504,13 +2617,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         : skillRevive(
             skills,
             levels: save.skillLevels,
-            equipped: save.equippedSkills,
+            equipped: _battleSave(save).equippedSkills,
+            tune: _tuneOf(save),
           );
     final now = _clock.now();
     if (revive != null &&
         (_reviveReadyAt == null || !now.isBefore(_reviveReadyAt!))) {
       _reviveReadyAt = now.add(revive.cooldown * _skillCdMult);
       _playerHp = _playerHpMax * revive.hpFraction;
+      _reviveGuardT = revive.guard;
       _enemyAtkAcc = 0;
       _playerHitFlash = 0;
       // 탈피는 패시브라 _castSkill 을 안 지난다 — 효과는 여기서 띄운다.
@@ -2995,7 +3110,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                   child: OverflowBox(
                     maxWidth: double.infinity,
                     maxHeight: double.infinity,
-                    child: _SkillFx(id: _fxEnemyId!, t: _fxEnemyT),
+                    child: _SkillFx(
+                      id: _fxEnemyId!,
+                      t: _fxEnemyT,
+                      tint: _fxTint(_fxEnemyId!),
+                    ),
                   ),
                 ),
               ),
@@ -3221,6 +3340,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
 
               // 동행 요정: 캐릭터 **뒤쪽 어깨 위**에서 보조(2026-10-01 사장님 — 앞이 아니라 뒤).
               // 캐릭터보다 먼저 그려서 캐릭터 뒤에 겹친다.
+              _fairyCompanion(1),
               _fairyCompanion(),
 
               // 캐릭터 + 플레이어 HP바 (하단=발 기준 정렬)
@@ -3290,6 +3410,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                                         id: fx,
                                         t: _fxT,
                                         faint: _fxFaint,
+                                        tint: _fxTint(fx),
                                       ),
                                     ),
                                   ),
@@ -3338,6 +3459,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               // 요정 스킬 효과(공격형 = 몬스터, 회복·방어 = 캐릭터) · 타격에 보태는 빛 알갱이
               _fairyFxLayer(),
               _fairyMoteLayer(),
+              _fairySayLayer(),
 
               // 임팩트 스파크 + 파편
               Positioned.fill(
@@ -4950,55 +5072,101 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     return cfg == null ? const {} : fairyCompanionBonus(save.fairy, cfg);
   }
 
-  /// 동행 요정과 그 종류 정의(없거나 모르는 종류면 null).
-  (Fairy, FairyKindDef)? _fairyNow(SaveGame save) {
-    final f = save.fairy.companion;
-    // 동행을 바꾸면 켜져 있던 스킬을 끄고 새 요정은 쿨타임부터 — 남은 지속시간이 새 요정 효과로
+  /// [seat] 자리의 요정과 그 종류 정의(없거나 모르는 종류면 null). 도우미 자리는 열린 난이도부터.
+  (Fairy, FairyKindDef)? _fairyNow(SaveGame save, [int seat = 0]) {
+    final cfg = _data.fairyConfig;
+    final f = seat == 0
+        ? save.fairy.companion
+        : cfg != null && cfg.helperOpen(save.maxTierReached)
+        ? save.fairy.helper
+        : null;
+    final st = _fairySeats[seat];
+    // 요정을 바꾸면 켜져 있던 스킬을 끄고 새 요정은 쿨타임부터 — 남은 지속시간이 새 요정 효과로
     // 넘어가거나(실피드 → 티타니아), 바꿔 끼워 쿨타임을 건너뛰지 않게(2026-10-01 점검).
-    if (f?.id != _fairyCompId) {
-      if (_fairyCompId != null) {
-        _fairyOn = 0;
-        _fairyCritT = 0;
-        final d = f == null ? null : _data.fairyConfig?.byId(f.kind);
-        _fairyCd = d == null ? 0 : d.skill.cooldown.inMilliseconds / 1000;
+    if (f?.id != st.id) {
+      if (st.id != null || seat == 1) {
+        final d = f == null ? null : cfg?.byId(f.kind);
+        st.reset(d == null ? 0 : d.skill.cooldown.inMilliseconds / 1000);
       }
-      _fairyCompId = f?.id;
+      st.id = f?.id;
     }
-    final def = f == null ? null : _data.fairyConfig?.byId(f.kind);
+    final def = f == null ? null : cfg?.byId(f.kind);
     return f == null || def == null ? null : (f, def);
   }
 
-  /// 지속형 요정 스킬 [effect] 가 켜져 있으면 그 효과값, 아니면 0.
-  double _fairyOnValue(SaveGame save, String effect) {
-    if (_fairyOn <= 0) return 0;
-    final now = _fairyNow(save);
-    if (now == null || now.$2.skill.effect != effect) return 0;
-    return _data.fairyConfig!.skillValue(now.$1);
+  double _fairySkillValue(Fairy f, int seat) {
+    final cfg = _data.fairyConfig!;
+    return cfg.skillValue(f) * (seat == 0 ? 1 : cfg.helperSkillMult);
   }
 
-  /// 요정 스킬 — 늘 자동. 쓸지 말지는 core_run `fairySkillShouldCast`(회복은 체력이 낮을 때,
-  /// 보스 일격은 보스전에서만). 재화를 주는 스킬은 없다(쿨이 기기 시계 — §2.8).
+  /// 지속형 요정 스킬 [effect] 가 켜져 있으면 그 효과값(두 자리의 합), 아니면 0.
+  double _fairyOnValue(SaveGame save, String effect) {
+    var sum = 0.0;
+    for (var i = 0; i < _fairySeats.length; i++) {
+      final now = _fairyNow(save, i);
+      final st = _fairySeats[i];
+      if (st.on <= 0 || now == null || now.$2.skill.effect != effect) continue;
+      sum += _fairySkillValue(now.$1, i) * st.mult;
+    }
+    return sum;
+  }
+
+  double get _playerHpRatio => _playerHpMax <= 0 ? 1 : _playerHp / _playerHpMax;
+
+  /// 지금 [def] 를 누르면 순간이 맞나.
+  bool _fairyTimed(FairyKindDef def) => fairyTimingNow(
+    def.skill.timing,
+    _moment(),
+    hpRatio: _playerHpRatio,
+    boosting: _boostMult > 1.0,
+  );
+
+  /// 요정 스킬 자동 발동. 쓸지 말지는 core_run `fairySkillShouldCast`(회복은 체력이 낮을 때,
+  /// 보스 일격은 보스전에서만). 준비된 뒤 `tapWindow` 초는 직접 누를 틈으로 기다리고, 기다린 만큼 다음
+  /// 쿨타임에서 뺀다 — 자동만 쓰는 사람이 손해 보지 않게(2026-12-28).
   void _castFairySkill(SaveGame save, CharacterStats stats) {
-    if (_devForceFairy) _fairyCd = 0;
-    if (_fairyCd > 0) return;
-    final now = _fairyNow(save);
-    if (now == null) return;
-    final (f, def) = now;
-    final sk = def.skill;
     final forced = _devForceFairy;
     _devForceFairy = false;
-    if (!forced &&
-        !fairySkillShouldCast(
-          sk.effect,
-          inCombat: !_walking && !_dying,
-          boss: _isBoss,
-          hpRatio: _playerHpMax <= 0 ? 1 : _playerHp / _playerHpMax,
-        )) {
-      return;
+    for (var i = 0; i < _fairySeats.length; i++) {
+      final now = _fairyNow(save, i);
+      if (now == null) continue;
+      final st = _fairySeats[i];
+      if (forced && i == 0) {
+        _fireFairy(now.$1, now.$2, i, stats);
+        continue;
+      }
+      if (st.cd > 0 ||
+          save.fairy.castManual ||
+          st.readyT < _data.fairyConfig!.tapWindow) {
+        continue;
+      }
+      if (fairySkillShouldCast(
+        now.$2.skill.effect,
+        inCombat: !_walking && !_dying,
+        boss: _isBoss,
+        hpRatio: _playerHpRatio,
+      )) {
+        _fireFairy(now.$1, now.$2, i, stats);
+      }
     }
-    final v = _data.fairyConfig!.skillValue(f);
-    _fairyCd = sk.cooldown.inMilliseconds / 1000;
-    _fairyCastT = _kFairyCastShow;
+  }
+
+  void _fireFairy(
+    Fairy f,
+    FairyKindDef def,
+    int seat,
+    CharacterStats stats, {
+    double mult = 1,
+  }) {
+    final sk = def.skill;
+    final st = _fairySeats[seat];
+    final v = _fairySkillValue(f, seat) * mult;
+    final waited = math.min(st.readyT, _data.fairyConfig!.tapWindow);
+    st
+      ..cd = sk.cooldown.inMilliseconds / 1000 - waited
+      ..readyT = 0
+      ..castT = _kFairyCastShow
+      ..mult = mult;
     switch (sk.effect) {
       case 'burstDamage' || 'bossBurst':
         // 스킬 순간 피해와 같은 규칙 — 지금 초당 피해 × 값(초).
@@ -5007,15 +5175,76 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         _hitFlash = 1;
         _impacts.add(_Impact(true));
         _pops.add(_Pop(formatCompact(dmg), 0, fairyGradeColor(f.grade), 26));
-      case 'heal':
+      case 'heal' || 'lastStand':
         _healTeamFraction(v);
       case 'critWindow':
-        _fairyCritT = v.clamp(0.0, 30.0);
+        st.critT = v.clamp(0.0, 30.0);
       default:
-        _fairyOn = sk.duration.inMilliseconds / 1000;
+        st.on = sk.duration.inMilliseconds / 1000;
     }
     _startFairyFx(f.kind, sk.effect);
     _fairyShout(def, f);
+  }
+
+  /// 요정을 눌렀다 — 스킬이 찼으면 발동(순간이 맞으면 [FairyConfig.tapMult] 배), 아니면 한마디 한다.
+  /// 헛되이 쓰이는 때(체력이 가득한데 회복 · 보스가 없는데 보스 일격)는 쓰지 않고 말만 한다.
+  void _tapFairy(int seat) {
+    final save = ref.read(saveControllerProvider).value;
+    final now = save == null ? null : _fairyNow(save, seat);
+    if (save == null || now == null) return;
+    final (f, def) = now;
+    final effect = def.skill.effect;
+    final timed = _fairyTimed(def);
+    final can =
+        _fairySeats[seat].cd <= 0 &&
+        !_walking &&
+        !_dying &&
+        !_defeated &&
+        switch (effect) {
+          'heal' => _playerHpRatio < 0.95,
+          'bossBurst' => _isBoss,
+          // 버티기는 쓰러질 때 스스로 나간다 — 위태로울 때 누르면 미리 회복한다.
+          'lastStand' => timed,
+          _ => true,
+        };
+    setState(() {
+      if (!can) {
+        _fairyTalk(f, seat);
+        return;
+      }
+      _fireFairy(
+        f,
+        def,
+        seat,
+        _stats(save),
+        mult: timed ? _data.fairyConfig!.tapMult : 1,
+      );
+      if (timed) {
+        _pops.add(
+          _Pop(
+            AppLocalizations.of(context).skillTimingBonus,
+            0,
+            kHoney,
+            15,
+            baseX: -0.3,
+            baseY: -0.86,
+          ),
+        );
+      }
+    });
+  }
+
+  /// 유대만큼 열린 대사 중 하나 + 폴짝.
+  void _fairyTalk(Fairy f, int seat) {
+    if (_fairySayT > 0) return;
+    final lines = _data.fairyConfig!.linesOf(f);
+    if (lines.isEmpty) return;
+    _fairySay = lines[_rng.nextInt(lines.length)].resolve(
+      Localizations.localeOf(context).languageCode,
+    );
+    _fairySayT = 2.6;
+    _fairySaySeat = seat;
+    _fairySeats[seat].hopT = _kFairyHop;
   }
 
   /// (개발) 요정 8종 스킬 연출을 차례로 — 시전 모션 + 효과 그림 + 이름(효과 수치는 없음).
@@ -5028,7 +5257,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       if (!mounted) return;
       setState(() {
         _devFairyShowKind = k.id;
-        _fairyCastT = _kFairyCastShow;
+        _fairySeats[0].castT = _kFairyCastShow;
         _startFairyFx(k.id, k.skill.effect);
         _pops.add(
           _Pop(
@@ -5123,19 +5352,25 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _fairyFxT = _kFairyFxShow;
   }
 
-  /// 아스테리아 — 쓰러질 한 대를 **한 번** 버틴다(쿨마다). 버텼으면 true.
+  /// 아스테리아 — 쓰러질 한 대를 **한 번** 버틴다(쿨마다). 버텼으면 true. 자동 발동을 꺼도 버티기는 한다.
   bool _fairyStand(SaveGame save) {
-    if (_fairyCd > 0) return false;
-    final now = _fairyNow(save);
-    if (now == null || now.$2.skill.effect != 'lastStand') return false;
-    final (f, def) = now;
-    _playerHp =
-        _playerHpMax * _data.fairyConfig!.skillValue(f).clamp(0.05, 1.0);
-    _fairyCd = def.skill.cooldown.inMilliseconds / 1000;
-    _fairyCastT = _kFairyCastShow;
-    _startFairyFx(f.kind, def.skill.effect);
-    _fairyShout(def, f);
-    return true;
+    for (var i = 0; i < _fairySeats.length; i++) {
+      final now = _fairyNow(save, i);
+      final st = _fairySeats[i];
+      if (st.cd > 0 || now == null || now.$2.skill.effect != 'lastStand') {
+        continue;
+      }
+      final (f, def) = now;
+      _playerHp = _playerHpMax * _fairySkillValue(f, i).clamp(0.05, 1.0);
+      st
+        ..cd = def.skill.cooldown.inMilliseconds / 1000
+        ..readyT = 0
+        ..castT = _kFairyCastShow;
+      _startFairyFx(f.kind, def.skill.effect);
+      _fairyShout(def, f);
+      return true;
+    }
+    return false;
   }
 
   /// 요정 이름을 요정 쪽에 띄운다(무엇이 터졌는지).
@@ -5143,7 +5378,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final locale = Localizations.localeOf(context).languageCode;
     _pops.add(
       _Pop(
-        def.name.resolve(locale),
+        f.name.isEmpty ? def.name.resolve(locale) : f.name,
         0,
         fairyGradeColor(f.grade),
         14,
@@ -5153,63 +5388,93 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     );
   }
 
+  static const _kFairyHop = 0.7;
+
   /// 동행 요정 크기(빛 테두리 포함).
   static const double _kFairySize = 58;
 
   /// 캐릭터 옆을 나는 동행 요정 — 날갯짓 두 장을 번갈아(파닥임) · 스킬을 쓰면 시전 그림 ·
   /// 위아래로 둥실. 그림이 없으면 등급 빛 속 🧚 로 떨어진다.
-  Widget _fairyCompanion() {
+  ///
+  /// 누를 수 있다([_tapFairy]) — [seat] 1 = 도우미(작게, 동행 요정 위쪽).
+  Widget _fairyCompanion([int seat = 0]) {
     final save = ref.read(saveControllerProvider).value;
-    final now = save == null ? null : _fairyNow(save);
+    final now = save == null ? null : _fairyNow(save, seat);
     if (now == null) return const SizedBox.shrink();
     final (f, def) = now;
+    final st = _fairySeats[seat];
+    final size = seat == 0 ? _kFairySize : _kFairySize * 0.72;
     final color = fairyGradeColor(f.grade);
-    final flap = (_fairyAnimT * 7).floor().isEven ? 1 : 2;
+    // 도우미는 박자를 어긋나게 — 둘이 똑같이 움직이면 복사한 것처럼 보인다.
+    final anim = _fairyAnimT + seat * 1.7;
+    final flap = (anim * 7).floor().isEven ? 1 : 2;
     final cdMax = def.skill.cooldown.inMilliseconds / 1000;
     const dir = 'assets/images/fairies';
-    final kind = _devFairyShowKind ?? f.kind; // (개발) 미리보기 중이면 그 종류 그림
+    final kind =
+        (seat == 0 ? _devFairyShowKind : null) ??
+        f.kind; // (개발) 미리보기 중이면 그 종류 그림
     final paths = [
-      if (_fairyCastT > 0) '$dir/fairy_${kind}_cast.webp',
+      if (st.castT > 0) '$dir/fairy_${kind}_cast.webp',
       '$dir/fairy_${kind}_$flap.webp',
       '$dir/fairy_${kind}_1.webp',
     ];
-    final bob = math.sin(_fairyAnimT * 2.2) * 6;
-    final sway = math.sin(_fairyAnimT * 0.9) * 4;
+    final bob = math.sin(anim * 2.2) * 6;
+    final sway = math.sin(anim * 0.9) * 4;
+    // 말할 때 — 폴짝 뛰고, 친해지면(4단계부터) 한 바퀴 돈다.
+    final hop = st.hopT / _kFairyHop;
+    final jump = -18 * math.sin(hop * math.pi);
+    final spin = _data.fairyConfig!.bondLevel(f.bond) >= 4
+        ? hop * 2 * math.pi
+        : 0.0;
     // 시전하면 앞으로 살짝 날아간다.
-    final lunge = _fairyCastT > 0 ? 14 * (_fairyCastT / _kFairyCastShow) : 0.0;
+    final lunge = st.castT > 0 ? 14 * (st.castT / _kFairyCastShow) : 0.0;
     return Align(
       // 캐릭터(-0.55) **뒤쪽 어깨 위** — 펫(-0.72~-0.94, 발밑)보다 높이 떠서 겹치지 않는다.
-      alignment: const Alignment(_kFairyAlignX, 1.0),
+      alignment: Alignment(
+        seat == 0 ? _kFairyAlignX : _kFairyHelperAlignX,
+        1.0,
+      ),
       child: Padding(
-        padding: const EdgeInsets.only(
-          bottom: _kSkillBarRoom + _kCharSize * _kFairyLift,
+        padding: EdgeInsets.only(
+          bottom:
+              _kSkillBarRoom +
+              _kCharSize * (seat == 0 ? _kFairyLift : _kFairyHelperLift),
         ),
-        child: IgnorePointer(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          key: ValueKey('fairy.seat$seat'),
+          onTap: () => _tapFairy(seat),
           child: Transform.translate(
-            offset: Offset(sway + lunge, bob),
+            offset: Offset(sway + lunge, bob + jump),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 // 스킬 쿨타임 — 머리 위 작은 원(차오르면 준비). 남은 초를 가운데에.
-                _fairyCooldownBadge(cdMax, color),
+                _fairyCooldownBadge(st, cdMax, color, timed: _fairyTimed(def)),
                 const SizedBox(height: 2),
                 Container(
-                  width: _kFairySize,
-                  height: _kFairySize,
+                  width: size,
+                  height: size,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: RadialGradient(
                       colors: [
-                        color.withValues(alpha: _fairyOn > 0 ? 0.7 : 0.45),
+                        color.withValues(alpha: st.on > 0 ? 0.7 : 0.45),
                         color.withValues(alpha: 0),
                       ],
                     ),
                   ),
                   alignment: Alignment.center,
-                  child: gameImageChain(
-                    paths,
-                    size: _kFairySize * 0.9,
-                    fallback: const Text('🧚', style: TextStyle(fontSize: 26)),
+                  child: Transform.rotate(
+                    angle: spin,
+                    child: gameImageChain(
+                      paths,
+                      size: size * 0.9,
+                      fallback: const Text(
+                        '🧚',
+                        style: TextStyle(fontSize: 26),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -5221,10 +5486,18 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   }
 
   /// 요정 머리 위 쿨타임 원 — 남은 시간만큼 비어 있고, 다 차면 반짝이며 "준비".
-  Widget _fairyCooldownBadge(double cdMax, Color color) {
-    const size = 20.0;
-    final ready = _fairyCd <= 0;
-    final frac = cdMax <= 0 ? 1.0 : (1 - _fairyCd / cdMax).clamp(0.0, 1.0);
+  /// 지금 누르면 더 센 순간이면 금색으로 커진다.
+  Widget _fairyCooldownBadge(
+    _FairySeat st,
+    double cdMax,
+    Color gradeColor, {
+    required bool timed,
+  }) {
+    final ready = st.cd <= 0;
+    final now = ready && timed;
+    final color = now ? kHoney : gradeColor;
+    final size = now ? 25.0 : 20.0;
+    final frac = cdMax <= 0 ? 1.0 : (1 - st.cd / cdMax).clamp(0.0, 1.0);
     final pulse = ready ? 0.6 + 0.4 * math.sin(_fairyAnimT * 6).abs() : 1.0;
     return SizedBox(
       width: size,
@@ -5253,7 +5526,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
             valueColor: AlwaysStoppedAnimation(color),
           ),
           Text(
-            ready ? '✦' : '${_fairyCd.ceil()}',
+            ready ? '✦' : '${st.cd.ceil()}',
             style: TextStyle(
               color: ready ? color : Colors.white,
               fontSize: ready ? 10 : 8.5,
@@ -5261,6 +5534,43 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// 요정의 한마디 — 말한 요정 옆 말풍선.
+  Widget _fairySayLayer() {
+    if (_fairySayT <= 0) return const SizedBox.shrink();
+    final up = _fairySaySeat == 0 ? _kFairyLift : _kFairyHelperLift;
+    return Align(
+      alignment: const Alignment(-0.45, 1.0),
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: _kSkillBarRoom + _kCharSize * up + _kFairySize + 26,
+        ),
+        child: IgnorePointer(
+          child: Opacity(
+            opacity: (_fairySayT / 0.4).clamp(0.0, 1.0),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 190),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xF2FFF8E6),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: kHoney),
+              ),
+              child: Text(
+                _fairySay,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFF3A2600),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -5338,7 +5648,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       final lv = save.skillLevels[e.key] ?? 0;
       if (def == null || def.effect != effect || lv <= 0) continue;
       if (effect == 'invulnerable') continue; // 배율이 아니라 켜짐 여부
-      m *= def.valueAt(lv);
+      m *= _skillOnValue[e.key] ?? def.valueAt(lv);
     }
     return m;
   }
@@ -5353,16 +5663,23 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   }
 
   void _tickSkills(double dt) {
-    if (_fairyCd > 0) _fairyCd = math.max(0, _fairyCd - dt);
-    if (_fairyOn > 0) _fairyOn = math.max(0, _fairyOn - dt);
-    if (_fairyCastT > 0) _fairyCastT = math.max(0, _fairyCastT - dt);
+    for (final st in _fairySeats) {
+      st.tick(dt);
+    }
+    if (_fairySayT > 0) _fairySayT = math.max(0, _fairySayT - dt);
+    if (_fairySeats[0].id != null || _fairySeats[1].id != null) {
+      _fairyBondT += dt;
+      if (_fairyBondT >= 60) {
+        _fairyBondT = 0;
+        unawaited(ref.read(saveControllerProvider.notifier).fairyBondTick());
+      }
+    }
     if (_fairyFxT > 0) _fairyFxT = math.max(0, _fairyFxT - dt);
     if (_fairyMoteCd > 0) _fairyMoteCd = math.max(0, _fairyMoteCd - dt);
     for (var i = _fairyMotes.length - 1; i >= 0; i--) {
       final v = _fairyMotes[i] + dt / _kFairyMoteFly;
       v >= 1 ? _fairyMotes.removeAt(i) : _fairyMotes[i] = v;
     }
-    if (_fairyCritT > 0) _fairyCritT = math.max(0, _fairyCritT - dt);
     _fairyAnimT += dt;
     for (final k in _skillCd.keys.toList()) {
       final v = _skillCd[k]! - dt;
@@ -5372,6 +5689,10 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       final v = _skillOn[k]! - dt;
       v <= 0 ? _skillOn.remove(k) : _skillOn[k] = v;
     }
+    _burnT = math.max(0, _burnT - dt);
+    _metalT = math.max(0, _metalT - dt);
+    _earthT = math.max(0, _earthT - dt);
+    _reviveGuardT = math.max(0, _reviveGuardT - dt);
     if (_fxId != null) {
       _fxT += dt;
       if (_fxT >= _fxDuration) _fxId = null;
@@ -5439,20 +5760,21 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   ///
   /// 자동발동은 **효율 벌칙이 없다**(§2.8). 대신 타이밍 보너스는 직접 눌렀을 때만 붙는다
   /// — 자동은 쿨이 차면 바로 쓰므로 보스 막타·물기 직전을 기다리지 않는다.
-  void _castSkills(SaveGame save, CharacterStats stats) {
+  void _castSkills(SaveGame hunting, CharacterStats stats) {
+    final save = _battleSave(hunting);
     final cfg = _data.skillConfig;
     if (cfg == null || save.equippedSkills.isEmpty) {
       _skillQueue.clear();
       return;
     }
-    for (final id in save.equippedSkills) {
+    for (final (i, id) in save.equippedSkills.indexed) {
       final def = cfg.byId(id);
       final lv = save.skillLevels[id] ?? 0;
       if (def == null || !def.isActive || lv <= 0) continue;
       if ((_skillCd[id] ?? 0) > 0) continue;
       final manual = _skillQueue.remove(id);
       if (!manual && !save.skillAutoCast) continue;
-      _castSkill(def, lv, stats, manual: manual);
+      _castSkill(cfg, save, i, def, lv, stats, manual: manual);
       if (_hp <= 0) break;
     }
     _skillQueue.clear();
@@ -5468,7 +5790,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final cfg = _data.skillConfig;
     if (save == null || cfg == null) return;
     final ids = [
-      for (final id in save.equippedSkills)
+      for (final id in _battleSave(save).equippedSkills)
         if (cfg.byId(id) case final d?)
           if (d.isActive && (save.skillLevels[id] ?? 0) > 0) id,
     ];
@@ -5493,7 +5815,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final cfg = _data.skillConfig;
     if (save == null || cfg == null) return;
     final passives = [
-      for (final id in save.equippedSkills)
+      for (final id in _battleSave(save).equippedSkills)
         if (cfg.byId(id) case final d?)
           if (!d.isActive && (save.skillLevels[id] ?? 0) > 0) id,
     ];
@@ -5505,6 +5827,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   }
 
   void _castSkill(
+    SkillConfig cfg,
+    SaveGame save,
+    int index,
     SkillDef def,
     int lv,
     CharacterStats stats, {
@@ -5512,9 +5837,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   }) {
     final l = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).languageCode;
-    _skillCd[def.id] = _devNoSkillCd
-        ? _devSkillCd
-        : def.cooldown.inMilliseconds / 1000 * _skillCdMult;
+    final st = cfg.statAt(def, lv, _tuneOf(save));
+    _skillCd[def.id] = _devNoSkillCd ? _devSkillCd : st.cooldown * _skillCdMult;
     // 스킬 효과 — 그림이 없는 스킬이면 아무것도 안 뜬다(gameImage 폴백).
     _fxId = def.id;
     _fxT = 0;
@@ -5522,21 +5846,58 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     // ⚠️ **액티브 발동에만** 소리를 낸다. 패시브 알림(`_playPassiveFx`)은
     // 6초마다 돌아 소리까지 붙이면 귀가 쉴 틈이 없다.
     AudioService.instance.sfxSkill(def.id);
-    final v = def.valueAt(lv);
-    var timed = false;
+
+    // 타이밍 보너스 — 직접 눌렀을 때만(자동은 기다리지 않는다).
+    final timed = manual && skillTimingNow(def.timing, _moment());
+    double bonus(String key) =>
+        timed ? 1 + (def.timingValue(key, 1) - 1) * st.mod('timing') : 1;
+
+    // 연계 — 바로 앞 칸을 쓴 뒤의 첫 한 번.
+    final order = save.equippedSkills;
+    final chain = cfg.chainInto(order, index);
+    final blocked = chain == null ? null : _chainReady.remove(chain.id);
+    final linked =
+        chain != null &&
+        blocked != null &&
+        (chain.effect != 'blocked' || blocked > 0);
+    double chained(String effect) => !linked || chain.effect != effect
+        ? 0
+        : effect == 'blocked'
+        ? chain.value * math.min(blocked, chain.max)
+        : chain.value;
+    if (cfg.chainInto(order, index + 1) case final next?) {
+      _chainReady[next.id] = 0;
+    }
+
+    final element = save.equippedBugIds
+        .map((id) => save.bugs.where((b) => b.id == id).firstOrNull)
+        .nonNulls
+        .firstOrNull
+        ?.element;
+    final elementFx = element == null ? null : cfg.elements[element];
+    final wood = element == core_element.Element.wood ? elementFx : null;
+
+    final extra =
+        bonus('mult') *
+        (1 + chained('power') + chained('blocked')) *
+        (1 + (def.duration > Duration.zero ? 0 : wood?.burst ?? 0));
+    final seconds =
+        st.seconds *
+        bonus('durationMult') *
+        (1 + chained('duration')) *
+        (1 + (wood?.value ?? 0));
     switch (def.effect) {
       case 'burstDamage' || 'areaDamage':
         // 값 = 몇 초 분량의 피해(skillBurstDamage) — 공속·치명이 자라도 묽어지지 않는다.
-        var dmg = skillBurstDamage(stats, v, boss: _isBoss);
-        if (manual &&
-            def.timing.containsKey('bossHpBelow') &&
-            _isBoss &&
-            _hpMax > 0 &&
-            _hp / _hpMax <= def.timingValue('bossHpBelow')) {
-          dmg *= def.timingValue('mult', 1);
-          timed = true;
-        }
+        final dmg =
+            skillBurstDamage(
+              stats,
+              st.value(boss: _isBoss, extra: extra),
+              boss: _isBoss,
+            ) *
+            (_metalT > 0 ? 1 + _metalUp : 1);
         _hp -= dmg;
+        if (_hp <= 0) _killMaterialMult = 1 + chained('materialKill');
         _hitFlash = 1;
         _screenShake = 1;
         // 맞은 쪽에서도 터진다 — 피해 숫자만으로는 무엇이 때렸는지 모른다.
@@ -5544,33 +5905,75 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         _fxEnemyT = 0;
         _impacts.add(_Impact(true));
         _pops.add(
-          _Pop(formatCompact(dmg), 0, const Color(0xFFE040FB), timed ? 32 : 28),
+          _Pop(
+            formatCompact(dmg),
+            0,
+            const Color(0xFFE040FB),
+            timed || linked ? 32 : 28,
+          ),
         );
         AudioService.instance.sfxHit();
       case 'invulnerable':
-        _skillOn[def.id] = def.durationAt(lv);
+        _skillOn[def.id] = seconds;
         _guardRefunded = false;
-        _guardReflect =
-            manual &&
-            def.timing.containsKey('window') &&
-            !_walking &&
-            _timeToBite() <= def.timingValue('window');
-        timed = _guardReflect;
+        _guardTimed = timed;
+        _guardReflect = timed || st.mod('autoReflect', 0) > 0;
       default:
-        _skillOn[def.id] = def.durationAt(lv);
+        _skillOn[def.id] = seconds;
+        _skillOnValue[def.id] = st.value(boss: _isBoss, extra: extra);
+    }
+    if (elementFx != null) _applyElementFx(element!, elementFx, stats);
+    if (linked && !save.skillExtras.chainsFound.contains(chain.id)) {
+      unawaited(
+        ref.read(saveControllerProvider.notifier).noteSkillChain(chain.id),
+      );
+      showCenterToast(
+        context,
+        l.skillChainFound(
+          cfg.byId(chain.from)?.name.resolve(locale) ?? '',
+          def.name.resolve(locale),
+        ),
+      );
     }
     _pops.add(
       _Pop(
-        timed
-            ? '${def.name.resolve(locale)} · ${l.skillTimingBonus}'
-            : def.name.resolve(locale),
+        [
+          def.name.resolve(locale),
+          if (timed) l.skillTimingBonus,
+          if (linked) l.skillChainPop,
+        ].join(' · '),
         0,
-        timed ? kHoney : const Color(0xFF80DEEA),
-        timed ? 17 : 15,
+        timed || linked ? kHoney : const Color(0xFF80DEEA),
+        timed || linked ? 17 : 15,
         baseX: 0,
         baseY: -0.6,
       ),
     );
+  }
+
+  /// 첫 번째 장착 곤충의 오행 덤(목은 [_castSkill] 에서 지속·위력에 곱한다).
+  void _applyElementFx(
+    core_element.Element e,
+    SkillElementFx fx,
+    CharacterStats stats,
+  ) {
+    switch (e) {
+      case core_element.Element.wood:
+        break;
+      case core_element.Element.fire:
+        _burnT = fx.seconds;
+        _burnDps =
+            skillBurstDamage(stats, fx.value, boss: _isBoss) /
+            math.max(0.1, fx.seconds);
+      case core_element.Element.earth:
+        _earthT = fx.seconds;
+        _earthCut = fx.value;
+      case core_element.Element.metal:
+        _metalT = fx.seconds;
+        _metalUp = fx.value;
+      case core_element.Element.water:
+        _healTeamFraction(fx.value);
+    }
   }
 
   /// 방벽이 물기를 막았다. 타이밍을 맞춘 방벽이면 반사 + 쿨 환급(한 번).
@@ -5583,24 +5986,39 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final l = AppLocalizations.of(context);
     var text = l.skillBlocked;
     final cfg = _data.skillConfig;
-    if (_guardReflect && !walking && cfg != null) {
-      SkillDef? def;
-      for (final id in _skillOn.keys) {
-        final d = cfg.byId(id);
-        if (d?.effect == 'invulnerable') def = d;
+    SkillDef? def;
+    for (final id in _skillOn.keys) {
+      final d = cfg?.byId(id);
+      if (d?.effect == 'invulnerable') def = d;
+    }
+    if (def != null) {
+      for (final c in cfg!.chains) {
+        final n = _chainReady[c.id];
+        if (c.from == def.id && n != null) _chainReady[c.id] = n + 1;
       }
+    }
+    if (_guardReflect && !walking && cfg != null) {
       if (def != null) {
-        var dmg = stats.attack * def.timingValue('reflectAttackMult');
+        final st = cfg.statAt(
+          def,
+          save.skillLevels[def.id] ?? 1,
+          _tuneOf(save),
+        );
+        var dmg =
+            stats.attack *
+            def.timingValue('reflectAttackMult') *
+            st.mod('reflect');
         if (boss) dmg *= stats.bossDamage;
         if (dmg > 0) {
           _hp -= dmg;
           _hitFlash = 1;
           text = l.skillReflect(formatCompact(dmg));
         }
-        if (!_guardRefunded) {
+        if (_guardTimed && !_guardRefunded) {
           _guardRefunded = true;
           final cd = _skillCd[def.id] ?? 0;
-          final refund = def.timingValue('cooldownRefund').clamp(0.0, 1.0);
+          final refund = (def.timingValue('cooldownRefund') * st.mod('refund'))
+              .clamp(0.0, 1.0);
           if (cd > 0) _skillCd[def.id] = cd * (1 - refund);
         }
       }
@@ -5615,9 +6033,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   /// 예전엔 액티브가 없으면 바를 통째로 숨겼다. 그러면 ① 스킬을 끼는 순간
   /// 화면이 밀려 올라가고 ② 스킬을 끼기 전에는 **이런 자리가 있는 줄 모른다**
   /// (실기 지적 2026-09-16). 빈 칸을 점선으로 두어 자리를 잡아 둔다.
-  Widget _skillBar(AppLocalizations l, SaveGame save) {
+  Widget _skillBar(AppLocalizations l, SaveGame hunting) {
     final cfg = _data.skillConfig;
     if (cfg == null) return const SizedBox.shrink();
+    final save = _battleSave(hunting);
+    final tune = _tuneOf(save);
+    final moment = _walking || _dying || _defeated ? null : _moment();
     // 액티브뿐 아니라 **패시브도 칸을 차지한다**(사장님 지시 2026-09-20).
     // 패시브만 끼면 바가 텅 비어 스킬을 안 낀 것처럼 보였다. 누를 수는
     // 없으므로 `_skillButton` 이 모양으로 가른다.
@@ -5679,7 +6100,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           for (final def in equipped)
             Padding(
               padding: const EdgeInsets.only(left: _kSkillGap),
-              child: _skillButton(def),
+              child: _skillButton(
+                def,
+                cfg.statAt(def, save.skillLevels[def.id] ?? 1, tune),
+                goodMoment:
+                    moment != null && skillTimingNow(def.timing, moment),
+              ),
             ),
           for (var i = 0; i < free; i++)
             const Padding(
@@ -5696,9 +6122,10 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     );
   }
 
-  Widget _skillButton(SkillDef def) {
+  /// [goodMoment] = 지금 누르면 타이밍 보너스 — 테두리가 반짝인다(2026-12-28).
+  Widget _skillButton(SkillDef def, SkillStat st, {required bool goodMoment}) {
     var cd = _skillCd[def.id] ?? 0;
-    final total = def.cooldown.inMilliseconds / 1000 * _skillCdMult;
+    final total = st.cooldown * _skillCdMult;
     // 쿨타임이 있는 패시브(탈피 — 쓰러지면 부활)도 링·남은 초를 보인다(2026-10-08 사장님 지시).
     // 언제 다시 살려 주는지 모르면 믿고 버틸 수 없다. 발동 시각은 _beginDefeat 가 적는다.
     if (!def.isActive && def.effect == 'revive' && _reviveReadyAt != null) {
@@ -5721,6 +6148,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     // 패시브는 누를 게 없다 — **둥근 사각**으로 그려 모양만으로 갈리게 한다
     // (스킬 화면의 장착 칸과 같은 규칙). 쿨타임 링·남은 초는 쿨타임이 있는 패시브(탈피)만.
     final passive = !def.isActive;
+    final shine = goodMoment && cd <= 0 && !passive;
+    final glow = shine ? 0.55 + 0.45 * math.sin(_sinceSpawn * 9) : 0.0;
     return GestureDetector(
       onTap: passive || cd > 0
           ? null
@@ -5737,10 +6166,22 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 borderRadius: passive ? BorderRadius.circular(8) : null,
                 color: color.withValues(alpha: cd > 0 ? 0.15 : 0.35),
                 border: Border.all(
-                  color: on || queued ? kHoney : color,
-                  width: on || queued ? 2.4 : 1.4,
+                  color: shine
+                      ? Colors.white
+                      : on || queued
+                      ? kHoney
+                      : color,
+                  width: shine || on || queued ? 2.4 : 1.4,
                 ),
-                boxShadow: on
+                boxShadow: shine
+                    ? [
+                        BoxShadow(
+                          color: kHoney.withValues(alpha: 0.4 + 0.6 * glow),
+                          blurRadius: 8 + 8 * glow,
+                          spreadRadius: 1 + 2 * glow,
+                        ),
+                      ]
+                    : on
                     ? const [
                         BoxShadow(color: Color(0x88FFD54F), blurRadius: 10),
                       ]
@@ -6414,6 +6855,17 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     );
   }
 
+  /// 목표 스킬까지 남은 보스 — 정하지 않았으면 정해 보라는 한 줄(다 키웠으면 없음).
+  String? _skillGoalLine(AppLocalizations l, SaveGame save, String locale) {
+    final cfg = _data.skillConfig;
+    if (cfg == null) return null;
+    final goal = activeSkillGoal(save, cfg);
+    if (goal == null) return l.skillGoalHint;
+    final name = goal.name.resolve(locale);
+    final left = skillGoalBossesLeft(save, cfg, goal);
+    return left > 0 ? l.skillGoalLeft(name, '$left') : l.skillGoalReady(name);
+  }
+
   Future<void> _showChapterClearDialog(
     RoadmapChapter ch,
     int gold, {
@@ -6495,6 +6947,18 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                   ),
                 ),
               ],
+            ),
+          ],
+          if (_skillGoalLine(l, save, locale) case final line?) ...[
+            const SizedBox(height: 10),
+            Text(
+              line,
+              style: const TextStyle(
+                color: Color(0xFFCE93D8),
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                height: 1.35,
+              ),
             ),
           ],
           if (unlocked.isNotEmpty) _unlockedBox(l, unlocked),
@@ -6588,7 +7052,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final l = AppLocalizations.of(context);
     final now = _clock.now().toUtc();
     final st = huntStatsOf(
-      save,
+      _bossSave(save),
       _data,
       now,
       guildBonus: ref.read(guildBonusProvider),
@@ -7048,7 +7512,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _hopelessSave = save;
     _hopelessStage = _stage;
     final st = huntStatsOf(
-      save,
+      _bossSave(save),
       _data,
       _clock.now().toUtc(),
       guildBonus: ref.read(guildBonusProvider),
@@ -10265,7 +10729,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                         final kind = await ref
                             .read(saveControllerProvider.notifier)
                             .devCycleFairy();
-                        setState(() => _fairyCd = 0);
+                        setState(() => _fairySeats[0].cd = 0);
                         toast(kind == null ? '요정 없음' : '동행: $kind');
                       }),
                       _devBtn('요정 스킬 지금 발동', () {
@@ -10329,7 +10793,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                         await ref
                             .read(saveControllerProvider.notifier)
                             .devFairyReset();
-                        setState(() => _fairyCd = 0);
+                        setState(() => _fairySeats[0].cd = 0);
                         toast('요정·알·둥지·아이템·도감 비움');
                       }),
                     ]),
@@ -12425,7 +12889,15 @@ class _DashedCirclePainter extends CustomPainter {
 /// 그냥 겹쳐 그리면 가산 합성처럼 보인다. 그림이 없으면 아무것도 안 그린다 —
 /// 효과가 없다고 전투가 달라지지는 않는다(§6 폴백).
 class _SkillFx extends StatelessWidget {
-  const _SkillFx({required this.id, required this.t, this.faint = false});
+  const _SkillFx({
+    required this.id,
+    required this.t,
+    this.faint = false,
+    this.tint,
+  });
+
+  /// 다 키운 스킬의 효과 색(보이는 것만).
+  final SkillTint? tint;
 
   final String id;
 
@@ -12443,15 +12915,25 @@ class _SkillFx extends StatelessWidget {
     final frame = (p * 4).floor().clamp(0, 3) + 1;
     // 마지막 구간은 조금 더 흐려지게 — 4장만으로는 뚝 끊겨 보인다.
     final fade = p > 0.75 ? (1 - (p - 0.75) / 0.25).clamp(0.0, 1.0) : 1.0;
-    return Opacity(
-      opacity: fade * (faint ? 0.5 : 1.0),
-      child: gameImage(
-        'assets/images/fx/${id}_$frame.webp',
-        width: _kFxSize,
-        height: _kFxSize,
-        fallback: const SizedBox.shrink(),
-      ),
+    Widget art = gameImage(
+      'assets/images/fx/${id}_$frame.webp',
+      width: _kFxSize,
+      height: _kFxSize,
+      fallback: const SizedBox.shrink(),
     );
+    if (tint case final c?) {
+      art = Transform.scale(
+        scale: c.scale,
+        child: ColorFiltered(
+          colorFilter: ColorFilter.mode(
+            Color(c.argb).withValues(alpha: 0.7),
+            BlendMode.srcATop,
+          ),
+          child: art,
+        ),
+      );
+    }
+    return Opacity(opacity: fade * (faint ? 0.5 : 1.0), child: art);
   }
 }
 

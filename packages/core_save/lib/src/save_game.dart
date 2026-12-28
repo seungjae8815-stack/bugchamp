@@ -6,6 +6,7 @@ import 'package:core_run/core_run.dart';
 import 'package:meta/meta.dart';
 
 import 'gift_mail.dart';
+import 'skill_extras.dart';
 import 'train_points.dart';
 import 'training_progress.dart';
 
@@ -742,6 +743,7 @@ class SaveGame {
     this.skillFreeDrawsUsed = 0,
     this.skillSweepsUsed = 0,
     this.skillAutoCast = true,
+    this.skillExtras = const SkillExtras(),
     this.fairy = FairyState.empty,
     this.forgeLevel = 0,
     this.forgeTranscend = 0,
@@ -1604,6 +1606,9 @@ class SaveGame {
   /// 홈 스킬 바 자동발동(기본 켜짐). 효율 벌칙은 없다(§2.8).
   final bool skillAutoCast;
 
+  /// 스킬 재미 요소(목표·보스 세트·갈림길·연계·효과 색 — JSON `skX`, 2026-12-28).
+  final SkillExtras skillExtras;
+
   /// 요정 시스템 전체(docs/design_fairy.md) — 필드 하나로 둔다(구버전 호환 목록이 한 줄이 되게).
   /// 규칙은 `fairy_progress.dart`. feat 15 부터.
   final FairyState fairy;
@@ -2019,6 +2024,7 @@ class SaveGame {
     int? skillFreeDrawsUsed,
     int? skillSweepsUsed,
     bool? skillAutoCast,
+    SkillExtras? skillExtras,
     FairyState? fairy,
     int? forgeLevel,
     int? forgeTranscend,
@@ -2219,6 +2225,7 @@ class SaveGame {
     skillFreeDrawsUsed: skillFreeDrawsUsed ?? this.skillFreeDrawsUsed,
     skillSweepsUsed: skillSweepsUsed ?? this.skillSweepsUsed,
     skillAutoCast: skillAutoCast ?? this.skillAutoCast,
+    skillExtras: skillExtras ?? this.skillExtras,
     fairy: fairy ?? this.fairy,
     forgeLevel: forgeLevel ?? this.forgeLevel,
     forgeTranscend: forgeTranscend ?? this.forgeTranscend,
@@ -2618,6 +2625,7 @@ class SaveGame {
     skillFreeDrawsUsed: (json['skillFreeDrawsUsed'] as num?)?.toInt() ?? 0,
     skillSweepsUsed: (json['skillSweepsUsed'] as num?)?.toInt() ?? 0,
     skillAutoCast: json['skillAutoCast'] as bool? ?? true,
+    skillExtras: SkillExtras.fromJson(json['skX']),
     fairy: json['fairy'] is Map
         ? FairyState.fromJson(Map<String, dynamic>.from(json['fairy'] as Map))
         : FairyState.empty,
@@ -2890,6 +2898,7 @@ class SaveGame {
     if (skillFreeDrawsUsed != 0) 'skillFreeDrawsUsed': skillFreeDrawsUsed,
     if (skillSweepsUsed != 0) 'skillSweepsUsed': skillSweepsUsed,
     if (!skillAutoCast) 'skillAutoCast': false,
+    if (!skillExtras.isEmpty) 'skX': skillExtras.toJson(),
     // 비었으면 싣지 않는다(세이브 크기). "몰라서 안 보냄"과 "비움"은 `feat` 로 가른다.
     if (fairy.toJson().isNotEmpty) 'fairy': fairy.toJson(),
     if (skillTrainingId != null && skillTrainingEndsAt != null) ...{

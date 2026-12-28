@@ -159,6 +159,23 @@ class _AppShellState extends ConsumerState<AppShell>
       } else {
         unawaited(svc.cancelHatches());
       }
+      // 요정 — 둥지의 알이 깨는 시각 · 심부름에서 돌아오는 시각(2026-12-28 — 둥지 58개 중 45개가 다 깬 채
+      // 기다리고 있었다). 부화와 같은 스위치를 쓴다.
+      if (notify.enabled && notify.hatchDone && save != null) {
+        unawaited(
+          svc.scheduleFairy(
+            nest: save.fairy.nest?.endsAt,
+            nestTitle: l.notifFairyNestTitle,
+            nestBody: l.notifFairyNestBody,
+            errand: save.fairy.errand?.endsAt,
+            errandTitle: l.notifFairyErrandTitle,
+            errandBody: l.notifFairyErrandBody,
+            quiet: notify.quietHours,
+          ),
+        );
+      } else {
+        unawaited(svc.cancelFairy());
+      }
       // 연구 완료 — 칸마다 끝나는 시각에 한 번(몇 시간~하루 넘게 걸려 꺼 둔 채 끝난다).
       if (notify.enabled && notify.researchDone && save != null) {
         unawaited(
@@ -227,6 +244,7 @@ class _AppShellState extends ConsumerState<AppShell>
       // 복귀 → 오프라인 알림 취소(이미 접속).
       svc.cancelOfflineFull();
       unawaited(svc.cancelHatches());
+      unawaited(svc.cancelFairy());
       unawaited(svc.cancelResearch());
       unawaited(svc.cancelPassExpiry());
       unawaited(svc.cancelGift());
@@ -387,7 +405,10 @@ class _AppShellState extends ConsumerState<AppShell>
     final np = NotifyPrefs.instance.settings.value;
     final svc = NotificationService.instance;
     if (!np.enabled || !np.offlineFull) unawaited(svc.cancelOfflineFull());
-    if (!np.enabled || !np.hatchDone) unawaited(svc.cancelHatches());
+    if (!np.enabled || !np.hatchDone) {
+      unawaited(svc.cancelHatches());
+      unawaited(svc.cancelFairy());
+    }
     if (!np.enabled || !np.researchDone) unawaited(svc.cancelResearch());
     if (!np.enabled || !np.gift) unawaited(svc.cancelGift());
     if (!np.enabled) unawaited(svc.cancelPassExpiry());

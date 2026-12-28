@@ -14,14 +14,21 @@
         "ja": "炎の妖精"
       },
       "stats": {
-        "attack": 1.0
+        "attack": 1.8
       },
       "skill": {
         "effect": "burstDamage",
         "base": 0.6,
         "perLevel": 0.03,
-        "cooldown": 20
-      }
+        "cooldown": 20,
+        "timing": {"fresh": 1.5}
+      },
+      "lines": [
+        {"ko": "오늘도 활활 타오를 준비 됐어!", "en": "I'm all fired up today!", "ja": "今日も燃える準備はばっちり！"},
+        {"ko": "네 옆에 있으면 불꽃이 더 커져.", "en": "My flame grows brighter next to you.", "ja": "きみの隣だと炎が大きくなるんだ。"},
+        {"ko": "추우면 말해. 내가 데워 줄게.", "en": "Tell me if you're cold. I'll warm you up.", "ja": "寒かったら言ってね。あたためてあげる。"},
+        {"ko": "이 불꽃, 너한테만 보여 주는 거야.", "en": "I only show this flame to you.", "ja": "この炎、きみにだけ見せるんだよ。"}
+      ]
     },
     {
       "id": "undine",
@@ -43,8 +50,15 @@
         "effect": "heal",
         "base": 0.05,
         "perLevel": 0.03,
-        "cooldown": 15
-      }
+        "cooldown": 15,
+        "timing": {"selfHpBelow": 0.45}
+      },
+      "lines": [
+        {"ko": "다치면 바로 알려 줘.", "en": "Let me know if you get hurt.", "ja": "けがをしたらすぐ教えてね。"},
+        {"ko": "물소리 들려? 마음이 편해질 거야.", "en": "Hear the water? It will calm you.", "ja": "水の音、聞こえる？落ち着くよ。"},
+        {"ko": "너와 걷는 숲길이 제일 좋아.", "en": "I love walking the forest with you.", "ja": "きみと歩く森がいちばん好き。"},
+        {"ko": "내 샘물은 늘 네 거야.", "en": "My spring will always be yours.", "ja": "わたしの泉はずっときみのもの。"}
+      ]
     },
     {
       "id": "terrariel",
@@ -67,8 +81,15 @@
         "base": 0.15,
         "perLevel": 0.03,
         "cooldown": 25,
-        "duration": 5
-      }
+        "duration": 5,
+        "timing": {"window": 0.8}
+      },
+      "lines": [
+        {"ko": "뒤는 내가 지킬게.", "en": "I've got your back.", "ja": "うしろは任せて。"},
+        {"ko": "서두르지 마. 땅은 늘 여기 있어.", "en": "No rush. The earth isn't going anywhere.", "ja": "急がないで。大地はいつもここにあるよ。"},
+        {"ko": "네 발자국 소리는 금방 알아들어.", "en": "I know your footsteps right away.", "ja": "きみの足音はすぐにわかるよ。"},
+        {"ko": "흔들릴 땐 나한테 기대.", "en": "Lean on me when you waver.", "ja": "ゆらいだら寄りかかってね。"}
+      ]
     },
     {
       "id": "sylphid",
@@ -83,15 +104,22 @@
         "ja": "風の妖精"
       },
       "stats": {
-        "attackSpeed": 0.9
+        "attackSpeed": 1.6
       },
       "skill": {
         "effect": "attackSpeed",
         "base": 0.12,
         "perLevel": 0.03,
         "cooldown": 25,
-        "duration": 6
-      }
+        "duration": 6,
+        "timing": {"big": 1}
+      },
+      "lines": [
+        {"ko": "바람이 좋다! 어서 가자!", "en": "Great wind! Let's go!", "ja": "いい風！早く行こう！"},
+        {"ko": "나보다 빨리 달릴 수 있어?", "en": "Think you can outrun me?", "ja": "わたしより速く走れる？"},
+        {"ko": "어디로 가든 네 쪽으로 불게.", "en": "Wherever you go, I'll blow your way.", "ja": "どこへ行ってもきみのほうへ吹くね。"},
+        {"ko": "너랑 있으면 멈춰 서도 좋아.", "en": "With you, even standing still is nice.", "ja": "きみとなら立ち止まるのも悪くない。"}
+      ]
     },
     {
       "id": "voltea",
@@ -106,14 +134,21 @@
         "ja": "雷の妖精"
       },
       "stats": {
-        "critDamage": 0.4
+        "critDamage": 0.6
       },
       "skill": {
         "effect": "critWindow",
         "base": 0.7,
         "perLevel": 0.03,
-        "cooldown": 12
-      }
+        "cooldown": 12,
+        "timing": {"boost": 1}
+      },
+      "lines": [
+        {"ko": "찌릿! 놀랐지?", "en": "Zap! Did I startle you?", "ja": "ビリッ！びっくりした？"},
+        {"ko": "빨리 두드려! 내가 맞춰 줄게.", "en": "Tap fast! I'll keep up.", "ja": "どんどんたたいて！合わせるから。"},
+        {"ko": "네가 부르면 번개처럼 올게.", "en": "Call me and I'll come like lightning.", "ja": "呼ばれたら稲妻みたいに飛んでくよ。"},
+        {"ko": "이 두근거림, 전기 때문만은 아니야.", "en": "This buzz isn't only electricity.", "ja": "このドキドキ、電気のせいだけじゃないよ。"}
+      ]
     },
     {
       "id": "lunaris",
@@ -128,14 +163,21 @@
         "ja": "月影の妖精"
       },
       "stats": {
-        "bossDamage": 0.8
+        "bossDamage": 1.6
       },
       "skill": {
         "effect": "bossBurst",
         "base": 0.7,
         "perLevel": 0.03,
-        "cooldown": 30
-      }
+        "cooldown": 30,
+        "timing": {"bossHpBelow": 0.5}
+      },
+      "lines": [
+        {"ko": "조용히. 큰 녀석이 가까이 있어.", "en": "Quiet. A big one is near.", "ja": "静かに。大物が近いよ。"},
+        {"ko": "달이 뜨면 네 그림자도 길어져.", "en": "When the moon rises, your shadow grows too.", "ja": "月がのぼると、きみの影ものびるね。"},
+        {"ko": "어두운 길은 내가 비출게.", "en": "I'll light the dark paths.", "ja": "暗い道はわたしが照らすよ。"},
+        {"ko": "밤이 길어도 너라면 괜찮아.", "en": "Even a long night is fine with you.", "ja": "長い夜もきみとなら平気。"}
+      ]
     },
     {
       "id": "titania",
@@ -150,15 +192,22 @@
         "ja": "花の女王"
       },
       "stats": {
-        "petShare": 1.4
+        "petShare": 2.8
       },
       "skill": {
         "effect": "petPower",
-        "base": 0.12,
+        "base": 0.2,
         "perLevel": 0.03,
         "cooldown": 30,
-        "duration": 8
-      }
+        "duration": 8,
+        "timing": {"petsUp": 1}
+      },
+      "lines": [
+        {"ko": "내 곤충들아, 인사하렴!", "en": "Say hello, my little bugs!", "ja": "虫たち、ごあいさつして！"},
+        {"ko": "곤충들이 네 얘기만 해.", "en": "The bugs talk about you all day.", "ja": "虫たちはきみの話ばかりよ。"},
+        {"ko": "네가 가는 길에 꽃을 피워 둘게.", "en": "I'll make flowers bloom along your way.", "ja": "きみの通り道に花を咲かせておくね。"},
+        {"ko": "이 왕관, 너에게도 어울리겠어.", "en": "This crown would suit you too.", "ja": "この冠、きみにも似合いそう。"}
+      ]
     },
     {
       "id": "asteria",
@@ -181,9 +230,31 @@
         "effect": "lastStand",
         "base": 0.2,
         "perLevel": 0.03,
-        "cooldown": 120
-      }
+        "cooldown": 120,
+        "timing": {"selfHpBelow": 0.3}
+      },
+      "lines": [
+        {"ko": "네 별은 내가 보고 있어.", "en": "I'm watching over your star.", "ja": "きみの星は見守っているよ。"},
+        {"ko": "소원 하나쯤은 들어줄게.", "en": "I can grant a wish or two.", "ja": "願いごと、ひとつくらいなら聞くよ。"},
+        {"ko": "쓰러져도 괜찮아. 다시 빛나면 돼.", "en": "It's fine to fall. Just shine again.", "ja": "倒れても大丈夫。また輝けばいい。"},
+        {"ko": "하늘에 네 이름을 적어 뒀어.", "en": "I wrote your name in the sky.", "ja": "空にきみの名前を書いておいたよ。"}
+      ]
     }
+  ],
+  "_funComment": "요정 재미 요소(2026-12-28 사장님 확정). wishChance = 찾는 요정이 나올 확률(나머지 균등 · 화면 공개). helper = 가 본 최고 난이도가 helperFromTier(1 = 보통) 이상이면 열리는 둘째 자리 — 능력치 없이 스킬만 helperSkillMult 배, 자리는 팔지 않는다. tap = 직접 눌러 순간(kinds.skill.timing)이 맞으면 효과 × tapMult, 자동은 준비된 뒤 tapWindow 초 기다리고 그만큼 다음 쿨타임에서 뺀다. bondMinutes = 유대 단계마다 필요한 같이 사냥한 시간(분, 누적) — 대사·몸짓·이름만 열고 힘은 없다.",
+  "wishChance": 0.25,
+  "helperFromTier": 1,
+  "helperSkillMult": 0.5,
+  "tapMult": 1.5,
+  "tapWindow": 2,
+  "bondMinutes": [30, 120, 360, 900, 1800],
+  "_errandComment": "심부름(2026-12-28 사장님 확정): 맡은 일이 없는 요정 errandTeam 마리를 hours 시간 보낸다. 한 번에 한 팀. 가루 = dustPerPower × 팀 힘 합(등급별 errandPower, good 종류면 2배). 속성석·가속기 = 정해진 수, 셋 다 good 이면 +1. 젤리 없음(되풀이되는 통로 §2.6). ⚠️ 서버는 업로드 여유(가루 500 · 물건 10) 안에서 인정한다 — 보상을 키우면 _enforceFairy 도 본다.",
+  "errandTeam": 3,
+  "errandPower": {"common": 1, "rare": 1.5, "epic": 2, "legendary": 3, "mythic": 4},
+  "errands": [
+    {"id": "dust", "name": {"ko": "꽃가루 모으기", "en": "Gather Pollen", "ja": "花粉あつめ"}, "hours": 4, "good": ["undine", "titania", "asteria"], "dustPerPower": 1.5},
+    {"id": "accel", "name": {"ko": "아침 이슬 모으기", "en": "Collect Morning Dew", "ja": "朝露あつめ"}, "hours": 6, "good": ["sylphid", "voltea", "undine"], "accelId": "acc30m", "accels": 1},
+    {"id": "stone", "name": {"ko": "반짝이는 돌 찾기", "en": "Find Shiny Stones", "ja": "光る石さがし"}, "hours": 8, "good": ["ignis", "terrariel", "lunaris"], "stones": 1}
   ],
   "_statComment": "등급별 능력치 범위(레벨 1, 0.03=+3%). 개체마다 개체값으로 이 사이의 자리가 정해진다 — 등급마다 최대치가 다르고 같은 등급도 세기가 다르다. rollSkew 1.5 = 최대치 근처가 드물다(상위 10% 약 7%). 부가 능력치도 같은 범위 × subRatio.",
   "gradeStatMin": {
@@ -223,7 +294,7 @@
     "legendary": 40,
     "mythic": 80
   },
-  "levelDustGrowth": 1.15,
+  "levelDustGrowth": 1.10,
   "mergeCount": 3,
   "_mergeByGradeComment": "등급별 합성 수(2026-10-04 사장님 확정 B안): 영웅 → 전설만 4마리. 3마리일 때 무료 첫 전설 약 21일·신화 약 75일(fairy_sim) — 같은 등급 스킬(111일)보다 훨씬 빨라 '전설이면 끝'이 됐다. 없는 등급은 mergeCount.",
   "mergeCountByGrade": {"epic": 4},
@@ -317,7 +388,7 @@
     "eliteAccelChance": 0.02,
     "eliteAccelId": "acc30m"
   },
-  "_balanceComment": "2026-10-01 balance_sim(fairy_sim 곡선) 조정: 요정 한 마리 = 전설 스킬 한 칸 정도(보스 관문 +20~30%). 능력치 범위 ×0.4 · 공격형 스킬 ×0.3, 공격형 5종(이그니스·실피드·볼테아·루나리스·티타니아)을 이그니스 기준으로 맞춤. 방어형(운디네·테라리엘·아스테리아)은 2026-10-02 사장님 확정으로 공격형과 비슷하게: 방어 능력치는 그대로 두고 기본 능력치에 공격 1.7 비중을 얹었다(balance_sim --tiers=4 --fairy-kind: 방어형 77일 · 공격형 74~77일 · 요정 없음 91일). 생존 이득은 시뮬 밖이라 공격형보다 조금 느린 쪽에 둔다. 재기: core_run/tool/balance_sim.dart --tiers=4 --fairy-kind=<id>.",
+  "_balanceComment": "2026-10-01 balance_sim(fairy_sim 곡선) 조정: 요정 한 마리 = 전설 스킬 한 칸 정도(보스 관문 +20~30%). 능력치 범위 ×0.4 · 공격형 스킬 ×0.3, 공격형 5종(이그니스·실피드·볼테아·루나리스·티타니아)을 이그니스 기준으로 맞춤. 방어형(운디네·테라리엘·아스테리아)은 2026-10-02 사장님 확정으로 공격형과 비슷하게: 방어 능력치는 그대로 두고 기본 능력치에 공격 1.7 비중을 얹었다(balance_sim --tiers=4 --fairy-kind: 방어형 77일 · 공격형 74~77일 · 요정 없음 91일). 생존 이득은 시뮬 밖이라 공격형보다 조금 느린 쪽에 둔다. 재기: core_run/tool/balance_sim.dart --tiers=4 --fairy-kind=<id>. **2026-12-28 사장님 확정: 방어형을 약하게 하지 않고 공격형 다섯을 올렸다** — 공격 1.8 · 공속 1.6 · 치명 피해 0.6 · 보스 피해 1.6 · 곤충 2.8(스킬 0.2). 도우미(보통부터) · 심부름 가루 · 찾는 요정 25%까지 넣고 잰 값(--tiers=4 --engage=0.5 --fairy-sub=hp): 종류별 36~38일(예전 36~39), 요정 없음 40일. 찾는 요정 30% 는 전설이 75 → 45일로 당겨져 25% 로 정했다(fairy_sim — 영웅 7일 · 전설 75일 그대로).",
   "_dexMilestonesComment": "요정 도감 마일스톤(2026-10-01 사장님 — 젤리 없이 재료 위주). 도감 칸 = 종류×등급 40 + 종류×부가 56 = 96. 칸 수가 count 에 닿으면 앞에서부터 차례로 받는다. 요정 가루·가속기·화석. 유한(계정당 1회) — 서버는 새로 받은 마일스톤만큼 가속기·화석 증가를 허용한다.",
   "dexMilestones": [
     {"count": 5, "dust": 100, "accelerators": {"acc30m": 2}},

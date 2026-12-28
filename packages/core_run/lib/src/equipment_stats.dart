@@ -7,8 +7,7 @@ import 'item_config.dart';
 
 /// 장착한 장비들이 축별로 주는 **합계 보너스(%)**.
 ///
-/// 부위의 기본 스탯과 하위 옵션이 **같은 축을 공유**한다 — 채집도구의 기본
-/// 공격력과 반지에 붙은 공격력 옵션이 같은 통에 더해진다.
+/// 부위와 상관없이 같은 종류 옵션은 **한 통에 더한다**.
 Map<ItemOptionKind, double> equipmentBonus(
   Iterable<EquipItem> equipped,
   ItemConfig? config,
@@ -42,16 +41,6 @@ double equipmentSkillCooldownCut(
 }) => math
     .min((bonus[ItemOptionKind.skillCooldown] ?? 0) / 100.0, budget)
     .clamp(0.0, 0.9);
-
-/// 장비가 늘려주는 채집함 칸(채집함 부위 전용).
-int equipmentStorageSlots(Iterable<EquipItem> equipped, ItemConfig? config) {
-  if (config == null) return 0;
-  var sum = 0;
-  for (final item in equipped) {
-    sum += config.slot(item.slot)?.storageAt(item.tier) ?? 0;
-  }
-  return sum;
-}
 
 /// 장비 보너스를 능력치에 얹는다.
 ///

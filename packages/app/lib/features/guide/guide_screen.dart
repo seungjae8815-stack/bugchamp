@@ -10,6 +10,7 @@ import '../../data/game_data.dart';
 import '../../domain/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/element_wheel.dart';
+import '../../ui/fairy_art.dart' show fairyNum;
 import '../../ui/labels.dart';
 import '../../ui/tier_label.dart';
 import '../../ui/colors.dart';
@@ -533,13 +534,18 @@ class GuideScreen extends ConsumerWidget {
                 '${items.starMax}',
               ),
             ),
-            _p(
-              l.guideGearTranscendBody(
-                '${forge.maxLevel + 1}',
-                _pct(forge.transcendStep),
-                '${forge.transcendMax}',
+            if (data.runConfig case final run?)
+              _p(
+                l.guideGearTranscendBody(
+                  '${forge.maxLevel + 1}',
+                  _pct(forge.transcendStep),
+                  '${forge.transcendMax}',
+                  // 합계 상한은 초월해도 그대로다(한 줄 최대치만 오른다).
+                  _pct(run.critBudgetGear),
+                  _pct(run.evadeBudgetGear),
+                  _pct(run.skillCooldownBudgetGear),
+                ),
               ),
-            ),
           ],
         ),
       // 사냥(2026-10-10 적응형 위협 제거) · 미션 교체.
@@ -647,7 +653,10 @@ class GuideScreen extends ConsumerWidget {
             ),
             _p(
               l.guideSkillGrow(
-                '${skill.unlockShards}',
+                [
+                  for (final g in kSkillGrades)
+                    '${gradeLabel(l, g)} ${skill.unlockShardsFor(g)}',
+                ].join(' · '),
                 '${skill.gradeUpRatio}',
               ),
             ),
@@ -663,6 +672,10 @@ class GuideScreen extends ConsumerWidget {
                 '${skill.sweepFreePerDay}',
               ),
             ),
+            _p(l.guideSkillGoal),
+            _p(l.guideSkillFork(_num(skill.forkRepickHours))),
+            _p(l.guideSkillChain('${skill.chains.length}')),
+            _p(l.guideSkillTiming),
           ],
         ),
       if (dex != null)
@@ -745,6 +758,15 @@ class GuideScreen extends ConsumerWidget {
                       ].join('/'),
                       _pct(fairy.mergeDustRefund),
                     ),
+            ),
+            _p(
+              l.guideFairyFun(
+                fairyNum(fairy.tapMult),
+                '${fairy.errandTeam}',
+                tierName(l, fairy.helperFromTier),
+                '${(fairy.helperSkillMult * 100).round()}',
+                '${(fairy.wishChance * 100).round()}',
+              ),
             ),
             _p(
               l.guideFairyBox(

@@ -33,6 +33,7 @@ export 'src/research_progress.dart';
 export 'src/save_game.dart';
 export 'src/save_migrations.dart';
 export 'src/sex_size_migration.dart';
+export 'src/skill_extras.dart';
 export 'src/skill_progress.dart';
 export 'src/dex_sets.dart';
 export 'src/duel_chest.dart';

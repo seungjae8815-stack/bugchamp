@@ -43,6 +43,7 @@ export 'src/research_config.dart';
 export 'src/run_config.dart';
 export 'src/run_math.dart';
 export 'src/skill_config.dart';
+export 'src/skill_tuning.dart';
 export 'src/team_aura_config.dart';
 export 'src/training_config.dart';
 export 'src/world_boss_config.dart';

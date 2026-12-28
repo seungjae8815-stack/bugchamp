@@ -39,11 +39,6 @@ void main() {
       }
     });
 
-    test('부위마다 담당 축이 다르다 — 겹치면 "뭘 먼저 맞출까"가 사라진다', () {
-      final axes = {for (final s in items.slots.values) s.baseStat};
-      expect(axes.length, items.slots.length);
-    });
-
     test('등급은 한 방향으로만 세진다(배수·옵션 수가 단조 증가)', () {
       for (var i = 1; i < items.tierCount; i++) {
         expect(
@@ -259,11 +254,45 @@ void main() {
       expect(applyEquipment(dodgy, bonus).evade, 0.12);
     });
 
-    test('채집함 부위만 칸을 늘린다', () {
-      const boxItem = EquipItem(slot: EquipSlot.box, tier: 9, options: []);
-      const hatItem = EquipItem(slot: EquipSlot.hat, tier: 9, options: []);
-      expect(equipmentStorageSlots([boxItem], items), greaterThan(0));
-      expect(equipmentStorageSlots([hatItem], items), 0);
+    test('초월 5단계 · 5성이어도 치명·회피·쿨타임 합은 장비 상한에서 잘린다', () {
+      final run = RunConfig.fromJson(
+        jsonDecode(
+              File('../app/assets/data/run_config.json').readAsStringSync(),
+            )
+            as Map<String, dynamic>,
+      );
+      final forge = _forge();
+      double top(ItemOptionKind k) =>
+          items.optionPool.firstWhere((r) => r.kind == k).maxAt(9) *
+          forge.transcendMaxMult(forge.transcendMax);
+      final bonus = equipmentBonus([
+        for (final slot in EquipSlot.values)
+          EquipItem(
+            slot: slot,
+            tier: 9,
+            stars: items.starMax,
+            options: [
+              for (final k in const [
+                ItemOptionKind.critChance,
+                ItemOptionKind.evade,
+                ItemOptionKind.skillCooldown,
+              ])
+                ItemOption(kind: k, value: top(k)),
+            ],
+          ),
+      ], items);
+      final s = applyEquipment(
+        base,
+        bonus,
+        critBudget: run.critBudgetGear,
+        evadeBudget: run.evadeBudgetGear,
+      );
+      expect(s.critChance - base.critChance, closeTo(0.35, 1e-9));
+      expect(s.evade - base.evade, closeTo(0.10, 1e-9));
+      expect(
+        equipmentSkillCooldownCut(bonus, budget: run.skillCooldownBudgetGear),
+        closeTo(0.30, 1e-9),
+      );
     });
 
     test('빈 장비면 능력치가 그대로다', () {
@@ -308,7 +337,8 @@ void main() {
         expect(skills.levelShardsBase[g], greaterThan(0), reason: g.key);
         expect(skills.trainMinutesBase[g], greaterThan(0), reason: g.key);
       }
-      expect(skills.unlockShards, 100);
+      expect(skills.unlockShardsFor(Grade.common), 30);
+      expect(skills.unlockShardsFor(Grade.legendary), 100);
       expect(skills.gradeUpRatio, greaterThan(1));
       expect(SkillConfig.nextGrade(Grade.common), Grade.rare);
       expect(SkillConfig.nextGrade(Grade.epic), Grade.legendary);

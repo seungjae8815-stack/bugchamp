@@ -68,6 +68,21 @@ String fairySkillText(AppLocalizations l, FairySkillDef sk, double value) =>
       _ => sk.effect,
     };
 
+/// 1.5 → "1.5", 2.0 → "2".
+String fairyNum(double v) =>
+    v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+
+/// 직접 누르면 더 센 순간(fairies.json → skill.timing) — 몬스터 쪽 문구는 스킬 것을 같이 쓴다.
+String fairyTimingText(AppLocalizations l, Map<String, double> t) => [
+  if (t['fresh'] case final v?) l.skillTimeFresh(fairyNum(v)),
+  if (t['window'] case final v?) l.skillTimeWindow(fairyNum(v)),
+  if (t['bossHpBelow'] case final v?) l.skillTimeBossHp(_pct(v)),
+  if (t['petsUp'] != null) l.fairyWhenPets,
+  if (t['selfHpBelow'] case final v?) l.fairyWhenSelfHp(_pct(v)),
+  if (t['big'] != null) l.fairyWhenBig,
+  if (t['boost'] != null) l.fairyWhenBoost,
+].join(' · ');
+
 /// 요정 그림(날갯짓 1). 그림이 없으면 🧚.
 Widget fairyPortrait(String kind, {required double size}) => gameImageChain(
   ['$_dir/fairy_${kind}_1.webp'],

@@ -2116,7 +2116,7 @@
   },
   "rarityFeedNone": "No same-species bugs to feed",
   "rarityNeedOnline": "Connect to the internet to raise rarity",
-  "guideFairyFeed": "Feeding fairies of the same kind fills nutrients; when full, the grade goes up. Lower-grade fairies fill a little (Common {common}), higher-grade ones fill a lot (Epic {epic}), and Mythic needs {mythic}. Quality carries over when the grade rises. Companion fairies, leveled-up fairies and higher-grade fairies are never used as material. +{perLevel} stats per level · max level by grade {caps}.",
+  "guideFairyFeed": "Feeding fairies of the same kind fills nutrients; when full, the grade goes up. Lower-grade fairies fill a little (Common {common}), higher-grade ones fill a lot (Epic {epic}), and Mythic needs {mythic}. Quality carries over when the grade rises. Busy (companion, helper, errand), bonded, leveled-up and higher-grade fairies are never used as material. +{perLevel} stats per level · max level by grade {caps}.",
   "@guideFairyFeed": {
     "placeholders": {
       "common": {
@@ -2140,7 +2140,7 @@
   "fairyFeedTitle": "Feed fairies",
   "fairyFeedBody": "Feeding fairies of the same kind fills nutrients. Lower-grade fairies fill a little, higher-grade ones fill a lot. When nutrients are full the grade goes up, and quality carries over.",
   "fairyFeedNone": "No fairies of the same kind to feed",
-  "fairyFeedNote": "Companion and leveled-up fairies, and fairies of a higher grade than this one, are never fed.",
+  "fairyFeedNote": "Fairies that are busy (companion, helper, errand), bonded, leveled-up or of a higher grade than this one are never fed.",
   "fairyFeedUp": "Raised to {grade}!",
   "@fairyFeedUp": {
     "placeholders": {
@@ -3072,7 +3072,7 @@
   "forgeFilter": "Filter",
   "forgeFilterHint": "Only results with at least one checked stat are kept.",
   "forgeFilterGrade": "Min grade",
-  "forgeFilterGradeHint": "Anything below this grade is discarded.",
+  "forgeFilterGradeHint": "Anything below this grade becomes star material or is sold.",
   "forgeFilterRangeHint": "Ranges show the max for {tier} grade",
   "@forgeFilterRangeHint": {
     "placeholders": {
@@ -3428,7 +3428,7 @@
   "forgeStopOnHitNoFilter": "Set a filter first so there is something to stop on",
   "forgeStoppedOnHit": "Found what you were after",
   "forgeStrikeAutoHint": "Grows automatically as you clear chapters",
-  "forgeFiltered": "Discarded — no matching stat",
+  "forgeFiltered": "No match — used as star material or sold",
   "elementWheelTitle": "Elemental Chart",
   "elementWheelRestrain": "Restrain: hitting the foe a red arrow points to deals {mult}x damage",
   "traitNoneBadge": "No trait",
@@ -4251,7 +4251,7 @@
       }
     }
   },
-  "fairyEmptyBox": "No fairies yet. Draw a fairy egg and hatch it in the nest!",
+  "fairyEmptyBox": "No fairies yet. First boss kills and elites drop fairy eggs — they hatch in the nest!",
   "fairyNest": "Fairy Nest",
   "fairyNestEmpty": "The nest is empty — place an egg",
   "fairyNestNoEgg": "No eggs to place",
@@ -4322,7 +4322,7 @@
   "fairyGacha": "Fairy Egg Draw",
   "fairyGachaOne": "x1",
   "fairyGachaTen": "x10",
-  "fairyGachaPity": "Legendary+ guaranteed within {n}",
+  "fairyGachaPity": "Legendary guaranteed within {n}",
   "@fairyGachaPity": {
     "placeholders": {
       "n": {
@@ -4331,7 +4331,7 @@
     }
   },
   "fairyGachaOdds": "Odds",
-  "fairyGachaOddsNote": "The draw sets only the egg grade. Type, bonus stat and quality are rolled when it hatches. Mythic comes only from merging.",
+  "fairyGachaOddsNote": "The draw sets only the egg grade. Type, bonus stat and quality are set when the egg goes into the nest. Mythic comes only from feeding.",
   "fairyGachaGot": "Got {n} eggs",
   "@fairyGachaGot": {
     "placeholders": {
@@ -5190,7 +5190,7 @@
       }
     }
   },
-  "fairyDexHelp": "The Fairy Codex records every fairy you have ever obtained. Each of the 8 fairies has two rows to fill:\n• Grade dots — a dot lights up the first time you get that fairy at that grade.\n• Attribute stones — a stone lights up the first time you get that fairy with that bonus stat.\nA fairy is recorded when it hatches from an egg in the nest or is made by merging, and records stay even if you release the fairy. Fill cells to earn rewards below (fairy dust, accelerators, fossils). It does not give stats.",
+  "fairyDexHelp": "The Fairy Codex records every fairy you have ever obtained. Each of the 8 fairies has two rows to fill:\n• Grade dots — a dot lights up the first time you get that fairy at that grade.\n• Attribute stones — a stone lights up the first time you get that fairy with that bonus stat.\nA fairy is recorded when it hatches from an egg in the nest or when feeding raises its grade, and records stay even if you release the fairy. Fill cells to earn rewards below (fairy dust, accelerators, fossils). It does not give stats.",
   "fairyDexLegendGrades": "Grade dots (lit = obtained at that grade)",
   "fairyDexLegendSubs": "Attribute stones (bright = obtained with that bonus stat)",
   "fairyDexRewards": "Codex rewards · {n}/{max} collected",
@@ -5576,7 +5576,7 @@
     }
   },
   "fairyReleaseAllOf": "All {grade} ({n})",
-  "fairyReleaseEquipped": "Your companion fairy cannot be released",
+  "fairyReleaseEquipped": "Companion, helper and errand fairies can't be released",
   "@fairyReleaseBulkConfirm": {
     "placeholders": {
       "n": {
@@ -6705,7 +6705,7 @@
       }
     }
   },
-  "guideGearStarBody": "Stars: feed same-slot gear as star material (the anvil button; filtered auto-forge gear counts too). After {need} materials, an upgrade timer ({hours} hours at Amber, shorter for lower grades) raises the star (jelly can skip it). Each star adds +{per} to option effects (except evasion), up to {max}. Stars stay with that item — new gear starts from zero.",
+  "guideGearStarBody": "Stars: feed same-slot gear as star material (the anvil button; filtered auto-forge gear counts too). After {need} materials, an upgrade timer ({hours} hours at Amber, shorter for lower grades) raises the star (jelly can skip it). Each star adds +{per} to option effects (except evasion), up to {max}. Swapping to gear of the same grade keeps the stars and saved materials; a different grade starts from zero.",
   "@guideGearStarBody": {
     "placeholders": {
       "need": {
@@ -6722,7 +6722,7 @@
       }
     }
   },
-  "guideGearTranscendBody": "Forge Transcend: at forge grade {level} (max), transcending removes all equipped and anvil gear and restarts the forge from Grass, but every grade’s option max rises by +{pct} per step (up to {max} steps). Transcending takes time (Jelly finishes it now) and the bonus applies when you claim it. Each transcend makes forge upgrades cost more gold and time.",
+  "guideGearTranscendBody": "Forge Transcend: at forge grade {level} (max), transcending removes all equipped and anvil gear and restarts the forge from Grass, but every grade’s option max rises by +{pct} per step (up to {max} steps). Transcending takes time (Jelly finishes it now) and the bonus applies when you claim it. Each transcend makes forge upgrades cost more gold and time. Crit chance ({crit}), evasion ({evade}) and skill cooldown reduction ({cd}) have a combined cap across all gear that does not rise — you just need fewer pieces to reach it.",
   "@guideGearTranscendBody": {
     "placeholders": {
       "level": {
@@ -6732,6 +6732,15 @@
         "type": "String"
       },
       "max": {
+        "type": "String"
+      },
+      "crit": {
+        "type": "String"
+      },
+      "evade": {
+        "type": "String"
+      },
+      "cd": {
         "type": "String"
       }
     }
@@ -7643,7 +7652,7 @@
   "fairyErrAlreadyReady": "It has already hatched — tap Collect",
   "fairyErrNoAccel": "You have no accelerators",
   "fairyErrNoFairy": "Fairy not found — please reopen this screen",
-  "fairyErrCompanion": "Your companion fairy can't be merged or released",
+  "fairyErrCompanion": "Companion, helper and errand fairies can't be merged or released",
   "fairyErrMismatch": "Only fairies of the same kind and grade can be merged",
   "fairyErrMaxGrade": "Already at the highest grade",
   "fairyErrMaxLevel": "Already at max level",
@@ -7875,7 +7884,7 @@
       }
     }
   },
-  "guideSkillGrow": "Unlock a skill with {unlock} of its shards, then train (level up) it with shards and time. Grade up turns {ratio} shards of one grade into 1 wild shard of the next grade; wild shards work for any skill of that grade.",
+  "guideSkillGrow": "Unlock a skill with its shards ({unlock}), then train (level up) it with shards and time. Grade up turns {ratio} shards of one grade into 1 wild shard of the next grade; wild shards work for any skill of that grade.",
   "@guideSkillGrow": {
     "placeholders": {
       "unlock": {
@@ -7958,8 +7967,8 @@
   },
   "guideStorageEssence": "Disassemble unwanted bugs for materials, or turn them into essence (larva or older). Essence is used to grade up that species. Lock a bug you want to keep and it is never used for disassembly, essence or rarity up. Equipped, hatching and training bugs cannot be converted either.",
   "guideFairyTitle": "Fairies",
-  "guideFairyBody": "Fairies are companions that help you hunt. You pick one companion fairy, and its base and bonus stats plus its skill are added to hunting (it casts the skill on its own). Fairies help hunting only — never duels, contests or guild bosses.",
-  "guideFairyEgg": "Hatch fairy eggs in the fairy nest (one slot) to get fairies. Hatching takes {hatch}, shortened with accelerators. Eggs are guaranteed from first boss kills and drop from elites at {elite}. Fairy egg draws ({gacha} jelly) guarantee Legendary or better within {pity} draws. An egg’s grade is fixed from the start; its kind and bonus stat are set when it goes into the nest.",
+  "guideFairyBody": "Fairies are companions that help you hunt. Your companion fairy’s base and bonus stats plus its skill are added to hunting (it casts the skill on its own). Fairies help hunting only — never duels, contests or guild bosses.",
+  "guideFairyEgg": "Hatch fairy eggs in the fairy nest (one slot) to get fairies. Hatching takes {hatch}, shortened with accelerators. Eggs are guaranteed from first boss kills and drop from elites at {elite}. Fairy egg draws ({gacha} jelly) guarantee a Legendary within {pity} draws. An egg’s grade is fixed from the start; its kind and bonus stat are set when it goes into the nest.",
   "@guideFairyEgg": {
     "placeholders": {
       "hatch": {
@@ -8669,7 +8678,7 @@
   "tabTourSkillSlots": "Equip slots — 2 at first, more as you reach new difficulties.",
   "tabTourSkillList": "Skill list — tap to unlock, level up and equip. Equipped skills fire automatically while hunting.",
   "tabTourFairyCompanion": "Your companion fairy. Its effect applies while hunting.",
-  "tabTourFairyNest": "Nest — put fairy eggs in to hatch.",
+  "tabTourFairyNest": "Nest — fairy eggs hatch here. When it's empty, the next egg goes in by itself.",
   "tabTourFairyGacha": "Fairy egg draw — spend jelly on fairy eggs.",
   "tabTourFairyDex": "Fairy collection — types you have collected and rewards.",
   "tabTourFairyFeed": "Feed — feed same-type fairies to raise the grade.",
@@ -9230,5 +9239,604 @@
   "skillFreePickGo": "Unlock free",
   "skillFreePickTitle": "Unlock {name} for free",
   "@skillFreePickTitle": {"placeholders": {"name": {"type": "String"}}},
-  "skillFreePickBody": "Your first skill can be any Common skill, free. You can only pick once."
+  "skillFreePickBody": "Your first skill can be any Common skill, free. You can only pick once.",
+  "skillChainPop": "Combo!",
+  "skillChainFound": "New combo found! {a} → {b}",
+  "@skillChainFound": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "skillGoalLeft": "Goal skill {name} · {n} more new boss(es)",
+  "@skillGoalLeft": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skillGoalReady": "Goal skill {name} · all shards collected",
+  "@skillGoalReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skillGoalHintTab": "Tap a skill and set it as your goal: first boss kills will give its shards",
+  "skillGoalHint": "Set a goal skill in the Skills tab: first boss kills will give shards of that skill",
+  "skillGoalSet": "Set as goal",
+  "skillGoalClear": "Clear goal",
+  "skillGoalBadge": "Goal",
+  "skillGoalSetDone": "First boss kills now give {name} shards",
+  "@skillGoalSetDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "skillErrGoalGrade": "You can pick this grade as a goal once you reach a higher difficulty",
+  "skillSetHunt": "Hunt set",
+  "skillSetBoss": "Boss set",
+  "skillSetBossSame": "Boss fights currently use your hunt set. Change anything here to create a separate boss set.",
+  "skillSetBossOwn": "Switches to this set when a boss fight starts",
+  "skillSetReset": "Same as hunt",
+  "skillOrderHint": "Tap a slot to move it forward. Order creates combos.",
+  "skillChainsButton": "Combos",
+  "skillChainsTitle": "Skill combos",
+  "skillChainsBody": "After the skill in one slot is used, the skill in the next slot gets one stronger cast. Works with auto-cast too. Combos you trigger are recorded here.",
+  "skillChainPower": "Power +{v}%",
+  "@skillChainPower": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillChainDuration": "Duration +{v}%",
+  "@skillChainDuration": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillChainBlocked": "Power +{v}% per blocked hit (up to {n})",
+  "@skillChainBlocked": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skillChainMaterial": "Materials ×{v} from monsters finished by it",
+  "@skillChainMaterial": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillAbyssWeekly": "Boosted in the Abyss this week: {names} (×{x})",
+  "@skillAbyssWeekly": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      },
+      "x": {
+        "type": "String"
+      }
+    }
+  },
+  "skillForkPick": "Choose a path",
+  "skillForkAt": "Lv.{lv} path",
+  "@skillForkAt": {
+    "placeholders": {
+      "lv": {
+        "type": "String"
+      }
+    }
+  },
+  "skillForkLocked": "Opens at Lv.{lv}",
+  "@skillForkLocked": {
+    "placeholders": {
+      "lv": {
+        "type": "String"
+      }
+    }
+  },
+  "skillForkWait": "Active in {time}",
+  "@skillForkWait": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "skillForkNote": "Your first pick is active right away. Changing it later is free but takes {h} hours.",
+  "@skillForkNote": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "skillForkConfirm": "Switch to {type}? This path has no effect for {h} hours.",
+  "@skillForkConfirm": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "skillForkChange": "Change",
+  "skillModPower": "Power +{v}%",
+  "@skillModPower": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModBossPower": "Power +{v}% vs bosses",
+  "@skillModBossPower": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModHuntPower": "Power +{v}% vs non-boss monsters",
+  "@skillModHuntPower": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModLonger": "Duration +{v}%",
+  "@skillModLonger": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModShorter": "Duration -{v}%",
+  "@skillModShorter": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModCooldown": "Cooldown -{v}%",
+  "@skillModCooldown": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModTiming": "Timing bonus ×{v}",
+  "@skillModTiming": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModReflect": "Reflected damage ×{v}",
+  "@skillModReflect": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModRefund": "Cooldown refund ×{v}",
+  "@skillModRefund": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModGuard": "Invulnerable for {v}s after reviving",
+  "@skillModGuard": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModPets": "Always counts as {v} bugs",
+  "@skillModPets": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillModAutoReflect": "Reflects even on auto-cast",
+  "skillTimeTitle": "Timing bonus (when you tap)",
+  "skillTimeBossHp": "Boss HP at {v}% or less",
+  "@skillTimeBossHp": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTimeElite": "Against an elite monster",
+  "skillTimeEliteHp": "Elite HP at {v}% or less",
+  "@skillTimeEliteHp": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTimeFresh": "Within {v}s of a monster appearing",
+  "@skillTimeFresh": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTimePets": "With all {v} bugs standing",
+  "@skillTimePets": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTimeWindow": "Within {v}s before a bite",
+  "@skillTimeWindow": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTimePower": "power ×{v}",
+  "@skillTimePower": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTimeDuration": "duration ×{v}",
+  "@skillTimeDuration": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTimeReflect": "reflects damage and cuts cooldown by {v}%",
+  "@skillTimeReflect": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillElementTitle": "Element bonus from your first bug",
+  "skillElementNone": "Equip a bug to gain a bonus from its element",
+  "skillElementFire": "Burning damage for {s}s",
+  "@skillElementFire": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "skillElementWater": "Heals {v}% of max HP",
+  "@skillElementWater": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillElementWood": "Duration +{v}%",
+  "@skillElementWood": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillElementWoodBurst": "Power +{v}%",
+  "@skillElementWoodBurst": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillElementMetal": "For {s}s, damage dealt +{v}%",
+  "@skillElementMetal": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      },
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillElementEarth": "For {s}s, damage taken -{v}%",
+  "@skillElementEarth": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      },
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTintTitle": "Effect color",
+  "skillTintLocked": "At max level, spend spare shards to change its color",
+  "skillTintNote": "{n} shards per color · looks only, no change in power",
+  "@skillTintNote": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTintConfirm": "Get the {name} color for {n} shards?",
+  "@skillTintConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "skillTintDefault": "Default",
+  "skillDetailOpen": "Details",
+  "guideSkillGoal": "Set a goal skill in its details and every shard from first boss kills goes to that skill. Reaching new difficulties lets you pick higher grades as goals.",
+  "guideSkillFork": "At Lv.5 and Lv.10 each skill offers a choice of two paths. Changing is free but takes {h} hours to activate.",
+  "@guideSkillFork": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "guideSkillChain": "Slot order matters: {n} hidden combos make the skill in the next slot stronger once after the one before it is used. Set up a separate boss set and it switches in automatically for boss fights.",
+  "@guideSkillChain": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "guideSkillTiming": "Tap a skill while its button shines for a timing bonus. Your first bug's element adds a small bonus to active skills, and two skills are boosted in the Abyss each week.",
+  "fairyHelper": "Helper fairy",
+  "fairyIsHelper": "Helper",
+  "fairyHelperHint": "Adds no stats, but casts its skill at {p}% power.",
+  "@fairyHelperHint": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyHelperLocked": "Opens at {tier}",
+  "@fairyHelperLocked": {
+    "placeholders": {
+      "tier": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyHelperEmpty": "Pick a helper",
+  "fairyHelperSet": "Make helper",
+  "fairyHelperUnset": "Remove helper",
+  "fairyErrand": "Errand",
+  "fairyErrandSend": "Send on an errand",
+  "fairyErrandGo": "Send",
+  "fairyErrandHint": "Send {n} resting fairies and they return with gifts. They bring more when all of them are good at it.",
+  "@fairyErrandHint": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyErrandBack": "They're back!",
+  "fairyErrandClaim": "Claim",
+  "fairyErrandGot": "Received · {items}",
+  "@fairyErrandGot": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyErrandPick": "Fairies {n}/{max}",
+  "@fairyErrandPick": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyErrandAuto": "Auto-pick",
+  "fairyErrandGood": "Good at it",
+  "fairyErrandNeed": "Needs {n} resting fairies",
+  "@fairyErrandNeed": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyErrandReward": "Reward · {items}",
+  "@fairyErrandReward": {
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyErrandStone": "Random attribute stone ×{n}",
+  "@fairyErrandStone": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyErrandAccel": "{t} accelerator ×{n}",
+  "@fairyErrandAccel": {
+    "placeholders": {
+      "t": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyErrandDust": "Fairy dust ×{n}",
+  "@fairyErrandDust": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyWish": "Wished fairy",
+  "fairyWishNone": "None",
+  "fairyWishHint": "From the next egg you place, the fairy you pick hatches {p}% of the time ({q}% without a pick). The others share the rest evenly.",
+  "@fairyWishHint": {
+    "placeholders": {
+      "p": {
+        "type": "String"
+      },
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyNextEgg": "Next egg",
+  "fairyNextAuto": "Fastest egg first",
+  "fairyNextOff": "Place by hand",
+  "fairyNextNote": "Legendary eggs only go in by themselves if you reserve them.",
+  "fairyNextClear": "Clear",
+  "fairyNextPut": "Reserve",
+  "fairyNestAuto": "Hatch the next egg automatically",
+  "fairyNewAuto": "Your first fairy joins you right away!",
+  "fairyNewNow": "Current",
+  "fairyBond": "Bond {n}/{max}",
+  "@fairyBond": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyBondNext": "{t} more hunting together to the next step",
+  "@fairyBondNext": {
+    "placeholders": {
+      "t": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyBondFull": "You are the best of friends",
+  "fairyBondHint": "It gives no power. It opens new lines and gestures, and at the end you can name your fairy.",
+  "fairyNameGive": "Give a name",
+  "fairyNameHint": "Up to {n} letters · empty = original name",
+  "@fairyNameHint": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyCastAuto": "Cast skills automatically",
+  "fairyCastAutoHint": "When off, tap the fairy while hunting to cast",
+  "fairyTapBonus": "Tap while hunting for ×{x} · {when}",
+  "@fairyTapBonus": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyWhenSelfHp": "Your HP at {v}% or less",
+  "@fairyWhenSelfHp": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "fairyWhenBig": "Against an elite or boss",
+  "fairyWhenBoost": "While tapping has you sped up",
+  "fairyWhenPets": "With all your bugs standing",
+  "fairyErrLocked": "Not open yet",
+  "fairyErrErrand": "That fairy is on an errand — wait until it returns",
+  "fairyErrErrandBusy": "An errand is already under way",
+  "fairyErrBadCount": "Pick the right number of fairies",
+  "notifFairyNestTitle": "A fairy has hatched!",
+  "notifFairyNestBody": "A new fairy is waiting in the nest.",
+  "notifFairyErrandTitle": "Your fairies are back!",
+  "notifFairyErrandBody": "Come and collect what they brought.",
+  "guideFairyFun": "Tap your fairy while hunting to cast a ready skill; at the right moment it hits ×{x}. Hunting together builds a bond that opens new lines. Send {n} resting fairies on errands, and from {tier} a helper fairy casts its skill at {p}% power. Pick a wished fairy and it hatches {w}% of the time.",
+  "@guideFairyFun": {
+    "placeholders": {
+      "x": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      },
+      "tier": {
+        "type": "String"
+      },
+      "p": {
+        "type": "String"
+      },
+      "w": {
+        "type": "String"
+      }
+    }
+  }
 }

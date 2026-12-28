@@ -58,6 +58,8 @@ class Fairy {
     this.subRoll = 0,
     this.level = 1,
     this.gauge = 0,
+    this.bond = 0,
+    this.name = '',
   });
 
   final String id;
@@ -72,24 +74,35 @@ class Fairy {
   /// 같은 종류 요정을 먹이면 찬다(core_run `FairyConfig.feed`, 낮은 등급일수록 적다). 0 이면 싣지 않는다.
   final int gauge;
 
+  /// 유대(2026-12-28 사장님 확정, JSON `bd`) — 같이 사냥한 **분**. 대사·몸짓·이름만 열고 힘은 주지 않는다.
+  final int bond;
+
+  /// 끝까지 친해지면 지어 주는 이름(JSON `nm`, 비면 없음). 내 화면에만 보인다.
+  final String name;
+
   /// 개체값 두 개의 평균(0~1) — 화면의 "품질" 표시·정렬용.
   double get quality => (baseRoll + subRoll) / (2 * kFairyRollMax);
 
   Fairy copyWith({
     int? level,
     FairyGrade? grade,
+    String? sub,
     int? baseRoll,
     int? subRoll,
     int? gauge,
+    int? bond,
+    String? name,
   }) => Fairy(
     id: id,
     kind: kind,
     grade: grade ?? this.grade,
-    sub: sub,
+    sub: sub ?? this.sub,
     baseRoll: baseRoll ?? this.baseRoll,
     subRoll: subRoll ?? this.subRoll,
     level: level ?? this.level,
     gauge: gauge ?? this.gauge,
+    bond: bond ?? this.bond,
+    name: name ?? this.name,
   );
 
   /// 세이브 크기 방어선(§2.1) — 키를 한 글자로 둔다.
@@ -102,6 +115,8 @@ class Fairy {
     'u': subRoll,
     'l': level,
     if (gauge > 0) 'gg': gauge,
+    if (bond > 0) 'bd': bond,
+    if (name.isNotEmpty) 'nm': name,
   };
 
   /// 모르는 등급·깨진 칸이면 null(건너뛴다 — 던지지 않는다).
@@ -122,6 +137,8 @@ class Fairy {
       subRoll: _roll(json['u']),
       level: _int(json['l'], 1).clamp(1, 999),
       gauge: _int(json['gg'], 0).clamp(0, 1 << 30),
+      bond: _int(json['bd'], 0).clamp(0, 1 << 20),
+      name: fairyNameOf(json['nm']),
     );
   }
 
@@ -135,11 +152,79 @@ class Fairy {
       other.baseRoll == baseRoll &&
       other.subRoll == subRoll &&
       other.level == level &&
-      other.gauge == gauge;
+      other.gauge == gauge &&
+      other.bond == bond &&
+      other.name == name;
 
   @override
-  int get hashCode =>
-      Object.hash(id, kind, grade, sub, baseRoll, subRoll, level, gauge);
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    grade,
+    sub,
+    baseRoll,
+    subRoll,
+    level,
+    gauge,
+    bond,
+    name,
+  );
+}
+
+/// 요정 이름 최대 글자 수 — 세이브 크기 방어를 겸한다(앱·서버가 읽을 때 같은 함수로 자른다).
+const int kFairyNameMax = 10;
+
+/// 이름 정리 — 줄바꿈·앞뒤 빈칸을 빼고 [kFairyNameMax] 글자로 자른다. 글자가 아니면 빈 이름.
+String fairyNameOf(Object? raw) {
+  if (raw is! String) return '';
+  final t = raw.replaceAll(RegExp(r'[\x00-\x1F\x7F]'), ' ').trim();
+  return String.fromCharCodes(t.runes.take(kFairyNameMax)).trim();
+}
+
+/// 숲으로 심부름을 떠난 요정들(2026-12-28 사장님 확정, JSON `w`). 한 번에 한 팀.
+@immutable
+class FairyErrand {
+  const FairyErrand({
+    required this.id,
+    required this.fairyIds,
+    required this.endsAt,
+  });
+
+  /// 심부름 종류(fairies.json → errands 의 id).
+  final String id;
+  final List<String> fairyIds;
+  final DateTime endsAt;
+
+  Map<String, dynamic> toJson() => {
+    'i': id,
+    'f': fairyIds,
+    't': endsAt.toUtc().millisecondsSinceEpoch,
+  };
+
+  static FairyErrand? fromJson(Map<String, dynamic> json) {
+    final id = json['i'];
+    final f = json['f'];
+    final t = json['t'];
+    if (id is! String || f is! List || t is! num) return null;
+    return FairyErrand(
+      id: id,
+      fairyIds: [
+        for (final x in f.take(10))
+          if (x is String) x,
+      ],
+      endsAt: DateTime.fromMillisecondsSinceEpoch(t.toInt(), isUtc: true),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is FairyErrand &&
+      other.id == id &&
+      other.endsAt == endsAt &&
+      _listEq(other.fairyIds, fairyIds);
+
+  @override
+  int get hashCode => Object.hash(id, endsAt, Object.hashAll(fairyIds));
 }
 
 /// 요정 알. **등급은 얻을 때 정해져 있고, 종류·부가 능력치는 둥지에 넣을 때** 정해진다
@@ -327,6 +412,13 @@ class FairyState {
     this.rerollCount = 0,
     this.autoReleaseUpTo,
     this.boxExtra = 0,
+    this.helperId,
+    this.errand,
+    this.wishKind,
+    this.nextEggId,
+    this.nextStone,
+    this.nestManual = false,
+    this.castManual = false,
   });
 
   static const FairyState empty = FairyState();
@@ -345,6 +437,25 @@ class FairyState {
   /// 젤리로 늘린 요정함 칸(2026-10-08 사장님 확정 — 채집함 확장과 같은 규칙). 기기가 들고, 상한은
   /// 앱 로드·서버 업로드의 정리(`enforceFairyRules`)가 설정 최대치로 자른다.
   final int boxExtra;
+
+  // ── 2026-12-28(feat 32) — 구버전 앱이 모르고 떨구면 서버가 저장본으로 되돌린다(`kFairyKeysSinceFeat32`).
+
+  /// 도우미 요정(JSON `h`) — 능력치 없이 스킬만 약하게 쓰는 둘째 자리.
+  final String? helperId;
+
+  /// 심부름 중인 팀(JSON `w`). 없으면 null.
+  final FairyErrand? errand;
+
+  /// 찾는 요정 종류(JSON `wk`) — 둥지에 알을 넣을 때 이 종류가 더 자주 정해진다.
+  final String? wishKind;
+
+  /// 다음에 넣을 알·속성석 예약(JSON `nx`·`ns`).
+  final String? nextEggId;
+  final String? nextStone;
+
+  /// 다음 알 이어 깨기를 껐나(JSON `mn`) · 스킬을 직접 눌러서만 쓰나(JSON `mc`).
+  final bool nestManual;
+  final bool castManual;
 
   final List<Fairy> fairies;
   final List<FairyEgg> eggs;
@@ -392,6 +503,13 @@ class FairyState {
   }
 
   Fairy? get companion => companionId == null ? null : fairyById(companionId!);
+  Fairy? get helper => helperId == null ? null : fairyById(helperId!);
+
+  /// 맡은 일이 있는 요정(동행·도우미·심부름) — 먹이·분해·정리에서 사라지면 안 된다.
+  bool isBusy(String id) =>
+      id == companionId ||
+      id == helperId ||
+      (errand?.fairyIds.contains(id) ?? false);
 
   static String dexKey(String kind, FairyGrade grade) => '$kind:${grade.key}';
 
@@ -421,6 +539,17 @@ class FairyState {
     FairyGrade? autoReleaseUpTo,
     bool clearAutoRelease = false,
     int? boxExtra,
+    String? helperId,
+    bool clearHelper = false,
+    FairyErrand? errand,
+    bool clearErrand = false,
+    String? wishKind,
+    bool clearWish = false,
+    String? nextEggId,
+    String? nextStone,
+    bool clearNext = false,
+    bool? nestManual,
+    bool? castManual,
   }) => FairyState(
     fairies: fairies ?? this.fairies,
     eggs: eggs ?? this.eggs,
@@ -442,6 +571,13 @@ class FairyState {
         ? null
         : (autoReleaseUpTo ?? this.autoReleaseUpTo),
     boxExtra: boxExtra ?? this.boxExtra,
+    helperId: clearHelper ? null : (helperId ?? this.helperId),
+    errand: clearErrand ? null : (errand ?? this.errand),
+    wishKind: clearWish ? null : (wishKind ?? this.wishKind),
+    nextEggId: clearNext ? null : (nextEggId ?? this.nextEggId),
+    nextStone: clearNext ? null : (nextStone ?? this.nextStone),
+    nestManual: nestManual ?? this.nestManual,
+    castManual: castManual ?? this.castManual,
   );
 
   /// 기본값인 칸은 적지 않는다(세이브 크기).
@@ -464,6 +600,13 @@ class FairyState {
     if (rerollCount != 0) 'rn': rerollCount,
     if (autoReleaseUpTo != null) 'ar': autoReleaseUpTo!.key,
     if (boxExtra != 0) 'bx': boxExtra,
+    if (helperId != null) 'h': helperId,
+    if (errand != null) 'w': errand!.toJson(),
+    if (wishKind != null) 'wk': wishKind,
+    if (nextEggId != null) 'nx': nextEggId,
+    if (nextStone != null) 'ns': nextStone,
+    if (nestManual) 'mn': true,
+    if (castManual) 'mc': true,
   };
 
   /// 깨진 칸은 건너뛴다 — 세이브 파서는 던지지 않는다(구버전·조작 세이브 방어).
@@ -483,6 +626,8 @@ class FairyState {
     final fairies = list(json['f'], Fairy.fromJson);
     final nestRaw = json['n'];
     final companion = json['c'] is String ? json['c'] as String : null;
+    String? str(String k) => json[k] is String ? json[k] as String : null;
+    final helper = str('h');
     return FairyState(
       fairies: fairies,
       eggs: list(json['e'], FairyEgg.fromJson),
@@ -513,6 +658,17 @@ class FairyState {
       boxExtra: json['bx'] is num && (json['bx'] as num) > 0
           ? (json['bx'] as num).toInt()
           : 0,
+      helperId: helper != companion && fairies.any((f) => f.id == helper)
+          ? helper
+          : null,
+      errand: json['w'] is Map
+          ? FairyErrand.fromJson(Map<String, dynamic>.from(json['w'] as Map))
+          : null,
+      wishKind: str('wk'),
+      nextEggId: str('nx'),
+      nextStone: str('ns'),
+      nestManual: json['mn'] == true,
+      castManual: json['mc'] == true,
     );
   }
 
@@ -537,10 +693,17 @@ class FairyState {
       other.rerollDay == rerollDay &&
       other.rerollCount == rerollCount &&
       other.autoReleaseUpTo == autoReleaseUpTo &&
-      other.boxExtra == boxExtra;
+      other.boxExtra == boxExtra &&
+      other.helperId == helperId &&
+      other.errand == errand &&
+      other.wishKind == wishKind &&
+      other.nextEggId == nextEggId &&
+      other.nextStone == nextStone &&
+      other.nestManual == nestManual &&
+      other.castManual == castManual;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     Object.hashAll(fairies),
     Object.hashAll(eggs),
     nest,
@@ -556,8 +719,19 @@ class FairyState {
     rerollCount,
     autoReleaseUpTo,
     boxExtra,
-  );
+    helperId,
+    errand,
+    wishKind,
+    nextEggId,
+    nextStone,
+    nestManual,
+    castManual,
+  ]);
 }
+
+/// feat 32(2026-12-28)에 생긴 요정 상태 칸 · 요정마다의 칸 — 모르는 앱이 떨구면 서버가 저장본 값으로 되돌린다.
+const kFairyKeysSinceFeat32 = ['h', 'w', 'wk', 'nx', 'ns', 'mn', 'mc'];
+const kFairyUnitKeysSinceFeat32 = ['bd', 'nm'];
 
 /// 알 자동 분해로 고를 수 있는 가장 높은 등급.
 const FairyGrade kFairyAutoReleaseMax = FairyGrade.epic;
