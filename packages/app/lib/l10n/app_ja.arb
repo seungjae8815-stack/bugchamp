@@ -874,7 +874,7 @@
   "comebackEggNote": "卵は採集箱に入ります。半分の確率で卵ガチャと同じ卵が出ます",
   "comebackClaimed": "復帰プレゼントを受け取りました！",
   "newbieClaimed": "新人ミッションの報酬を受け取りました！",
-  "hatchCompareFirst": "この種は初めてです",
+  "hatchCompareFirst": "比べられる同じ種がいません",
   "hatchCompareRarer": "手持ちよりレアです（今の最高 {g}）",
   "hatchCompareLessRare": "手持ちの方がレアです（最高 {g}）",
   "hatchCompareBetter": "手持ちより良いです（平均 {a} → {b}）",

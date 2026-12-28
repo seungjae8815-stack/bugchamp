@@ -2614,7 +2614,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get newbieClaimed => '新人ミッションの報酬を受け取りました！';
 
   @override
-  String get hatchCompareFirst => 'この種は初めてです';
+  String get hatchCompareFirst => '比べられる同じ種がいません';
 
   @override
   String hatchCompareRarer(String g) {

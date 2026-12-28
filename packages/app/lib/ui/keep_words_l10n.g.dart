@@ -965,6 +965,9 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get newbieClaimed => keepWords(super.newbieClaimed);
 
   @override
+  String get hatchCompareFirst => keepWords(super.hatchCompareFirst);
+
+  @override
   String hatchCompareRarer(String g) => keepWords(super.hatchCompareRarer(g));
 
   @override

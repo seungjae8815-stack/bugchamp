@@ -114,6 +114,8 @@ Future<void> showHatchReveal(
     final act = await showGameDialog<String>(
       context,
       title: l.hatchRevealTitle,
+      // 바깥을 잘못 누르면 남은 곤충을 못 보고 끝났다 — 건너뛰기는 버튼으로만.
+      barrierDismissible: more == 0,
       iconWidget: dialogIcon('egg', fallback: Icons.egg_alt_rounded),
       content: _RevealBody(
         bug: bug,

@@ -2618,7 +2618,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get newbieClaimed => '신규 미션 보상을 받았어요!';
 
   @override
-  String get hatchCompareFirst => '이 종은 처음 가져요';
+  String get hatchCompareFirst => '비교할 같은 종 곤충이 없어요';
 
   @override
   String hatchCompareRarer(String g) {

@@ -1338,7 +1338,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
   void _openRecovery(GameData data) {
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xF22F333E),
+      backgroundColor: const Color(0xF2141F0E),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -1929,7 +1929,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
       isScrollControlled: true,
       // 꽉 차면 머리 줄의 닫기(X)가 아이폰 노치 밑으로 숨지 않게.
       useSafeArea: true,
-      backgroundColor: const Color(0xF22F333E),
+      backgroundColor: const Color(0xF2141F0E),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),

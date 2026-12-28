@@ -119,6 +119,9 @@ const double _kSkillAuto = 23;
 /// 칸 사이 간격.
 const double _kSkillGap = 4;
 
+/// 보스 도전 버튼 아래에 이름·체력바가 들어가는 몬스터 그림 최대 높이. 넘는 만큼 머리 위로 겹친다.
+const double _kEnemyHeadRoom = 82;
+
 /// 바 높이 = 칸 + 위아래 여백(4×2) + 씬 바닥 여백 2.
 const double _kSkillBarRoom = _kSkillBtn + 10;
 
@@ -2295,7 +2298,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     // 코인이 캐릭터에 도착할 즈음(≈0.42s 뒤) +골드 / +경험치 숫자가 캐릭터 쪽에서 떠오름.
     _pops.add(
       _Pop(
-        '+${formatCompact(gold)} Gold',
+        '+${formatCompact(gold)} ${AppLocalizations.of(context).curGold}',
         (_rng.nextDouble() - 0.5) * 0.2,
         _honey,
         17,
@@ -2307,7 +2310,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     if (xp > 0) {
       _pops.add(
         _Pop(
-          '+${formatCompact(xp)} xp',
+          '+${formatCompact(xp)} ${AppLocalizations.of(context).offlineXpLabel}',
           (_rng.nextDouble() - 0.5) * 0.2,
           const Color(0xFF66D9FF),
           15,
@@ -3084,93 +3087,122 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     offset: Offset(shake - _enemyLunge * 24 + walkSlide, 0),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
+                      // 아래(몬스터)부터 그린다 — 이름·체력바가 몬스터 위에 겹쳐도 보이게.
+                      verticalDirection: VerticalDirection.up,
                       children: [
-                        // 몬스터 이름 — **이름이 있어야 몬스터로 읽힌다.**
-                        // 정물(나무 덩어리)을 생물로 바꾸면서, 화면에도
-                        // "무엇과 싸우는지"가 있어야 한다(2026-09-09).
-                        // 보스는 자기 이름표가 따로 있으므로 일반 몬스터만.
-                        if (!_isBoss && mon != null)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 2),
-                            child: Text(
-                              mon.name.resolve(l.localeName),
-                              style: const TextStyle(
-                                color: Color(0xE6FFFFFF),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 10.5,
-                                shadows: [
-                                  Shadow(color: Colors.black, blurRadius: 3),
-                                ],
-                              ),
-                            ),
-                          ),
-                        // 정예 이름표 — 한눈에 "저건 다르다"가 보여야
-                        // 사건이 된다. 보스 이름표와 같은 자리·같은 모양이되
-                        // 색을 갈라 놓는다(보스=핏빛, 정예=보랏빛).
-                        if (_isElite && !_isBoss)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 2),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xCC7E57C2),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              l.eliteLabel,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 10,
-                              ),
-                            ),
-                          ),
-                        if (_isBoss)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 2),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xCCE8503A),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              l.bossLabel,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                        // 관문(월드 보스) 앞 장비 안내 — **벽을 만들지 않는다.**
-                        // 왜 막히는지, 무엇을 모으면 되는지를 말할 뿐이다.
-                        // 상한을 낮춰 벽을 만드는 건 실측상 장비로 못 뚫었다
-                        // (2026-09-09, x3 을 줘도 801→820). 장비가 후반을 끄는
-                        // 자리는 관문이고, 그걸 유저가 알아야 모을 이유가 생긴다.
-                        if (_isBoss && _isWorldGate) ..._gateGearHint(l),
-                        _Bar(
-                          fraction: hpFrac,
-                          wide: _isBoss,
-                          colors: const [Color(0xFFFF7043), Color(0xFFE53935)],
-                          // 숫자는 **보스에만** 남긴다.
-                          //
-                          // 적응형 체력(§7)이 들어가 같은 스테이지라도 사람마다
-                          // 체력이 다르다 — 숫자를 보여주면 "쟤 몬스터는 왜 약해"가
-                          // 되고 설명할 방법이 없다. 게다가 방치형에서 절대값은
-                          // 정보 가치가 거의 없다(남은 비율만 알면 된다).
-                          // 보스는 "얼마나 남았나"가 실제로 궁금한 유일한 지점이라
-                          // 남긴다.
-                          label: _isBoss
-                              ? '${formatCompact(_hp.clamp(0, _hpMax))} / ${formatCompact(_hpMax)}'
-                              : null,
-                        ),
-                        const SizedBox(height: 4),
                         enemyWithFx,
+                        const SizedBox(height: 4),
+                        // 큰 몬스터(정예)는 이름·체력바를 머리 쪽으로 내린다 — 위의 보스 도전 버튼을 덮었다.
+                        Transform.translate(
+                          offset: Offset(
+                            0,
+                            _isBoss
+                                ? 0
+                                : math.max(0, _enemyDrawSize - _kEnemyHeadRoom),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // 몬스터 이름 — **이름이 있어야 몬스터로 읽힌다.**
+                              // 정물(나무 덩어리)을 생물로 바꾸면서, 화면에도
+                              // "무엇과 싸우는지"가 있어야 한다(2026-09-09).
+                              // 보스는 자기 이름표가 따로 있으므로 일반 몬스터만.
+                              if (!_isBoss && mon != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // 정예 이름표 — 이름과 같은 줄(따로 두면 보스 도전 버튼까지 올라갔다).
+                                      if (_isElite)
+                                        Container(
+                                          margin: const EdgeInsets.only(
+                                            right: 4,
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 1,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xCC7E57C2),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            l.eliteLabel,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                        ),
+                                      Text(
+                                        mon.name.resolve(l.localeName),
+                                        style: const TextStyle(
+                                          color: Color(0xE6FFFFFF),
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 10.5,
+                                          shadows: [
+                                            Shadow(
+                                              color: Colors.black,
+                                              blurRadius: 3,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              if (_isBoss)
+                                Container(
+                                  margin: const EdgeInsets.only(bottom: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xCCE8503A),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    l.bossLabel,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ),
+                              // 관문(월드 보스) 앞 장비 안내 — **벽을 만들지 않는다.**
+                              // 왜 막히는지, 무엇을 모으면 되는지를 말할 뿐이다.
+                              // 상한을 낮춰 벽을 만드는 건 실측상 장비로 못 뚫었다
+                              // (2026-09-09, x3 을 줘도 801→820). 장비가 후반을 끄는
+                              // 자리는 관문이고, 그걸 유저가 알아야 모을 이유가 생긴다.
+                              if (_isBoss && _isWorldGate) ..._gateGearHint(l),
+                              _Bar(
+                                fraction: hpFrac,
+                                wide: _isBoss,
+                                colors: const [
+                                  Color(0xFFFF7043),
+                                  Color(0xFFE53935),
+                                ],
+                                // 숫자는 **보스에만** 남긴다.
+                                //
+                                // 적응형 체력(§7)이 들어가 같은 스테이지라도 사람마다
+                                // 체력이 다르다 — 숫자를 보여주면 "쟤 몬스터는 왜 약해"가
+                                // 되고 설명할 방법이 없다. 게다가 방치형에서 절대값은
+                                // 정보 가치가 거의 없다(남은 비율만 알면 된다).
+                                // 보스는 "얼마나 남았나"가 실제로 궁금한 유일한 지점이라
+                                // 남긴다.
+                                label: _isBoss
+                                    ? '${formatCompact(_hp.clamp(0, _hpMax))} / ${formatCompact(_hpMax)}'
+                                    : null,
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -7500,7 +7532,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        '$progress/$goal',
+                        '${math.min(progress, goal)}/$goal',
                         style: const TextStyle(
                           color: Color(0xCCFFFFFF),
                           fontSize: 8.5,

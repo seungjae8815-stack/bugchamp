@@ -2105,16 +2105,40 @@ class StorageScreen extends ConsumerWidget {
                             ),
                             for (final rare in const [false, true]) ...[
                               const SizedBox(width: 6),
-                              ChoiceChip(
+                              // ChoiceChip 은 어두운 창에서 흰 알약으로 떠서 쓰지 않는다.
+                              InkWell(
                                 key: ValueKey('hatchOrder$rare'),
-                                label: Text(
-                                  rare ? l.hatchOrderRare : l.hatchOrderFast,
-                                ),
-                                selected: save.hatchRare == rare,
-                                visualDensity: VisualDensity.compact,
-                                onSelected: (_) => r
+                                onTap: () => r
                                     .read(saveControllerProvider.notifier)
                                     .setHatchRare(rare),
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    color: save.hatchRare == rare
+                                        ? kHoney
+                                        : const Color(0x22FFFFFF),
+                                    border: Border.all(
+                                      color: save.hatchRare == rare
+                                          ? Colors.transparent
+                                          : const Color(0x33FFFFFF),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    rare ? l.hatchOrderRare : l.hatchOrderFast,
+                                    style: TextStyle(
+                                      color: save.hatchRare == rare
+                                          ? kHoneyInk
+                                          : const Color(0xCCFFFFFF),
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ],
                           ],

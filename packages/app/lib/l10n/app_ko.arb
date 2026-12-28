@@ -902,7 +902,7 @@
   "comebackEggNote": "알은 채집함에 들어와요. 절반의 확률로 알 뽑기와 같은 알이 나와요",
   "comebackClaimed": "복귀 선물을 받았어요!",
   "newbieClaimed": "신규 미션 보상을 받았어요!",
-  "hatchCompareFirst": "이 종은 처음 가져요",
+  "hatchCompareFirst": "비교할 같은 종 곤충이 없어요",
   "hatchCompareRarer": "가진 것보다 귀해요 (지금 최고 {g})",
   "hatchCompareLessRare": "가진 것이 더 귀해요 (최고 {g})",
   "hatchCompareBetter": "가진 것보다 좋아요 (평균 {a} → {b})",

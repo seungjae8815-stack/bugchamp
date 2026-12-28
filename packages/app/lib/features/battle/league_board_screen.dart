@@ -366,6 +366,7 @@ class LeagueBoardViewState extends ConsumerState<LeagueBoardView> {
         ),
         // 하단 고정 — 내 줄 + (결투 탭이면) 전투 시작 버튼.
         Container(
+          width: double.infinity,
           // 배경 그림과 어울리게 반투명 검정(예전 회색은 떠 보였다).
           color: const Color(0xCC000000),
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),

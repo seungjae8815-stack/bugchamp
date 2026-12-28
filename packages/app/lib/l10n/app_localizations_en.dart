@@ -2676,7 +2676,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newbieClaimed => 'Starter mission reward received!';
 
   @override
-  String get hatchCompareFirst => 'Your first of this species';
+  String get hatchCompareFirst => 'No other of this species to compare';
 
   @override
   String hatchCompareRarer(String g) {

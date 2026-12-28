@@ -4597,7 +4597,7 @@ abstract class AppLocalizations {
   /// No description provided for @hatchCompareFirst.
   ///
   /// In en, this message translates to:
-  /// **'Your first of this species'**
+  /// **'No other of this species to compare'**
   String get hatchCompareFirst;
 
   /// No description provided for @hatchCompareRarer.

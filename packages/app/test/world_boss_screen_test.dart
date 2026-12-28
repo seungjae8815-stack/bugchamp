@@ -36,6 +36,12 @@ class _Server implements GameServer {
   @override
   Future<ServerResult> worldBossStatus() async => result;
   @override
+  Future<ServerResult> uploadSave(Map<String, dynamic> save) async =>
+      ServerResult.ok(const {});
+  @override
+  Future<ServerResult> worldBossAttack(List<String> bugIds) async =>
+      ServerResult.ok(const {'dealt': 1234});
+  @override
   dynamic noSuchMethod(Invocation i) =>
       throw UnimplementedError('${i.memberName}');
 }
@@ -159,6 +165,19 @@ void main() {
     await tester.pump();
     expect(find.byIcon(Icons.check_circle_rounded), findsNWidgets(3));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('화면을 내린 채 공격하면 보스가 보이게 맨 위로 올라간다', (tester) async {
+    await _pump(tester, ServerResult.ok(_status()));
+    tester.view.physicalSize = const Size(360, 700);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    final scroll = tester.widget<ListView>(find.byType(ListView)).controller!;
+    expect(scroll.offset, greaterThan(0));
+    await tester.tap(find.byType(FilledButton).first);
+    await tester.pumpAndSettle();
+    expect(scroll.offset, 0);
   });
 
   testWidgets('다 쳤거나 끝난 주면 공격할 수 없다', (tester) async {

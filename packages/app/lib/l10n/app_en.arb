@@ -1576,7 +1576,7 @@
   "comebackEggNote": "Eggs go to your storage. Half the time they're the same as gacha eggs",
   "comebackClaimed": "Welcome-back gift received!",
   "newbieClaimed": "Starter mission reward received!",
-  "hatchCompareFirst": "Your first of this species",
+  "hatchCompareFirst": "No other of this species to compare",
   "hatchCompareRarer": "Rarer than yours (best so far: {g})",
   "@hatchCompareRarer": {"placeholders": {"g": {"type": "String"}}},
   "hatchCompareLessRare": "You own a rarer one ({g})",

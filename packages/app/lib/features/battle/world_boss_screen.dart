@@ -54,6 +54,13 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
   /// 방금 넣은 피해와 몇 번째 공격인지(연출을 다시 돌리는 열쇠).
   double _dealt = 0;
   int _hits = 0;
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -75,6 +82,15 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
     if (!mounted) return;
     if (r.isOk) {
       if (attack != null) {
+        // 화면을 내린 채 치면 보스가 안 보여 아무 일도 없는 것 같았다.
+        if (_scroll.hasClients && _scroll.offset > 0) {
+          await _scroll.animateTo(
+            0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          );
+          if (!mounted) return;
+        }
         _dealt = (r.data?['dealt'] as num?)?.toDouble() ?? 0;
         _hits++;
       } else {
@@ -312,7 +328,18 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
                       Text(
                         closed
                             ? l.worldBossClosed
-                            : l.worldBossLeft(formatShortDuration(left, lang)),
+                            : l.worldBossLeft(
+                                left.inDays > 0
+                                    ? l.boardTimeLeftDays(
+                                        left.inDays,
+                                        left.inHours % 24,
+                                        left.inMinutes % 60,
+                                      )
+                                    : l.boardTimeLeft(
+                                        left.inHours,
+                                        left.inMinutes % 60,
+                                      ),
+                              ),
                         style: _b.copyWith(color: Colors.white70),
                       ),
                     ],
@@ -486,6 +513,7 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
     final myRank = d['myRank'] as num?;
 
     return ListView(
+      controller: _scroll,
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 20),
       children: [
         _hero(
