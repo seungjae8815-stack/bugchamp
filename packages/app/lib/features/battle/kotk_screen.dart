@@ -782,7 +782,24 @@ class _KotkScreenState extends ConsumerState<KotkScreen> {
                         icon: Icons.menu_book_rounded,
                       ),
                       title: l.kotkRulesTitle,
-                      child: Text(keepWords(l.kotkRules), style: _b),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final r in l.kotkRules.split('\n'))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 5),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text('•  ', style: _b),
+                                  Expanded(
+                                    child: Text(keepWords(r), style: _b),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                     _rewards(l),
                     if (d['current'] is Map)

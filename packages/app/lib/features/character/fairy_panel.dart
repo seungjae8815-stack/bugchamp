@@ -760,7 +760,7 @@ class _FairyCell extends ConsumerWidget {
                               companionLabel ?? l.fairyIsCompanion,
                               style: const TextStyle(
                                 color: _honey,
-                                fontSize: 9,
+                                fontSize: 10,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),

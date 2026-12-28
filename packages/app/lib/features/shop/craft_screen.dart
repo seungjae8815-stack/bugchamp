@@ -518,8 +518,8 @@ class StoreProductCard extends ConsumerWidget {
               style: FilledButton.styleFrom(
                 // 아직 살 수 없으면(저금통이 덜 참 등) 흐리게 — 누르면 이유를 알려 준다.
                 backgroundColor: block == IapBlock.notYet
-                    ? color.withValues(alpha: 0.35)
-                    : color,
+                    ? kHoney.withValues(alpha: 0.35)
+                    : kHoney,
                 foregroundColor: kHoneyInk,
                 disabledBackgroundColor: const Color(0x33FFFFFF),
                 padding: EdgeInsets.zero,
@@ -657,6 +657,10 @@ class _OffersCard extends ConsumerWidget {
                           showCenterToast(context, l.shopFreeGot(freeDesc));
                         }
                       },
+                style: FilledButton.styleFrom(
+                  backgroundColor: kHoney,
+                  foregroundColor: kHoneyInk,
+                ),
                 child: Text(freeTaken ? l.todayDone : l.giftClaim),
               ),
             ),
@@ -689,6 +693,10 @@ class _OffersCard extends ConsumerWidget {
                   show: can,
                   child: FilledButton(
                     onPressed: () => showAttendanceSheet(context),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: kHoney,
+                      foregroundColor: kHoneyInk,
+                    ),
                     child: Text(l.attendanceTitle),
                   ),
                 ),
@@ -787,6 +795,10 @@ class _OfferInfo extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: kHoney,
+                foregroundColor: kHoneyInk,
+              ),
               onPressed: () async {
                 final err = await ref
                     .read(saveControllerProvider.notifier)
@@ -1100,7 +1112,7 @@ class _GachaCard extends ConsumerWidget {
               // 모자라도 누를 수 있게 — 누르면 상점 안내(회색 버튼은 왜 안 되는지도, 어디서 사는지도 안 보였다).
               onPressed: () => _draw(context, ref, l),
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF8E4DA8),
+                backgroundColor: const Color(0xFF7E57C2),
               ),
               child: Text(
                 firstFreeAvailable(save, 'gacha')
@@ -1118,7 +1130,7 @@ class _GachaCard extends ConsumerWidget {
               onPressed: () => _drawMany(context, ref, l, 10),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFFE9A6FF),
-                side: const BorderSide(color: Color(0xFF8E4DA8)),
+                side: const BorderSide(color: Color(0xFF7E57C2)),
               ),
               child: Text(
                 l.gachaDrawMany('10', '${cfg.gachaJellyCost * 10}'),
@@ -1143,6 +1155,7 @@ class _GachaCard extends ConsumerWidget {
     final battle =
         ref.read(gameDataProvider).requireValue.battleConfig ??
         const BattleConfig();
+    final left = seasonEndAt(now, battle).difference(now);
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
@@ -1191,7 +1204,13 @@ class _GachaCard extends ConsumerWidget {
                 Text(
                   l.gachaPickupSub(
                     (cfg.gachaPickupChance * 100).toStringAsFixed(0),
-                    remainLabel(l, seasonEndAt(now, battle).difference(now)),
+                    left.inDays > 0
+                        ? l.boardTimeLeftDays(
+                            left.inDays,
+                            left.inHours % 24,
+                            left.inMinutes % 60,
+                          )
+                        : remainLabel(l, left),
                   ),
                   style: const TextStyle(
                     color: Color(0xDDFFFFFF),
@@ -1498,8 +1517,8 @@ class _PotionCard extends ConsumerWidget {
         onPressed: left <= 0 ? null : () => _buy(context, ref, l, ig, n),
         style: FilledButton.styleFrom(
           backgroundColor: primary
-              ? const Color(0xFF2E8C9A)
-              : const Color(0xFF3B5D63),
+              ? const Color(0xFF7E57C2)
+              : const Color(0xFF4F3F73),
           minimumSize: const Size(0, 38),
         ),
         child: jellyPrice(cost: n * ig.potionJelly, label: l.igPotionBuy('$n')),
@@ -2027,7 +2046,7 @@ class _ExchangeCardState extends ConsumerState<_ExchangeCard> {
                       ),
                     ),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF2E6DA4),
+                      backgroundColor: const Color(0xFF7E57C2),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),

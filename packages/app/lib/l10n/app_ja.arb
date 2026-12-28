@@ -96,7 +96,7 @@
   "accountWhy": "ログインすると、スマホを変えても進行状況を引き継げます。",
   "accountUnavailable": "このビルドではログインを利用できません",
   "accountAnonRisk": "ログインしないと、機種変更やアプリ削除のときに進行状況を復元できません。",
-  "loginNudge": "ゲストアカウント · タップしてログインしデータを守る",
+  "loginNudge": "ゲスト · ログイン",
   "accountSyncTitle": "どちらの進行状況を使いますか？",
   "accountSyncBody": "このアカウントには保存された進行状況があります。どちらを使うか選んでください。",
   "accountKeepDevice": "この端末のデータ",
@@ -814,6 +814,17 @@
   "festivalGot": "どんぐりを受け取りました",
   "festivalBought": "{name}を受け取りました",
   "@festivalBought": {"placeholders": {"name": {"type": "String"}}},
+  "upgradeFxBossDps": "ボス毎秒ダメージ {from} → {to}",
+  "@upgradeFxBossDps": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "offlineShort": "留守の間に ゴールド +{gold} · 経験値 +{xp}",
+  "@offlineShort": {"placeholders": {"gold": {"type": "String"}, "xp": {"type": "String"}}},
+  "worldBossProgress": "目標 {goal} の {pct}% · みんなのダメージ {damage}",
+  "@worldBossProgress": {"placeholders": {"goal": {"type": "String"}, "pct": {"type": "String"}, "damage": {"type": "String"}}},
+  "festivalBuyAsk": "どんぐり{n}個と交換しますか？",
+  "@festivalBuyAsk": {"placeholders": {"n": {"type": "int"}}},
+  "festivalBuy": "交換する",
+  "seasonGoldToast": "前の決闘シーズン報酬 · ゴールド +{gold}",
+  "@seasonGoldToast": {"placeholders": {"gold": {"type": "String"}}},
   "festivalNeed": "どんぐりが足りません",
   "festivalEggNote": "ボスの卵は採集箱に空きができると届きます",
   "tierMoreTitle": "新しい難易度で良くなること",
@@ -827,9 +838,9 @@
   "@dexSetStage": {"placeholders": {"n": {"type": "int"}}},
   "dexSetGoal1": "制覇する（修練Lv{level}）",
   "@dexSetGoal1": {"placeholders": {"level": {"type": "int"}}},
-  "dexSetGoal": "{grade}等級以上・決闘{wins}勝ずつ",
+  "dexSetGoal": "等級{grade}以上・決闘{wins}勝ずつ",
   "@dexSetGoal": {"placeholders": {"grade": {"type": "String"}, "wins": {"type": "int"}}},
-  "dexSetGoalMax": "{grade}等級・決闘{wins}勝ずつ",
+  "dexSetGoalMax": "等級{grade}・決闘{wins}勝ずつ",
   "@dexSetGoalMax": {"placeholders": {"grade": {"type": "String"}, "wins": {"type": "int"}}},
   "dexSetNext": "次の段階：すべて{goal}",
   "@dexSetNext": {"placeholders": {"goal": {"type": "String"}}},
@@ -1139,7 +1150,7 @@
     }
   },
   "rarityFeedTitle": "昆虫を食べさせる",
-  "rarityFeedBody": "同じ種の昆虫を食べさせると養分がたまります。希少度が低いほど少し、高いほど多くたまります。養分が満タンになると希少度が上がり、等級アップに使う等級の養分も同時にたまります。",
+  "rarityFeedBody": "同じ種の昆虫を食べさせると養分がたまります。希少度が低いほど少し、高いほど多くたまります。養分が満タンになると希少度が上がり、等級アップに使うエッセンスも同時にたまります。",
   "rarityFeedGauge": "養分 {cur} / {next} → {name}",
   "@rarityFeedGauge": {
     "placeholders": {
@@ -1233,8 +1244,8 @@
       }
     }
   },
-  "guideStorageFeed": "いらない昆虫は分解（素材）するか、同じ種の昆虫に食べさせます（昆虫詳細の養分ボタン）。食べさせると希少度の養分と等級の養分が同時にたまり、等級の養分はその昆虫の等級アップ・パッシブ再抽選に使います。以前ためたエッセンスはその種で先に使います。大事な昆虫はロックすれば分解・食べさせる素材になりません。装備中・孵化中・訓練中の昆虫も素材になりません。",
-  "guidePassiveRerollFeed": "再抽選：等級の養分{essence}またはゼリー{jelly}個で大きさを決め直し、新しい値と今の値から選びます（残っている旧エッセンスを先に使います）。種類は変わりません。",
+  "guideStorageFeed": "いらない昆虫は分解（素材）するか抽出します（昆虫詳細の下のボタン）。抽出するとその種の養分とエッセンスが袋にたまり、養分は希少度アップに、エッセンスは等級アップ・パッシブ再抽選に使います。大事な昆虫はロックすれば素材になりません。装備中・孵化中・訓練中の昆虫も素材になりません。",
+  "guidePassiveRerollFeed": "再抽選：その種のエッセンス{essence}個またはゼリー{jelly}個で大きさを決め直し、新しい値と今の値から選びます。種類は変わりません。",
   "@guidePassiveRerollFeed": {
     "placeholders": {
       "essence": {
@@ -1245,7 +1256,7 @@
       }
     }
   },
-  "rarityFeedGrade": "等級の養分 +{n}",
+  "rarityFeedGrade": "エッセンス +{n}",
   "@rarityFeedGrade": {
     "placeholders": {
       "n": {
@@ -1264,7 +1275,7 @@
       }
     }
   },
-  "igNeedMoreFunds": "等級の養分があと{n}必要です — 同じ種の昆虫を食べさせてためます",
+  "igNeedMoreFunds": "エッセンスがあと{n}必要です — 同じ種の昆虫を抽出するとたまります",
   "@igNeedMoreFunds": {
     "placeholders": {
       "n": {
@@ -1280,7 +1291,7 @@
       }
     }
   },
-  "passiveRerollFundsHave": "等級の養分 {have}",
+  "passiveRerollFundsHave": "所持エッセンス {have}",
   "@passiveRerollFundsHave": {
     "placeholders": {
       "have": {
@@ -2358,14 +2369,14 @@
   "reviewAskLater": "あとで",
   "trainingNoneShort": "未訓練",
   "guildComingSoonTitle": "準備中です",
-  "guildComingSoonBody": "ギルドミッション・ギルドボス・ギルドショップ・週間ギルド戦が次のアップデートで開きます。もう少しお待ちください！",
+  "guildComingSoonBody": "ギルドミッション・ギルドボス・ギルドショップ・週間ギルド戦を準備しています。",
   "notifChannelName": "報酬のお知らせ",
   "notifChannelDesc": "昼・夜の報酬、オフライン報酬が満タンになったときのお知らせ",
   "eggOddsTitle": "虫の卵ガチャ確率",
   "eggOddsGradeHead": "等級（同じ等級の種はすべて同じ確率）",
   "eggOddsPotentialHead": "ポテンシャル",
   "eggOddsVariant": "色違い（レインボー・アルビノ）：{p}%",
-  "eggOddsPity": "{n}回目は{grade}等級以上確定",
+  "eggOddsPity": "{n}回目は等級{grade}以上確定",
   "eggOddsNote": "確率は1回あたりです。天井の回数はその等級が出たときだけリセットされます。",
   "eggOddsGradeLine": "{grade} {p}%・種ごとに {each}%",
   "variantRainbow": "レインボー",
@@ -2666,8 +2677,8 @@
   "igPotionBuyConfirm": "成長ポーション{n}個 — ゼリーを{jelly}個使います。",
   "igPotionBought": "成長ポーション +{n}",
   "igPotionDailyLimit": "今日の購入上限に達しました — 明日また買えます",
-  "gachaPityLeftGrade": "{n}回以内に{grade}等級以上確定",
-  "gachaDescGrade": "{grade}等級以上確定 · 希少度上級以上 · 色違い確率10倍",
+  "gachaPityLeftGrade": "{n}回以内に等級{grade}以上確定",
+  "gachaDescGrade": "等級{grade}以上確定 · 希少度上級以上 · 色違い確率10倍",
   "eggOddsIndividualHead": "個体等級",
   "eggOddsSpeciesHead": "希少度（種はすべて同じ確率）",
   "igFilterTitle": "受け取る希少度を選ぶ",
@@ -2877,10 +2888,10 @@
   "whatsNew22Convenience2": "卵10回ガチャ · 回復室「すべて回復」 · 孵化器「良い卵から入れる」 · 妖精のレベルを一気に上げる · 狩りの強化「根性」を「体力」に改名",
   "guideRarityTitle": "昆虫の希少度（一般〜伝説）",
   "guideRarityBody": "希少度は種ではなく昆虫ごとに決まります。同じ種でも一般から伝説まであります。希少度は宝石（◆）の色、個体等級は名札で表示されます。\n野生・ペアリング：{wild}\n卵ガチャ：{gacha}",
-  "guideRarityEffect": "希少度が高いほど、ペットとして装備したときの狩り貢献が大きくなり（{hunt}）、決闘・大会の体力・攻撃・防御が上がります（伝説 {duel}）。餌にしたときに満たす等級の養分も多くなり、孵化・ペアリングの時間は長くなります。",
+  "guideRarityEffect": "希少度が高いほど、ペットとして装備したときの狩り貢献が大きくなり（{hunt}）、決闘・大会の体力・攻撃・防御が上がります（伝説 {duel}）。餌にしたときに得られるエッセンスも多くなり、孵化・ペアリングの時間は長くなります。",
   "guideRarityUp": "希少度アップ：同じ種・同じ希少度の昆虫{n}匹を素材にすると1段階上がります（伝説まで）。育てた能力値はそのままです。装備中・孵化中・訓練中・ロック中の昆虫、色違い・育成済みの昆虫は素材にしません。",
   "guidePotionCost": "等級アップに必要な同種のエッセンス：{costs}（一般→上級から順に）。成長ポーションは1回に{max}個まで一緒に使え、1個につき新しく振った能力値品質に+{bonus}点加わります（100点まで）。",
-  "guidePotionCostFeed": "等級アップに必要な等級の養分：{costs}（一般→上級から順に・残っている旧エッセンスを先に使います）。成長ポーションは1回に{max}個まで一緒に使え、1個につき新しく振った能力値品質に+{bonus}点加わります（100点まで）。",
+  "guidePotionCostFeed": "等級アップに必要なその種のエッセンス：{costs}（一般→上級から順に）。成長ポーションは1回に{max}個まで一緒に使え、1個につき新しく振った能力値品質に+{bonus}点加わります（100点まで）。",
   "guidePotionGet": "成長ポーションはゼリー{jelly}個で1日{daily}個まで買えます。無料では精鋭（{elite}）、ボス初撃破（{bossFirst}個）、ボス再撃破（{bossChance}）、その日最初のミッション、深淵{every}階ごと（{abyss}個）で手に入ります。精鋭・ボスの確率ドロップは1日{cap}個までで、「採集の手」が有効なら確率×{mult}です。",
   "guideZoneTitle": "狩場・ボス・難易度・深淵",
   "guideZoneBody": "難易度（やさしい・ふつう・むずかしい・極限）ごとに狩場{zones}か所と最終ボスがあります。狩場でモンスターを{kills}匹倒すとボス挑戦が開き、ボスを倒すと次の狩場へ進みます。狩場を初めてクリアすると、その狩場の{mins}分ぶんのゴールドがもらえます。",
@@ -3048,6 +3059,7 @@
   "sizeRankEmpty": "まだ記録がありません。一番大きな個体を捕まえて1位になろう！",
   "sizeRankOffline": "順位を読み込めませんでした。接続を確認してください。",
   "sizeRankMine": "自分 {rank}位 · {size}mm",
+  "practiceNoReward": "練習なので星・報酬・負傷はありません",
   "practiceDuel": "練習決闘",
   "practiceOffline": "練習決闘はサーバー接続中のみできます。",
   "practiceCooldown": "練習決闘は少し待ってから再挑戦できます。",
@@ -3105,7 +3117,7 @@
   "kotkResultChamp": "優勝した昆虫に黄金の王冠が付きました！",
   "kotkPreparingErr": "まだ準備中です。第1回から参加できます。",
   "kotkChampMark": "王中王",
-  "kotkRules": "毎週昆虫1匹で参加します。日曜9時に受付が締まると戦闘力上位32匹がトーナメントを戦います（1試合 = 先に2勝）。\n優勝できなかった昆虫（準優勝も含む）は標本になり、決闘・大会・ペット・ペアリング・食べさせる素材に二度と使えません — 負けた昆虫は消耗します（採集箱の枠は使いません）。トーナメントに入れなければそのままです。\n結果は日曜9時に出て、運営の確認を経て月曜9時に確定します（標本・報酬）。\nベスト16以上は殿堂に残ります。",
+  "kotkRules": "毎週昆虫1匹で参加します。受付は日曜9時までです。\n戦闘力上位32匹がトーナメントを戦います。先に2勝で勝ち上がりです。\n優勝できなかった昆虫は標本になります（準優勝も）。決闘・大会・ペット・ペアリング・食べさせる素材に二度と使えません。\nトーナメントに入れなかった昆虫はそのままです。標本は採集箱の枠を使いません。\n結果は日曜9時に出て、標本と報酬は月曜9時に確定します。\nベスト16以上は殿堂に残ります。",
   "kotkOpen": "受付中 · 日曜9時締切",
   "kotkClosedNow": "今週の受付は終了しました",
   "kotkCount": "参加{n}人 · 戦闘力上位{max}匹が出場",
@@ -3146,11 +3158,6 @@
   "growHowFight": "それでも挑戦",
   "giftArrivedToast": "🎁 サプライズギフトが届きました！3時間以内にメールボックスで受け取ってください",
   "giftExpiringToast": "🎁 サプライズギフトがあと{min}分で消えます — メールボックスで受け取ってください",
-  "tipPetTitle": "ペットを装備しよう",
-  "tipPetBody": "採集箱の昆虫をペットとして装備すると、狩りで一緒に戦って攻撃・体力が上がります。卵は孵化器で自動的に孵化します。",
-  "tipGearTitle": "装備を作ろう",
-  "tipGearBody": "狩りで集めた化石で装備タブから装備を製錬して身につけると、攻撃・体力がずっと上がります。",
-  "tipGo": "今すぐ行く",
   "tourUpgrades": "ここでゴールドを使って能力を強化します。「おすすめ」の行から買うと一番早く強くなります。長押しで連続購入。",
   "tourStage": "今いる狩場です。モンスターを100体倒すとボスに挑戦でき、ボスを倒すと次の狩場が開きます。",
   "tourMission": "ミッションです。達成したらタップして報酬を受け取りましょう。",
@@ -3291,6 +3298,7 @@
   "bugUpChipMax": "最高",
   "rarityUpEgg": "卵は孵化してから希少度を上げられます",
   "researchDoctrinePickBody": "{name}を有効にしますか?あとで反対側に切り替えると{hours}時間後に有効になります。",
+  "todayDailyTwice": "もう一度受け取る分を含む",
   "todayTitle": "やること",
   "todaySub": "毎日受け取るものを一か所にまとめました。バフは自分でオンにします。",
   "todayOpensAt": "{h}時に開きます",

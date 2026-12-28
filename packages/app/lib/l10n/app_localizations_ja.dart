@@ -298,7 +298,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get accountAnonRisk => 'ログインしないと、機種変更やアプリ削除のときに進行状況を復元できません。';
 
   @override
-  String get loginNudge => 'ゲストアカウント · タップしてログインしデータを守る';
+  String get loginNudge => 'ゲスト · ログイン';
 
   @override
   String get accountSyncTitle => 'どちらの進行状況を使いますか？';
@@ -2449,6 +2449,34 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String upgradeFxBossDps(String from, String to) {
+    return 'ボス毎秒ダメージ $from → $to';
+  }
+
+  @override
+  String offlineShort(String gold, String xp) {
+    return '留守の間に ゴールド +$gold · 経験値 +$xp';
+  }
+
+  @override
+  String worldBossProgress(String goal, String pct, String damage) {
+    return '目標 $goal の $pct% · みんなのダメージ $damage';
+  }
+
+  @override
+  String festivalBuyAsk(int n) {
+    return 'どんぐり$n個と交換しますか？';
+  }
+
+  @override
+  String get festivalBuy => '交換する';
+
+  @override
+  String seasonGoldToast(String gold) {
+    return '前の決闘シーズン報酬 · ゴールド +$gold';
+  }
+
+  @override
   String get festivalNeed => 'どんぐりが足りません';
 
   @override
@@ -2484,12 +2512,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String dexSetGoal(String grade, int wins) {
-    return '$grade等級以上・決闘$wins勝ずつ';
+    return '等級$grade以上・決闘$wins勝ずつ';
   }
 
   @override
   String dexSetGoalMax(String grade, int wins) {
-    return '$grade等級・決闘$wins勝ずつ';
+    return '等級$grade・決闘$wins勝ずつ';
   }
 
   @override
@@ -3266,7 +3294,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rarityFeedBody =>
-      '同じ種の昆虫を食べさせると養分がたまります。希少度が低いほど少し、高いほど多くたまります。養分が満タンになると希少度が上がり、等級アップに使う等級の養分も同時にたまります。';
+      '同じ種の昆虫を食べさせると養分がたまります。希少度が低いほど少し、高いほど多くたまります。養分が満タンになると希少度が上がり、等級アップに使うエッセンスも同時にたまります。';
 
   @override
   String rarityFeedGauge(int cur, int next, String name) {
@@ -3343,16 +3371,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guideStorageFeed =>
-      'いらない昆虫は分解（素材）するか、同じ種の昆虫に食べさせます（昆虫詳細の養分ボタン）。食べさせると希少度の養分と等級の養分が同時にたまり、等級の養分はその昆虫の等級アップ・パッシブ再抽選に使います。以前ためたエッセンスはその種で先に使います。大事な昆虫はロックすれば分解・食べさせる素材になりません。装備中・孵化中・訓練中の昆虫も素材になりません。';
+      'いらない昆虫は分解（素材）するか抽出します（昆虫詳細の下のボタン）。抽出するとその種の養分とエッセンスが袋にたまり、養分は希少度アップに、エッセンスは等級アップ・パッシブ再抽選に使います。大事な昆虫はロックすれば素材になりません。装備中・孵化中・訓練中の昆虫も素材になりません。';
 
   @override
   String guidePassiveRerollFeed(String essence, String jelly) {
-    return '再抽選：等級の養分$essenceまたはゼリー$jelly個で大きさを決め直し、新しい値と今の値から選びます（残っている旧エッセンスを先に使います）。種類は変わりません。';
+    return '再抽選：その種のエッセンス$essence個またはゼリー$jelly個で大きさを決め直し、新しい値と今の値から選びます。種類は変わりません。';
   }
 
   @override
   String rarityFeedGrade(int n) {
-    return '等級の養分 +$n';
+    return 'エッセンス +$n';
   }
 
   @override
@@ -3362,7 +3390,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String igNeedMoreFunds(String n) {
-    return '等級の養分があと$n必要です — 同じ種の昆虫を食べさせてためます';
+    return 'エッセンスがあと$n必要です — 同じ種の昆虫を抽出するとたまります';
   }
 
   @override
@@ -3372,7 +3400,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String passiveRerollFundsHave(String have) {
-    return '等級の養分 $have';
+    return '所持エッセンス $have';
   }
 
   @override
@@ -6883,8 +6911,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildComingSoonTitle => '準備中です';
 
   @override
-  String get guildComingSoonBody =>
-      'ギルドミッション・ギルドボス・ギルドショップ・週間ギルド戦が次のアップデートで開きます。もう少しお待ちください！';
+  String get guildComingSoonBody => 'ギルドミッション・ギルドボス・ギルドショップ・週間ギルド戦を準備しています。';
 
   @override
   String get notifChannelName => '報酬のお知らせ';
@@ -6908,7 +6935,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String eggOddsPity(String n, String grade) {
-    return '$n回目は$grade等級以上確定';
+    return '$n回目は等級$grade以上確定';
   }
 
   @override
@@ -8063,12 +8090,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String gachaPityLeftGrade(int n, String grade) {
-    return '$n回以内に$grade等級以上確定';
+    return '$n回以内に等級$grade以上確定';
   }
 
   @override
   String gachaDescGrade(String grade) {
-    return '$grade等級以上確定 · 希少度上級以上 · 色違い確率10倍';
+    return '等級$grade以上確定 · 希少度上級以上 · 色違い確率10倍';
   }
 
   @override
@@ -8863,7 +8890,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guideRarityEffect(String hunt, String duel) {
-    return '希少度が高いほど、ペットとして装備したときの狩り貢献が大きくなり（$hunt）、決闘・大会の体力・攻撃・防御が上がります（伝説 $duel）。餌にしたときに満たす等級の養分も多くなり、孵化・ペアリングの時間は長くなります。';
+    return '希少度が高いほど、ペットとして装備したときの狩り貢献が大きくなり（$hunt）、決闘・大会の体力・攻撃・防御が上がります（伝説 $duel）。餌にしたときに得られるエッセンスも多くなり、孵化・ペアリングの時間は長くなります。';
   }
 
   @override
@@ -8878,7 +8905,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guidePotionCostFeed(String costs, String max, String bonus) {
-    return '等級アップに必要な等級の養分：$costs（一般→上級から順に・残っている旧エッセンスを先に使います）。成長ポーションは1回に$max個まで一緒に使え、1個につき新しく振った能力値品質に+$bonus点加わります（100点まで）。';
+    return '等級アップに必要なその種のエッセンス：$costs（一般→上級から順に）。成長ポーションは1回に$max個まで一緒に使え、1個につき新しく振った能力値品質に+$bonus点加わります（100点まで）。';
   }
 
   @override
@@ -9530,6 +9557,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get practiceNoReward => '練習なので星・報酬・負傷はありません';
+
+  @override
   String get practiceDuel => '練習決闘';
 
   @override
@@ -9687,7 +9717,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get kotkRules =>
-      '毎週昆虫1匹で参加します。日曜9時に受付が締まると戦闘力上位32匹がトーナメントを戦います（1試合 = 先に2勝）。\n優勝できなかった昆虫（準優勝も含む）は標本になり、決闘・大会・ペット・ペアリング・食べさせる素材に二度と使えません — 負けた昆虫は消耗します（採集箱の枠は使いません）。トーナメントに入れなければそのままです。\n結果は日曜9時に出て、運営の確認を経て月曜9時に確定します（標本・報酬）。\nベスト16以上は殿堂に残ります。';
+      '毎週昆虫1匹で参加します。受付は日曜9時までです。\n戦闘力上位32匹がトーナメントを戦います。先に2勝で勝ち上がりです。\n優勝できなかった昆虫は標本になります（準優勝も）。決闘・大会・ペット・ペアリング・食べさせる素材に二度と使えません。\nトーナメントに入れなかった昆虫はそのままです。標本は採集箱の枠を使いません。\n結果は日曜9時に出て、標本と報酬は月曜9時に確定します。\nベスト16以上は殿堂に残ります。';
 
   @override
   String get kotkOpen => '受付中 · 日曜9時締切';
@@ -9826,22 +9856,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String giftExpiringToast(int min) {
     return '🎁 サプライズギフトがあと$min分で消えます — メールボックスで受け取ってください';
   }
-
-  @override
-  String get tipPetTitle => 'ペットを装備しよう';
-
-  @override
-  String get tipPetBody =>
-      '採集箱の昆虫をペットとして装備すると、狩りで一緒に戦って攻撃・体力が上がります。卵は孵化器で自動的に孵化します。';
-
-  @override
-  String get tipGearTitle => '装備を作ろう';
-
-  @override
-  String get tipGearBody => '狩りで集めた化石で装備タブから装備を製錬して身につけると、攻撃・体力がずっと上がります。';
-
-  @override
-  String get tipGo => '今すぐ行く';
 
   @override
   String get tourUpgrades =>
@@ -10355,6 +10369,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String researchDoctrinePickBody(String name, String hours) {
     return '$nameを有効にしますか?あとで反対側に切り替えると$hours時間後に有効になります。';
   }
+
+  @override
+  String get todayDailyTwice => 'もう一度受け取る分を含む';
 
   @override
   String get todayTitle => 'やること';

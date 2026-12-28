@@ -9,6 +9,7 @@ import '../../domain/providers.dart';
 import '../../domain/save_controller.dart';
 import '../../domain/unlocks.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/sheet_close.dart';
 import '../../ui/art.dart';
 import '../../ui/colors.dart';
 import '../../ui/toast.dart';
@@ -167,6 +168,7 @@ class _NewbieBodyState extends ConsumerState<_NewbieBody> {
                   ),
                 ),
               ),
+              const SheetCloseButton(),
             ],
           ),
           const SizedBox(height: 4),

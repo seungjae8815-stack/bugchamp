@@ -68,26 +68,27 @@ class DexScreen extends ConsumerWidget {
         12,
         12 + MediaQuery.viewPaddingOf(context).bottom,
       ),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
-        childAspectRatio: 0.74,
+        // 폭 비율로 잡으면 넓은 폰에서 칸 아래가 비었다 — 내용 높이(그림 + 이름 두 줄 + 크기)에 맞춘다.
+        mainAxisExtent: 90 + MediaQuery.textScalerOf(context).scale(50),
       ),
       itemCount: all.length,
       itemBuilder: (context, i) =>
           _tile(context, l, locale, all[i], save.dex[all[i].id]),
     );
-    final summary = _summary(
-      context,
-      ref,
-      l,
-      save,
-      cfg,
-      all.length,
-      claimable,
-      bosses: bosses.length,
-      bossTotal: bossSlots.length,
+    // 받기 버튼만 세 탭에 늘 — 진행도 막대는 곤충 탭에만(보스·세트 수는 탭 이름에 있다).
+    final claim = claimable.isEmpty
+        ? const SizedBox.shrink()
+        : _claimBar(context, ref, l, claimable);
+    final bugTab = Column(
+      children: [
+        _summary(l, save, cfg, all.length),
+        const Divider(height: 1, color: Color(0x22FFFFFF)),
+        Expanded(child: SafeGrid(child: bugGrid)),
+      ],
     );
 
     if (bossSlots.isEmpty) {
@@ -95,9 +96,8 @@ class DexScreen extends ConsumerWidget {
         appBar: AppBar(title: Text(l.dexTitle)),
         body: Column(
           children: [
-            summary,
-            const Divider(height: 1, color: Color(0x22FFFFFF)),
-            Expanded(child: SafeGrid(child: bugGrid)),
+            claim,
+            Expanded(child: bugTab),
           ],
         ),
       );
@@ -129,12 +129,11 @@ class DexScreen extends ConsumerWidget {
         ),
         body: Column(
           children: [
-            summary,
-            const Divider(height: 1, color: Color(0x22FFFFFF)),
+            claim,
             Expanded(
               child: TabBarView(
                 children: [
-                  SafeGrid(child: bugGrid),
+                  bugTab,
                   _bossList(
                     context,
                     l,
@@ -314,11 +313,9 @@ class DexScreen extends ConsumerWidget {
                             fallback: bugAvatar(sp, size: 40),
                           ),
                         ),
-                        Text(
+                        fitWord(
                           sp.name.resolve(locale),
                           maxLines: 3,
-                          textAlign: TextAlign.center,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -512,7 +509,7 @@ class DexScreen extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: const Color(0x22000000),
+          color: found ? const Color(0x22000000) : const Color(0x2EFFFFFF),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: found
@@ -522,7 +519,7 @@ class DexScreen extends ConsumerWidget {
           ),
         ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(height: 50, child: _bossArt(b.id, 60, 50, found)),
             const SizedBox(height: 2),
@@ -552,18 +549,13 @@ class DexScreen extends ConsumerWidget {
     );
   }
 
-  /// 상단 요약 — 발견/정복 진행도 + 지금 받을 수 있는 보상.
+  /// 곤충 탭 요약 — 발견·정복·이색 진행도 + 지금 붙은 영구 보너스.
   Widget _summary(
-    BuildContext context,
-    WidgetRef ref,
     AppLocalizations l,
     SaveGame save,
     DexConfig? cfg,
     int total,
-    List<DexMilestone> claimable, {
-    int bosses = 0,
-    int bossTotal = 0,
-  }) {
+  ) {
     final discovered = save.dexDiscovered;
     final conquered = save.dexConqueredWith(cfg?.conquerLevel ?? 1);
     final cap = cfg?.bonusSpeciesCap ?? 0;
@@ -600,10 +592,6 @@ class DexScreen extends ConsumerWidget {
               ),
             ],
           ),
-          if (bossTotal > 0) ...[
-            const SizedBox(height: 6),
-            _bar(l.dexBosses, bosses, bossTotal, const Color(0xFFE0674A)),
-          ],
           if (cfg != null) ...[
             const SizedBox(height: 8),
             // 지금 붙어 있는 영구 보너스 — "모으면 세진다"가 숫자로 보여야 한다.
@@ -620,38 +608,43 @@ class DexScreen extends ConsumerWidget {
               style: const TextStyle(color: Color(0xB3FFFFFF), fontSize: 11.5),
             ),
           ],
-          if (claimable.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: _honey,
-                  foregroundColor: kHoneyInk,
-                ),
-                onPressed: () async {
-                  final got = await ref
-                      .read(saveControllerProvider.notifier)
-                      .claimDexMilestones();
-                  if (!context.mounted || got.isEmpty) return;
-                  final gold = got.fold<int>(0, (a, m) => a + m.gold);
-                  final jelly = got.fold<int>(0, (a, m) => a + m.jelly);
-                  final fossil = got.fold<int>(0, (a, m) => a + m.fossil);
-                  final text = l.dexClaimedSnack(formatCompact(gold), jelly);
-                  showCenterToast(
-                    context,
-                    fossil > 0 ? '$text\n${l.dexClaimedFossil(fossil)}' : text,
-                  );
-                },
-                icon: const Icon(Icons.card_giftcard_rounded, size: 18),
-                label: Text(l.dexClaim(claimable.length)),
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
+
+  Widget _claimBar(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l,
+    List<DexMilestone> claimable,
+  ) => Container(
+    color: const Color(0xFF15200D),
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+    width: double.infinity,
+    child: FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: _honey,
+        foregroundColor: kHoneyInk,
+      ),
+      onPressed: () async {
+        final got = await ref
+            .read(saveControllerProvider.notifier)
+            .claimDexMilestones();
+        if (!context.mounted || got.isEmpty) return;
+        final gold = got.fold<int>(0, (a, m) => a + m.gold);
+        final jelly = got.fold<int>(0, (a, m) => a + m.jelly);
+        final fossil = got.fold<int>(0, (a, m) => a + m.fossil);
+        final text = l.dexClaimedSnack(formatCompact(gold), jelly);
+        showCenterToast(
+          context,
+          fossil > 0 ? '$text\n${l.dexClaimedFossil(fossil)}' : text,
+        );
+      },
+      icon: const Icon(Icons.card_giftcard_rounded, size: 18),
+      label: Text(l.dexClaim(claimable.length)),
+    ),
+  );
 
   Widget _bar(String label, int now, int total, Color color) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -734,7 +727,12 @@ class DexScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(6),
         decoration: BoxDecoration(
           // 완료 칸은 배경까지 바꾼다 — 테두리만으로는 격자에서 안 읽힌다.
-          color: complete ? const Color(0x33CE7AE0) : const Color(0x22000000),
+          // 못 만난 종은 밝은 판에 — 검은 실루엣이 어두운 바탕에 묻혔다.
+          color: complete
+              ? const Color(0x33CE7AE0)
+              : found
+              ? const Color(0x22000000)
+              : const Color(0x2EFFFFFF),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: complete
@@ -754,7 +752,7 @@ class DexScreen extends ConsumerWidget {
               : null,
         ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             SizedBox(
               height: 54,
@@ -833,7 +831,7 @@ class DexScreen extends ConsumerWidget {
                           l.dexCompleteShort,
                           style: const TextStyle(
                             color: Color(0xFFCE7AE0),
-                            fontSize: 8.5,
+                            fontSize: 10,
                             fontWeight: FontWeight.w900,
                           ),
                         ),

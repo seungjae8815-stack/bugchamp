@@ -84,9 +84,6 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get accountAnonRisk => keepWords(super.accountAnonRisk);
 
   @override
-  String get loginNudge => keepWords(super.loginNudge);
-
-  @override
   String get accountSyncTitle => keepWords(super.accountSyncTitle);
 
   @override
@@ -873,6 +870,24 @@ class KeepWordsKo extends AppLocalizationsKo {
 
   @override
   String festivalBought(String name) => keepWords(super.festivalBought(name));
+
+  @override
+  String upgradeFxBossDps(String from, String to) =>
+      keepWords(super.upgradeFxBossDps(from, to));
+
+  @override
+  String offlineShort(String gold, String xp) =>
+      keepWords(super.offlineShort(gold, xp));
+
+  @override
+  String worldBossProgress(String goal, String pct, String damage) =>
+      keepWords(super.worldBossProgress(goal, pct, damage));
+
+  @override
+  String festivalBuyAsk(int n) => keepWords(super.festivalBuyAsk(n));
+
+  @override
+  String seasonGoldToast(String gold) => keepWords(super.seasonGoldToast(gold));
 
   @override
   String get festivalEggNote => keepWords(super.festivalEggNote);
@@ -4373,6 +4388,9 @@ class KeepWordsKo extends AppLocalizationsKo {
       keepWords(super.sizeRankMine(rank, size));
 
   @override
+  String get practiceNoReward => keepWords(super.practiceNoReward);
+
+  @override
   String get practiceOffline => keepWords(super.practiceOffline);
 
   @override
@@ -4518,12 +4536,6 @@ class KeepWordsKo extends AppLocalizationsKo {
 
   @override
   String giftExpiringToast(int min) => keepWords(super.giftExpiringToast(min));
-
-  @override
-  String get tipPetBody => keepWords(super.tipPetBody);
-
-  @override
-  String get tipGearBody => keepWords(super.tipGearBody);
 
   @override
   String get tourUpgrades => keepWords(super.tourUpgrades);

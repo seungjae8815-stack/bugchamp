@@ -127,7 +127,8 @@ Future<void> showHatchReveal(
           bug,
           sp,
           ref.read(clockProvider).now().toUtc(),
-          unseen: {...bugIds.skip(i + 1), ...save.hatchNew},
+          // 이번에 앞서 보여 준 곤충은 이미 본 것이라 비교에 넣는다(2026-12-28).
+          unseen: {...bugIds, ...save.hatchNew}.difference({...bugIds.take(i)}),
         ),
         showRival: previewRolls == null,
         skin: bugView(ref.read(skinOfProvider), bug),

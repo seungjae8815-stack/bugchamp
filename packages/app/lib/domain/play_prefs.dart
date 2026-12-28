@@ -16,10 +16,7 @@ class PlayPrefs {
   static const _kAutoBoss = 'play.autoBoss';
   static const _kBossIntro = 'play.bossIntroSeen';
   static const _kDailyAuto = 'play.dailyAutoShown';
-  static const _kBuffSheet = 'play.buffSheetSeen';
   static const _kBugDetailMore = 'play.bugDetailMore';
-  static const _kTipPet = 'play.tipPetShown';
-  static const _kTipGear = 'play.tipGearShown';
   static const _kTour = 'play.tourDone';
   static const _kTourNew = 'play.tourEligible';
   static const _kTabTours = 'play.tabToursSeen';
@@ -34,13 +31,6 @@ class PlayPrefs {
 
   /// 일일보상 창을 마지막으로 저절로 띄운 시간대([dailyAutoOpenKey] 값). 시간대마다 한 번만 띄운다.
   String? dailyAutoShown;
-
-  /// 버프 창을 한 번이라도 열어 봤는가 — 그 뒤엔 꺼진 버프에 빨간 점을 달지 않는다(맥동만).
-  bool buffSheetSeen = false;
-
-  /// 펫·장비 첫 안내(사냥터 2 부터, 한 번씩)를 이미 띄웠는가.
-  bool tipPetShown = false;
-  bool tipGearShown = false;
 
   /// 첫 실행 화면 둘러보기(튜토리얼)를 끝냈거나 건너뛰었는가.
   bool tourDone = false;
@@ -73,10 +63,7 @@ class PlayPrefs {
       autoBoss.value = p.getBool(_kAutoBoss) ?? true;
       bossIntroSeen = p.getBool(_kBossIntro) ?? false;
       dailyAutoShown = p.getString(_kDailyAuto);
-      buffSheetSeen = p.getBool(_kBuffSheet) ?? false;
       bugDetailMore.value = p.getBool(_kBugDetailMore);
-      tipPetShown = p.getBool(_kTipPet) ?? false;
-      tipGearShown = p.getBool(_kTipGear) ?? false;
       tourDone = p.getBool(_kTour) ?? false;
       tourEligible = p.getBool(_kTourNew) ?? false;
       trialDuelDone = p.getBool(_kTrialDuel) ?? false;
@@ -109,24 +96,9 @@ class PlayPrefs {
     await _prefs?.setString(_kDailyAuto, key);
   }
 
-  Future<void> markBuffSheetSeen() async {
-    buffSheetSeen = true;
-    await _prefs?.setBool(_kBuffSheet, true);
-  }
-
   Future<void> markTrialDuelDone() async {
     trialDuelDone = true;
     await _prefs?.setBool(_kTrialDuel, true);
-  }
-
-  Future<void> markTipPetShown() async {
-    tipPetShown = true;
-    await _prefs?.setBool(_kTipPet, true);
-  }
-
-  Future<void> markTipGearShown() async {
-    tipGearShown = true;
-    await _prefs?.setBool(_kTipGear, true);
   }
 
   Future<void> markTourDone() async {
@@ -165,10 +137,7 @@ class PlayPrefs {
     autoBoss.value = true;
     bossIntroSeen = false;
     dailyAutoShown = null;
-    buffSheetSeen = false;
     bugDetailMore.value = null;
-    tipPetShown = false;
-    tipGearShown = false;
     tourDone = false;
     tourEligible = false;
     tabToursSeen = {};

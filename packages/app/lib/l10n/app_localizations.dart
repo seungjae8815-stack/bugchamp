@@ -637,7 +637,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginNudge.
   ///
   /// In en, this message translates to:
-  /// **'Guest account · tap to sign in and protect your data'**
+  /// **'Guest · Log in'**
   String get loginNudge;
 
   /// No description provided for @accountSyncTitle.
@@ -4336,6 +4336,42 @@ abstract class AppLocalizations {
   /// **'Received {name}'**
   String festivalBought(String name);
 
+  /// No description provided for @upgradeFxBossDps.
+  ///
+  /// In en, this message translates to:
+  /// **'Boss DPS {from} → {to}'**
+  String upgradeFxBossDps(String from, String to);
+
+  /// No description provided for @offlineShort.
+  ///
+  /// In en, this message translates to:
+  /// **'While you were away: gold +{gold} · XP +{xp}'**
+  String offlineShort(String gold, String xp);
+
+  /// No description provided for @worldBossProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal {goal} · {pct}% reached · {damage} dealt'**
+  String worldBossProgress(String goal, String pct, String damage);
+
+  /// No description provided for @festivalBuyAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade {n} acorns for this?'**
+  String festivalBuyAsk(int n);
+
+  /// No description provided for @festivalBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade'**
+  String get festivalBuy;
+
+  /// No description provided for @seasonGoldToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last duel season reward · Gold +{gold}'**
+  String seasonGoldToast(String gold);
+
   /// No description provided for @festivalNeed.
   ///
   /// In en, this message translates to:
@@ -4387,13 +4423,13 @@ abstract class AppLocalizations {
   /// No description provided for @dexSetGoal.
   ///
   /// In en, this message translates to:
-  /// **'{grade} grade or higher · {wins} duel wins each'**
+  /// **'grade {grade} or higher · {wins} duel wins each'**
   String dexSetGoal(String grade, int wins);
 
   /// No description provided for @dexSetGoalMax.
   ///
   /// In en, this message translates to:
-  /// **'{grade} grade · {wins} duel wins each'**
+  /// **'grade {grade} · {wins} duel wins each'**
   String dexSetGoalMax(String grade, int wins);
 
   /// No description provided for @dexSetNext.
@@ -5713,7 +5749,7 @@ abstract class AppLocalizations {
   /// No description provided for @rarityFeedBody.
   ///
   /// In en, this message translates to:
-  /// **'Feeding bugs of the same species fills nutrients. Lower-rarity bugs fill a little, higher-rarity bugs fill a lot. When nutrients are full, the rarity goes up. Grade nutrients for grade-ups build up at the same time.'**
+  /// **'Feeding bugs of the same species fills nutrients. Lower-rarity bugs fill a little, higher-rarity bugs fill a lot. When nutrients are full, the rarity goes up. Essence for grade-ups builds up at the same time.'**
   String get rarityFeedBody;
 
   /// No description provided for @rarityFeedGauge.
@@ -5827,19 +5863,19 @@ abstract class AppLocalizations {
   /// No description provided for @guideStorageFeed.
   ///
   /// In en, this message translates to:
-  /// **'Disassemble unwanted bugs for materials, or feed them to a bug of the same species (the nutrients button in bug details). Feeding builds rarity nutrients and grade nutrients together; grade nutrients pay for that bug\'s grade-ups and passive rerolls. Essence you collected before is spent first for that species. Locked bugs are never used for disassembly or feeding. Equipped, hatching and training bugs are not used either.'**
+  /// **'Disassemble unwanted bugs for materials, or extract them (buttons at the bottom of bug details). Extracting adds both nutrients and essence to that species\' bag: nutrients raise rarity, essence pays for grade-ups and passive rerolls. Locked bugs are never used as material. Equipped, hatching and training bugs are not used either.'**
   String get guideStorageFeed;
 
   /// No description provided for @guidePassiveRerollFeed.
   ///
   /// In en, this message translates to:
-  /// **'Reroll: spend {essence} grade nutrients or {jelly} jelly to reroll the size, then keep the new or current value (leftover essence is used first). The type never changes.'**
+  /// **'Reroll: spend {essence} species essence or {jelly} jelly to reroll the size, then keep the new or current value. The type never changes.'**
   String guidePassiveRerollFeed(String essence, String jelly);
 
   /// No description provided for @rarityFeedGrade.
   ///
   /// In en, this message translates to:
-  /// **'Grade nutrients +{n}'**
+  /// **'Essence +{n}'**
   String rarityFeedGrade(int n);
 
   /// No description provided for @igGradeUpFunds.
@@ -5851,7 +5887,7 @@ abstract class AppLocalizations {
   /// No description provided for @igNeedMoreFunds.
   ///
   /// In en, this message translates to:
-  /// **'Need {n} more grade nutrients — feed bugs of the same species'**
+  /// **'Need {n} more essence — extract bugs of the same species'**
   String igNeedMoreFunds(String n);
 
   /// No description provided for @igLegacyEssenceFirst.
@@ -5863,7 +5899,7 @@ abstract class AppLocalizations {
   /// No description provided for @passiveRerollFundsHave.
   ///
   /// In en, this message translates to:
-  /// **'Grade nutrients {have}'**
+  /// **'Essence: {have}'**
   String passiveRerollFundsHave(String have);
 
   /// No description provided for @rarityFeedNote.
@@ -11654,7 +11690,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildComingSoonBody.
   ///
   /// In en, this message translates to:
-  /// **'Guilds — missions, guild boss, shop and weekly guild wars — are coming in an upcoming update. Stay tuned!'**
+  /// **'We are working on guild missions, a guild boss, a shop and weekly guild wars.'**
   String get guildComingSoonBody;
 
   /// No description provided for @notifChannelName.
@@ -11696,7 +11732,7 @@ abstract class AppLocalizations {
   /// No description provided for @eggOddsPity.
   ///
   /// In en, this message translates to:
-  /// **'Within {n} draws: {grade} grade or higher guaranteed'**
+  /// **'Within {n} draws: grade {grade} or higher guaranteed'**
   String eggOddsPity(String n, String grade);
 
   /// No description provided for @eggOddsNote.
@@ -13524,13 +13560,13 @@ abstract class AppLocalizations {
   /// No description provided for @gachaPityLeftGrade.
   ///
   /// In en, this message translates to:
-  /// **'Within {n} draws: {grade} grade or better guaranteed'**
+  /// **'Within {n} draws: grade {grade} or better guaranteed'**
   String gachaPityLeftGrade(int n, String grade);
 
   /// No description provided for @gachaDescGrade.
   ///
   /// In en, this message translates to:
-  /// **'{grade} grade or better guaranteed · Uncommon+ rarity · 10× variant chance'**
+  /// **'Grade {grade} or better guaranteed · Uncommon+ rarity · 10× variant chance'**
   String gachaDescGrade(String grade);
 
   /// No description provided for @eggOddsIndividualHead.
@@ -14790,7 +14826,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideRarityEffect.
   ///
   /// In en, this message translates to:
-  /// **'Higher rarity means a bigger hunting contribution as a pet ({hunt}) and higher HP/ATK/DEF in duels and contests (Legendary {duel}). As feeding material it also adds more grade nutrients, and it takes longer to hatch and breed.'**
+  /// **'Higher rarity means a bigger hunting contribution as a pet ({hunt}) and higher HP/ATK/DEF in duels and contests (Legendary {duel}). As feeding material it also gives more essence, and it takes longer to hatch and breed.'**
   String guideRarityEffect(String hunt, String duel);
 
   /// No description provided for @guideRarityUp.
@@ -14808,7 +14844,7 @@ abstract class AppLocalizations {
   /// No description provided for @guidePotionCostFeed.
   ///
   /// In en, this message translates to:
-  /// **'Grade nutrients needed to grade up: {costs} (from Common→Uncommon onward; leftover essence is used first). Add up to {max} growth potions per grade up — each adds +{bonus} points to the new stat quality roll (max 100).'**
+  /// **'Species essence needed to grade up: {costs} (from Common→Uncommon onward). Add up to {max} growth potions per grade up — each adds +{bonus} points to the new stat quality roll (max 100).'**
   String guidePotionCostFeed(String costs, String max, String bonus);
 
   /// No description provided for @guidePotionGet.
@@ -15838,6 +15874,12 @@ abstract class AppLocalizations {
   /// **'You: #{rank} · {size}mm'**
   String sizeRankMine(String rank, String size);
 
+  /// No description provided for @practiceNoReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice — no stars, rewards or injuries'**
+  String get practiceNoReward;
+
   /// No description provided for @practiceDuel.
   ///
   /// In en, this message translates to:
@@ -16093,7 +16135,7 @@ abstract class AppLocalizations {
   /// No description provided for @kotkRules.
   ///
   /// In en, this message translates to:
-  /// **'Enter one bug per week. When entries close Sunday 09:00 (KST), the top 32 by power fight a tournament (each match: first to 2 wins).\nEvery bug except the champion (runner-up included) becomes a specimen: it can never duel, enter events, be a pet, breed or be fed again — losers are spent (it takes no storage slot). Bugs that miss the bracket are unchanged.\nResults appear Sunday 09:00 (KST) and are confirmed after review on Monday 09:00 (specimens and rewards).\nThe top 16 enter the Hall of Fame.'**
+  /// **'Enter one bug per week. Entries close Sunday 09:00 (KST).\nThe top 32 by power fight a tournament. First to 2 wins moves on.\nEvery bug except the champion becomes a specimen (runner-up too). It can never duel, enter events, be a pet, breed or be fed again.\nBugs that miss the bracket are unchanged. Specimens take no storage slot.\nResults appear Sunday 09:00 (KST). Specimens and rewards are confirmed Monday 09:00.\nThe top 16 enter the Hall of Fame.'**
   String get kotkRules;
 
   /// No description provided for @kotkOpen.
@@ -16335,36 +16377,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'🎁 Your surprise gift expires in {min} min — claim it in the mailbox'**
   String giftExpiringToast(int min);
-
-  /// No description provided for @tipPetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Equip a pet'**
-  String get tipPetTitle;
-
-  /// No description provided for @tipPetBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Equip bugs from your storage as pets — they fight with you and raise your attack and HP. Eggs hatch automatically in the incubator.'**
-  String get tipPetBody;
-
-  /// No description provided for @tipGearTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Craft equipment'**
-  String get tipGearTitle;
-
-  /// No description provided for @tipGearBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Use fossils from hunting to forge gear in the Equipment tab — it permanently boosts attack and HP.'**
-  String get tipGearBody;
-
-  /// No description provided for @tipGo.
-  ///
-  /// In en, this message translates to:
-  /// **'Go now'**
-  String get tipGo;
 
   /// No description provided for @tourUpgrades.
   ///
@@ -17205,6 +17217,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on {name}? If you switch to the other side later, it turns on after {hours} h.'**
   String researchDoctrinePickBody(String name, String hours);
+
+  /// No description provided for @todayDailyTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes the second claim'**
+  String get todayDailyTwice;
 
   /// No description provided for @todayTitle.
   ///

@@ -97,6 +97,33 @@ void main() {
     expect(_dots(data, base.copyWith(bugs: [_bug('m')])).breeding, isFalse);
   });
 
+  test('하단 탭 점은 받을 것만 — 짝지을 수 있음·가득 찬 티켓은 화면 안의 점으로만', () {
+    final d = _dots(
+      data,
+      base.copyWith(
+        bugs: [
+          _bug('m'),
+          _bug('f', sex: Sex.female),
+        ],
+        claimedLeagues: {'bronze'}, // 브론즈 보상은 받을 것이라 점이 맞다
+        pvpTickets: data.battleConfig!.ticketMax,
+        ticketsAt: _now,
+      ),
+    );
+    expect(d.breeding && d.ticketFull, isTrue);
+    expect(d.storageTab, isFalse);
+    expect(d.battleTab, isFalse);
+  });
+
+  test('펫·장비 안내 점 — 사냥터 2 부터, 하나라도 끼면 꺼진다', () {
+    final z1 = base.copyWith(bugs: [_bug('a')]);
+    expect(_dots(data, z1).petHint || _dots(data, z1).gearHint, isFalse);
+    final z2 = z1.copyWith(bestStage: 101);
+    expect(_dots(data, z2).storageTab, isTrue);
+    expect(_dots(data, z2).equipTab, isTrue);
+    expect(_dots(data, z2.copyWith(equippedBugIds: ['a'])).petHint, isFalse);
+  });
+
   test('돌파가 끝난 곤충만 칸에 점 · 채집함 탭도 켜진다', () {
     final s = base.copyWith(
       bugs: [
@@ -185,8 +212,7 @@ void main() {
     test('빈 칸이 있고 시작할 수 있는 연구가 있으면 점', () {
       final d = _dots(rd, rich);
       expect(d.researchIdle, isTrue);
-      expect(d.researchTab, isTrue);
-      expect(d.tabDots, contains(kResearchTabIndex));
+      expect(d.tabDots, isNot(contains(kResearchTabIndex)));
     });
 
     test('재화가 없으면 빈 칸이어도 점 없음', () {
@@ -215,7 +241,7 @@ void main() {
         researchSlots: [ResearchSlot(id: 'jaw', level: 1, endsAt: _now)],
       );
       expect(_dots(rd, done).researchDone, isTrue);
-      expect(_dots(rd, done).researchTab, isTrue);
+      expect(_dots(rd, done).tabDots, contains(kResearchTabIndex));
     });
   });
 }

@@ -1,12 +1,12 @@
-import 'dart:async';
-
 import 'package:app/l10n/app_localizations.dart';
+import 'package:app/ui/home_news.dart';
 import 'package:app/ui/popup_gate.dart';
 import 'package:app/ui/whats_new.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// "업데이트 내용" 창(1.0.18 도입 · 1.0.22 내용) — 기기당 판마다 한 번 · 방치 보상 뒤 · 순위 앞.
+/// "업데이트 내용" 창(1.0.18 도입 · 1.0.22 내용) — 기기당 판마다 한 번 · 홈 확성기 버튼에서 연다.
 void main() {
   group('막 시작한 세이브에는 띄우지 않는다', () {
     final now = DateTime.utc(2026, 10, 9, 12);
@@ -21,35 +21,20 @@ void main() {
     });
   });
 
-  group('시작 팝업 순서 — 방치 보상 → 업데이트 내용 → 순위', () {
-    setUp(StartupPopupGate.reset);
-
-    test('가운데 팝업은 자기 자리만 남으면 뜨고, 순위는 둘 다 닫혀야 뜬다', () async {
-      StartupPopupGate.hold(); // 방치 보상(홈 화면 initState)
-      StartupPopupGate.hold(); // 업데이트 내용(앱 셸 첫 프레임)
-      var whatsNew = false, rank = false;
-      unawaited(StartupPopupGate.whenIdle(own: 1).then((_) => whatsNew = true));
-      unawaited(StartupPopupGate.whenIdle().then((_) => rank = true));
-      await Future<void>.delayed(Duration.zero);
-      expect(whatsNew, isFalse, reason: '방치 보상이 떠 있다');
-      expect(StartupPopupGate.busyBeyond(1), isTrue);
-      StartupPopupGate.release(); // 방치 보상 닫힘
-      await Future<void>.delayed(Duration.zero);
-      expect(whatsNew, isTrue);
-      expect(rank, isFalse, reason: '업데이트 내용이 아직 떠 있다');
-      expect(StartupPopupGate.busyBeyond(1), isFalse);
-      StartupPopupGate.release(); // 업데이트 내용 닫힘
-      await Future<void>.delayed(Duration.zero);
-      expect(rank, isTrue);
-    });
-
-    test('앞 팝업이 없으면 바로', () async {
-      StartupPopupGate.hold();
-      var done = false;
-      unawaited(StartupPopupGate.whenIdle(own: 1).then((_) => done = true));
-      await Future<void>.delayed(Duration.zero);
-      expect(done, isTrue);
-    });
+  testWidgets('확성기 버튼 소식 — 차례로 보여 주고 비운다 · 같은 이름은 겹치지 않는다', (tester) async {
+    StartupPopupGate.reset();
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    await tester.pumpWidget(const SizedBox());
+    final shown = <String>[];
+    final news = c.read(homeNewsProvider.notifier)
+      ..add('a', (_) async => shown.add('옛 a'))
+      ..add('a', (_) async => shown.add('a'))
+      ..add('b', (_) async => shown.add('b'));
+    await news.showAll(tester.element(find.byType(SizedBox)));
+    expect(shown, ['a', 'b']);
+    expect(c.read(homeNewsProvider), isEmpty);
+    expect(StartupPopupGate.busy, isFalse);
   });
 
   group('본문', () {

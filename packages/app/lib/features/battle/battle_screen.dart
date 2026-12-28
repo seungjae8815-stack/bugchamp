@@ -17,6 +17,7 @@ import '../../domain/pvp_backend.dart';
 import '../../domain/save_controller.dart';
 import 'package:core_save/core_save.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/popup_gate.dart';
 import '../../ui/ad_gate.dart';
 import '../../ui/arena_line.dart';
 import '../../ui/art.dart';
@@ -272,7 +273,7 @@ class _TicketBarState extends ConsumerState<TicketBar> {
                     child: _chargeBtn(
                       l.pvpTicketAdBtn(cfg.ticketAdGrant),
                       l.pvpTicketAdLeft(adUsed, cfg.ticketAdDailyLimit),
-                      const Color(0xFF3E7D4F),
+                      kHoney,
                       () => _watchAd(l),
                     ),
                   ),
@@ -287,7 +288,7 @@ class _TicketBarState extends ConsumerState<TicketBar> {
                       ? l.pvpTicketJellyGive(cfg.ticketRefillAmount)
                       : l.pvpTicketJellyBtn(cfg.ticketRefillJelly),
                   null,
-                  const Color(0xFF3F5E86),
+                  const Color(0xFF7E57C2),
                   () => _refill(l),
                   jelly: cfg.ticketRefillAmount > 0
                       ? cfg.ticketRefillJelly
@@ -313,6 +314,7 @@ class _TicketBarState extends ConsumerState<TicketBar> {
     onPressed: _busy ? null : () => onTap(),
     style: FilledButton.styleFrom(
       backgroundColor: color,
+      foregroundColor: color == kHoney ? kHoneyInk : Colors.white,
       padding: const EdgeInsets.symmetric(vertical: 7),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
     ),
@@ -356,11 +358,7 @@ class _TicketBarState extends ConsumerState<TicketBar> {
           if (sub != null)
             Text(
               sub,
-              style: const TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                color: Color(0xCCFFFFFF),
-              ),
+              style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
             ),
         ],
       ),
@@ -552,12 +550,48 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
     );
   }
 
+  /// 이번 실행에서 이미 보여 준 시즌 — 서버 세이브를 채택하면 정산이 다시 돌아 같은 창이 또 뜬다.
+  static DateTime? _seasonShown;
+
   Future<void> _showSeasonEnd(SeasonReport r) async {
     if (!mounted) return;
-    final l = AppLocalizations.of(context);
     final cfg =
         ref.read(gameDataProvider).requireValue.battleConfig ??
         const BattleConfig();
+    final season = seasonStartAt(ref.read(clockProvider).now().toUtc(), cfg);
+    if (_seasonShown == season) return;
+    _seasonShown = season;
+    // 방치 보상 창 위에 겹치지 않게 차례를 기다린다(2026-12-28 에뮬 점검).
+    while (StartupPopupGate.busy) {
+      await StartupPopupGate.whenIdle();
+    }
+    if (!mounted) return;
+    // 결투를 안 한 주(별 0 → 0)는 창 대신 한 줄 — 리그 기본 골드만 알린다(2026-12-28).
+    if (r.endTrophies == 0 && r.fromTrophies == 0 && r.rewardJelly == 0) {
+      if (r.rewardGold > 0) {
+        while (centerToastShowing) {
+          await Future<void>.delayed(const Duration(milliseconds: 200));
+        }
+        if (!mounted) return;
+        showCenterToast(
+          context,
+          AppLocalizations.of(
+            context,
+          ).seasonGoldToast(formatCompact(r.rewardGold)),
+        );
+      }
+      return;
+    }
+    StartupPopupGate.hold();
+    try {
+      await _seasonEndDialog(r, cfg);
+    } finally {
+      StartupPopupGate.release();
+    }
+  }
+
+  Future<void> _seasonEndDialog(SeasonReport r, BattleConfig cfg) async {
+    final l = AppLocalizations.of(context);
     final endLabel = _leagueStyle(l, cfg.leagueFor(r.endTrophies).id).$1;
     final hasReward = r.rewardGold > 0 || r.rewardJelly > 0;
     await showGameDialog<void>(
@@ -1393,6 +1427,8 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                           fontWeight: FontWeight.w900,
                         ),
                       ),
+                      const Spacer(),
+                      const SheetCloseButton(),
                     ],
                   ),
                   const SizedBox(height: 4),
@@ -1654,7 +1690,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                             l.duelPickDeployed(slot + 1),
                             style: const TextStyle(
                               color: kHoneyInk,
-                              fontSize: 9,
+                              fontSize: 10,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -2212,6 +2248,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
     List<String> foeBadges = const [],
     String? foeAvatar,
     Element? arena,
+    bool practice = false,
   }) async {
     final save = ref.read(saveControllerProvider).value;
     final myBadges = publicSkins(
@@ -2235,6 +2272,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
           // 프로필 그림(2026-10-10) — 내 것은 늘(고르지 않았으면 기본), 상대는 사람일 때만.
           myAvatar: save?.avatar ?? '',
           foeAvatar: foeAvatar,
+          practice: practice,
           onFinished: onFinished,
         ),
       ),
@@ -2407,6 +2445,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
             ? skinsFromJson(res.data!['skins'])
             : const [],
         foeAvatar: foeAvatar ?? '',
+        practice: true,
         // 연습 — 결과를 세이브에 들이지 않는다.
         onFinished: (_) async {},
       );
@@ -3134,6 +3173,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                         ),
                       ),
                     ),
+                    const SheetCloseButton(),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -3263,7 +3303,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: kHoneyInk,
-                                  fontSize: 8.5,
+                                  fontSize: 10,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
@@ -3293,7 +3333,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                     ),
                     style: TextStyle(
                       color: gradeColor(shownGrade(data, bug, sp)),
-                      fontSize: 8.5,
+                      fontSize: 10,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -3319,7 +3359,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                       formatCompact(_bugPower(bug, data, locale).round()),
                       style: const TextStyle(
                         color: Color(0xFFEBD24A),
-                        fontSize: 9,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -3343,7 +3383,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                             formatClock(until.difference(now)),
                             style: const TextStyle(
                               color: Color(0xFFEF9A9A),
-                              fontSize: 9,
+                              fontSize: 10,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -3353,7 +3393,7 @@ class _BattleScreenState extends ConsumerState<BattleScreen> {
                         'Lv.${bug.level}',
                         style: const TextStyle(
                           color: Color(0x99FFFFFF),
-                          fontSize: 9,
+                          fontSize: 10,
                         ),
                       ),
               ],

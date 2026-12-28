@@ -12,7 +12,6 @@ import '../domain/save_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'game_dialog.dart';
 import 'colors.dart';
-import 'popup_gate.dart';
 
 const _honey = kHoney;
 const _up = Color(0xFF6FD08C);
@@ -24,16 +23,15 @@ const _down = Color(0xFFEF7A6B);
 /// (트로피) 전체 순위를 보여 주고 있었다(2026-10-09 점검).
 const _popupKind = RankingKind.stage;
 
-/// 앱 시작 시 1회: 내 **진행도 순위**가 **직전 확인 때와 달라졌을 때만** 팝업으로 보여준다.
+/// 랭킹 화면을 열 때(2026-12-28 — 예전엔 앱 시작): 내 **진행도 순위**가 **직전 확인 때와 달라졌을 때만** 팝업으로 보여준다.
 ///
 /// - 같으면 띄우지 않는다(조용히 기록만) — 매일 같은 숫자를 보여 주는 팝업은 닫기 노동이다.
 ///   처음 확인할 때도 띄우지 않는다(비교할 값이 없다).
 /// - 신규 유저(쉬움 사냥터 1 · 잡은 보스 0)에게는 띄우지 않는다 — 막 시작한 사람에게 "3,481위"는 의미가 없다.
-/// - 방치 보상 팝업이 떠 있으면 **닫힌 뒤에** 띄운다([StartupPopupGate]).
 ///
 /// 순위를 확정할 수 없으면(미로그인·오프라인·로컬 백엔드·순위권 밖) 조용히
 /// 아무것도 하지 않는다 — 지어낸 등수를 띄우느니 안 띄우는 게 낫다.
-Future<void> showRankPopupOnStart(BuildContext context, WidgetRef ref) async {
+Future<void> showRankPopup(BuildContext context, WidgetRef ref) async {
   final save = ref.read(saveControllerProvider).value;
   if (save == null) return;
   final backend = ref.read(pvpBackendProvider);
@@ -65,10 +63,6 @@ Future<void> showRankPopupOnStart(BuildContext context, WidgetRef ref) async {
   );
   if (rank == null || !context.mounted) return;
 
-  // 방치 보상 팝업이 닫힐 때까지 기다린다 — 겹쳐 뜨면 뒤의 것을 못 보고 닫는다.
-  await StartupPopupGate.whenIdle();
-  if (!context.mounted) return;
-
   final report = await RankHistory.instance.record(
     rank,
     today: ref.read(clockProvider).now(), // 로컬 날짜 기준
@@ -76,11 +70,6 @@ Future<void> showRankPopupOnStart(BuildContext context, WidgetRef ref) async {
   );
   if (!context.mounted) return;
   if (report.isFirst || report.isSame) return;
-
-  // 앞 팝업이 막 닫혔으면 숨을 한 번 돌리고 띄운다(닫힘 애니메이션과 겹치지 않게).
-  await Future<void>.delayed(const Duration(milliseconds: 300));
-  await StartupPopupGate.whenIdle();
-  if (!context.mounted) return;
 
   if (report.gained > 0) {
     AudioService.instance.sfxRankUp();

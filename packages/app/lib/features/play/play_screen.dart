@@ -67,6 +67,7 @@ import '../../ui/game_dialog.dart';
 import '../../ui/jelly_confirm.dart';
 import '../../ui/guest_warning.dart';
 import '../../ui/nickname_gate.dart';
+import '../../ui/home_news.dart';
 import '../../ui/popup_gate.dart';
 import '../../ui/labels.dart';
 import '../../ui/skins.dart';
@@ -299,8 +300,8 @@ class _Pop {
     this.dx,
     this.color,
     this.size, {
-    this.baseX = 0.4,
-    this.baseY = 0.0,
+    this.baseX = 0.0,
+    this.baseY = 0.25,
     this.delay = 0,
   });
   final String text;
@@ -578,6 +579,11 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   double _attackPulse = 0;
   double _hitFlash = 0;
 
+  /// 때릴 때 유리 균열(1 → 0). 번쩍임·균열은 [_strikeFxCd] 로 간격을 둔다 — 공속이 빠르면
+  /// 매 타격마다 다시 켜져 몬스터가 내내 하얗게 덮였다(2026-12-28). 공격 동작·피해 숫자는 그대로.
+  double _crackPulse = 0;
+  double _strikeFxCd = 0;
+
   /// 탭 연타로 쌓이는 공격 배율(1.0 = 부스트 없음). 안 누르면 초당 감소한다.
   double _boostMult = 1.0;
 
@@ -779,7 +785,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           return;
         }
         unawaited(
-          _showOfflineReward(offline).whenComplete(StartupPopupGate.release),
+          _announceOffline(offline).whenComplete(StartupPopupGate.release),
         );
       });
     }
@@ -814,6 +820,21 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         }
       });
     }
+  }
+
+  /// 잠깐(10분 미만) 나갔다 왔으면 창 대신 한 줄로 알린다(2026-12-28) — 귀한 것이나 곤충이 있으면 창.
+  Future<void> _announceOffline(OfflineReport r) async {
+    if (r.accrued >= const Duration(minutes: 10) ||
+        r.bugs > 0 ||
+        r.fairyStones + r.duelStones + r.potions > 0) {
+      return _showOfflineReward(r);
+    }
+    showCenterToast(
+      context,
+      AppLocalizations.of(
+        context,
+      ).offlineShort(formatCompact(r.gold), formatCompact(r.xp)),
+    );
   }
 
   /// 복귀 보상 팝업(방치 정산). 닫히면 완료된다.
@@ -983,7 +1004,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     setState(() {
       _resyncTeamHp(stats.maxHp, _split?.playerHpMult ?? 1.0);
     });
-    await _showOfflineReward(report);
+    await _announceOffline(report);
     if (mounted) unawaited(_comebackGift());
   }
 
@@ -1777,6 +1798,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       _boostMult = math.max(1.0, _boostMult - _config.boostDecayPerSec * dt);
     }
     if (_attackPulse > 0) _attackPulse = math.max(0, _attackPulse - dt * 2.6);
+    if (_crackPulse > 0) _crackPulse = math.max(0, _crackPulse - dt * 2.6);
+    if (_strikeFxCd > 0) _strikeFxCd -= dt;
     for (final k in _petPulse.keys.toList()) {
       final v = _petPulse[k]! - dt * 2.6;
       v <= 0 ? _petPulse.remove(k) : _petPulse[k] = v;
@@ -1823,7 +1846,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _tickDailyAuto(dt);
     _tickTour();
     _tickGiftNotice(dt);
-    _tickTips(dt);
 
     if (_defeated) {
       _defeatT -= dt;
@@ -1950,12 +1972,16 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       _hp -= dmg;
       if (_playerStruckT < 0) _playerStruckT = 0;
       _attackPulse = 1;
-      _hitFlash = 1;
+      if (_strikeFxCd <= 0) {
+        _hitFlash = 1;
+        _crackPulse = 1;
+        _strikeFxCd = 0.8;
+      }
       if (_dmgCooldown <= 0) {
         _pops.add(
           _Pop(
             formatCompact(dmg),
-            (_rng.nextDouble() - 0.5) * 0.4,
+            (_rng.nextDouble() - 0.5) * 0.24,
             crit ? const Color(0xFFFFCA28) : Colors.white,
             crit ? 26 : 20,
           ),
@@ -3008,7 +3034,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 ),
               ),
               // 상단 중앙 오버레이: 스테이지 배너
-              Positioned(top: 8, left: 0, right: 0, child: _stageOverlay(l)),
+              // 왼쪽 미션 칸(8+120)과 오른쪽 출석부·축제 버튼 **사이**에만 — 가운데 정렬이면 미션 칸이 알약을 덮었다.
+              Positioned(top: 8, left: 131, right: 94, child: _stageOverlay(l)),
               // 출석부(2026-11-24 사장님) — 버프 줄 위, 시즌 중에만.
               Positioned(
                 right: 0,
@@ -3024,10 +3051,14 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                           ref.watch(saveControllerProvider).requireValue,
                           _clock.now(),
                         ),
-                        icon: gameIcon(
-                          'festival',
-                          size: 28,
-                          fallback: Icons.celebration_rounded,
+                        // 등불 몸통이 그림 아래쪽에 있어 옆 출석부보다 낮아 보인다 — 그만큼 올린다.
+                        icon: Transform.translate(
+                          offset: const Offset(0, -3),
+                          child: gameIcon(
+                            'festival',
+                            size: 28,
+                            fallback: Icons.celebration_rounded,
+                          ),
                         ),
                         onTap: () => showFestivalSheet(context),
                       ),
@@ -3052,30 +3083,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                   ),
                 ),
               ),
-              // 적/서식지 (하단=발 기준 정렬)
-              // 팝업(데미지/골드) — **몬스터보다 먼저 그린다**(= 뒤에 깔린다).
-              //
-              // 위에 그리면 피해량 숫자가 몬스터 이름표를 덮는다. 숫자가 커질수록
-              // 심해져서 "무엇과 싸우는지"가 안 보였다(실기 지적 2026-09-18).
-              // 뒤에 깔아도 숫자는 떠오르며 사라져 충분히 읽힌다.
-              for (final p in _pops)
-                Align(
-                  alignment: Alignment(p.baseX + p.dx, p.baseY - p.age * 0.5),
-                  child: Opacity(
-                    opacity: (1 - p.age).clamp(0.0, 1.0),
-                    child: Text(
-                      p.text,
-                      style: TextStyle(
-                        color: p.color,
-                        fontWeight: FontWeight.w900,
-                        fontSize: p.size,
-                        shadows: const [
-                          Shadow(color: Colors.black87, blurRadius: 4),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
               Align(
                 alignment: const Alignment(0.45, 1.0),
                 child: Padding(
@@ -3296,6 +3303,27 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 ),
               ),
 
+              // 떠오르는 숫자 — 캐릭터·몬스터보다 앞에(골드·경험치 끝이 캐릭터에 가렸다).
+              // 타격 숫자는 몬스터 왼쪽 어깨에서 떠서 이름표·체력바를 덮지 않는다(실기 지적 2026-09-18).
+              for (final p in _pops)
+                Align(
+                  alignment: Alignment(p.baseX + p.dx, p.baseY - p.age * 0.5),
+                  child: Opacity(
+                    opacity: (1 - p.age).clamp(0.0, 1.0),
+                    child: Text(
+                      p.text,
+                      style: TextStyle(
+                        color: p.color,
+                        fontWeight: FontWeight.w900,
+                        fontSize: p.size,
+                        shadows: const [
+                          Shadow(color: Colors.black87, blurRadius: 4),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
               // 좌측 오버레이: 퀘스트 진행 + 재화 목록 (레퍼런스 차용)
               // 캐릭터 **다음에** 그린다 — 화면이 낮은 폰에서 체력바가 글자를 가렸다(2026-12-27 실기).
               Positioned(
@@ -3366,13 +3394,13 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               ),
 
               // 타격감: 때릴 때 하얀 유리 균열, 맞을 때 빨간 유리 균열
-              if (_attackPulse > 0.01)
+              if (_crackPulse > 0.01)
                 Positioned.fill(
                   child: IgnorePointer(
                     child: CustomPaint(
                       painter: _CrackPainter(
                         _cracks,
-                        _attackPulse,
+                        _crackPulse,
                         Colors.white,
                       ),
                     ),
@@ -3479,6 +3507,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   SaveGame? _fxSave;
   int _fxStage = -1;
   int _fxAmount = -1;
+  String? _fxLocale; // 언어를 바꾸면 옛 언어 글이 남았다
   ({Map<UpgradeKind, String> text, UpgradeKind? best})? _fx;
 
   static const _fightUpgrades = {
@@ -3503,7 +3532,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     if (cached != null &&
         identical(save, _fxSave) &&
         _fxStage == _stage &&
-        _fxAmount == _buyAmount) {
+        _fxAmount == _buyAmount &&
+        _fxLocale == l.localeName) {
       return cached;
     }
     final now = _clock.now().toUtc();
@@ -3597,13 +3627,16 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       );
       final after = statsAt(kind, level + count);
       // 양쪽 단위를 앞쪽 값에 맞춘다("10분 → 595초" 방지) · 반올림이 같으면 소수 한 자리.
-      String boss() {
+      String? boss() {
         final a = bossSec(base), b = bossSec(after);
-        if (a < 600) return l.upgradeFxBoss(time(a), time(b));
-        final fine = (a / 60).round() == (b / 60).round();
-        String m(double s) =>
-            l.upgradeFxMin((s / 60).toStringAsFixed(fine ? 1 : 0));
-        return l.upgradeFxBoss(m(a), m(b));
+        final from = a < 600 ? time(a) : l.upgradeFxMin('${(a / 60).round()}');
+        final to = a < 600 ? time(b) : l.upgradeFxMin('${(b / 60).round()}');
+        if (a < 3600 && from != to) return l.upgradeFxBoss(from, to);
+        // 한 시간이 넘거나("약 10445분") 반올림이 같으면("16초 → 16초") 시간 대신 초당 피해로(2026-12-28).
+        String n(double v) =>
+            v < 1000 ? v.toStringAsFixed(1) : formatCompact(v);
+        final x = n(bossHp / a), y = n(bossHp / b);
+        return x == y ? null : l.upgradeFxBossDps(x, y);
       }
 
       final t = switch (kind) {
@@ -3660,6 +3693,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _fxSave = save;
     _fxStage = _stage;
     _fxAmount = _buyAmount;
+    _fxLocale = l.localeName;
     return _fx = (text: text, best: best);
   }
 
@@ -3864,7 +3898,20 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     color: const Color(0xF20B1206),
     child: Column(
       mainAxisSize: MainAxisSize.min,
-      children: [_topBar(l, save), _loginNudge(l), _weekendBar(l), _chatBar(l)],
+      children: [
+        _topBar(l, save),
+        _weekendBar(l),
+        // 게스트 안내는 채팅과 한 줄에 — 따로 한 줄이면 사냥 화면이 그만큼 줄었다.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
+          child: Row(
+            children: [
+              _loginNudge(l),
+              Expanded(child: _chatBar(l)),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 
@@ -3953,36 +4000,29 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
 
   /// 아이콘 줄 아래 가로 배너 = 왕중왕전(2026-11-12 사장님: 왕충 선발대회 배너는 숨기고 그 자리를 왕중왕전이 대신한다 —
   /// 선발대회 화면은 개발자 모드 "왕충 선발대회 체험"으로만 들어간다).
-  Widget _kotkBanner(AppLocalizations l) => Padding(
-    padding: const EdgeInsets.only(top: 3),
-    child: _hudBanner(
-      kotkTrophyIcon(size: 24),
-      l.kotkTitle,
-      () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute<void>(builder: (_) => const KotkScreen())),
-    ),
+  Widget _kotkBanner(AppLocalizations l) => _hudBanner(
+    kotkTrophyIcon(size: 18),
+    l.kotkTitle,
+    () => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const KotkScreen())),
   );
 
-  /// 월드 보스 입구(2026-12-27) — 첫 성충이 생기면 보인다. 오늘 공격이 남았으면 빨간 점.
-  Widget _worldBossBanner(AppLocalizations l, SaveGame save) {
+  /// 월드 보스 입구(2026-12-27) — 첫 성충이 생기면 보인다.
+  Widget? _worldBossBanner(AppLocalizations l, SaveGame save) {
     final data = ref.watch(gameDataProvider).value;
     final battle = data?.battleConfig;
     final now = ref.read(clockProvider).now().toUtc();
     if (battle == null ||
         !battle.worldBoss.enabled ||
         worldBossAdults(save, data?.petConfig, now).isEmpty) {
-      return const SizedBox.shrink();
+      return null;
     }
-    return Padding(
-      padding: const EdgeInsets.only(top: 3),
-      child: RedDotBadge(
-        show:
-            !seasonClosed(now, battle) &&
-            worldBossHitsToday(save, battle, now) <
-                battle.worldBoss.attacksPerDay,
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.only(left: 4),
         child: _hudBanner(
-          worldBossIcon(size: 24),
+          worldBossIcon(size: 18),
           l.worldBossTitle,
           () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const WorldBossScreen()),
@@ -3992,13 +4032,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     );
   }
 
+  /// 왕중왕전 · 월드 보스 버튼 — 아이콘 줄 폭을 **한 줄에 나눠** 쓴다(2026-12-28 사장님: 두 줄에 18px 글자라
+  /// 화면을 너무 차지했다). 글자가 긴 언어는 두 줄로 접는다.
   Widget _hudBanner(Widget icon, String title, VoidCallback onTap) =>
       GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Container(
-          // 왕중왕전 입구는 이 배너뿐 — 누르기 쉽게 위아래를 키웠다(2026-11-12 점검, 예전 약 22dp).
-          padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
+          height: 30,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0x667E57C2), Color(0x333F2C63)],
@@ -4010,26 +4052,26 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               icon,
-              const SizedBox(width: 6),
-              // 칸을 꽉 채우게(2026-11-26 사장님 — 11.5px 는 칸에 비해 작았다) · 긴 번역은 줄여 그린다.
+              const SizedBox(width: 3),
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      color: Color(0xFFEDE0FF),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 52),
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      textScaler: TextScaler.noScaling,
+                      style: const TextStyle(
+                        color: Color(0xFFEDE0FF),
+                        fontSize: 12,
+                        height: 1.1,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFFD7BCFF),
-                size: 22,
               ),
             ],
           ),
@@ -4044,36 +4086,25 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final auth = ref.read(authServiceProvider);
     if (!auth.available || auth.isSignedIn) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
+      padding: const EdgeInsets.only(right: 6),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _showAccount(l),
         child: Container(
-          width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: _honey.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: _honey.withValues(alpha: 0.55)),
           ),
-          child: Row(
-            children: [
-              const Icon(Icons.shield_rounded, color: _honey, size: 14),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  l.loginNudge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: _honey,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: _honey, size: 16),
-            ],
+          child: Text(
+            l.loginNudge,
+            maxLines: 1,
+            style: const TextStyle(
+              color: _honey,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ),
@@ -4175,15 +4206,27 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                                 .set(kShopTabIndex),
                           ),
                         // 공지 — 안 읽은 글이 있으면 빨간 점.
-                        _iconBtn('home_notice', Icons.campaign_rounded, () {
-                          // 열 때마다 최신 공지를 다시 받는다(플레이 중 올라온 글 반영).
-                          ref.invalidate(noticesProvider);
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const NoticeScreen(),
-                            ),
-                          );
-                        }, badge: ref.watch(hasUnreadNoticeProvider)),
+                        // 못 본 소식(업데이트 내용 · 지난주 기록)이 있으면 먼저 보여 준다.
+                        _iconBtn(
+                          'home_notice',
+                          Icons.campaign_rounded,
+                          () async {
+                            await ref
+                                .read(homeNewsProvider.notifier)
+                                .showAll(context);
+                            if (!mounted) return;
+                            // 열 때마다 최신 공지를 다시 받는다(플레이 중 올라온 글 반영).
+                            ref.invalidate(noticesProvider);
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const NoticeScreen(),
+                              ),
+                            );
+                          },
+                          badge:
+                              ref.watch(hasUnreadNoticeProvider) ||
+                              ref.watch(homeNewsProvider).isNotEmpty,
+                        ),
                         _iconBtn(
                           'home_rank',
                           Icons.leaderboard_rounded,
@@ -4206,17 +4249,20 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                                       ?.isNotEmpty ??
                                   false),
                         ),
-                        // 공략집(설정 안)을 이번 판까지 안 열어 봤으면 빨간 점(2026-10-19).
                         _iconBtn(
                           'home_settings',
                           Icons.settings_rounded,
                           () => _showSettings(l),
-                          badge: !ref.watch(guideSeenProvider),
                         ),
                       ],
                     ),
-                    _kotkBanner(l),
-                    _worldBossBanner(l, save),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Expanded(child: _kotkBanner(l)),
+                        ?_worldBossBanner(l, save),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -4265,7 +4311,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       onTap: onTap,
       // 그림은 그대로 두고 누르는 범위만 넓힌다(왼쪽·위 여백 — 바로 아래가 버프 줄).
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 4, 4),
+        padding: const EdgeInsets.fromLTRB(6, 6, 4, 4),
         child: RedDotBadge(
           show: ready,
           top: -2,
@@ -4329,10 +4375,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   /// 나빠지므로, 넓히기 전에 실기에서 전투력 칸을 확인할 것.
   static const _buffMiniWidth = 30.0;
 
-  /// 아직 쉬움만 가 본 계정(첫 난이도) — 버프 점·안내를 조금 더 챙겨 준다.
-  bool get _easyOnly =>
-      (ref.read(saveControllerProvider).value?.maxTierReached ?? 1) == 0;
-
   Widget _buffMini(BuffKind k, Duration? remaining, {bool hasPass = false}) {
     final active = remaining != null;
     // 비활성 버프는 부드럽게 맥동하는 글로우 + "!" 로 활성화를 유도한다.
@@ -4373,15 +4415,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     child: _buffIconCircle(k, 20),
                   ),
                 ),
-                // 꺼진 버프 — 다른 점과 같은 빨간 점(2026-10-19, 예전 꿀색 "!").
-                // 버프 창을 한 번 열어 본 뒤엔 맥동만 남긴다(2026-11-09) — 꺼진 버프 5개가 늘 점을 달아
-                // 첫 화면 점이 8개를 넘었고, 정작 채집함·우편 점이 묻혔다.
-                // 쉬움(처음 난이도) 동안은 골드에 가장 큰 황금 러시만 꺼져 있으면 점을 계속 단다(2026-11-12 사장님 확정 —
-                // 시뮬: 버프를 안 켜면 쉬움이 7 → 11일). 점이 많아지지 않게 한 칸만.
-                if (!active &&
-                    (!PlayPrefs.instance.buffSheetSeen ||
-                        (k == BuffKind.goldRush && _easyOnly)))
-                  const Positioned(right: -2, top: -2, child: RedDot(size: 9)),
               ],
             ),
           ),
@@ -4405,7 +4438,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       maxLines: 1,
                       style: const TextStyle(
                         color: _honey,
-                        fontSize: 7.5,
+                        fontSize: 9,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -4419,7 +4452,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
 
   /// 홈 상단 채팅 바. 탭하면 전체 채팅 화면으로 들어간다.
   Widget _chatBar(AppLocalizations l) => Padding(
-    padding: const EdgeInsets.fromLTRB(10, 0, 10, 7),
+    padding: EdgeInsets.zero,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
@@ -4549,7 +4582,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               style: const TextStyle(
                 color: kHoneyInk,
                 fontWeight: FontWeight.w900,
-                fontSize: 9,
+                fontSize: 10,
               ),
             ),
           ),
@@ -4732,7 +4765,41 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       AppLocalizations.of(context),
       ref.read(saveControllerProvider).requireValue.difficultyTier,
     );
-    return Center(
+    // 지역 오행 — 지역 전체(25스테이지)의 속성이라 지역 알약 안에 둔다. 몬스터 체력바 위에 두면
+    // "이 몬스터의 속성"으로 읽힌다. 둘째 줄에 둬야 알약이 좁아져 왼쪽 미션 칸과 안 겹친다(2026-12-28).
+    final element = region.element == null
+        ? null
+        : GestureDetector(
+            onTap: () => _showRegionElement(l, region),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: elementColor(region.element!).withValues(alpha: 0.22),
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(
+                  color: elementColor(region.element!).withValues(alpha: 0.75),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  elementIcon(region.element!, size: 12),
+                  const SizedBox(width: 2),
+                  Text(
+                    elementLabel(l, region.element!),
+                    style: TextStyle(
+                      color: elementColor(region.element!),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.topCenter,
       // 보스 도전 버튼은 **로드맵 알약 아래 따로 줄**을 쓴다(2026-09-14 지시).
       // 한 줄에 같이 두니 글자가 넘쳐 왼쪽 미션 패널과 겹쳤다.
       // 둘러보기 키는 Center 안쪽 — 바깥에 달면 화면 폭 전체가 밝혀진다.
@@ -4763,50 +4830,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                           fontSize: 13,
                         ),
                       ),
-                      // 지역 오행 — **지역 이름 바로 옆**이 제자리다.
-                      //
-                      // 예전엔 몬스터 체력바 위에 뒀는데, 거긴 스폰마다 다시
-                      // 그려지는 자리라 "이 몬스터의 속성"으로 읽혔다. 실제로는
-                      // 지역 전체(25스테이지)가 같은 속성이다 — 지역 이름 옆에
-                      // 붙어야 그게 무엇에 딸린 값인지 오해가 없다.
-                      if (region.element != null) ...[
-                        const SizedBox(width: 5),
-                        GestureDetector(
-                          onTap: () => _showRegionElement(l, region),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: elementColor(
-                                region.element!,
-                              ).withValues(alpha: 0.22),
-                              borderRadius: BorderRadius.circular(7),
-                              border: Border.all(
-                                color: elementColor(
-                                  region.element!,
-                                ).withValues(alpha: 0.75),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                elementIcon(region.element!, size: 12),
-                                const SizedBox(width: 2),
-                                Text(
-                                  elementLabel(l, region.element!),
-                                  style: TextStyle(
-                                    color: elementColor(region.element!),
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
                       if (_data.roadmapConfig != null) ...[
                         const SizedBox(width: 4),
                         const Icon(
@@ -4817,18 +4840,27 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       ],
                     ],
                   ),
-                  if (_config.zoneMode)
-                    _zoneProgressRow(l)
-                  else
-                    Text(
-                      _isBoss
-                          ? '$chapter-$stageInRegion · ${l.bossLabel}'
-                          : '$chapter-$stageInRegion · $_habitatIndex/${_config.habitatsPerStage}',
-                      style: const TextStyle(
-                        color: Color(0xCCFFFFFF),
-                        fontSize: 10.5,
-                      ),
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_config.zoneMode)
+                        _zoneProgressRow(l)
+                      else
+                        Text(
+                          _isBoss
+                              ? '$chapter-$stageInRegion · ${l.bossLabel}'
+                              : '$chapter-$stageInRegion · $_habitatIndex/${_config.habitatsPerStage}',
+                          style: const TextStyle(
+                            color: Color(0xCCFFFFFF),
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      if (element != null) ...[
+                        const SizedBox(width: 5),
+                        element,
+                      ],
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -5628,7 +5660,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     softWrap: false,
                     overflow: TextOverflow.visible,
                     style: TextStyle(
-                      fontSize: 9,
+                      fontSize: 10,
                       height: 1,
                       fontWeight: FontWeight.w800,
                       color: save.skillAutoCast
@@ -6063,8 +6095,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _bossEggNote = null;
     var unlocked = _newUnlocks;
     _newUnlocks = const [];
-    // 펫·장비 첫 안내가 이 창들 바로 뒤에 이어 뜨지 않게 미룬다(2026-12-26 에뮬 점검 — 연달아 셋).
-    _tipT = 120;
     if (cleared.isEmpty && eggNote != null) showCenterToast(context, eggNote);
     for (final c in cleared) {
       AudioService.instance.sfxLevelUp(); // 챕터 돌파 — 스테이지 클리어보다 큰 마디
@@ -6135,6 +6165,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   Future<bool> _askReviewOnce({bool preview = false}) async {
     final save = ref.read(saveControllerProvider).value;
     if (save == null) return false;
+    // 클리어 창을 닫고 다른 탭(결투 등)으로 갔으면 묻지 않는다 — 결투에 진 직후에 떴다(2026-12-28). 다음 클리어 때 다시.
+    if (!preview &&
+        (ref.read(tabIndexProvider) != 0 ||
+            ModalRoute.of(context)?.isCurrent == false)) {
+      return false;
+    }
     final tier = save.difficultyTier;
     if (!preview &&
         !shouldAskReview(save.reviewPromptTier, save.reviewOpened, tier)) {
@@ -6717,6 +6753,12 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         !_tierClearPending;
     final visible = ready && prefs.loaded && _playVisible();
     // 처음 게이지가 찼을 때 한 번 — 보스가 무엇인지 알리고, 자동 도전을 켜 둘지 묻는다.
+    // 이미 보스를 잡아 본 계정은 아는 내용이라 묻지 않는다(2026-12-28 — 켤 때마다 창이 겹치지 않게).
+    if (visible &&
+        !prefs.bossIntroSeen &&
+        (save.maxTierReached > 0 || save.bestStage > 1)) {
+      unawaited(prefs.markBossIntroSeen());
+    }
     if (visible && !prefs.bossIntroSeen && !_bossIntroShowing) {
       _bossIntroShowing = true;
       WidgetsBinding.instance.addPostFrameCallback((_) => _showBossIntro());
@@ -6779,7 +6821,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     _giftNoticeT -= dt;
     if (_giftNoticeT > 0) return;
     _giftNoticeT = 1.0;
-    if (!_playVisible() || StartupPopupGate.busy) return;
+    if (!_playVisible() || StartupPopupGate.busy || centerToastShowing) return;
     final save = ref.read(saveControllerProvider).value;
     if (save == null) return;
     final now = _clock.now().toUtc();
@@ -6803,92 +6845,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
         );
         return;
       }
-    }
-  }
-
-  /// 펫·장비 첫 안내(2026-11-12 사장님 확정 — 사냥터 2 부터) — 한 번씩만, 화면이 비었을 때.
-  /// 펫: 장착한 곤충이 없고 성충이 있을 때 · 장비: 낀 장비가 없을 때. 띄우면 기록해 다시 안 띄운다.
-  double _tipT = 0;
-  void _tickTips(double dt) {
-    _tipT -= dt;
-    if (_tipT > 0) return;
-    _tipT = 2.0;
-    final prefs = PlayPrefs.instance;
-    if (!prefs.loaded || !_config.zoneMode) return;
-    if (_isBoss ||
-        _bossChallenge ||
-        _defeated ||
-        _tierClearPending ||
-        _bossIntroShowing) {
-      return;
-    }
-    if (StartupPopupGate.busy || !_playVisible()) return;
-    final save = ref.read(saveControllerProvider).value;
-    if (save == null) return;
-    // 사냥터 2 이상(쉬움 스테이지 101~) 또는 더 높은 난이도를 가 본 계정.
-    if (save.maxTierReached == 0 && save.bestStage < 101) return;
-    final l = AppLocalizations.of(context);
-    if (!prefs.tipPetShown &&
-        save.equippedBugIds.isEmpty &&
-        save.bugs.any((b) => b.stage == LifeStage.adult)) {
-      unawaited(prefs.markTipPetShown());
-      unawaited(
-        _showTip(
-          l.tipPetTitle,
-          l.tipPetBody,
-          kStorageTabIndex,
-          Icons.pets_rounded,
-        ),
-      );
-      return;
-    }
-    if (!prefs.tipGearShown && save.equippedItems.isEmpty) {
-      unawaited(prefs.markTipGearShown());
-      unawaited(
-        _showTip(
-          l.tipGearTitle,
-          l.tipGearBody,
-          kEquipTabIndex,
-          Icons.shield_rounded,
-        ),
-      );
-    }
-  }
-
-  Future<void> _showTip(
-    String title,
-    String body,
-    int tab,
-    IconData icon,
-  ) async {
-    StartupPopupGate.hold();
-    try {
-      final l = AppLocalizations.of(context);
-      final go = await showGameDialog<bool>(
-        context,
-        title: title,
-        icon: icon,
-        content: Text(
-          body,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Color(0xDDFFFFFF),
-            fontSize: 13,
-            height: 1.4,
-          ),
-        ),
-        actions: [
-          gameDialogButton(
-            l.actionClose,
-            popOnTap(context, false),
-            primary: false,
-          ),
-          gameDialogButton(l.tipGo, popOnTap(context, true)),
-        ],
-      );
-      if (go == true && mounted) ref.read(tabIndexProvider.notifier).set(tab);
-    } finally {
-      StartupPopupGate.release();
     }
   }
 
@@ -7512,7 +7468,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: _honey,
-                      fontSize: 8.5,
+                      fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
                   )
@@ -7535,7 +7491,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                         '${math.min(progress, goal)}/$goal',
                         style: const TextStyle(
                           color: Color(0xCCFFFFFF),
-                          fontSize: 8.5,
+                          fontSize: 10,
                         ),
                       ),
                     ],
@@ -7548,7 +7504,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Color(0x99FFFFFF),
-                        fontSize: 8,
+                        fontSize: 9.5,
                       ),
                     ),
                   ),
@@ -7866,7 +7822,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                         '${down.ceil()}',
                         style: const TextStyle(
                           color: Color(0xFFFF8A80),
-                          fontSize: 9,
+                          fontSize: 10,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -7945,6 +7901,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                           fontSize: 16,
                         ),
                       ),
+                      const Spacer(),
+                      const SheetCloseButton(),
                     ],
                   ),
                   const SizedBox(height: 2),
@@ -9050,7 +9008,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
           const SizedBox(height: 10),
           _audioSettings(l),
           const SizedBox(height: 10),
-          const _LanguageSection(),
+          _LanguageSection(
+            // 창이 열린 채면 제목·버튼이 옛 언어로 남는다 — 새 언어로 다시 연다.
+            onChanged: () {
+              Navigator.pop(context);
+              Future<void>.delayed(const Duration(milliseconds: 300), () {
+                if (mounted) _showSettings(AppLocalizations.of(context));
+              });
+            },
+          ),
           const SizedBox(height: 10),
           if (_config.zoneMode) ...[
             const _GameplaySection(),
@@ -11029,9 +10995,6 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
   Future<void> _showBuffSheet(AppLocalizations l) async {
     final buffs = _data.buffConfig;
     if (buffs == null) return;
-    if (!PlayPrefs.instance.buffSheetSeen) {
-      unawaited(PlayPrefs.instance.markBuffSheetSeen());
-    }
     final minutes = (buffs.durationSeconds / 60).round();
     // 시트를 열기 **전에** 읽는다 — 행마다 async 로 읽으면 첫 프레임에
     // 쿨다운 칩이 늦게 떠서 깜빡인다. 맵은 발동 시 제자리 갱신된다.
@@ -11726,7 +11689,7 @@ class _UpgradeRow extends StatelessWidget {
                           style: const TextStyle(
                             color: kHoneyInk,
                             fontWeight: FontWeight.w900,
-                            fontSize: 9,
+                            fontSize: 10,
                             height: 1.2,
                           ),
                         ),
@@ -12306,7 +12269,9 @@ enum _CapAction { shop, buy }
 /// 각 언어 이름은 **그 언어로** 적는다(`日本語`). 지금 화면이 못 읽는 언어로
 /// 되어 있어도 자기 언어는 찾을 수 있어야 한다 — 이게 언어 설정의 요점이다.
 class _LanguageSection extends ConsumerWidget {
-  const _LanguageSection();
+  const _LanguageSection({required this.onChanged});
+
+  final VoidCallback onChanged;
 
   static const _options = <(String?, String)>[
     (null, ''), // 기기 설정 — 라벨은 현지화 문자열을 쓴다
@@ -12352,9 +12317,13 @@ class _LanguageSection extends ConsumerWidget {
           children: [
             for (final (code, name) in _options)
               InkWell(
-                onTap: () => ref
-                    .read(localePrefsProvider.notifier)
-                    .set(code == null ? null : Locale(code)),
+                onTap: () {
+                  if (current == code) return;
+                  ref
+                      .read(localePrefsProvider.notifier)
+                      .set(code == null ? null : Locale(code));
+                  onChanged();
+                },
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
                   padding: const EdgeInsets.symmetric(

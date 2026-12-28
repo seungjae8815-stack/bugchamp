@@ -103,7 +103,7 @@
   "accountWhy": "로그인하면 폰을 바꿔도 진행 상황을 이어서 할 수 있어요.",
   "accountUnavailable": "지금 빌드에서는 로그인을 쓸 수 없어요",
   "accountAnonRisk": "로그인하지 않으면 기기를 바꾸거나 앱을 지웠을 때 진행 상황을 되살릴 수 없어요.",
-  "loginNudge": "게스트 계정 · 눌러서 로그인하고 데이터를 지키세요",
+  "loginNudge": "게스트 · 로그인",
   "accountSyncTitle": "어느 진행 상황을 쓸까요?",
   "accountSyncBody": "이 계정에 저장된 진행 상황이 있어요. 어느 쪽을 쓸지 골라주세요.",
   "accountKeepDevice": "지금 기기 것",
@@ -842,6 +842,17 @@
   "festivalGot": "도토리를 받았어요",
   "festivalBought": "{name} 받았어요",
   "@festivalBought": {"placeholders": {"name": {"type": "String"}}},
+  "upgradeFxBossDps": "보스 초당 피해 {from} → {to}",
+  "@upgradeFxBossDps": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "offlineShort": "자리를 비운 동안 골드 +{gold} · 경험치 +{xp}",
+  "@offlineShort": {"placeholders": {"gold": {"type": "String"}, "xp": {"type": "String"}}},
+  "worldBossProgress": "목표 {goal}의 {pct}% · 모두의 피해 {damage}",
+  "@worldBossProgress": {"placeholders": {"goal": {"type": "String"}, "pct": {"type": "String"}, "damage": {"type": "String"}}},
+  "festivalBuyAsk": "도토리 {n}개로 바꿀까요?",
+  "@festivalBuyAsk": {"placeholders": {"n": {"type": "int"}}},
+  "festivalBuy": "바꾸기",
+  "seasonGoldToast": "지난 결투 시즌 보상 · 골드 +{gold}",
+  "@seasonGoldToast": {"placeholders": {"gold": {"type": "String"}}},
   "festivalNeed": "도토리가 모자라요",
   "festivalEggNote": "보스 알은 채집함에 자리가 나면 들어와요",
   "tierMoreTitle": "새 난이도에서 좋아져요",
@@ -855,9 +866,9 @@
   "@dexSetStage": {"placeholders": {"n": {"type": "int"}}},
   "dexSetGoal1": "정복하기(수련 {level}레벨)",
   "@dexSetGoal1": {"placeholders": {"level": {"type": "int"}}},
-  "dexSetGoal": "{grade} 등급 이상 · 결투 {wins}승씩",
+  "dexSetGoal": "등급 {grade} 이상 · 결투 {wins}승씩",
   "@dexSetGoal": {"placeholders": {"grade": {"type": "String"}, "wins": {"type": "int"}}},
-  "dexSetGoalMax": "{grade} 등급 · 결투 {wins}승씩",
+  "dexSetGoalMax": "등급 {grade} · 결투 {wins}승씩",
   "@dexSetGoalMax": {"placeholders": {"grade": {"type": "String"}, "wins": {"type": "int"}}},
   "dexSetNext": "다음 단계: 모두 {goal}",
   "@dexSetNext": {"placeholders": {"goal": {"type": "String"}}},
@@ -1195,7 +1206,7 @@
     }
   },
   "rarityFeedTitle": "곤충 먹이기",
-  "rarityFeedBody": "같은 종 곤충을 먹이면 양분이 찹니다. 희귀도가 낮은 곤충일수록 조금, 높을수록 많이 채워요. 양분이 가득 차면 희귀도가 오르고, 등급 올리기에 쓰는 등급 양분도 함께 쌓여요.",
+  "rarityFeedBody": "같은 종 곤충을 먹이면 양분이 차요. 희귀도가 낮은 곤충일수록 조금, 높을수록 많이 채워요. 양분이 가득 차면 희귀도가 오르고, 등급 올리기에 쓰는 정수도 함께 쌓여요.",
   "rarityFeedGauge": "양분 {cur} / {next} → {name}",
   "@rarityFeedGauge": {
     "placeholders": {
@@ -1289,8 +1300,8 @@
       }
     }
   },
-  "guideStorageFeed": "필요 없는 곤충은 분해(재료)하거나, 같은 종 곤충에게 먹여요(곤충 상세의 양분 버튼). 먹이면 희귀도 양분과 등급 양분이 함께 쌓이고, 등급 양분은 그 곤충의 등급 올리기·패시브 재굴림에 쓰여요. 예전에 모은 정수는 그 종에서 먼저 쓰여요. 아끼는 곤충은 잠그면 분해·먹이기 재료로 쓰이지 않아요. 장착·부화 중·훈련 중인 곤충도 재료가 되지 않아요.",
-  "guidePassiveRerollFeed": "재굴림: 등급 양분 {essence} 또는 젤리 {jelly}개로 크기를 다시 정하고, 새 값과 지금 값 중 골라요(남은 옛 정수를 먼저 써요). 종류는 바뀌지 않아요.",
+  "guideStorageFeed": "필요 없는 곤충은 분해(재료)하거나 추출해요(곤충 상세 아래 버튼). 추출하면 그 종의 양분과 정수가 통에 함께 쌓이고, 양분은 희귀도 올리기에, 정수는 등급 올리기·패시브 재굴림에 쓰여요. 아끼는 곤충은 잠그면 재료로 쓰이지 않아요. 장착·부화 중·훈련 중인 곤충도 재료가 되지 않아요.",
+  "guidePassiveRerollFeed": "재굴림: 그 종 정수 {essence}개 또는 젤리 {jelly}개로 크기를 다시 정하고, 새 값과 지금 값 중 골라요. 종류는 바뀌지 않아요.",
   "@guidePassiveRerollFeed": {
     "placeholders": {
       "essence": {
@@ -1301,7 +1312,7 @@
       }
     }
   },
-  "rarityFeedGrade": "등급 양분 +{n}",
+  "rarityFeedGrade": "정수 +{n}",
   "@rarityFeedGrade": {
     "placeholders": {
       "n": {
@@ -1320,7 +1331,7 @@
       }
     }
   },
-  "igNeedMoreFunds": "등급 양분 {n} 더 필요해요 — 같은 종 곤충을 먹여 채워요",
+  "igNeedMoreFunds": "정수 {n} 더 필요해요 — 같은 종 곤충을 추출하면 생겨요",
   "@igNeedMoreFunds": {
     "placeholders": {
       "n": {
@@ -1336,7 +1347,7 @@
       }
     }
   },
-  "passiveRerollFundsHave": "등급 양분 보유 {have}",
+  "passiveRerollFundsHave": "보유 정수 {have}",
   "@passiveRerollFundsHave": {
     "placeholders": {
       "have": {
@@ -2349,7 +2360,7 @@
   "guideIntro": "같은 종이라도 곤충마다 능력이 달라요. 궁금한 항목을 눌러 용어의 뜻을 확인하세요.",
   "guideElementTitle": "오행 상성 (목·화·토·금·수)",
   "guideElementBody": "곤충마다 오행 속성이 하나 있어요. 결투에서 상극 관계인 상대와 부딪히면 피해가 {mult}배가 돼요. 빨간 화살표가 이기는 방향이에요. 경기장에도 오행이 있어서, 경기장과 같은 오행 곤충은 체력·공격·방어가 오르고 경기장이 이기는 오행 곤충은 내려가요(결투는 판마다, 대회는 웨이브마다 바뀌어요).",
-  "guideElementLine": "{a}은(는) {b}에 강해요",
+  "guideElementLine": "{a} 속성은 {b}에 강해요",
   "guideSpecialtyTitle": "주특기 (싸우는 방식)",
   "guideSpecialtyBody": "종마다 정해진 주특기가 결투에서 싸우는 방식을 정해요.",
   "guideSpecialtyStrike": "돌진해서 들이받고 상대를 뒤집어요.",
@@ -2436,14 +2447,14 @@
   "reviewAskLater": "나중에",
   "trainingNoneShort": "미훈련",
   "guildComingSoonTitle": "준비 중이에요",
-  "guildComingSoonBody": "길드 미션 · 길드 보스 · 길드 상점 · 주간 길드전이 다음 업데이트에서 열려요. 조금만 기다려 주세요!",
+  "guildComingSoonBody": "길드 미션 · 길드 보스 · 길드 상점 · 주간 길드전을 준비하고 있어요.",
   "notifChannelName": "보상 알림",
   "notifChannelDesc": "점심·저녁 보상, 오프라인 보상 가득참 알림",
   "eggOddsTitle": "곤충 알 뽑기 확률",
   "eggOddsGradeHead": "등급 (같은 등급 안의 종은 모두 같은 확률)",
   "eggOddsPotentialHead": "포텐셜",
   "eggOddsVariant": "이색(무지개·알비노): {p}%",
-  "eggOddsPity": "{n}회째에는 {grade} 등급 이상 확정",
+  "eggOddsPity": "{n}회째에는 등급 {grade} 이상 확정",
   "eggOddsNote": "확률은 한 번 뽑을 때 기준이에요. 천장 횟수는 그 등급이 나올 때만 처음부터 다시 세요.",
   "eggOddsGradeLine": "{grade} {p}% · 종마다 {each}%",
   "variantRainbow": "무지개",
@@ -2744,8 +2755,8 @@
   "igPotionBuyConfirm": "성장물약 {n}개 — 젤리 {jelly}개를 써요.",
   "igPotionBought": "성장물약 +{n}",
   "igPotionDailyLimit": "오늘 구매 한도를 다 샀어요 — 내일 다시 살 수 있어요",
-  "gachaPityLeftGrade": "{n}회 안에 {grade} 등급 이상 확정",
-  "gachaDescGrade": "{grade} 등급 이상 보장 · 희귀도 고급 이상 · 이색 확률 10배",
+  "gachaPityLeftGrade": "{n}회 안에 등급 {grade} 이상 확정",
+  "gachaDescGrade": "등급 {grade} 이상 보장 · 희귀도 고급 이상 · 이색 확률 10배",
   "eggOddsIndividualHead": "개체 등급",
   "eggOddsSpeciesHead": "희귀도 (종은 모두 같은 확률)",
   "igFilterTitle": "받을 희귀도 고르기",
@@ -2998,10 +3009,10 @@
   "whatsNew22Convenience2": "알 10회 뽑기 · 회복실 「모두 회복」 · 부화기 「좋은 알부터 넣기」 · 요정 레벨 한 번에 올리기 · 사냥 강화 「근성」 이름을 「체력」으로",
   "guideRarityTitle": "곤충 희귀도 (일반~전설)",
   "guideRarityBody": "희귀도는 종이 아니라 곤충마다 정해져요. 같은 종이라도 일반부터 전설까지 있어요. 희귀도는 보석(◆) 색으로, 개체 등급은 이름표로 보여요.\n야생·짝짓기: {wild}\n알 뽑기: {gacha}",
-  "guideRarityEffect": "희귀도가 높을수록 펫으로 장착했을 때 사냥 기여가 커지고({hunt}), 결투·대회의 체력·공격·방어가 올라가요(전설 {duel}). 먹이기 재료로 쓰면 등급 양분도 더 많이 채우고, 부화·짝짓기 시간은 길어져요.",
+  "guideRarityEffect": "희귀도가 높을수록 펫으로 장착했을 때 사냥 기여가 커지고({hunt}), 결투·대회의 체력·공격·방어가 올라가요(전설 {duel}). 재료로 쓰면 정수도 더 많이 나오고, 부화·짝짓기 시간은 길어져요.",
   "guideRarityUp": "희귀도 올리기: 같은 종·같은 희귀도 곤충 {n}마리를 재료로 쓰면 한 단계 올라가요(전설까지). 키운 능력치는 그대로예요. 장착·부화 중·훈련·잠금 곤충과 이색·키운 곤충은 재료로 쓰지 않아요.",
   "guidePotionCost": "등급 올리기에 드는 그 종 정수: {costs}(일반→고급부터 차례로). 성장물약을 한 번에 {max}개까지 함께 쓰면 새로 굴린 능력치 품질에 1개당 +{bonus}점이 더해져요(100점까지).",
-  "guidePotionCostFeed": "등급 올리기에 드는 등급 양분: {costs}(일반→고급부터 차례로 · 남은 옛 정수를 먼저 써요). 성장물약을 한 번에 {max}개까지 함께 쓰면 새로 굴린 능력치 품질에 1개당 +{bonus}점이 더해져요(100점까지).",
+  "guidePotionCostFeed": "등급 올리기에 드는 그 종 정수: {costs}(일반→고급부터 차례로). 성장물약을 한 번에 {max}개까지 함께 쓰면 새로 굴린 능력치 품질에 1개당 +{bonus}점이 더해져요(100점까지).",
   "guidePotionGet": "성장물약은 젤리 {jelly}개로 하루 {daily}개까지 살 수 있어요. 무료로는 정예({elite}), 보스 첫 처치({bossFirst}개), 보스 다시 잡기({bossChance}), 그날 첫 미션, 심연 {every}층마다({abyss}개)에서 얻어요. 정예·보스 확률 드롭은 하루 {cap}개까지이고, 채집가의 손길이 켜져 있으면 확률이 ×{mult}예요.",
   "guideZoneTitle": "사냥터 · 보스 · 난이도 · 심연",
   "guideZoneBody": "난이도(쉬움·보통·어려움·극한)마다 사냥터 {zones}개와 최종 보스가 있어요. 사냥터에서 몬스터 {kills}마리를 잡으면 보스 도전이 열리고, 보스를 잡으면 다음 사냥터로 가요. 사냥터를 처음 깨면 그 사냥터 {mins}분치 골드를 받아요.",
@@ -3367,6 +3378,7 @@
       }
     }
   },
+  "practiceNoReward": "연습이라 별·보상·부상이 없어요",
   "practiceDuel": "연습 결투",
   "practiceOffline": "연습 결투는 서버에 연결돼 있을 때만 할 수 있어요.",
   "practiceCooldown": "연습 결투는 잠시 뒤에 다시 할 수 있어요.",
@@ -3424,7 +3436,7 @@
   "kotkResultChamp": "우승 곤충에 황금 왕관이 붙었어요!",
   "kotkPreparingErr": "아직 준비 중이에요. 첫 회차부터 참가할 수 있어요.",
   "kotkChampMark": "왕중왕",
-  "kotkRules": "주마다 곤충 1마리로 참가해요. 일요일 09시에 접수가 닫히면 전투력 상위 32마리가 토너먼트를 치러요(한 경기 = 2판 먼저 이기기).\n우승하지 못한 곤충(준우승 포함)은 표본이 되어 결투·대회·펫·짝짓기·먹이에 다시 쓸 수 없어요 — 진 곤충은 소모돼요(채집함 칸은 차지하지 않아요). 대진에 못 오르면 그대로예요.\n결과는 일요일 09시에 나오고, 운영 확인을 거쳐 월요일 09시에 확정돼요(표본·보상).\n16강 이상은 명예의 전당에 남아요.",
+  "kotkRules": "한 주에 곤충 1마리로 참가해요. 접수는 일요일 09시까지예요.\n전투력 상위 32마리가 토너먼트를 치러요. 2판을 먼저 이기면 올라가요.\n우승하지 못한 곤충은 표본이 돼요(준우승도). 결투·대회·펫·짝짓기·먹이에 다시 쓸 수 없어요.\n대진에 못 오른 곤충은 그대로예요. 표본은 채집함 칸을 차지하지 않아요.\n결과는 일요일 09시에 나오고, 표본과 보상은 월요일 09시에 확정돼요.\n16강 이상은 명예의 전당에 남아요.",
   "kotkOpen": "접수 중 · 일요일 09시 마감",
   "kotkClosedNow": "이번 주 접수가 끝났어요",
   "kotkCount": "참가 {n}명 · 전투력 상위 {max}마리가 대진에 올라요",
@@ -3510,11 +3522,6 @@
   "growHowFight": "그래도 도전",
   "giftArrivedToast": "🎁 깜짝 선물이 도착했어요! 3시간 안에 편지함에서 받으세요",
   "giftExpiringToast": "🎁 깜짝 선물이 {min}분 뒤에 사라져요 — 편지함에서 받으세요",
-  "tipPetTitle": "펫을 장착해 보세요",
-  "tipPetBody": "채집함에서 곤충을 펫으로 장착하면 사냥할 때 함께 싸워서 공격·체력이 올라요. 알은 부화기에서 자동으로 부화해요.",
-  "tipGearTitle": "장비를 만들어 보세요",
-  "tipGearBody": "사냥하며 모은 화석으로 장비 탭에서 장비를 제련해 끼면 공격·체력이 오래도록 올라요.",
-  "tipGo": "바로 가기",
   "tourUpgrades": "여기서 골드로 능력을 강화해요. \"추천\"이 붙은 줄부터 사면 가장 빨리 강해져요. 꾹 누르면 연속으로 사요.",
   "tourStage": "지금 있는 사냥터예요. 몬스터 100마리를 잡으면 보스에 도전할 수 있고, 보스를 잡으면 다음 사냥터가 열려요.",
   "tourMission": "미션이에요. 다 채우면 눌러서 보상을 받아요.",
@@ -3655,6 +3662,7 @@
   "bugUpChipMax": "최고",
   "rarityUpEgg": "알은 부화한 뒤에 희귀도를 올릴 수 있어요",
   "researchDoctrinePickBody": "{name}을(를) 켤까요? 나중에 다른 쪽으로 바꾸면 {hours}시간 뒤에 켜져요.",
+  "todayDailyTwice": "한 번 더 받기 포함",
   "todayTitle": "오늘 할 일",
   "todaySub": "매일 받는 것을 한곳에 모았어요. 버프는 직접 켜요.",
   "todayOpensAt": "{h}시에 열려요",

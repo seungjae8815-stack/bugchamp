@@ -334,17 +334,18 @@ class StorageScreen extends ConsumerWidget {
                     ),
                     // 가득 찼을 때도 몇 칸인지 바로 보이게 — 안내 문구만 있으면
                     // "얼마나 늘려야 하나"를 알 수 없다.
-                    const SizedBox(width: 8),
-                    Text(
-                      l.storageCapacityCount(used, cap),
-                      style: TextStyle(
-                        color: full
-                            ? const Color(0xFFFF8A65)
-                            : const Color(0xDDFFFFFF),
-                        fontWeight: FontWeight.w900,
-                        fontSize: 12.5,
+                    // 평소엔 왼쪽 글에 이미 있다(두 번 보였다).
+                    if (full) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        l.storageCapacityCount(used, cap),
+                        style: const TextStyle(
+                          color: Color(0xFFFF8A65),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12.5,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -1126,6 +1127,7 @@ class StorageScreen extends ConsumerWidget {
                           fontSize: 13,
                         ),
                       ),
+                      const SheetCloseButton(),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -1181,6 +1183,8 @@ class StorageScreen extends ConsumerWidget {
                         label: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            Text(l.breedingExpandTitle),
+                            const SizedBox(width: 8),
                             jellyIcon(size: 14),
                             const SizedBox(width: 3),
                             Text(
@@ -1597,11 +1601,9 @@ class StorageScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(
+              fitWord(
                 sp.name.resolve(locale),
                 maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 11.5,
@@ -1776,6 +1778,7 @@ class StorageScreen extends ConsumerWidget {
                             fontSize: 13,
                           ),
                         ),
+                        const SheetCloseButton(),
                       ],
                     ),
                     const SizedBox(height: 18),
@@ -2293,23 +2296,25 @@ class StorageScreen extends ConsumerWidget {
           // ⚠️ 캡슐 폭이 좁아 1시간을 넘으면(`1시간 12분`) 두 줄로 접혔고,
           // `부화 완료!` 도 마찬가지였다(2026-08-30 지적). 자르면 남은 시간의
           // 뜻이 사라지므로(`1시간 1…`) **줄여서** 한 줄에 담는다.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                done ? l.incubatorReady : _remainLabel(l, rem),
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  color: done ? _honey : Colors.white,
-                  fontWeight: done ? FontWeight.w900 : FontWeight.w700,
-                  fontSize: 10.5,
-                  shadows: const [Shadow(color: Colors.black, blurRadius: 3)],
+          // 남은 시간은 캡슐 위 막대에 있다 — 여기는 끝났을 때만.
+          if (done)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  l.incubatorReady,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    color: _honey,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 10.5,
+                    shadows: [Shadow(color: Colors.black, blurRadius: 3)],
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       );
       onTap = done
@@ -2341,7 +2346,7 @@ class StorageScreen extends ConsumerWidget {
     // ⚠️ 슬롯 높이를 **못 박는다**. 비었을 때/부화 중/완료의 내용물이 달라
     //    높이가 흔들리면 캡슐이 커졌다 작아졌다 한다.
     return SizedBox(
-      height: 24 + 4 + 176 + 6 + 62,
+      height: 28 + 4 + 176 + 6 + 62,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -2349,7 +2354,7 @@ class StorageScreen extends ConsumerWidget {
           //    조건부로 넣고 빼면 부화가 끝나는 순간 칸 높이가 바뀌어 캡슐이
           //    커졌다 작아졌다 한다.
           SizedBox(
-            height: 24,
+            height: 28,
             child: hatchRem == null
                 ? null
                 : _hatchBar(fill, _remainLabel(l, hatchRem)),
@@ -2474,7 +2479,7 @@ class StorageScreen extends ConsumerWidget {
         style: const TextStyle(
           color: Color(0xE6FFFFFF),
           fontWeight: FontWeight.w800,
-          fontSize: 10,
+          fontSize: 11,
           shadows: [Shadow(color: Colors.black, blurRadius: 3)],
         ),
       ),
@@ -3224,15 +3229,11 @@ class StorageScreen extends ConsumerWidget {
             spacing: 4,
             runSpacing: 3,
             children: [
-              _eggBadge(
-                gradeLabel(l, shownGrade(data, bug, sp)),
-                gradeColor(shownGrade(data, bug, sp)),
-              ),
-              // 켜지면 희귀도(곤충 희귀도 — 1.0.22, 부화·짝짓기 시간이 이걸로)를 작게 덧붙인다.
-              if (individualGradeOn(data))
+              // 개체 등급이 켜지면 등급·희귀도는 아래 줄로만 — 같은 말이 두세 번 나왔다(2026-12-28).
+              if (!individualGradeOn(data))
                 _eggBadge(
-                  l.igSpeciesRarity(gradeLabel(l, bugRarityOf(data, bug, sp))),
-                  gradeColor(bugRarityOf(data, bug, sp)).withValues(alpha: 0.7),
+                  gradeLabel(l, shownGrade(data, bug, sp)),
+                  gradeColor(shownGrade(data, bug, sp)),
                 ),
               if (!bug.trait.isNone)
                 _eggBadge(traitLabel(l, bug.trait), traitColor(bug.trait)),
@@ -3251,6 +3252,14 @@ class StorageScreen extends ConsumerWidget {
               potentialColor(bug.potential, individualGradeOn(data)),
             ),
           ),
+          if (individualGradeOn(data))
+            row(
+              l.eggPickRarity,
+              val(
+                gradeLabel(l, bugRarityOf(data, bug, sp)),
+                gradeColor(bugRarityOf(data, bug, sp)),
+              ),
+            ),
           row(
             l.bugInfoSex,
             Row(
@@ -3334,7 +3343,7 @@ class StorageScreen extends ConsumerWidget {
       text,
       style: const TextStyle(
         color: Colors.white,
-        fontSize: 8,
+        fontSize: 9.5,
         fontWeight: FontWeight.w900,
         shadows: [Shadow(color: Colors.black, blurRadius: 2)],
       ),
@@ -4132,7 +4141,7 @@ class StorageScreen extends ConsumerWidget {
                       'Lv.${bug.level}',
                       style: const TextStyle(
                         color: Color(0xCCFFFFFF),
-                        fontSize: 9.5,
+                        fontSize: 10,
                         fontWeight: FontWeight.w700,
                       ),
                     )
@@ -4196,7 +4205,7 @@ class StorageScreen extends ConsumerWidget {
                           AppLocalizations.of(context).equippedBadge,
                           style: const TextStyle(
                             color: kHoneyInk,
-                            fontSize: 7.5,
+                            fontSize: 9,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
@@ -4272,7 +4281,7 @@ class StorageScreen extends ConsumerWidget {
                           traitLabel(AppLocalizations.of(context), bug.trait),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 8,
+                            fontSize: 9,
                             fontWeight: FontWeight.w900,
                             shadows: [
                               Shadow(color: Colors.black, blurRadius: 2),
@@ -4325,7 +4334,7 @@ class StorageScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 3, left: 2, right: 2),
                 child: SizedBox(
-                  height: 11,
+                  height: 15,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(
@@ -4345,7 +4354,7 @@ class StorageScreen extends ConsumerWidget {
                           key: ValueKey('duelPower_${bug.id}'),
                           style: const TextStyle(
                             color: Color(0xFFFFB27A),
-                            fontSize: 9,
+                            fontSize: 10.5,
                             fontWeight: FontWeight.w800,
                           ),
                         ),

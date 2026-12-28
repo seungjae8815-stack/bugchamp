@@ -14,6 +14,9 @@ import 'jelly_short.dart';
 OverlayEntry? _current;
 Timer? _timer;
 
+/// 안내가 떠 있는가 — 스스로 뜨는 안내(깜짝 선물·시즌)는 앞 안내를 덮지 말고 기다린다(2026-12-28).
+bool get centerToastShowing => _current != null;
+
 void showCenterToast(BuildContext context, String text) {
   // "젤리가 부족해요" 류는 토스트 대신 **상점 안내 창**으로(jelly_short.dart) — 부족을 알리는 곳
   // 약 25곳을 하나하나 바꾸지 않고 여기 한 곳에서 잡는다. 새로 생기는 곳도 저절로 따라온다.

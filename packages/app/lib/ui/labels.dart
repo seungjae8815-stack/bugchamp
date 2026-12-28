@@ -330,14 +330,31 @@ String upgradeLabel(AppLocalizations l, UpgradeKind k) => switch (k) {
   UpgradeKind.bugBuff => l.upBugBuff,
 };
 
-/// 종 패시브(§2.1) 한 줄 — "투지 +25%" 처럼 읽히게 만든다.
+/// 강화 이름(투지·맷집·판매 수완)만으로는 무엇이 오르는지 몰랐다 — 강화 줄 밖에서는 능력치 이름으로.
+String _statLabel(AppLocalizations l, UpgradeKind k) => switch (k) {
+  UpgradeKind.attack => l.optAttack,
+  UpgradeKind.attackSpeed => l.optAttackSpeed,
+  UpgradeKind.crit => l.optCritChance,
+  UpgradeKind.critDamage => l.optCritDamage,
+  UpgradeKind.bossDamage => l.optBossDamage,
+  UpgradeKind.maxHp => l.optMaxHp,
+  UpgradeKind.defense => l.optDefense,
+  UpgradeKind.reward => l.optGold,
+  UpgradeKind.xp => l.offlineXpLabel,
+  UpgradeKind.bugFind => l.optBugFind,
+  UpgradeKind.materialFind => l.optMaterial,
+  UpgradeKind.evade => l.optEvade,
+  _ => upgradeLabel(l, k),
+};
+
+/// 종 패시브(§2.1) 한 줄 — "보스 피해 +25%" 처럼 읽히게 만든다.
 ///
 /// 치명타 확률·회피는 **%p** 다(0.04 = +4%p). 배율 스탯과 같은 '%' 로 쓰면
 /// "치명타 +4%" 가 상대 증가로 읽혀 실제보다 작아 보인다.
 String passiveText(AppLocalizations l, SpeciesPassive p) {
   final kind = UpgradeKind.fromKeyOrNull(p.statKey);
   if (kind == null) return '';
-  return '${upgradeLabel(l, kind)} ${passiveValueText(p)}';
+  return '${_statLabel(l, kind)} ${passiveValueText(p)}';
 }
 
 /// 패시브 **크기만**("+4.5%" · 확률 종류는 "%p") — 재굴림 범위 안내가 같은 모양을 쓴다.
@@ -357,7 +374,7 @@ String passiveValueText(SpeciesPassive p) {
 /// 패시브 **종류만**(크기 없이) — 알(크기는 부화 뒤 공개)·도감의 옛 곤충 안내.
 String passiveKindLabel(AppLocalizations l, String statKey) {
   final kind = UpgradeKind.fromKeyOrNull(statKey);
-  return kind == null ? '' : upgradeLabel(l, kind);
+  return kind == null ? '' : _statLabel(l, kind);
 }
 
 /// 타이머 남은 시간 라벨(1시간↑ "N시간 M분" / 1분↑ "N분" / 그 미만 "N초").
@@ -424,3 +441,26 @@ String injuryHealErrorText(AppLocalizations l, String? e) => switch (e) {
   'network' || 'store_unavailable' => l.injuryHealNetwork,
   _ => l.guildErrGeneric,
 };
+
+/// 좁은 칸의 곤충 이름 — 띄어쓰기가 없는 이름이 "헤라클레스장수풍뎅/이"로 끊기지 않게 줄여 넣는다.
+/// 긴 한국어 이름은 "헤라클레스 / 장수풍뎅이"로 나눠 글자가 너무 작아지지 않게 한다.
+Widget fitWord(String text, {required int maxLines, TextStyle? style}) {
+  if (text.contains(' ')) {
+    return Text(
+      text,
+      maxLines: maxLines,
+      textAlign: TextAlign.center,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
+  // keepWords 가 글자 사이에 넣은 이음 문자(U+2060)를 걷어 내야 낱말을 찾는다.
+  final plain = text.replaceAll('\u2060', '');
+  final shown = plain.length < 8
+      ? plain
+      : plain.replaceFirst(RegExp(r'(?=(장수풍뎅이|사슴벌레)$)'), '\n');
+  return FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(shown, textAlign: TextAlign.center, style: style),
+  );
+}

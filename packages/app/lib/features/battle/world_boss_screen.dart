@@ -391,16 +391,36 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: LinearProgressIndicator(
-            value: top <= 0 ? 0 : (damage / top).clamp(0, 1),
-            minHeight: 14,
-            backgroundColor: const Color(0x33FFFFFF),
-            color: const Color(0xFFFF8A3D),
+          child: Stack(
+            children: [
+              LinearProgressIndicator(
+                value: top <= 0 ? 0 : (damage / top).clamp(0, 1),
+                minHeight: 14,
+                backgroundColor: const Color(0x33FFFFFF),
+                color: const Color(0xFFFF8A3D),
+              ),
+              // 상자가 열리는 자리 — 막대 끝이 목표(100%)가 아니라 마지막 상자라서 눈금으로 보여 준다.
+              for (final b in cfg.boxes)
+                if (b.share < cfg.boxes.last.share)
+                  Positioned.fill(
+                    child: Align(
+                      alignment: Alignment(
+                        b.share / cfg.boxes.last.share * 2 - 1,
+                        0,
+                      ),
+                      child: Container(width: 2, color: Colors.white70),
+                    ),
+                  ),
+            ],
           ),
         ),
         const SizedBox(height: 4),
         Text(
-          '${formatCompact(damage.round())} / ${formatCompact(top.round())}',
+          l.worldBossProgress(
+            formatCompact(goal),
+            '${goal <= 0 ? 0 : (damage / goal * 100).floor()}',
+            formatCompact(damage),
+          ),
           textAlign: TextAlign.center,
           style: _b.copyWith(fontWeight: FontWeight.w800),
         ),
@@ -622,7 +642,9 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          l.worldBossAttack(left, cfg.attacksPerDay),
+                          closed
+                              ? l.worldBossClosed
+                              : l.worldBossAttack(left, cfg.attacksPerDay),
                           style: const TextStyle(fontWeight: FontWeight.w900),
                         ),
                       ),

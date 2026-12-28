@@ -304,8 +304,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Without signing in, your progress can\'t be recovered if you switch devices or delete the app.';
 
   @override
-  String get loginNudge =>
-      'Guest account · tap to sign in and protect your data';
+  String get loginNudge => 'Guest · Log in';
 
   @override
   String get accountSyncTitle => 'Which progress do you want?';
@@ -2507,6 +2506,34 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String upgradeFxBossDps(String from, String to) {
+    return 'Boss DPS $from → $to';
+  }
+
+  @override
+  String offlineShort(String gold, String xp) {
+    return 'While you were away: gold +$gold · XP +$xp';
+  }
+
+  @override
+  String worldBossProgress(String goal, String pct, String damage) {
+    return 'Goal $goal · $pct% reached · $damage dealt';
+  }
+
+  @override
+  String festivalBuyAsk(int n) {
+    return 'Trade $n acorns for this?';
+  }
+
+  @override
+  String get festivalBuy => 'Trade';
+
+  @override
+  String seasonGoldToast(String gold) {
+    return 'Last duel season reward · Gold +$gold';
+  }
+
+  @override
   String get festivalNeed => 'Not enough acorns';
 
   @override
@@ -2542,12 +2569,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String dexSetGoal(String grade, int wins) {
-    return '$grade grade or higher · $wins duel wins each';
+    return 'grade $grade or higher · $wins duel wins each';
   }
 
   @override
   String dexSetGoalMax(String grade, int wins) {
-    return '$grade grade · $wins duel wins each';
+    return 'grade $grade · $wins duel wins each';
   }
 
   @override
@@ -3353,7 +3380,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rarityFeedBody =>
-      'Feeding bugs of the same species fills nutrients. Lower-rarity bugs fill a little, higher-rarity bugs fill a lot. When nutrients are full, the rarity goes up. Grade nutrients for grade-ups build up at the same time.';
+      'Feeding bugs of the same species fills nutrients. Lower-rarity bugs fill a little, higher-rarity bugs fill a lot. When nutrients are full, the rarity goes up. Essence for grade-ups builds up at the same time.';
 
   @override
   String rarityFeedGauge(int cur, int next, String name) {
@@ -3431,16 +3458,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guideStorageFeed =>
-      'Disassemble unwanted bugs for materials, or feed them to a bug of the same species (the nutrients button in bug details). Feeding builds rarity nutrients and grade nutrients together; grade nutrients pay for that bug\'s grade-ups and passive rerolls. Essence you collected before is spent first for that species. Locked bugs are never used for disassembly or feeding. Equipped, hatching and training bugs are not used either.';
+      'Disassemble unwanted bugs for materials, or extract them (buttons at the bottom of bug details). Extracting adds both nutrients and essence to that species\' bag: nutrients raise rarity, essence pays for grade-ups and passive rerolls. Locked bugs are never used as material. Equipped, hatching and training bugs are not used either.';
 
   @override
   String guidePassiveRerollFeed(String essence, String jelly) {
-    return 'Reroll: spend $essence grade nutrients or $jelly jelly to reroll the size, then keep the new or current value (leftover essence is used first). The type never changes.';
+    return 'Reroll: spend $essence species essence or $jelly jelly to reroll the size, then keep the new or current value. The type never changes.';
   }
 
   @override
   String rarityFeedGrade(int n) {
-    return 'Grade nutrients +$n';
+    return 'Essence +$n';
   }
 
   @override
@@ -3450,7 +3477,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String igNeedMoreFunds(String n) {
-    return 'Need $n more grade nutrients — feed bugs of the same species';
+    return 'Need $n more essence — extract bugs of the same species';
   }
 
   @override
@@ -3460,7 +3487,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String passiveRerollFundsHave(String have) {
-    return 'Grade nutrients $have';
+    return 'Essence: $have';
   }
 
   @override
@@ -7034,7 +7061,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildComingSoonBody =>
-      'Guilds — missions, guild boss, shop and weekly guild wars — are coming in an upcoming update. Stay tuned!';
+      'We are working on guild missions, a guild boss, a shop and weekly guild wars.';
 
   @override
   String get notifChannelName => 'Reward alerts';
@@ -7060,7 +7087,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String eggOddsPity(String n, String grade) {
-    return 'Within $n draws: $grade grade or higher guaranteed';
+    return 'Within $n draws: grade $grade or higher guaranteed';
   }
 
   @override
@@ -8238,12 +8265,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String gachaPityLeftGrade(int n, String grade) {
-    return 'Within $n draws: $grade grade or better guaranteed';
+    return 'Within $n draws: grade $grade or better guaranteed';
   }
 
   @override
   String gachaDescGrade(String grade) {
-    return '$grade grade or better guaranteed · Uncommon+ rarity · 10× variant chance';
+    return 'Grade $grade or better guaranteed · Uncommon+ rarity · 10× variant chance';
   }
 
   @override
@@ -9065,7 +9092,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guideRarityEffect(String hunt, String duel) {
-    return 'Higher rarity means a bigger hunting contribution as a pet ($hunt) and higher HP/ATK/DEF in duels and contests (Legendary $duel). As feeding material it also adds more grade nutrients, and it takes longer to hatch and breed.';
+    return 'Higher rarity means a bigger hunting contribution as a pet ($hunt) and higher HP/ATK/DEF in duels and contests (Legendary $duel). As feeding material it also gives more essence, and it takes longer to hatch and breed.';
   }
 
   @override
@@ -9080,7 +9107,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guidePotionCostFeed(String costs, String max, String bonus) {
-    return 'Grade nutrients needed to grade up: $costs (from Common→Uncommon onward; leftover essence is used first). Add up to $max growth potions per grade up — each adds +$bonus points to the new stat quality roll (max 100).';
+    return 'Species essence needed to grade up: $costs (from Common→Uncommon onward). Add up to $max growth potions per grade up — each adds +$bonus points to the new stat quality roll (max 100).';
   }
 
   @override
@@ -9744,6 +9771,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get practiceNoReward => 'Practice — no stars, rewards or injuries';
+
+  @override
   String get practiceDuel => 'Practice duel';
 
   @override
@@ -9910,7 +9940,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kotkRules =>
-      'Enter one bug per week. When entries close Sunday 09:00 (KST), the top 32 by power fight a tournament (each match: first to 2 wins).\nEvery bug except the champion (runner-up included) becomes a specimen: it can never duel, enter events, be a pet, breed or be fed again — losers are spent (it takes no storage slot). Bugs that miss the bracket are unchanged.\nResults appear Sunday 09:00 (KST) and are confirmed after review on Monday 09:00 (specimens and rewards).\nThe top 16 enter the Hall of Fame.';
+      'Enter one bug per week. Entries close Sunday 09:00 (KST).\nThe top 32 by power fight a tournament. First to 2 wins moves on.\nEvery bug except the champion becomes a specimen (runner-up too). It can never duel, enter events, be a pet, breed or be fed again.\nBugs that miss the bracket are unchanged. Specimens take no storage slot.\nResults appear Sunday 09:00 (KST). Specimens and rewards are confirmed Monday 09:00.\nThe top 16 enter the Hall of Fame.';
 
   @override
   String get kotkOpen => 'Entries open · close Sunday 09:00 (KST)';
@@ -10052,23 +10082,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String giftExpiringToast(int min) {
     return '🎁 Your surprise gift expires in $min min — claim it in the mailbox';
   }
-
-  @override
-  String get tipPetTitle => 'Equip a pet';
-
-  @override
-  String get tipPetBody =>
-      'Equip bugs from your storage as pets — they fight with you and raise your attack and HP. Eggs hatch automatically in the incubator.';
-
-  @override
-  String get tipGearTitle => 'Craft equipment';
-
-  @override
-  String get tipGearBody =>
-      'Use fossils from hunting to forge gear in the Equipment tab — it permanently boosts attack and HP.';
-
-  @override
-  String get tipGo => 'Go now';
 
   @override
   String get tourUpgrades =>
@@ -10631,6 +10644,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String researchDoctrinePickBody(String name, String hours) {
     return 'Turn on $name? If you switch to the other side later, it turns on after $hours h.';
   }
+
+  @override
+  String get todayDailyTwice => 'Includes the second claim';
 
   @override
   String get todayTitle => 'To-Do';

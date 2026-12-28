@@ -11,7 +11,7 @@ import '../l10n/app_localizations.dart';
 import 'art.dart';
 import 'colors.dart';
 import 'game_dialog.dart';
-import 'popup_gate.dart';
+import 'home_news.dart';
 
 /// 이 빌드의 "업데이트 내용" 판. 내용([whatsNewItems])을 바꾸면 이 값도 바꾼다 — 기기마다 판마다 한 번 뜬다.
 const kWhatsNewVersion = '1.0.29';
@@ -100,42 +100,34 @@ List<WhatsNewItem> _whatsNew28(AppLocalizations l) => [
 bool isFreshSave(DateTime createdAt, DateTime now) =>
     now.toUtc().difference(createdAt.toUtc()) < _kFreshSave;
 
-/// 앱 시작 시 1회: 이 판의 업데이트 내용을 **처음 한 번** 보여 준다.
-///
-/// 순서: 방치 보상 팝업(홈) → **업데이트 내용** → 순위 팝업([StartupPopupGate]).
-/// 부르자마자(기다리기 전에, 같은 프레임 안에서) 자리를 잡아 순위 팝업이 먼저 뜨지 않게 하고,
-/// 방치 보상 팝업만 닫히길 기다린다(`whenIdle(own: 1)`).
-Future<void> showWhatsNewOnStart(BuildContext context, WidgetRef ref) async {
-  StartupPopupGate.hold();
+/// 앱 시작 시: 이 판의 업데이트 내용을 아직 안 봤으면 홈 확성기 버튼에 걸어 둔다([homeNewsProvider]).
+Future<void> queueWhatsNew(BuildContext context, WidgetRef ref) async {
+  final SharedPreferences prefs;
   try {
-    final SharedPreferences prefs;
-    try {
-      prefs = await SharedPreferences.getInstance();
-    } catch (e) {
-      debugPrint('업데이트 내용 플래그 읽기 실패(건너뜀): $e');
-      return;
-    }
-    final seen = prefs.getString(kWhatsNewSeenKey);
-    if (seen == kWhatsNewVersion) return;
-    final withPrev = seen != kPrevWhatsNewVersion;
-    if (!context.mounted) return;
-    // 저장본이 다 읽힐 때까지 기다린다(2026-10-15 에뮬 확인) — 서버에 못 닿으면(오프라인·서버 없음) 동기화가
-    // 저장본을 읽지 않고 끝나서, `.value` 로 보면 늘 비어 있어 업데이트 안내가 영영 안 떴다.
-    final SaveGame save;
-    try {
-      save = await ref.read(saveControllerProvider.future);
-    } catch (e) {
-      debugPrint('업데이트 내용: 세이브 읽기 실패(건너뜀): $e');
-      return;
-    }
-    if (!context.mounted) return;
+    prefs = await SharedPreferences.getInstance();
+  } catch (e) {
+    debugPrint('업데이트 내용 플래그 읽기 실패(건너뜀): $e');
+    return;
+  }
+  final seen = prefs.getString(kWhatsNewSeenKey);
+  if (seen == kWhatsNewVersion || !context.mounted) return;
+  // 저장본이 다 읽힐 때까지 기다린다(2026-10-15 에뮬 확인) — 서버에 못 닿으면(오프라인·서버 없음) 동기화가
+  // 저장본을 읽지 않고 끝나서, `.value` 로 보면 늘 비어 있어 업데이트 안내가 영영 안 떴다.
+  final SaveGame save;
+  try {
+    save = await ref.read(saveControllerProvider.future);
+  } catch (e) {
+    debugPrint('업데이트 내용: 세이브 읽기 실패(건너뜀): $e');
+    return;
+  }
+  if (!context.mounted) return;
+  if (isFreshSave(save.createdAt, ref.read(clockProvider).now())) {
+    await prefs.setString(kWhatsNewSeenKey, kWhatsNewVersion);
+    return;
+  }
+  ref.read(homeNewsProvider.notifier).add('whatsNew', (context) async {
     // 닫는 방식(버튼·바깥 탭·앱 종료)과 무관하게 다시 뜨지 않게 먼저 적는다.
     await prefs.setString(kWhatsNewSeenKey, kWhatsNewVersion);
-    if (isFreshSave(save.createdAt, ref.read(clockProvider).now())) return;
-    // 방치 보상 팝업이 떠 있으면 닫힌 뒤에 — 겹쳐 뜨면 뒤의 것을 못 보고 닫는다.
-    final waited = StartupPopupGate.busyBeyond(1);
-    await StartupPopupGate.whenIdle(own: 1);
-    if (waited) await Future<void>.delayed(const Duration(milliseconds: 300));
     if (!context.mounted) return;
     final l = AppLocalizations.of(context);
     // 닫기에서 바깥 context 로 Navigator 를 찾지 않는다(rank_popup.dart 와 같은 이유 — 2026-10-02 크래시).
@@ -149,16 +141,16 @@ Future<void> showWhatsNewOnStart(BuildContext context, WidgetRef ref) async {
         size: 34,
         fallback: Icons.campaign_rounded,
       ),
-      content: WhatsNewBody(items: whatsNewItems(l, withPrev: withPrev)),
+      content: WhatsNewBody(
+        items: whatsNewItems(l, withPrev: seen != kPrevWhatsNewVersion),
+      ),
       actions: [
         gameDialogButton(l.whatsNewOk, () {
           if (nav.mounted && nav.canPop()) nav.pop();
         }),
       ],
     );
-  } finally {
-    StartupPopupGate.release();
-  }
+  });
 }
 
 /// 업데이트 내용 본문 — 한 줄에 하나, 아이콘 + 큰 흰 글씨(경기장·사냥 화면 위 팝업이라 또렷하게).

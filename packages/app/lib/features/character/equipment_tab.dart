@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 import 'package:core_save/core_save.dart';
@@ -64,51 +66,58 @@ class _EquipmentTabState extends ConsumerState<EquipmentTab> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           child: LayoutBuilder(
-            builder: (context, c) => SingleChildScrollView(
-              physics: _extra > 0
-                  ? const ClampingScrollPhysics()
-                  : const NeverScrollableScrollPhysics(),
-              child: SizedBox(
-                height: c.maxHeight + _extra,
-                child: Column(
-                  children: [
-                    SizedBox(
-                      height: (c.maxHeight * 0.19).clamp(84.0, 132.0),
-                      child: KeyedSubtree(
-                        key: TourKeys.named('equip.scene'),
-                        child: CharacterScene(save: save),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    KeyedSubtree(
-                      key: TourKeys.named('equip.stats'),
-                      child: _StatsPanel(save: save),
-                    ),
-                    const SizedBox(height: 8),
-                    if (items != null) ...[
-                      // 남는 높이를 전부 장비 칸이 가져간다 — 칸 모양은 자기가
-                      // 받은 높이로 정한다(작은 폰에선 납작해질 뿐 안 잘린다).
-                      Expanded(
-                        key: const Key('equipGrid'),
-                        child: LayoutBuilder(
-                          builder: (context, g) {
-                            _onGridHeight(g.maxHeight);
-                            return KeyedSubtree(
-                              key: TourKeys.named('equip.grid'),
-                              child: _EquipGrid(save: save, config: items),
-                            );
-                          },
+            builder: (context, c) {
+              // 모자란 높이는 숲 그림을 줄여 먼저 메우고, 그래도 모자랄 때만 스크롤한다(2026-12-28 사장님 —
+              // 보통 폰에서 7dp 가 모자라 화면이 살짝 밀렸다).
+              final scene = (c.maxHeight * 0.19).clamp(84.0, 132.0);
+              final fromScene = math.min(_extra, scene - 84);
+              final scroll = _extra - fromScene;
+              return SingleChildScrollView(
+                physics: scroll > 0
+                    ? const ClampingScrollPhysics()
+                    : const NeverScrollableScrollPhysics(),
+                child: SizedBox(
+                  height: c.maxHeight + scroll,
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: scene - fromScene,
+                        child: KeyedSubtree(
+                          key: TourKeys.named('equip.scene'),
+                          child: CharacterScene(save: save),
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      // 장비 **바로 밑** — 가운데 제련, 좌우에 공방 등급·필터/자동.
-                      const ForgeBar(),
-                    ] else
-                      const Spacer(),
-                  ],
+                      const SizedBox(height: 8),
+                      KeyedSubtree(
+                        key: TourKeys.named('equip.stats'),
+                        child: _StatsPanel(save: save),
+                      ),
+                      const SizedBox(height: 8),
+                      if (items != null) ...[
+                        // 남는 높이를 전부 장비 칸이 가져간다 — 칸 모양은 자기가
+                        // 받은 높이로 정한다(작은 폰에선 납작해질 뿐 안 잘린다).
+                        Expanded(
+                          key: const Key('equipGrid'),
+                          child: LayoutBuilder(
+                            builder: (context, g) {
+                              _onGridHeight(g.maxHeight);
+                              return KeyedSubtree(
+                                key: TourKeys.named('equip.grid'),
+                                child: _EquipGrid(save: save, config: items),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        // 장비 **바로 밑** — 가운데 제련, 좌우에 공방 등급·필터/자동.
+                        const ForgeBar(),
+                      ] else
+                        const Spacer(),
+                    ],
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),

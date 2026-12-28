@@ -299,7 +299,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get accountAnonRisk => '로그인하지 않으면 기기를 바꾸거나 앱을 지웠을 때 진행 상황을 되살릴 수 없어요.';
 
   @override
-  String get loginNudge => '게스트 계정 · 눌러서 로그인하고 데이터를 지키세요';
+  String get loginNudge => '게스트 · 로그인';
 
   @override
   String get accountSyncTitle => '어느 진행 상황을 쓸까요?';
@@ -2453,6 +2453,34 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String upgradeFxBossDps(String from, String to) {
+    return '보스 초당 피해 $from → $to';
+  }
+
+  @override
+  String offlineShort(String gold, String xp) {
+    return '자리를 비운 동안 골드 +$gold · 경험치 +$xp';
+  }
+
+  @override
+  String worldBossProgress(String goal, String pct, String damage) {
+    return '목표 $goal의 $pct% · 모두의 피해 $damage';
+  }
+
+  @override
+  String festivalBuyAsk(int n) {
+    return '도토리 $n개로 바꿀까요?';
+  }
+
+  @override
+  String get festivalBuy => '바꾸기';
+
+  @override
+  String seasonGoldToast(String gold) {
+    return '지난 결투 시즌 보상 · 골드 +$gold';
+  }
+
+  @override
   String get festivalNeed => '도토리가 모자라요';
 
   @override
@@ -2488,12 +2516,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String dexSetGoal(String grade, int wins) {
-    return '$grade 등급 이상 · 결투 $wins승씩';
+    return '등급 $grade 이상 · 결투 $wins승씩';
   }
 
   @override
   String dexSetGoalMax(String grade, int wins) {
-    return '$grade 등급 · 결투 $wins승씩';
+    return '등급 $grade · 결투 $wins승씩';
   }
 
   @override
@@ -3273,7 +3301,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rarityFeedBody =>
-      '같은 종 곤충을 먹이면 양분이 찹니다. 희귀도가 낮은 곤충일수록 조금, 높을수록 많이 채워요. 양분이 가득 차면 희귀도가 오르고, 등급 올리기에 쓰는 등급 양분도 함께 쌓여요.';
+      '같은 종 곤충을 먹이면 양분이 차요. 희귀도가 낮은 곤충일수록 조금, 높을수록 많이 채워요. 양분이 가득 차면 희귀도가 오르고, 등급 올리기에 쓰는 정수도 함께 쌓여요.';
 
   @override
   String rarityFeedGauge(int cur, int next, String name) {
@@ -3350,16 +3378,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guideStorageFeed =>
-      '필요 없는 곤충은 분해(재료)하거나, 같은 종 곤충에게 먹여요(곤충 상세의 양분 버튼). 먹이면 희귀도 양분과 등급 양분이 함께 쌓이고, 등급 양분은 그 곤충의 등급 올리기·패시브 재굴림에 쓰여요. 예전에 모은 정수는 그 종에서 먼저 쓰여요. 아끼는 곤충은 잠그면 분해·먹이기 재료로 쓰이지 않아요. 장착·부화 중·훈련 중인 곤충도 재료가 되지 않아요.';
+      '필요 없는 곤충은 분해(재료)하거나 추출해요(곤충 상세 아래 버튼). 추출하면 그 종의 양분과 정수가 통에 함께 쌓이고, 양분은 희귀도 올리기에, 정수는 등급 올리기·패시브 재굴림에 쓰여요. 아끼는 곤충은 잠그면 재료로 쓰이지 않아요. 장착·부화 중·훈련 중인 곤충도 재료가 되지 않아요.';
 
   @override
   String guidePassiveRerollFeed(String essence, String jelly) {
-    return '재굴림: 등급 양분 $essence 또는 젤리 $jelly개로 크기를 다시 정하고, 새 값과 지금 값 중 골라요(남은 옛 정수를 먼저 써요). 종류는 바뀌지 않아요.';
+    return '재굴림: 그 종 정수 $essence개 또는 젤리 $jelly개로 크기를 다시 정하고, 새 값과 지금 값 중 골라요. 종류는 바뀌지 않아요.';
   }
 
   @override
   String rarityFeedGrade(int n) {
-    return '등급 양분 +$n';
+    return '정수 +$n';
   }
 
   @override
@@ -3369,7 +3397,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String igNeedMoreFunds(String n) {
-    return '등급 양분 $n 더 필요해요 — 같은 종 곤충을 먹여 채워요';
+    return '정수 $n 더 필요해요 — 같은 종 곤충을 추출하면 생겨요';
   }
 
   @override
@@ -3379,7 +3407,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String passiveRerollFundsHave(String have) {
-    return '등급 양분 보유 $have';
+    return '보유 정수 $have';
   }
 
   @override
@@ -6550,7 +6578,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guideElementLine(String a, String b) {
-    return '$a은(는) $b에 강해요';
+    return '$a 속성은 $b에 강해요';
   }
 
   @override
@@ -6892,8 +6920,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guildComingSoonTitle => '준비 중이에요';
 
   @override
-  String get guildComingSoonBody =>
-      '길드 미션 · 길드 보스 · 길드 상점 · 주간 길드전이 다음 업데이트에서 열려요. 조금만 기다려 주세요!';
+  String get guildComingSoonBody => '길드 미션 · 길드 보스 · 길드 상점 · 주간 길드전을 준비하고 있어요.';
 
   @override
   String get notifChannelName => '보상 알림';
@@ -6917,7 +6944,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String eggOddsPity(String n, String grade) {
-    return '$n회째에는 $grade 등급 이상 확정';
+    return '$n회째에는 등급 $grade 이상 확정';
   }
 
   @override
@@ -8074,12 +8101,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String gachaPityLeftGrade(int n, String grade) {
-    return '$n회 안에 $grade 등급 이상 확정';
+    return '$n회 안에 등급 $grade 이상 확정';
   }
 
   @override
   String gachaDescGrade(String grade) {
-    return '$grade 등급 이상 보장 · 희귀도 고급 이상 · 이색 확률 10배';
+    return '등급 $grade 이상 보장 · 희귀도 고급 이상 · 이색 확률 10배';
   }
 
   @override
@@ -8876,7 +8903,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guideRarityEffect(String hunt, String duel) {
-    return '희귀도가 높을수록 펫으로 장착했을 때 사냥 기여가 커지고($hunt), 결투·대회의 체력·공격·방어가 올라가요(전설 $duel). 먹이기 재료로 쓰면 등급 양분도 더 많이 채우고, 부화·짝짓기 시간은 길어져요.';
+    return '희귀도가 높을수록 펫으로 장착했을 때 사냥 기여가 커지고($hunt), 결투·대회의 체력·공격·방어가 올라가요(전설 $duel). 재료로 쓰면 정수도 더 많이 나오고, 부화·짝짓기 시간은 길어져요.';
   }
 
   @override
@@ -8891,7 +8918,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guidePotionCostFeed(String costs, String max, String bonus) {
-    return '등급 올리기에 드는 등급 양분: $costs(일반→고급부터 차례로 · 남은 옛 정수를 먼저 써요). 성장물약을 한 번에 $max개까지 함께 쓰면 새로 굴린 능력치 품질에 1개당 +$bonus점이 더해져요(100점까지).';
+    return '등급 올리기에 드는 그 종 정수: $costs(일반→고급부터 차례로). 성장물약을 한 번에 $max개까지 함께 쓰면 새로 굴린 능력치 품질에 1개당 +$bonus점이 더해져요(100점까지).';
   }
 
   @override
@@ -9543,6 +9570,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get practiceNoReward => '연습이라 별·보상·부상이 없어요';
+
+  @override
   String get practiceDuel => '연습 결투';
 
   @override
@@ -9700,7 +9730,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get kotkRules =>
-      '주마다 곤충 1마리로 참가해요. 일요일 09시에 접수가 닫히면 전투력 상위 32마리가 토너먼트를 치러요(한 경기 = 2판 먼저 이기기).\n우승하지 못한 곤충(준우승 포함)은 표본이 되어 결투·대회·펫·짝짓기·먹이에 다시 쓸 수 없어요 — 진 곤충은 소모돼요(채집함 칸은 차지하지 않아요). 대진에 못 오르면 그대로예요.\n결과는 일요일 09시에 나오고, 운영 확인을 거쳐 월요일 09시에 확정돼요(표본·보상).\n16강 이상은 명예의 전당에 남아요.';
+      '한 주에 곤충 1마리로 참가해요. 접수는 일요일 09시까지예요.\n전투력 상위 32마리가 토너먼트를 치러요. 2판을 먼저 이기면 올라가요.\n우승하지 못한 곤충은 표본이 돼요(준우승도). 결투·대회·펫·짝짓기·먹이에 다시 쓸 수 없어요.\n대진에 못 오른 곤충은 그대로예요. 표본은 채집함 칸을 차지하지 않아요.\n결과는 일요일 09시에 나오고, 표본과 보상은 월요일 09시에 확정돼요.\n16강 이상은 명예의 전당에 남아요.';
 
   @override
   String get kotkOpen => '접수 중 · 일요일 09시 마감';
@@ -9840,22 +9870,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String giftExpiringToast(int min) {
     return '🎁 깜짝 선물이 $min분 뒤에 사라져요 — 편지함에서 받으세요';
   }
-
-  @override
-  String get tipPetTitle => '펫을 장착해 보세요';
-
-  @override
-  String get tipPetBody =>
-      '채집함에서 곤충을 펫으로 장착하면 사냥할 때 함께 싸워서 공격·체력이 올라요. 알은 부화기에서 자동으로 부화해요.';
-
-  @override
-  String get tipGearTitle => '장비를 만들어 보세요';
-
-  @override
-  String get tipGearBody => '사냥하며 모은 화석으로 장비 탭에서 장비를 제련해 끼면 공격·체력이 오래도록 올라요.';
-
-  @override
-  String get tipGo => '바로 가기';
 
   @override
   String get tourUpgrades =>
@@ -10382,6 +10396,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String researchDoctrinePickBody(String name, String hours) {
     return '$name을(를) 켤까요? 나중에 다른 쪽으로 바꾸면 $hours시간 뒤에 켜져요.';
   }
+
+  @override
+  String get todayDailyTwice => '한 번 더 받기 포함';
 
   @override
   String get todayTitle => '오늘 할 일';

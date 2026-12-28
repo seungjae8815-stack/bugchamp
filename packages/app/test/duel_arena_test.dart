@@ -79,6 +79,45 @@ void main() {
     expect(find.byType(DuelArenaScreen), findsNothing);
   });
 
+  testWidgets('연습 결투에서 지면 "연습"이라고 적고 별·트로피를 보이지 않는다', (tester) async {
+    final match = simulateDuel(seed: 3, teamA: foe, teamB: mine, params: p);
+    expect(match.winsA, lessThan(match.winsB));
+    DuelStep? finished;
+    await tester.pumpWidget(
+      _wrap(
+        DuelArenaScreen(
+          mine: foe,
+          foe: mine,
+          driver: PrebakedDuelDriver(bouts: match.bouts),
+          params: p,
+          arena: Element.wood,
+          practice: true,
+          onFinished: (s) async => finished = s,
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pump();
+    for (var i = 0; i < 1200 && finished == null; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    String plain(Widget w) =>
+        w is Text ? (w.data ?? '').replaceAll('\u2060', '') : '';
+    expect(find.text('연습 결투'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate((w) => plain(w).contains('별·보상·부상이 없어요')),
+      findsOneWidget,
+    );
+    expect(find.byWidgetPredicate((w) => plain(w) == '별 +0'), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Image && '${w.image}'.contains('rank/trophy'),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('직접 던지기 — 게이지 버튼으로 판을 던지고 건너뛰기로 넘긴다', (tester) async {
     DuelStep? finished;
     await tester.pumpWidget(

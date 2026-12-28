@@ -244,6 +244,8 @@ class AudioService {
       await p.play(
         AssetSource('sounds/$name.wav'),
         volume: settings.value.sfxVol,
+        // 기본 방식(MediaPlayer)은 연타 중 늦게 온 '재생 끝' 신호가 앱을 튕긴다(2026-12-28 에뮬 35분에 2번).
+        mode: PlayerMode.lowLatency,
       );
     } catch (e) {
       debugPrint('playSfx($name): $e');

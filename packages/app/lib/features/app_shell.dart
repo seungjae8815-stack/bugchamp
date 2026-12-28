@@ -33,7 +33,6 @@ import '../ui/format.dart' show keepWords, noBreak;
 import '../ui/game_dialog.dart';
 import '../ui/popup_gate.dart';
 import '../ui/tour.dart';
-import '../ui/rank_popup.dart';
 import '../ui/whats_new.dart';
 import 'battle/battle_screen.dart';
 import 'play/play_screen.dart';
@@ -107,12 +106,9 @@ class _AppShellState extends ConsumerState<AppShell>
       // 서비스가 만들어지던 구조라, 여기서 부르는 것이 **구매 스트림 구독의
       // 유일한 보장**이기도 하다(앱을 끈 사이 끝난 결제를 놓치지 않는다).
       unawaited(ref.read(iapServiceProvider).recoverPending());
-      // 시작 팝업 순서: 방치 보상(홈) → 업데이트 내용 → 순위. 업데이트 내용이 **먼저** 자리를
-      // 잡아야(같은 프레임, 기다리기 전에) 순위 팝업이 그 뒤로 선다(StartupPopupGate).
-      unawaited(showWhatsNewOnStart(context, ref));
-      // 새 주 첫 실행이면 지난주 기록 한 장(2026-11-12).
-      unawaited(showWeeklySummaryOnStart(context, ref));
-      unawaited(showRankPopupOnStart(context, ref));
+      // 시작할 때 바로 뜨는 창은 방치 보상(홈)뿐 — 소식은 홈 확성기 버튼의 빨간 점으로(2026-12-28).
+      unawaited(queueWhatsNew(context, ref));
+      unawaited(queueWeeklySummary(context, ref));
     });
   }
 
@@ -523,6 +519,7 @@ class _AppShellState extends ConsumerState<AppShell>
         canPop: false,
         onPopInvokedWithResult: (didPop, _) async {
           if (didPop) return;
+          if (dismissTour()) return;
           if (index != 0) {
             ref.read(tabIndexProvider.notifier).set(0);
             return;

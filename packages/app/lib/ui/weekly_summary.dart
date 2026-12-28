@@ -7,12 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/providers.dart';
-import '../domain/save_controller.dart';
 import '../l10n/app_localizations.dart';
 import 'game_dialog.dart';
-import 'popup_gate.dart';
+import 'home_news.dart';
 
-/// 주간 요약(2026-11-12 사장님 확정) — 새 결투 주(월 09시)의 첫 실행에 지난주 기록 한 장.
+/// 주간 요약(2026-11-12 사장님 확정) — 새 결투 주(월 09시)에 지난주 기록 한 장.
 ///
 /// 기기 설정(SharedPreferences)에 센다 — 진행·보상과 무관한 안내라 세이브에 넣지 않는다(세이브 크기·서버 검사 밖).
 /// 기기를 바꾸면 그 주 기록은 처음부터다(괜찮다 — 자랑거리일 뿐).
@@ -22,6 +21,9 @@ class WeeklyStats {
   static const _lucky = 'wk.lucky';
   static const _awaken = 'wk.awaken';
   static const _abyss = 'wk.abyss';
+
+  /// 아직 안 본 지난주 기록(강화·대성공·각성·심연 순) — 열어 볼 때까지 남는다.
+  static const _unseen = 'wk.unseen';
 
   /// 강화를 샀다 — 오른 레벨·대성공·각성 수를 더한다.
   static Future<void> addUpgrade({
@@ -51,50 +53,48 @@ class WeeklyStats {
   }
 }
 
-/// 앱 시작 시 1회 — 지난번에 센 주와 지금 주가 다르면 그 기록을 보여 주고 새로 센다.
-/// 순서는 업데이트 내용 팝업과 같은 문([StartupPopupGate])을 쓴다.
-Future<void> showWeeklySummaryOnStart(
-  BuildContext context,
-  WidgetRef ref,
-) async {
-  StartupPopupGate.hold();
+/// 앱 시작 시 — 지난번에 센 주와 지금 주가 다르면 그 기록을 접어 두고 새로 센다.
+/// 접어 둔 기록은 홈 확성기 버튼에 걸어 둔다([homeNewsProvider]).
+Future<void> queueWeeklySummary(BuildContext context, WidgetRef ref) async {
+  final SharedPreferences p;
   try {
-    final SharedPreferences p;
-    try {
-      p = await SharedPreferences.getInstance();
-    } catch (_) {
-      return;
-    }
-    final battle = ref.read(gameDataProvider).value?.battleConfig;
-    if (battle == null) return;
-    final week = abyssWeekId(ref.read(clockProvider).now().toUtc(), battle);
-    final last = p.getString(WeeklyStats._week);
-    if (last == week) return;
-    final levels = p.getInt(WeeklyStats._levels) ?? 0;
-    final lucky = p.getInt(WeeklyStats._lucky) ?? 0;
-    final awaken = p.getInt(WeeklyStats._awaken) ?? 0;
-    final abyss = p.getInt(WeeklyStats._abyss) ?? 0;
-    // 새 주로 넘긴다 — 닫는 방식과 무관하게 다시 뜨지 않게 먼저.
-    await p.setString(WeeklyStats._week, week);
-    for (final k in [
+    p = await SharedPreferences.getInstance();
+  } catch (_) {
+    return;
+  }
+  if (!context.mounted) return;
+  final battle = ref.read(gameDataProvider).value?.battleConfig;
+  if (battle == null) return;
+  final week = abyssWeekId(ref.read(clockProvider).now().toUtc(), battle);
+  final last = p.getString(WeeklyStats._week);
+  if (last != week) {
+    const keys = [
       WeeklyStats._levels,
       WeeklyStats._lucky,
       WeeklyStats._awaken,
       WeeklyStats._abyss,
-    ]) {
+    ];
+    final counts = [for (final k in keys) p.getInt(k) ?? 0];
+    // 처음 세기 시작한 기기(지난 기록 없음)·아무것도 안 한 주는 알리지 않는다.
+    if (last != null && counts.any((n) => n > 0)) {
+      await p.setStringList(WeeklyStats._unseen, [
+        for (final n in counts) '$n',
+      ]);
+    } else {
+      await p.remove(WeeklyStats._unseen);
+    }
+    await p.setString(WeeklyStats._week, week);
+    for (final k in keys) {
       await p.remove(k);
     }
-    // 처음 세기 시작한 기기(지난 기록 없음)·아무것도 안 한 주는 띄우지 않는다.
-    if (last == null || levels + lucky + awaken + abyss == 0) return;
-    if (!context.mounted) return;
-    try {
-      await ref.read(saveControllerProvider.future);
-    } catch (_) {
-      return;
-    }
-    final waited = StartupPopupGate.busyBeyond(1);
-    await StartupPopupGate.whenIdle(own: 1);
-    if (waited) await Future<void>.delayed(const Duration(milliseconds: 300));
+  }
+  final unseen = p.getStringList(WeeklyStats._unseen);
+  if (unseen == null || unseen.length != 4 || !context.mounted) return;
+  final [levels, lucky, awaken, abyss] = [
+    for (final v in unseen) int.tryParse(v) ?? 0,
+  ];
+  ref.read(homeNewsProvider.notifier).add('weekly', (context) async {
+    await p.remove(WeeklyStats._unseen);
     if (!context.mounted) return;
     final l = AppLocalizations.of(context);
     final nav = Navigator.of(context);
@@ -141,7 +141,5 @@ Future<void> showWeeklySummaryOnStart(
         }),
       ],
     );
-  } finally {
-    StartupPopupGate.release();
-  }
+  });
 }

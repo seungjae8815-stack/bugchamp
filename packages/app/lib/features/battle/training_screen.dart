@@ -526,7 +526,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
               gradeLabel(l, _gradeOf(b, sp)),
               style: TextStyle(
                 color: gradeColor(_gradeOf(b, sp)),
-                fontSize: 9,
+                fontSize: 10,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -561,7 +561,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                 potentialText(l, b.potential, _gradeOn),
                 style: TextStyle(
                   color: potentialColor(b.potential, _gradeOn),
-                  fontSize: 9,
+                  fontSize: 10,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -573,7 +573,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                   color: pts > 0
                       ? const Color(0xFF8FD8FF)
                       : const Color(0xAAFFFFFF),
-                  fontSize: 9,
+                  fontSize: 10,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -763,7 +763,9 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   _chip(
-                    gradeLabel(l, _gradeOf(bug, sp)),
+                    _gradeOn
+                        ? '${l.igGradeLabel} ${gradeLabel(l, _gradeOf(bug, sp))}'
+                        : gradeLabel(l, _gradeOf(bug, sp)),
                     gradeColor(_gradeOf(bug, sp)),
                   ),
                   // 켜지면 희귀도(곤충 희귀도 — 1.0.22)를 작게 덧붙인다.

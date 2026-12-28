@@ -39,6 +39,15 @@ Widget tourMark(String? id, Widget child) =>
 /// 둘러보기가 화면을 덮고 있는가 — 그동안 사냥 화면은 몬스터 공격을 멈춘다(창과 같은 취급).
 bool tourShowing = false;
 
+VoidCallback? _skipTour;
+
+/// 뒤로 가기로 둘러보기를 닫는다(건너뛰기와 같다). 떠 있지 않으면 false.
+bool dismissTour() {
+  final skip = _skipTour;
+  skip?.call();
+  return skip != null;
+}
+
 /// 첫 실행 둘러보기 단계 — **3칸만**(2026-12-23 사장님, 예전 9칸). 신규의 37% 가 2분 안에 나갔다.
 /// 뺀 칸은 각자 안내가 있다: 버프(꺼진 버프 빨간 점)·편지함(선물 도착 안내·일일보상 자동 열기)·탭들(탭 첫 방문 안내 [tabTour]).
 List<TourStep> firstRunTour(AppLocalizations l) => [
@@ -123,6 +132,12 @@ Future<void> showTour(BuildContext context, List<TourStep> steps) async {
   final done = Completer<void>();
   var i = 0;
   late OverlayEntry entry;
+  void close() {
+    _skipTour = null;
+    entry.remove();
+    done.complete();
+  }
+
   entry = OverlayEntry(
     builder: (ctx) {
       final step = shown[i];
@@ -134,21 +149,18 @@ Future<void> showTour(BuildContext context, List<TourStep> steps) async {
         total: shown.length,
         onNext: () {
           if (i + 1 >= shown.length) {
-            entry.remove();
-            done.complete();
+            close();
           } else {
             i++;
             entry.markNeedsBuild();
           }
         },
-        onSkip: () {
-          entry.remove();
-          done.complete();
-        },
+        onSkip: close,
       );
     },
   );
   tourShowing = true;
+  _skipTour = close;
   overlay.insert(entry);
   return done.future.whenComplete(() => tourShowing = false);
 }

@@ -93,17 +93,20 @@ void main() {
     expect(h, greaterThanOrEqualTo(150));
   });
 
-  testWidgets('넉넉한 폰(412x915) — 스크롤 없이 한 화면', (tester) async {
-    await pumpTab(tester, const Size(412, 915), 1.0);
-    expect(tester.takeException(), isNull);
-    final scroll = tester.widget<SingleChildScrollView>(
-      find
-          .descendant(
-            of: find.byType(EquipmentTab),
-            matching: find.byType(SingleChildScrollView),
-          )
-          .first,
-    );
-    expect(scroll.physics, isA<NeverScrollableScrollPhysics>());
-  });
+  // 384x700 = 1080x2340 폰(450dpi)에서 상태줄·하단 메뉴를 뺀 높이 — 숲 그림을 줄여 맞춘다(2026-12-28).
+  for (final size in const [Size(412, 915), Size(384, 700)]) {
+    testWidgets('폰 $size — 스크롤 없이 한 화면', (tester) async {
+      await pumpTab(tester, size, 1.0);
+      expect(tester.takeException(), isNull);
+      final scroll = tester.widget<SingleChildScrollView>(
+        find
+            .descendant(
+              of: find.byType(EquipmentTab),
+              matching: find.byType(SingleChildScrollView),
+            )
+            .first,
+      );
+      expect(scroll.physics, isA<NeverScrollableScrollPhysics>());
+    });
+  }
 }

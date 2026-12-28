@@ -8,6 +8,7 @@ import '../../domain/game_server.dart';
 import '../../domain/providers.dart';
 import '../../domain/save_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/sheet_close.dart';
 import '../../ui/art.dart';
 import '../../ui/colors.dart';
 import '../../ui/toast.dart';
@@ -135,7 +136,7 @@ class _DuelChestBarState extends ConsumerState<DuelChestBar> {
 Future<void> showDefenseLog(BuildContext context) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
-  backgroundColor: const Color(0xFF2A2417),
+  backgroundColor: const Color(0xF2141F0E),
   shape: const RoundedRectangleBorder(
     borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
   ),
@@ -186,13 +187,20 @@ class _DefenseLogState extends ConsumerState<_DefenseLog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            l.defenseLogTitle,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 17,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l.defenseLogTitle,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+              const SheetCloseButton(),
+            ],
           ),
           const SizedBox(height: 4),
           Text(

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/game_data.dart';
 import '../../domain/providers.dart';
 import '../../domain/save_controller.dart';
+import '../../ui/sheet_close.dart';
 import '../../ui/art.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/colors.dart';
@@ -167,6 +168,8 @@ class _TodayBodyState extends ConsumerState<_TodayBody> {
                   fontSize: 16,
                 ),
               ),
+              const Spacer(),
+              const SheetCloseButton(),
             ],
           ),
           const SizedBox(height: 2),
@@ -271,12 +274,12 @@ class _TodayBodyState extends ConsumerState<_TodayBody> {
       'daily:lunch' => (
         _art('daily_lunch', Icons.wb_sunny_rounded),
         l.dailyLunch,
-        null,
+        it.locked ? null : l.todayDailyTwice,
       ),
       'daily:dinner' => (
         _art('daily_dinner', Icons.nightlight_round),
         l.dailyDinner,
-        null,
+        it.locked ? null : l.todayDailyTwice,
       ),
       'skillDraw' => (
         _art(

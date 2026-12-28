@@ -8,8 +8,10 @@ import '../../data/game_data.dart';
 import '../../domain/providers.dart';
 import '../../domain/save_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/sheet_close.dart';
 import '../../ui/art.dart';
 import '../../ui/colors.dart';
+import '../../ui/game_dialog.dart';
 import '../../ui/toast.dart';
 import '../shop/attendance_sheet.dart' show grantChips;
 
@@ -137,6 +139,7 @@ class _FestivalBodyState extends ConsumerState<_FestivalBody> {
                 '${festivalPoints(save)}',
                 style: _bold.copyWith(fontSize: 17, color: kHoney),
               ),
+              const SheetCloseButton(),
             ],
           ),
           const SizedBox(height: 4),
@@ -247,6 +250,44 @@ class _FestivalBodyState extends ConsumerState<_FestivalBody> {
     );
   }
 
+  /// 교환은 되돌릴 수 없어 한 번 묻는다(2026-12-28).
+  Future<void> _buy(
+    AppLocalizations l,
+    FestivalItem e,
+    String name,
+    Widget icon,
+    int count,
+  ) async {
+    final ok = await showGameDialog<bool>(
+      context,
+      title: '$name ×$count',
+      iconWidget: SizedBox(
+        width: 40,
+        height: 40,
+        child: FittedBox(child: icon),
+      ),
+      content: Text(
+        l.festivalBuyAsk(e.price),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white, fontSize: 13),
+      ),
+      actions: [
+        gameDialogButton(
+          l.actionCancel,
+          () => Navigator.pop(context, false),
+          primary: false,
+        ),
+        gameDialogButton(
+          l.festivalBuy,
+          () => Navigator.pop(context, true),
+          primary: true,
+        ),
+      ],
+    );
+    if (ok != true || !mounted) return;
+    await _send(l, 'festival:${e.id}', l.festivalBought(name));
+  }
+
   Widget _item(
     AppLocalizations l,
     String locale,
@@ -280,7 +321,7 @@ class _FestivalBodyState extends ConsumerState<_FestivalBody> {
             onPressed: left <= 0 || _busy
                 ? null
                 : enough
-                ? () => _send(l, 'festival:${e.id}', l.festivalBought(name))
+                ? () => _buy(l, e, name, icon, count)
                 : () => showCenterToast(context, l.festivalNeed),
             style: FilledButton.styleFrom(
               backgroundColor: enough ? kHoney : const Color(0xFF4A4433),

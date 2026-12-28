@@ -168,7 +168,7 @@
   "accountWhy": "Sign in to keep your progress when you change phones.",
   "accountUnavailable": "Sign-in isn't available in this build",
   "accountAnonRisk": "Without signing in, your progress can't be recovered if you switch devices or delete the app.",
-  "loginNudge": "Guest account · tap to sign in and protect your data",
+  "loginNudge": "Guest · Log in",
   "accountSyncTitle": "Which progress do you want?",
   "accountSyncBody": "This account already has saved progress. Choose which one to keep.",
   "accountKeepDevice": "This device",
@@ -1516,6 +1516,17 @@
   "festivalGot": "Acorns received",
   "festivalBought": "Received {name}",
   "@festivalBought": {"placeholders": {"name": {"type": "String"}}},
+  "upgradeFxBossDps": "Boss DPS {from} → {to}",
+  "@upgradeFxBossDps": {"placeholders": {"from": {"type": "String"}, "to": {"type": "String"}}},
+  "offlineShort": "While you were away: gold +{gold} · XP +{xp}",
+  "@offlineShort": {"placeholders": {"gold": {"type": "String"}, "xp": {"type": "String"}}},
+  "worldBossProgress": "Goal {goal} · {pct}% reached · {damage} dealt",
+  "@worldBossProgress": {"placeholders": {"goal": {"type": "String"}, "pct": {"type": "String"}, "damage": {"type": "String"}}},
+  "festivalBuyAsk": "Trade {n} acorns for this?",
+  "@festivalBuyAsk": {"placeholders": {"n": {"type": "int"}}},
+  "festivalBuy": "Trade",
+  "seasonGoldToast": "Last duel season reward · Gold +{gold}",
+  "@seasonGoldToast": {"placeholders": {"gold": {"type": "String"}}},
   "festivalNeed": "Not enough acorns",
   "festivalEggNote": "Boss eggs arrive when your storage has room",
   "tierMoreTitle": "Better in the new difficulty",
@@ -1529,9 +1540,9 @@
   "@dexSetStage": {"placeholders": {"n": {"type": "int"}}},
   "dexSetGoal1": "raised to training Lv{level}",
   "@dexSetGoal1": {"placeholders": {"level": {"type": "int"}}},
-  "dexSetGoal": "{grade} grade or higher · {wins} duel wins each",
+  "dexSetGoal": "grade {grade} or higher · {wins} duel wins each",
   "@dexSetGoal": {"placeholders": {"grade": {"type": "String"}, "wins": {"type": "int"}}},
-  "dexSetGoalMax": "{grade} grade · {wins} duel wins each",
+  "dexSetGoalMax": "grade {grade} · {wins} duel wins each",
   "@dexSetGoalMax": {"placeholders": {"grade": {"type": "String"}, "wins": {"type": "int"}}},
   "dexSetNext": "Next stage: every bug {goal}",
   "@dexSetNext": {"placeholders": {"goal": {"type": "String"}}},
@@ -2066,7 +2077,7 @@
     }
   },
   "rarityFeedTitle": "Feed bugs",
-  "rarityFeedBody": "Feeding bugs of the same species fills nutrients. Lower-rarity bugs fill a little, higher-rarity bugs fill a lot. When nutrients are full, the rarity goes up. Grade nutrients for grade-ups build up at the same time.",
+  "rarityFeedBody": "Feeding bugs of the same species fills nutrients. Lower-rarity bugs fill a little, higher-rarity bugs fill a lot. When nutrients are full, the rarity goes up. Essence for grade-ups builds up at the same time.",
   "rarityFeedGauge": "Nutrients {cur} / {next} → {name}",
   "@rarityFeedGauge": {
     "placeholders": {
@@ -2160,8 +2171,8 @@
       }
     }
   },
-  "guideStorageFeed": "Disassemble unwanted bugs for materials, or feed them to a bug of the same species (the nutrients button in bug details). Feeding builds rarity nutrients and grade nutrients together; grade nutrients pay for that bug's grade-ups and passive rerolls. Essence you collected before is spent first for that species. Locked bugs are never used for disassembly or feeding. Equipped, hatching and training bugs are not used either.",
-  "guidePassiveRerollFeed": "Reroll: spend {essence} grade nutrients or {jelly} jelly to reroll the size, then keep the new or current value (leftover essence is used first). The type never changes.",
+  "guideStorageFeed": "Disassemble unwanted bugs for materials, or extract them (buttons at the bottom of bug details). Extracting adds both nutrients and essence to that species' bag: nutrients raise rarity, essence pays for grade-ups and passive rerolls. Locked bugs are never used as material. Equipped, hatching and training bugs are not used either.",
+  "guidePassiveRerollFeed": "Reroll: spend {essence} species essence or {jelly} jelly to reroll the size, then keep the new or current value. The type never changes.",
   "@guidePassiveRerollFeed": {
     "placeholders": {
       "essence": {
@@ -2172,7 +2183,7 @@
       }
     }
   },
-  "rarityFeedGrade": "Grade nutrients +{n}",
+  "rarityFeedGrade": "Essence +{n}",
   "@rarityFeedGrade": {
     "placeholders": {
       "n": {
@@ -2191,7 +2202,7 @@
       }
     }
   },
-  "igNeedMoreFunds": "Need {n} more grade nutrients — feed bugs of the same species",
+  "igNeedMoreFunds": "Need {n} more essence — extract bugs of the same species",
   "@igNeedMoreFunds": {
     "placeholders": {
       "n": {
@@ -2207,7 +2218,7 @@
       }
     }
   },
-  "passiveRerollFundsHave": "Grade nutrients {have}",
+  "passiveRerollFundsHave": "Essence: {have}",
   "@passiveRerollFundsHave": {
     "placeholders": {
       "have": {
@@ -5651,7 +5662,7 @@
   "reviewAskLater": "Later",
   "trainingNoneShort": "Untrained",
   "guildComingSoonTitle": "Coming soon",
-  "guildComingSoonBody": "Guilds — missions, guild boss, shop and weekly guild wars — are coming in an upcoming update. Stay tuned!",
+  "guildComingSoonBody": "We are working on guild missions, a guild boss, a shop and weekly guild wars.",
   "notifChannelName": "Reward alerts",
   "notifChannelDesc": "Lunch/dinner rewards and full offline-reward alerts",
   "eggOddsTitle": "Bug egg draw odds",
@@ -5675,7 +5686,7 @@
       }
     }
   },
-  "eggOddsPity": "Within {n} draws: {grade} grade or higher guaranteed",
+  "eggOddsPity": "Within {n} draws: grade {grade} or higher guaranteed",
   "eggOddsNote": "Odds are per draw. The pity counter resets only when its grade appears.",
   "@eggOddsGradeLine": {
     "placeholders": {
@@ -6967,7 +6978,7 @@
     }
   },
   "igPotionDailyLimit": "Today's purchase limit reached — buy again tomorrow",
-  "gachaPityLeftGrade": "Within {n} draws: {grade} grade or better guaranteed",
+  "gachaPityLeftGrade": "Within {n} draws: grade {grade} or better guaranteed",
   "@gachaPityLeftGrade": {
     "placeholders": {
       "n": {
@@ -6978,7 +6989,7 @@
       }
     }
   },
-  "gachaDescGrade": "{grade} grade or better guaranteed · Uncommon+ rarity · 10× variant chance",
+  "gachaDescGrade": "Grade {grade} or better guaranteed · Uncommon+ rarity · 10× variant chance",
   "@gachaDescGrade": {
     "placeholders": {
       "grade": {
@@ -7700,7 +7711,7 @@
       }
     }
   },
-  "guideRarityEffect": "Higher rarity means a bigger hunting contribution as a pet ({hunt}) and higher HP/ATK/DEF in duels and contests (Legendary {duel}). As feeding material it also adds more grade nutrients, and it takes longer to hatch and breed.",
+  "guideRarityEffect": "Higher rarity means a bigger hunting contribution as a pet ({hunt}) and higher HP/ATK/DEF in duels and contests (Legendary {duel}). As feeding material it also gives more essence, and it takes longer to hatch and breed.",
   "@guideRarityEffect": {
     "placeholders": {
       "hunt": {
@@ -7720,7 +7731,7 @@
     }
   },
   "guidePotionCost": "Same-species essence needed to grade up: {costs} (from Common→Uncommon onward). Add up to {max} growth potions per grade up — each adds +{bonus} points to the new stat quality roll (max 100).",
-  "guidePotionCostFeed": "Grade nutrients needed to grade up: {costs} (from Common→Uncommon onward; leftover essence is used first). Add up to {max} growth potions per grade up — each adds +{bonus} points to the new stat quality roll (max 100).",
+  "guidePotionCostFeed": "Species essence needed to grade up: {costs} (from Common→Uncommon onward). Add up to {max} growth potions per grade up — each adds +{bonus} points to the new stat quality roll (max 100).",
   "@guidePotionCostFeed": {
     "placeholders": {
       "costs": {
@@ -8467,6 +8478,7 @@
       }
     }
   },
+  "practiceNoReward": "Practice — no stars, rewards or injuries",
   "practiceDuel": "Practice duel",
   "practiceOffline": "Practice duels need a server connection.",
   "practiceCooldown": "Please wait a moment before the next practice duel.",
@@ -8524,7 +8536,7 @@
   "kotkResultChamp": "Your winning bug now wears a golden crown!",
   "kotkPreparingErr": "Not open yet. You can enter from the first round.",
   "kotkChampMark": "King of Kings",
-  "kotkRules": "Enter one bug per week. When entries close Sunday 09:00 (KST), the top 32 by power fight a tournament (each match: first to 2 wins).\nEvery bug except the champion (runner-up included) becomes a specimen: it can never duel, enter events, be a pet, breed or be fed again — losers are spent (it takes no storage slot). Bugs that miss the bracket are unchanged.\nResults appear Sunday 09:00 (KST) and are confirmed after review on Monday 09:00 (specimens and rewards).\nThe top 16 enter the Hall of Fame.",
+  "kotkRules": "Enter one bug per week. Entries close Sunday 09:00 (KST).\nThe top 32 by power fight a tournament. First to 2 wins moves on.\nEvery bug except the champion becomes a specimen (runner-up too). It can never duel, enter events, be a pet, breed or be fed again.\nBugs that miss the bracket are unchanged. Specimens take no storage slot.\nResults appear Sunday 09:00 (KST). Specimens and rewards are confirmed Monday 09:00.\nThe top 16 enter the Hall of Fame.",
   "kotkOpen": "Entries open · close Sunday 09:00 (KST)",
   "kotkClosedNow": "This week's entries are closed",
   "kotkCount": "{n} entered · top {max} by power make the bracket",
@@ -8613,11 +8625,6 @@
   "giftArrivedToast": "🎁 A surprise gift arrived! Claim it in the mailbox within 3 hours",
   "giftExpiringToast": "🎁 Your surprise gift expires in {min} min — claim it in the mailbox",
   "@giftExpiringToast": {"placeholders": {"min": {"type": "int"}}},
-  "tipPetTitle": "Equip a pet",
-  "tipPetBody": "Equip bugs from your storage as pets — they fight with you and raise your attack and HP. Eggs hatch automatically in the incubator.",
-  "tipGearTitle": "Craft equipment",
-  "tipGearBody": "Use fossils from hunting to forge gear in the Equipment tab — it permanently boosts attack and HP.",
-  "tipGo": "Go now",
   "tourUpgrades": "Upgrade your stats with gold here. Buy the \"Top pick\" row first to grow fastest. Hold to buy repeatedly.",
   "tourStage": "Your current zone. Defeat 100 monsters to challenge the boss — beat it to open the next zone.",
   "tourMission": "Missions. Tap to claim the reward when complete.",
@@ -9084,6 +9091,7 @@
       }
     }
   },
+  "todayDailyTwice": "Includes the second claim",
   "todayTitle": "To-Do",
   "todaySub": "Everything you collect daily, in one place. Turn buffs on yourself.",
   "todayOpensAt": "Opens at {h}:00",

@@ -48,6 +48,7 @@ class DuelArenaScreen extends StatefulWidget {
     this.header,
     this.between,
     this.showDuelResult = true,
+    this.practice = false,
     this.mineStatus,
     this.boutNote,
     this.onQuit,
@@ -103,6 +104,9 @@ class DuelArenaScreen extends StatefulWidget {
 
   /// 끝나고 결투 결과 팝업을 띄우나(대회는 [onFinished] 에서 자기 결과를 띄운다).
   final bool showDuelResult;
+
+  /// 연습 결투 — 점수판·결과 창에 '연습'이라고 적고 별·보상 줄을 뺀다.
+  final bool practice;
 
   /// 싸움터 바로 아래에 붙는 상태 줄(대회: 지금 받고 있는 강화).
   final Widget Function()? mineStatus;
@@ -523,7 +527,16 @@ class _DuelArenaScreenState extends State<DuelArenaScreen>
     return showGameDialog<void>(
       context,
       title: win ? l.battleWin : l.battleLose,
-      iconWidget: rankImageDlg('trophy'),
+      subtitle: widget.practice ? l.practiceDuel : null,
+      // 졌는데 트로피가 뜨면 이긴 줄 안다.
+      iconWidget: win
+          ? rankImageDlg('trophy')
+          : gameImage(
+              'assets/images/duel/fx_dizzy.webp',
+              width: 34,
+              height: 34,
+              fallback: const SizedBox.shrink(),
+            ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -538,12 +551,18 @@ class _DuelArenaScreenState extends State<DuelArenaScreen>
             ),
           ),
           const SizedBox(height: 10),
-          gameRewardList(context, gold: s.gold),
-          const SizedBox(height: 6),
+          if (!widget.practice) ...[
+            gameRewardList(context, gold: s.gold),
+            const SizedBox(height: 6),
+          ],
           Text(
-            l.duelTrophy(
-              s.trophyDelta >= 0 ? '+${s.trophyDelta}' : '${s.trophyDelta}',
-            ),
+            widget.practice
+                ? l.practiceNoReward
+                : l.duelTrophy(
+                    s.trophyDelta >= 0
+                        ? '+${s.trophyDelta}'
+                        : '${s.trophyDelta}',
+                  ),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: Colors.white,
@@ -575,9 +594,23 @@ class _DuelArenaScreenState extends State<DuelArenaScreen>
               ? () => _throw(_quality)
               : null,
           child: SafeArea(
+            // 점수판을 맨 나중에 그린다 — 조준할 때 큰 상대 곤충이 점수를 덮었다.
             child: Column(
+              verticalDirection: VerticalDirection.up,
               children: [
-                _scoreBar(l),
+                _bottomBar(l),
+                // 싸움터 바로 아래 — 대회: 지금 받고 있는 강화(장면·결과 문구를 가리지 않게).
+                if (widget.mineStatus != null &&
+                    _phase != _Phase.aim &&
+                    _phase != _Phase.waiting &&
+                    _phase != _Phase.drop)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: widget.mineStatus!(),
+                    ),
+                  ),
                 Expanded(
                   child: Stack(
                     children: [
@@ -608,19 +641,7 @@ class _DuelArenaScreenState extends State<DuelArenaScreen>
                     ],
                   ),
                 ),
-                // 싸움터 바로 아래 — 대회: 지금 받고 있는 강화(장면·결과 문구를 가리지 않게).
-                if (widget.mineStatus != null &&
-                    _phase != _Phase.aim &&
-                    _phase != _Phase.waiting &&
-                    _phase != _Phase.drop)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: widget.mineStatus!(),
-                    ),
-                  ),
-                _bottomBar(l),
+                _scoreBar(l),
               ],
             ),
           ),
@@ -662,12 +683,15 @@ class _DuelArenaScreenState extends State<DuelArenaScreen>
     final b = _curB;
     TextStyle st(Color c) =>
         TextStyle(color: c, fontSize: 13, fontWeight: FontWeight.w800);
-    return Padding(
+    return Container(
+      color: const Color(0xB31B1A14),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       child: Column(
         children: [
           Text(
-            l.duelBout(_bout + 1),
+            widget.practice
+                ? '${l.practiceDuel} · ${l.duelBout(_bout + 1)}'
+                : l.duelBout(_bout + 1),
             style: const TextStyle(
               color: Color(0xCCFFFFFF),
               fontSize: 12,
@@ -1353,39 +1377,52 @@ class _DuelArenaScreenState extends State<DuelArenaScreen>
               ),
             ),
           );
-          continue;
         }
-        final victims = switch (e.kind) {
-          DuelEventKind.clash => [0, 1],
-          DuelEventKind.land => [e.who],
-          _ => const <int>[],
-        };
-        for (final v in victims) {
-          final before = hpAt(v, e.tick - 1);
-          final after = hpAt(v, e.tick + widget.params.frameEvery * 2);
-          final dmg = ((before - after) * bugs[v].maxHp).round();
-          if (dmg <= 0) continue;
-          final attacker = bugs[1 - v];
-          final restrain = attacker.element.restrains(bugs[v].element);
+      }
+      // 촬영 모드 — 숫자를 숨긴다(편집에서 자막·문구를 따로 얹는다).
+      if (widget.cinematic) return out;
+      // 몰아치는 연타는 0.45초 묶음마다 숫자 하나(합계)로 — 한 대마다 띄우면 글자 덩어리가 됐다.
+      for (var v = 0; v < 2; v++) {
+        final combos = <({int first, int last, bool crit, bool weak})>[];
+        for (final e in bout.events) {
+          if (e.tick > tick) continue;
+          final hit =
+              e.kind == DuelEventKind.clash ||
+              (e.kind == DuelEventKind.land && e.who == v);
+          if (!hit) continue;
           bool tagged(DuelEventKind k) => bout.events.any(
             (x) => x.tick == e.tick && x.kind == k && x.who == 1 - v,
           );
-          final crit = tagged(DuelEventKind.crit);
-          final weak = tagged(DuelEventKind.weak);
-          // 촬영 모드 — 연타 숫자가 겹쳐 글자 덩어리가 된다(편집에서 자막·문구를 따로 얹는다).
-          if (widget.cinematic) continue;
-          final head = feet(pos[v]).translate(
-            (v == 0 ? -1 : 1) * w * 0.03,
-            -w * 0.3 * (bugs[v].radius(widget.params) / 12),
-          );
+          final c = combos.isEmpty ? null : combos.last;
+          final join =
+              c != null && e.tick - c.first <= 0.45 * widget.params.tickHz;
+          if (join) combos.removeLast();
+          combos.add((
+            first: join ? c.first : e.tick,
+            last: e.tick,
+            crit: (join && c.crit) || tagged(DuelEventKind.crit),
+            weak: (join && c.weak) || tagged(DuelEventKind.weak),
+          ));
+        }
+        for (final (i, c) in combos.indexed) {
+          final dt = (tick - c.first) / widget.params.tickHz;
+          if (dt > life) continue;
+          final before = hpAt(v, c.first - 1);
+          final after = hpAt(v, c.last + widget.params.frameEvery * 2);
+          final dmg = ((before - after) * bugs[v].maxHp).round();
+          if (dmg <= 0) continue;
           out.add(
             damageText(
-              head,
+              // 앞 묶음이 사라지기 전에 다음이 뜨므로 두 자리를 번갈아 쓴다.
+              feet(pos[v]).translate(
+                (v == 0 ? -1 : 1) * w * (0.08 + i % 2 * 0.14),
+                -w * 0.3 * (bugs[v].radius(widget.params) / 12) - i % 2 * 20,
+              ),
               dt / life,
               dmg,
-              restrain: restrain,
-              crit: crit,
-              weak: weak,
+              restrain: bugs[1 - v].element.restrains(bugs[v].element),
+              crit: c.crit,
+              weak: c.weak,
             ),
           );
         }
@@ -1405,8 +1442,8 @@ class _DuelArenaScreenState extends State<DuelArenaScreen>
           continue;
         }
         final mine = e.who == 0;
-        // 촬영 모드 — 상대의 "실패…"가 결판 문구와 겹쳐 읽히지 않는다.
-        if (widget.cinematic && !mine && e.kind == DuelEventKind.clutchFail) {
+        // 상대의 "실패…"는 띄우지 않는다 — 결판 문구와 겹치고, 붙어 있을 때 내가 진 것처럼 읽힌다.
+        if (!mine && e.kind == DuelEventKind.clutchFail) {
           continue;
         }
         // 상대가 살아나면 무적(clutchInvulSeconds) 동안은 반짝임을 남긴다 — 때려도 안 깎이는 이유가 보이게.

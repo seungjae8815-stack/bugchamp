@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +19,7 @@ import '../../ui/labels.dart';
 import '../../ui/event_badge.dart';
 import '../../ui/tier_label.dart';
 import '../../ui/colors.dart';
+import '../../ui/rank_popup.dart';
 import '../../ui/avatar.dart';
 
 const _honey = kHoney;
@@ -76,6 +79,15 @@ class LeaderboardScreen extends ConsumerStatefulWidget {
 
 class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   RankingKind _kind = RankingKind.level;
+
+  @override
+  void initState() {
+    super.initState();
+    // 지난번 확인 때와 진행도 순위가 달라졌으면 알려 준다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(showRankPopup(context, ref));
+    });
+  }
 
   /// 첫 탭 = **심연 주간 순위**(2026-09-29 사장님 확정). 결투 트로피 순위는 리그별로 나뉘어
   /// 결투 탭 순위표로 옮겼다 — 전체 트로피 순위는 리그가 섞여 뜻이 없어졌다.

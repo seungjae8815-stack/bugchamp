@@ -15,6 +15,7 @@ import '../../domain/providers.dart';
 import '../../domain/research_view.dart';
 import '../../domain/save_controller.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/sheet_close.dart';
 import '../../ui/art.dart';
 import '../../ui/colors.dart';
 import '../../ui/format.dart';
@@ -1276,7 +1277,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xF20A1206),
+      backgroundColor: const Color(0xF2141F0E),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -1381,6 +1382,7 @@ class _ResearchScreenState extends ConsumerState<ResearchScreen> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              const SheetCloseButton(),
             ],
           ),
           const SizedBox(height: 8),

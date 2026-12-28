@@ -21,7 +21,6 @@ import 'save_controller.dart';
 /// 홈 화면 안의 점(우편·공지·미션·버프)은 홈이 매 프레임 다시 그리며 스스로 판정한다.
 class RedDots {
   const RedDots({
-    this.guide = false,
     this.skillDraw = false,
     this.skillSweep = false,
     this.skillTraining = false,
@@ -41,16 +40,25 @@ class RedDots {
     this.researchDone = false,
     this.shopFree = false,
     this.duelChest = false,
+    this.hatchReady = false,
+    this.breedingDone = false,
+    this.petHint = false,
+    this.gearHint = false,
   });
+
+  /// 새로 부화한 곤충·끝난 알이 기다림 · 산란이 끝남 — 하단 탭 점은 이것만 센다(빈 칸은 화면 안의 점만).
+  final bool hatchReady;
+  final bool breedingDone;
+
+  /// 사냥터 2 부터 펫·장비가 하나도 없음 — 첫 안내 창 대신 탭 점(2026-12-28 사장님 확정).
+  final bool petHint;
+  final bool gearHint;
 
   /// 매일 결투 상자를 받을 수 있음(2026-12-27).
   final bool duelChest;
 
   /// 상점 오늘의 무료 선물을 아직 안 받음(2026-11-18).
   final bool shopFree;
-
-  /// 이번 공략집을 아직 안 열어 봄(기기 플래그 — [guideSeenProvider]).
-  final bool guide;
 
   /// 오늘 무료 스킬 뽑기 · 무료 보스 소탕이 남음.
   final bool skillDraw;
@@ -99,24 +107,22 @@ class RedDots {
   /// 끝난 연구가 칸에 남아 있음(자동 수령이 돌기 전 잠깐).
   final bool researchDone;
 
-  bool get skills =>
-      skillDraw || skillSweep || skillTraining || skillGradeUp || skillFreePick;
-  bool get stats => forge || starUp;
-
-  /// 하단 탭 점(2026-10-22 — 옛 캐릭터 탭이 장비·스킬·요정 탭으로 나뉘었다).
-  bool get equipTab => stats;
-  bool get skillsTab => skills;
+  /// 하단 탭 점 = **지금 받을 것**만(2026-12-28 사장님 확정 — 메뉴 6개 중 5개에 늘 점이 있었다).
+  /// "할 수 있는 일"(빈 칸 · 가득 찬 티켓 · 승급·훈련·연구 가능)은 그 화면 안의 점으로만 남긴다.
+  bool get equipTab => forge || starUp || gearHint;
+  bool get skillsTab =>
+      skillDraw || skillSweep || skillTraining || skillFreePick;
   bool get storageTab =>
-      incubator || breeding || dex || breakthroughBugs.isNotEmpty;
-  bool get battleTab =>
-      ticketFree || ticketFull || league || training || duelChest;
-
-  /// 연구소 탭(연구 완료·칸 놀고 있음).
-  bool get researchTab => researchIdle || researchDone;
+      hatchReady ||
+      breedingDone ||
+      dex ||
+      breakthroughBugs.isNotEmpty ||
+      petHint;
+  bool get battleTab => ticketFree || league || duelChest;
+  bool get researchTab => researchDone;
 
   /// 빨간 점을 달 하단 탭 번호(길드 가입 신청은 길드 서비스가 따로 더한다).
   Set<int> get tabDots => {
-    if (guide) 0,
     if (storageTab) kStorageTabIndex,
     if (battleTab) kBattleTabIndex,
     if (equipTab) kEquipTabIndex,
@@ -169,17 +175,15 @@ final guideSeenProvider = NotifierProvider<GuideSeenNotifier, bool>(
 
 final redDotsProvider = Provider<RedDots>((ref) {
   ref.watch(redDotTickProvider);
-  final guide = !ref.watch(guideSeenProvider);
   final save = ref.watch(saveControllerProvider).value;
   final data = ref.watch(gameDataProvider).value;
-  if (save == null || data == null) return RedDots(guide: guide);
+  if (save == null || data == null) return const RedDots();
   final clock = ref.read(clockProvider);
   return computeRedDots(
     save: save,
     data: data,
     nowUtc: clock.now().toUtc(),
     localNow: clock.now(),
-    guide: guide,
     guildBonus: ref.watch(guildBonusProvider),
   );
 });
@@ -206,7 +210,6 @@ RedDots computeRedDots({
   required GameData data,
   required DateTime nowUtc,
   required DateTime localNow,
-  bool guide = false,
   Map<String, double> guildBonus = const {},
 }) {
   final now = nowUtc;
@@ -323,8 +326,13 @@ RedDots computeRedDots({
     guildBonus: guildBonus,
   );
 
+  final hatchReady =
+      save.hatchNew.isNotEmpty ||
+      (save.hatchManual && save.incubating.values.any(due));
+  // 사냥터 2 이상(쉬움 스테이지 101~) 또는 더 높은 난이도를 가 본 계정.
+  final pastFirstZone = save.maxTierReached > 0 || save.bestStage >= 101;
+
   return RedDots(
-    guide: guide,
     skillDraw: skillDraw,
     skillSweep: skillSweep,
     skillTraining: skillTraining,
@@ -335,15 +343,21 @@ RedDots computeRedDots({
     // 자동 부화(2026-12-26) — 넣기·꺼내기는 스스로 한다. 점은 "새로 부화한 곤충을 아직 안 봤다"일 때만.
     // 자동 부화를 껐으면 예전처럼 "끝난 알 · 빈 칸에 넣을 알"로도 켠다.
     incubator:
-        save.hatchNew.isNotEmpty ||
+        hatchReady ||
         (save.hatchManual &&
-            (save.incubating.values.any(due) ||
-                (save.incubating.length < save.incubatorCapacity &&
-                    save.bugs.any(
-                      (b) =>
-                          !save.incubating.containsKey(b.id) &&
-                          b.stage == LifeStage.egg,
-                    )))),
+            save.incubating.length < save.incubatorCapacity &&
+            save.bugs.any(
+              (b) =>
+                  !save.incubating.containsKey(b.id) &&
+                  b.stage == LifeStage.egg,
+            )),
+    hatchReady: hatchReady,
+    breedingDone: breedDone,
+    petHint:
+        pastFirstZone &&
+        save.equippedBugIds.isEmpty &&
+        save.bugs.any((b) => stageOf(b) == LifeStage.adult),
+    gearHint: pastFirstZone && save.equippedItems.isEmpty,
     breeding: breedDone || breedIdle,
     dex: dex,
     breakthroughBugs: breakthroughBugs,

@@ -8,6 +8,7 @@ import '../../domain/providers.dart';
 import '../../domain/save_controller.dart';
 import '../../domain/store_iap_service.dart' show storePricesProvider;
 import '../../l10n/app_localizations.dart';
+import '../../ui/sheet_close.dart';
 import '../../ui/art.dart';
 import '../../ui/colors.dart';
 import '../../ui/format.dart';
@@ -167,6 +168,7 @@ class _AttendanceBodyState extends ConsumerState<_AttendanceBody> {
                   ],
                 ),
               ),
+              const SheetCloseButton(),
             ],
           ),
           // 사람마다 도는 바퀴(2026-11-24 사장님) — 마감이 없다는 걸 먼저 말해 준다.
@@ -313,8 +315,8 @@ class _AttendanceBodyState extends ConsumerState<_AttendanceBody> {
                             pass.name?.resolve(locale) ?? pass.id,
                           ),
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF7E57C2),
-                      foregroundColor: Colors.white,
+                      backgroundColor: kHoney,
+                      foregroundColor: kHoneyInk,
                       minimumSize: const Size(84, 40),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
