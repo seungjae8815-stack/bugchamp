@@ -1,11 +1,93 @@
 import 'dart:io' show stderr;
+import 'dart:math' as math;
 
 import 'package:core_battle/core_battle.dart';
+import 'package:core_models/core_models.dart' show MaterialKind;
 import 'package:core_run/core_run.dart';
+import 'package:core_save/core_save.dart';
 
 import 'guild_actions.dart' show GuildResult, guildUndo;
 import 'guild_store.dart';
 import 'guild_war_store.dart';
+
+const _kDay = 'gwD', _kProven = 'gwP', _kClaimed = 'gwC', _kCredited = 'gwS';
+
+/// 하루 한도 없음 — DB 함수(`guild_war_add_v2`)의 한도 칸에 넘기는 값.
+const _kNoCap = 1 << 30;
+
+/// [GuildWarActions.creditTally] 결과 — [save] 를 저장한 뒤 [add] 점을 넣는다.
+class GuildWarCredit {
+  const GuildWarCredit({
+    required this.save,
+    required this.week,
+    required this.day,
+    required this.guildId,
+    required this.add,
+  });
+  final SaveGame save;
+  final String week;
+  final int day;
+  final String? guildId;
+  final int add;
+}
+
+/// 저장본 [before] 과 이번 업로드 [after] 를 견줘 확인되는 점수 — 쓴 젤리·화석, 오른 등급·돌파.
+int guildWarProven(
+  GuildWarConfig c,
+  String theme,
+  SaveGame before,
+  SaveGame after,
+  PetConfig? pet,
+) {
+  int spent(MaterialKind k) =>
+      math.max(0, before.materialCount(k) - after.materialCount(k));
+  if (theme == 'forge') {
+    return (spent(MaterialKind.fossil) * c.forgePoints(9)).ceil();
+  }
+  if (theme != 'breed' && theme != 'train') return 0;
+  var out = spent(MaterialKind.jelly);
+  final old = {for (final b in before.bugs) b.id: b};
+  for (final b in after.bugs) {
+    final p = old[b.id];
+    if (p == null) continue;
+    if (theme == 'breed') {
+      out += math.max(0, b.potential - p.potential) * (c.points['synth'] ?? 0);
+    } else if (pet != null) {
+      for (var tier = p.breakthroughTier; tier < b.breakthroughTier; tier++) {
+        if (tier >= pet.maxTier) break;
+        out += pet.breakthroughJelly(
+          Duration(seconds: pet.breakthroughDuration(tier)),
+        );
+      }
+    }
+  }
+  return out;
+}
+
+/// 그날 [elapsed] 만큼 지났을 때 인정하는 최대 점수([GuildWarGuard]).
+int guildWarAllowed(
+  GuildWarConfig c,
+  String theme,
+  SaveGame s, {
+  required Duration elapsed,
+  required int proven,
+}) {
+  final g = c.guard;
+  final h = math.max(0, elapsed.inMinutes) / 60;
+  return switch (theme) {
+    // 칸마다: 그날 시작 전에 넣어 둔 것 하나(전설 부화 50 · 산란 80) + 시간당.
+    'breed' =>
+      g.grant +
+          s.incubatorCapacity * (50 + (g.hatchPerHour * h).ceil()) +
+          s.breedingCapacity * (80 + (g.breedPerHour * h).ceil()) +
+          proven,
+    'train' => g.trainGrant + (g.trainPerHour * h).ceil() + proven,
+    'hunt' => g.grant + (g.huntPerHour * h).ceil(),
+    // 화석은 기기가 정하는 값이라 쓴 양만 믿으면 끝이 없다 — 망치질할 수 있는 시간으로도 묶는다.
+    'forge' => g.grant + math.min(proven, (g.forgePerHour * h).ceil()),
+    _ => 0,
+  };
+}
 
 /// 길드전(docs/design_guild.md §4) — 점수 기록 · 매칭 · 7일차 결투 · 결과 · 보상.
 ///
@@ -44,45 +126,92 @@ class GuildWarActions {
 
   // ── 점수 ──
 
-  /// 앱이 60초 업로드에 실어 보낸 **그날 누적 행동 수**. 그날 주제에 맞는 것만, 멤버 하루 상한으로 자른다.
-  /// 결투·보스 날은 무시한다(서버가 확정 결과로 센다). 위조해도 얻는 최대치 = 하루 상한.
-  Future<void> recordTally(
-    String userId,
-    String dayKey,
-    Map<String, int> counts,
-  ) async {
+  /// 앱이 60초 업로드에 실어 보낸 **그날 누적 행동 수**([counts]) 중 인정할 만큼을 정한다. 하루 한도는 없고
+  /// [GuildWarGuard] 를 넘는 몫은 **버리지 않고 미뤄 둔다** — 시간이 지나거나 쓴 젤리가 확인되면 다음 업로드에 들어간다.
+  /// 결투·보스 날은 무시한다(서버가 확정 결과로 센다). 더할 것도 적을 것도 없으면 null.
+  ///
+  /// 기록은 서버 소유 `ofr`(gwD 날 · gwP 확인된 몫 · gwC 앱이 센 점수 · gwS 이미 넣은 점수) — [GuildWarCredit.save] 를
+  /// 저장한 **뒤에** [addTally] 를 부른다(먼저 넣으면 저장이 실패했을 때 다음 업로드에 한 번 더 들어간다).
+  Future<GuildWarCredit?> creditTally(
+    String userId, {
+    required SaveGame before,
+    required SaveGame after,
+    required PetConfig? pet,
+    String? dayKey,
+    Map<String, int> counts = const {},
+  }) async {
     final t = now().toUtc();
     final week = guildWeekKey(t);
-    if (!c.openOn(week) || dayKey != _dayKey(t)) return;
+    if (!c.openOn(week)) return null;
+    final today = _dayKey(t);
+    final o = after.offers;
+    final same = o[_kDay] == today;
+    final sent = dayKey == today && counts.isNotEmpty;
+    // 오늘 한 번도 집계를 보내지 않은 사람(길드 없음)은 아무것도 하지 않는다 — 60초마다 도는 길이다.
+    if (!same && !sent) return null;
     final day = guildWarDayIndex(t, guildWeekStart(t));
-    final def = c.dayDef(day);
-    if (def == null || !GuildWarConfig.appCounted(def.theme)) return;
-    final score = c.dayScore(day, counts);
-    if (score <= 0) return;
-    final mine = await guilds.membershipOf(userId);
-    if (mine == null) return;
-    // 같은 사람·같은 날은 길드를 옮겨도 합쳐서 상한까지(DB 가 다른 길드 몫을 뺀다).
-    await store.setScore(week, mine.guildId, userId, day, score, def.cap);
+    final theme = c.dayDef(day)?.theme;
+    if (theme == null || !GuildWarConfig.appCounted(theme)) return null;
+    int read(String k) => same ? int.tryParse(o[k] ?? '') ?? 0 : 0;
+    final proven =
+        read(_kProven) + guildWarProven(c, theme, before, after, pet);
+    final claimed = math.max(
+      read(_kClaimed),
+      sent ? c.dayScore(day, counts) : 0,
+    );
+    final credited = read(_kCredited);
+    final allowed = guildWarAllowed(
+      c,
+      theme,
+      after,
+      elapsed: t.difference(guildWeekStart(t).add(Duration(days: day - 1))),
+      proven: proven,
+    );
+    var add = math.max(0, math.min(claimed, allowed) - credited);
+    String? guildId;
+    if (add > 0) {
+      guildId = (await guilds.membershipOf(userId))?.guildId;
+      if (guildId == null) add = 0;
+    }
+    if (claimed > allowed && claimed != read(_kClaimed)) {
+      stderr.writeln('[guild/warGuard] $userId $theme $claimed > $allowed');
+    }
+    return GuildWarCredit(
+      save: after.copyWith(
+        offers: {
+          ...o,
+          _kDay: today,
+          _kProven: '$proven',
+          _kClaimed: '$claimed',
+          _kCredited: '${credited + add}',
+        },
+      ),
+      week: week,
+      day: day,
+      guildId: guildId,
+      add: add,
+    );
   }
 
-  /// 서버가 확정한 행동(결투 승리·보스 공격) — 그날 주제일 때만.
+  Future<void> addTally(String userId, GuildWarCredit r) async {
+    final g = r.guildId;
+    if (g == null || r.add <= 0) return;
+    await store.addScore(r.week, g, userId, r.day, r.add, _kNoCap);
+  }
+
+  /// 서버가 확정한 행동(결투 승리·보스 공격·길드 미션 성공과 도움) — 그날 주제일 때만.
   Future<void> recordServerAction(String userId, String action) async {
     final t = now().toUtc();
     final week = guildWeekKey(t);
     if (!c.openOn(week)) return;
     final day = guildWarDayIndex(t, guildWeekStart(t));
     final def = c.dayDef(day);
-    if (def == null || !GuildWarConfig.actionOn(def.theme, action)) return;
+    final pts = c.points[action] ?? 0;
+    if (def == null || pts <= 0) return;
+    if (!GuildWarConfig.actionOn(def.theme, action)) return;
     final mine = await guilds.membershipOf(userId);
     if (mine == null) return;
-    await store.addScore(
-      week,
-      mine.guildId,
-      userId,
-      day,
-      c.points[action] ?? 0,
-      def.cap,
-    );
+    await store.addScore(week, mine.guildId, userId, day, pts, _kNoCap);
   }
 
   // ── 조회 ──
@@ -141,7 +270,6 @@ class GuildWarActions {
         ...base,
         'day': day,
         'theme': def?.theme,
-        'cap': def?.cap ?? 0,
         'myToday': await store.myScore(week, userId, day),
         'match': {
           'opponent': opp?.name,

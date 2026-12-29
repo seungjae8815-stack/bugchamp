@@ -10939,13 +10939,13 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarBreedHint.
   ///
   /// In en, this message translates to:
-  /// **'Finish breeding, collect hatched eggs and synthesize. Jelly-rushed completions don\'t count.'**
+  /// **'Finish breeding, collect hatched eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.'**
   String get guildWarBreedHint;
 
   /// No description provided for @guildWarForgeHint.
   ///
   /// In en, this message translates to:
-  /// **'Forge gear — higher grades score far more.'**
+  /// **'Forge gear — saved-up fossils pay off. Higher grades score a little more.'**
   String get guildWarForgeHint;
 
   /// No description provided for @guildWarHuntHint.
@@ -10963,7 +10963,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarTrainHint.
   ///
   /// In en, this message translates to:
-  /// **'Level up bugs, start training steps and finish skill training.'**
+  /// **'Spend training points, finish skill training and break through. Longer tasks score more.'**
   String get guildWarTrainHint;
 
   /// No description provided for @guildWarBossHint.
@@ -11029,8 +11029,8 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarMyToday.
   ///
   /// In en, this message translates to:
-  /// **'My points today {n}/{cap}'**
-  String guildWarMyToday(int n, int cap);
+  /// **'My points today {n}'**
+  String guildWarMyToday(int n);
 
   /// No description provided for @guildWarWin.
   ///
@@ -13783,7 +13783,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarBreedHintGrade.
   ///
   /// In en, this message translates to:
-  /// **'Finish breeding, collect hatched eggs and raise grades. Jelly-rushed completions don\'t count.'**
+  /// **'Finish breeding, collect hatched eggs and raise grades. Longer tasks score more, and rushing with jelly counts the same.'**
   String get guildWarBreedHintGrade;
 
   /// No description provided for @whatsNew20Grade.

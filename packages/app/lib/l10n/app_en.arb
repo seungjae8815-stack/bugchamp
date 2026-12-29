@@ -5062,11 +5062,11 @@
   "guildWarTrain": "Training",
   "guildWarBoss": "Guild boss",
   "guildWarClash": "Power clash",
-  "guildWarBreedHint": "Finish breeding, collect hatched eggs and synthesize. Jelly-rushed completions don't count.",
-  "guildWarForgeHint": "Forge gear — higher grades score far more.",
+  "guildWarBreedHint": "Finish breeding, collect hatched eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.",
+  "guildWarForgeHint": "Forge gear — saved-up fossils pay off. Higher grades score a little more.",
   "guildWarHuntHint": "Defeat elites and zone bosses.",
   "guildWarDuelHint": "Win duels (confirmed by the server).",
-  "guildWarTrainHint": "Level up bugs, start training steps and finish skill training.",
+  "guildWarTrainHint": "Spend training points, finish skill training and break through. Longer tasks score more.",
   "guildWarBossHint": "Attack the guild boss.",
   "guildWarClashHint": "Nothing to do today! Members are paired 1:1 by duel defense team power and fight automatically. Results come in when you open this tab.",
   "guildWarTier": "{tier} tier · {gr} GR",
@@ -5118,13 +5118,10 @@
       }
     }
   },
-  "guildWarMyToday": "My points today {n}/{cap}",
+  "guildWarMyToday": "My points today {n}",
   "@guildWarMyToday": {
     "placeholders": {
       "n": {
-        "type": "int"
-      },
-      "cap": {
         "type": "int"
       }
     }
@@ -7220,7 +7217,7 @@
   },
   "bugLockedToastGrade": "Locked — it won't be used for feeding, extracting or dismantling",
   "trainPtNoPointsGrade": "No points left — raise level, breakthrough or grade",
-  "guildWarBreedHintGrade": "Finish breeding, collect hatched eggs and raise grades. Jelly-rushed completions don't count.",
+  "guildWarBreedHintGrade": "Finish breeding, collect hatched eggs and raise grades. Longer tasks score more, and rushing with jelly counts the same.",
   "whatsNew20Grade": "Every bug now has a grade (Common–Legendary). Turn same-species bugs into essence to grade up",
   "whatsNew20Potion": "Growth potions: add them when grading up for +3 to every stat each",
   "whatsNew20Pet": "Pet bonuses now follow the bug's grade — low-grade pets got weaker. Grade them up with essence to recover",

@@ -25,7 +25,7 @@ void main() {
       expect(cfg.tiers[i].minGr, greaterThan(cfg.tiers[i - 1].minGr));
     }
     // 점수 키가 주제와 이어져 있어야 한다(오타면 점수가 조용히 0).
-    for (final k in cfg.points.keys) {
+    for (final k in [...cfg.points.keys, ...GuildWarConfig.valueActions]) {
       final themes = cfg.days.map((d) => d.theme);
       expect(
         themes.any((t) => GuildWarConfig.actionOn(t, k)),
@@ -35,13 +35,19 @@ void main() {
     }
   });
 
-  test('그날 주제만 · 상한으로 자른다 · 제련은 등급 지수', () {
-    expect(cfg.dayScore(1, {'breedDone': 3, 'elite': 100}), 30);
-    expect(cfg.dayScore(1, {'breedDone': 1000}), cfg.days[0].cap);
-    expect(cfg.forgePoints(0), 1);
+  test('그날 주제만 · 하루 한도 없음 · 시간이 드는 일은 젤리 값이 점수', () {
+    expect(cfg.dayScore(1, {'breedDone:10': 3, 'hatch:50': 1, 'elite': 9}), 80);
+    expect(cfg.dayScore(1, {'hatch:5': 1000}), 5000);
+    expect(cfg.dayScore(1, {'hatch:-5': 10, 'hatch:x': 3}), 0);
+    expect(cfg.dayScore(1, {'hatch:999999999': 999999999}), 1000000000);
     expect(cfg.forgePoints(5), greaterThan(cfg.forgePoints(4)));
-    expect(cfg.dayScore(2, {'forge:0': 3}), 3);
-    expect(cfg.dayScore(7, {'breedDone': 3}), 0, reason: '7일차는 활동 점수 없음');
+    expect(cfg.dayScore(2, {'forge:0': 100}), 5);
+    expect(cfg.dayScore(5, {'bugLevel': 500}), 0, reason: '레벨업은 안 센다');
+    expect(cfg.dayScore(7, {'breedDone:5': 3}), 0, reason: '7일차는 활동 점수 없음');
+    // 길드 미션은 1~6일차 매일.
+    for (final d in cfg.days) {
+      expect(GuildWarConfig.actionOn(d.theme, 'mission'), d.theme != 'clash');
+    }
   });
 
   test('일차 = 월 09시 KST 부터', () {

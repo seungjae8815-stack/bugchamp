@@ -277,10 +277,10 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                           height: 1.35,
                         ),
                       ),
-                      if (v.cap > 0) ...[
+                      if (v.theme != null && v.theme != 'clash') ...[
                         const SizedBox(height: 6),
                         Text(
-                          l.guildWarMyToday(v.myToday, v.cap),
+                          l.guildWarMyToday(v.myToday),
                           style: const TextStyle(
                             color: _honey,
                             fontWeight: FontWeight.w800,

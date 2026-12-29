@@ -916,6 +916,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
         speciesById: data.speciesById,
         secondsOf: (egg) => hatchBaseSeconds(data, before, egg),
       );
+      _tallyAutoHatch(data, before, save, now);
     }
     // 요정 알 이어 깨기(2026-12-28) — 자동 부화와 같은 자리: 어느 길로 얻은 알이든 둥지가 비면 스스로 들어간다.
     if (data?.fairyConfig case final fc?) {
@@ -2904,7 +2905,15 @@ class SaveController extends AsyncNotifier<SaveGame> {
     if (r.save == null) return r.error;
     final startedJob = r.save!.trainPointJob != null && s.trainPointJob == null;
     await _commit(r.save!);
-    if (startedJob) GuildWarTally.add('trainStep', now);
+    if (startedJob) {
+      GuildWarTally.addValue(
+        'trainStep',
+        _battleCfg.training.instantJelly(
+          r.save!.trainPointJob!.until.difference(now),
+        ),
+        now,
+      );
+    }
     return null;
   }
 
@@ -4100,16 +4109,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
 
   /// 수련: 골드를 소비해 성충 [bugId] 의 레벨을 1 올린다.
   /// 성충 아님·티어 상한 도달·돌파 진행중·골드부족·없음이면 false.
-  /// 수련(레벨업) — 길드전 5일차.
   Future<bool> trainBug(String bugId) async {
-    final ok = await _trainBugImpl(bugId);
-    if (ok) {
-      GuildWarTally.add('bugLevel', ref.read(clockProvider).now().toUtc());
-    }
-    return ok;
-  }
-
-  Future<bool> _trainBugImpl(String bugId) async {
     final viaServer = await _viaServer(
       () => ref.read(gameServerProvider).train(bugId),
     );
@@ -4164,10 +4164,6 @@ class SaveController extends AsyncNotifier<SaveGame> {
     if (n == 0) return 0;
     final bugs = List<IndividualBug>.from(s.bugs)..[idx] = bug;
     await _commit(s.copyWith(gold: gold, bugs: bugs));
-    final t = ref.read(clockProvider).now().toUtc();
-    for (var i = 0; i < n; i++) {
-      GuildWarTally.add('bugLevel', t);
-    }
     return n;
   }
 
@@ -4224,7 +4220,30 @@ class SaveController extends AsyncNotifier<SaveGame> {
   }
 
   /// 돌파 완료 수령. [viaJelly]=남은시간 비례 젤리로 즉시완료. 아니면 타이머 종료 후만.
+  /// 길드전 5일차.
   Future<bool> completeBreakthrough(
+    String bugId, {
+    bool viaJelly = false,
+  }) async {
+    final tier = state.value?.bugs
+        .where((b) => b.id == bugId)
+        .firstOrNull
+        ?.breakthroughTier;
+    final ok = await _completeBreakthroughImpl(bugId, viaJelly: viaJelly);
+    final cfg = ref.read(gameDataProvider).value?.petConfig;
+    if (ok && tier != null && cfg != null) {
+      GuildWarTally.addValue(
+        'breakthrough',
+        cfg.breakthroughJelly(
+          Duration(seconds: cfg.breakthroughDuration(tier)),
+        ),
+        ref.read(clockProvider).now().toUtc(),
+      );
+    }
+    return ok;
+  }
+
+  Future<bool> _completeBreakthroughImpl(
     String bugId, {
     bool viaJelly = false,
   }) async {
@@ -4513,13 +4532,52 @@ class SaveController extends AsyncNotifier<SaveGame> {
     );
   }
 
+  /// 자동 부화로 깬 알 — 길드전 1일차. **오늘(길드전 날) 끝난 알만** 센다: 며칠 만에 켜면 밀린 부화가
+  /// 하루에 몰린다.
+  void _tallyAutoHatch(
+    GameData data,
+    SaveGame before,
+    SaveGame after,
+    DateTime now,
+  ) {
+    if (identical(before, after)) return;
+    final eggs = {
+      for (final b in before.bugs)
+        if (b.stage == LifeStage.egg) b.id: b,
+    };
+    final today = guildDayKey(now);
+    for (final b in after.bugs) {
+      final egg = b.stage == LifeStage.egg ? null : eggs[b.id];
+      final since = b.stageSince;
+      if (egg == null || since == null || guildDayKey(since) != today) {
+        continue;
+      }
+      _tallyHatch(data, before, egg, now);
+    }
+  }
+
+  void _tallyHatch(
+    GameData data,
+    SaveGame s,
+    IndividualBug egg,
+    DateTime now,
+  ) => GuildWarTally.addValue(
+    'hatch',
+    data.petConfig!.incubateJelly(
+      Duration(seconds: hatchBaseSeconds(data, s, egg)),
+    ),
+    now,
+  );
+
   /// 부화 완료된 알을 수령 → 유충으로. 미완료/없음이면 false.
-  /// 부화 수령 — 길드전 1일차.
+  /// 부화 수령(자동 부화를 끈 유저) — 길드전 1일차.
   Future<bool> collectIncubated(String bugId) async {
+    final s = state.value;
+    final egg = s?.bugs.where((b) => b.id == bugId).firstOrNull;
     final ok = await _collectIncubatedImpl(bugId);
-    final rushed = GuildWarTally.rushed.remove(bugId);
-    if (ok && !rushed) {
-      GuildWarTally.add('hatch', ref.read(clockProvider).now().toUtc());
+    final data = ref.read(gameDataProvider).value;
+    if (ok && s != null && egg != null && data?.petConfig != null) {
+      _tallyHatch(data!, s, egg, ref.read(clockProvider).now().toUtc());
     }
     return ok;
   }
@@ -4566,8 +4624,6 @@ class SaveController extends AsyncNotifier<SaveGame> {
     await _commit(
       markFirstFree(s, 'hatch').copyWith(materials: mats, incubating: inc),
     );
-    // 젤리로 당긴 부화는 길드전 점수에 안 센다(수령 때 확인).
-    GuildWarTally.rushed.add(bugId);
     return true;
   }
 
@@ -5276,11 +5332,19 @@ class SaveController extends AsyncNotifier<SaveGame> {
   );
 
   /// 스킬 수련 완료. [viaJelly] = 남은 시간만큼 젤리로 즉시.
-  /// 스킬 수련 완료 — 젤리로 당기지 않은 것만 길드전 5일차.
+  /// 길드전 5일차.
   Future<String?> completeSkillTraining({bool viaJelly = false}) async {
+    final s = state.value;
+    final id = s?.skillTrainingId;
     final err = await _completeSkillTrainingImpl(viaJelly: viaJelly);
-    if (err == null && !viaJelly) {
-      GuildWarTally.add('skillTrain', ref.read(clockProvider).now().toUtc());
+    final cfg = ref.read(gameDataProvider).value?.skillConfig;
+    final def = id == null ? null : cfg?.byId(id);
+    if (err == null && cfg != null && def != null) {
+      GuildWarTally.addValue(
+        'skillTrain',
+        cfg.trainJelly(cfg.trainDuration(def, s!.skillLevels[id] ?? 1)),
+        ref.read(clockProvider).now().toUtc(),
+      );
     }
     return err;
   }
@@ -5791,11 +5855,26 @@ class SaveController extends AsyncNotifier<SaveGame> {
   }
 
   /// 산란 완료 슬롯 수령 → 자식(알)을 보관함에 추가. [viaJelly]=남은시간 비례 젤리 즉시완료.
-  /// 짝짓기 수령. 젤리로 당기지 않은 수령만 길드전 점수(1일차)에 센다.
+  /// 짝짓기 수령 — 길드전 1일차.
   Future<bool> collectBreeding(String slotId, {bool viaJelly = false}) async {
+    final slot = state.value?.breeding.where((b) => b.id == slotId).firstOrNull;
     final ok = await _collectBreedingImpl(slotId, viaJelly: viaJelly);
-    if (ok && !viaJelly) {
-      GuildWarTally.add('breedDone', ref.read(clockProvider).now().toUtc());
+    final data = ref.read(gameDataProvider).value;
+    final cfg = data?.petConfig;
+    if (ok && slot != null && cfg != null) {
+      GuildWarTally.addValue(
+        'breedDone',
+        cfg.breedingJelly(
+          Duration(
+            seconds: cfg.breedingDuration(
+              slot.motherRarity ??
+                  data!.speciesById[slot.speciesId]?.grade ??
+                  Grade.common,
+            ),
+          ),
+        ),
+        ref.read(clockProvider).now().toUtc(),
+      );
     }
     return ok;
   }

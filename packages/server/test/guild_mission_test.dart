@@ -18,9 +18,11 @@ void main() {
         as Map<String, dynamic>,
   );
   late String gid;
+  late List<String> war;
 
   setUp(() async {
     t = DateTime.utc(2026, 10, 5, 3); // KST 12:00
+    war = [];
     guilds = MemoryGuildStore(clock: () => t);
     store = MemoryGuildMissionStore();
     a = GuildMissionActions(
@@ -30,6 +32,7 @@ void main() {
       run: run,
       now: () => t,
       addExp: guilds.addGuildExp,
+      onWarAction: (u, action) async => war.add('$u:$action'),
     );
     final g = await guilds.insertGuild(
       name: '장수풍뎅이단',
@@ -321,4 +324,19 @@ void main() {
       expect(helper.reward.toJson(), wantHelper.toJson());
     },
   );
+
+  test('길드전 점수 — 도움마다, 성공하면 출발한 사람에게 한 번만', () async {
+    final m = (await start('a', slot: 4))['active'] as List;
+    final id = '${(m.single as Map)['id']}';
+    for (final u in ['b', 'c', 'd']) {
+      await a.help(u, id, power: 1, stage: 1, nickname: u);
+    }
+    await a.view('a');
+    expect(war, [
+      'b:missionHelp',
+      'c:missionHelp',
+      'd:missionHelp',
+      'a:mission',
+    ]);
+  });
 }

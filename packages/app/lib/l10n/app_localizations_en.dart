@@ -6563,10 +6563,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildWarBreedHint =>
-      'Finish breeding, collect hatched eggs and synthesize. Jelly-rushed completions don\'t count.';
+      'Finish breeding, collect hatched eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.';
 
   @override
-  String get guildWarForgeHint => 'Forge gear — higher grades score far more.';
+  String get guildWarForgeHint =>
+      'Forge gear — saved-up fossils pay off. Higher grades score a little more.';
 
   @override
   String get guildWarHuntHint => 'Defeat elites and zone bosses.';
@@ -6576,7 +6577,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildWarTrainHint =>
-      'Level up bugs, start training steps and finish skill training.';
+      'Spend training points, finish skill training and break through. Longer tasks score more.';
 
   @override
   String get guildWarBossHint => 'Attack the guild boss.';
@@ -6620,8 +6621,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String guildWarMyToday(int n, int cap) {
-    return 'My points today $n/$cap';
+  String guildWarMyToday(int n) {
+    return 'My points today $n';
   }
 
   @override
@@ -8429,7 +8430,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildWarBreedHintGrade =>
-      'Finish breeding, collect hatched eggs and raise grades. Jelly-rushed completions don\'t count.';
+      'Finish breeding, collect hatched eggs and raise grades. Longer tasks score more, and rushing with jelly counts the same.';
 
   @override
   String get whatsNew20Grade =>

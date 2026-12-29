@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:core_battle/core_battle.dart';
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
+import 'package:core_save/core_save.dart';
 import 'package:server/src/guild_store.dart';
 import 'package:server/src/guild_war_actions.dart';
 import 'package:server/src/guild_war_store.dart';
@@ -80,32 +81,88 @@ void main() {
 
   String day(DateTime x) => guildDayKey(x);
 
+  // /save 와 같은 순서: 저장본 → 인정 → 저장 → 점수. [jelly] = 이번 업로드에서 쓴 젤리.
+  late Map<String, SaveGame> saves;
+  setUp(() => saves = {});
+  Future<void> tally(
+    String u,
+    String dayKey,
+    Map<String, int> counts, {
+    int jelly = 0,
+    int fossil = 0,
+  }) async {
+    SaveGame have(SaveGame s, int j, int f) =>
+        s.copyWith(materials: {MaterialKind.jelly: j, MaterialKind.fossil: f});
+    final s = saves[u] ?? SaveGame.initial(createdAt: DateTime.utc(2026));
+    final r = await w.creditTally(
+      u,
+      before: have(s, jelly, fossil),
+      after: have(s, 0, 0),
+      pet: null,
+      dayKey: dayKey,
+      counts: counts,
+    );
+    if (r == null) return;
+    saves[u] = r.save;
+    await w.addTally(u, r);
+  }
+
   test('startWeek 전에는 열리지 않고 점수도 안 쌓인다', () async {
-    await w.recordTally('a0', day(t), {'breedDone': 5});
+    await tally('a0', day(t), {'breedDone:10': 5});
     expect(store.scores, isEmpty);
     final (_, v) = await w.view('a0');
     expect(v['open'], false);
   });
 
-  test('1일차(육성) — 주제에 맞는 행동만 · 멤버 하루 상한 · 다른 날 행동은 무시', () async {
+  test('1일차(육성) — 주제에 맞는 행동만 · 누적 수라 두 번 더하지 않는다', () async {
+    const wk = '2026-10-05';
     t = DateTime.utc(2026, 10, 5, 3); // 월 12시 KST = 1일차
-    await w.recordTally('a0', day(t), {'breedDone': 50, 'elite': 999});
-    expect(await store.myScore('2026-10-05', 'a0', 1), 100, reason: '상한 100');
-    await w.recordTally('a1', day(t), {'synth': 2});
-    expect(await store.myScore('2026-10-05', 'a1', 1), 6);
-    // 결투는 1일차 주제가 아니다.
+    await tally('a0', day(t), {'hatch:5': 4, 'elite': 999});
+    expect(await store.myScore(wk, 'a0', 1), 20);
+    await tally('a0', day(t), {'hatch:5': 6});
+    expect(await store.myScore(wk, 'a0', 1), 30);
+    await tally('a1', day(t), {'synth': 2});
+    expect(await store.myScore(wk, 'a1', 1), 20);
+    // 결투는 1일차 주제가 아니다 · 길드 미션은 매일 센다(앱 집계와 더해진다).
     await w.recordServerAction('a0', 'duelWin');
-    expect(await store.myScore('2026-10-05', 'a0', 1), 100);
+    await w.recordServerAction('a0', 'mission');
+    await tally('a0', day(t), {'hatch:5': 7});
+    expect(await store.myScore(wk, 'a0', 1), 35 + cfg.war.points['mission']!);
   });
 
-  test('4일차 결투 승리·6일차 보스 공격은 서버가 센다(상한까지)', () async {
+  test('위조한 수는 지난 시간·쓴 젤리만큼만 — 모자란 몫은 나중에 들어간다', () async {
+    const wk = '2026-10-05';
+    t = DateTime.utc(2026, 10, 5, 0, 1);
+    await tally('a0', day(t), {'hatch:50': 1000000});
+    final first = await store.myScore(wk, 'a0', 1);
+    expect(first, inInclusiveRange(100, 250));
+    // 젤리 1,000 을 쓴 것이 저장본에서 확인되면 그만큼.
+    await tally('a0', day(t), {'hatch:50': 1000000}, jelly: 1000);
+    expect(await store.myScore(wk, 'a0', 1), first + 1000);
+    // 새 집계 없이도 시간이 지나면 미뤄 둔 몫이 들어간다.
+    t = DateTime.utc(2026, 10, 5, 5, 1);
+    await tally('a0', day(t), const {});
+    expect(await store.myScore(wk, 'a0', 1), greaterThan(first + 1000));
+    // 날이 바뀌면 처음부터.
+    t = DateTime.utc(2026, 10, 6, 1);
+    await tally('a0', day(t), const {});
+    expect(await store.myScore(wk, 'a0', 2), 0);
+    // 제련은 화석을 아무리 많이 썼다고 해도 망치질할 시간만큼.
+    await tally('a0', day(t), {'forge:9': 99999999}, fossil: 99999999);
+    expect(
+      await store.myScore(wk, 'a0', 2),
+      cfg.war.guard.grant + cfg.war.guard.forgePerHour,
+    );
+  });
+
+  test('4일차 결투 승리·6일차 보스 공격은 서버가 센다', () async {
     t = DateTime.utc(2026, 10, 8, 3); // 목 = 4일차
     for (var i = 0; i < 9; i++) {
       await w.recordServerAction('a0', 'duelWin');
     }
-    expect(await store.myScore('2026-10-05', 'a0', 4), 50);
-    await w.recordTally('a0', day(t), {'duelWin': 99}); // 앱이 보낸 결투 수는 무시
-    expect(await store.myScore('2026-10-05', 'a0', 4), 50);
+    expect(await store.myScore('2026-10-05', 'a0', 4), 270);
+    await tally('a0', day(t), {'duelWin': 99}); // 앱이 보낸 결투 수는 무시
+    expect(await store.myScore('2026-10-05', 'a0', 4), 270);
   });
 
   test('매칭 — 5명 이상 두 길드가 붙고, 7일차에 결과·등급점·보상', () async {
@@ -119,15 +176,15 @@ void main() {
     final (_, v2) = await w.view('a0');
     expect((v2['match'] as Map)['opponentEmblem'], 9);
     // A 가 1·2·4·5·6일차(1+2+3+3+4 = 13), B 가 3일차(2)를 이긴다. 7일차(6)는 누가 이겨도 A 승.
-    await w.recordTally('a0', day(t), {'breedDone': 5});
+    await tally('a0', day(t), {'breedDone:10': 5});
     t = DateTime.utc(2026, 10, 6, 3);
-    await w.recordTally('a0', day(t), {'forge:3': 10});
+    await tally('a0', day(t), {'forge:3': 100}, fossil: 100);
     t = DateTime.utc(2026, 10, 7, 3);
-    await w.recordTally('b0', day(t), {'zoneClear': 2});
+    await tally('b0', day(t), {'zoneClear': 2});
     t = DateTime.utc(2026, 10, 8, 3);
     await w.recordServerAction('a0', 'duelWin');
     t = DateTime.utc(2026, 10, 9, 3);
-    await w.recordTally('a0', day(t), {'bugLevel': 1});
+    await tally('a0', day(t), {'trainStep:5': 1});
     t = DateTime.utc(2026, 10, 10, 3);
     await w.recordServerAction('a0', 'bossAttack');
     // 7일차(일 09시 KST 이후).
@@ -163,7 +220,7 @@ void main() {
   test('주중에 들어온 사람은 그 주 보상을 못 받는다', () async {
     t = DateTime.utc(2026, 10, 5, 3);
     await guilds.insertMember(ga, 'late', GuildRole.member);
-    await w.recordTally('late', day(t), {'breedDone': 1});
+    await tally('late', day(t), {'breedDone:10': 1});
     t = DateTime.utc(2026, 10, 11, 3);
     await w.view('late');
     expect((await w.claim('late')).$1, 409);
@@ -222,15 +279,15 @@ void main() {
     t = DateTime.utc(2026, 10, 5, 1);
     await w.view('a0');
     // 1일차: A 는 한 명이 30, B 는 세 명이 10씩(합 30) → B.
-    await w.recordTally('a0', day(t), {'breedDone': 3});
+    await tally('a0', day(t), {'breedDone:10': 3});
     for (final u in ['b0', 'b1', 'b2']) {
-      await w.recordTally(u, day(t), {'breedDone': 1});
+      await tally(u, day(t), {'breedDone:10': 1});
     }
     // 2일차: 둘 다 한 명이 5점 — A 가 먼저.
     t = DateTime.utc(2026, 10, 6, 1);
-    await w.recordTally('a0', day(t), {'forge:0': 5});
+    await tally('a0', day(t), {'forge:0': 100}, fossil: 100);
     t = DateTime.utc(2026, 10, 6, 2);
-    await w.recordTally('b0', day(t), {'forge:0': 5});
+    await tally('b0', day(t), {'forge:0': 100}, fossil: 100);
     t = DateTime.utc(2026, 10, 11, 3);
     final (_, r) = await w.view('a0');
     final days = (r['result'] as Map)['days'] as List;
@@ -242,8 +299,8 @@ void main() {
   test('7일차에 아무도 안 열었으면 다음 주 조회·수령 때 지난주를 판정한다', () async {
     t = DateTime.utc(2026, 10, 5, 3);
     await w.view('a0'); // 매칭만
-    await w.recordTally('a0', day(t), {'breedDone': 5});
-    await w.recordTally('b0', day(t), {'breedDone': 1});
+    await tally('a0', day(t), {'breedDone:10': 5});
+    await tally('b0', day(t), {'breedDone:10': 1});
     // 7일차를 건너뛰고 다음 주 월요일에 바로 수령.
     t = DateTime.utc(2026, 10, 12, 3);
     final m = await store.matchOf('2026-10-05', ga);
@@ -284,15 +341,14 @@ void main() {
     expect(pairs.any((p) => (p as Map)['me'] == 'merc'), isFalse);
   });
 
-  test('같은 사람·같은 날 점수는 길드를 옮겨도 합쳐서 상한까지', () async {
+  test('같은 날 길드를 옮기면 이미 넣은 점수는 새 길드에 다시 안 들어간다', () async {
     t = DateTime.utc(2026, 10, 5, 3);
-    await w.recordTally('a0', day(t), {'breedDone': 10}); // 100(상한)
+    await tally('a0', day(t), {'breedDone:10': 10});
     await guilds.deleteMember('a0');
     await guilds.insertMember(gb, 'a0', GuildRole.member);
-    await w.recordTally('a0', day(t), {'breedDone': 12});
-    expect(await store.myScore('2026-10-05', 'a0', 1), 100);
+    await tally('a0', day(t), {'breedDone:10': 12});
     final b = await store.dayStats('2026-10-05', gb);
-    expect(b[0].total, 0, reason: '이미 A 에서 상한을 채웠다');
+    expect(b[0].total, 20, reason: '새로 한 두 번만');
   });
 
   test('GUILD_WAR_START_WEEK — 월요일이면 덮고, 아니면 무시', () {

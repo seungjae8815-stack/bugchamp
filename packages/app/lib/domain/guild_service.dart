@@ -1036,20 +1036,17 @@ final guildBossProvider =
 
 // ── 길드전 활동 집계(5단계) ──────────────────────────────────────────
 
-/// 길드전 1~6일차 **앱이 세는** 행동(짝짓기 완료·부화·합성·제련·정예·사냥터 클리어·수련·훈련·스킬 수련).
+/// 길드전 1~6일차 **앱이 세는** 행동(짝짓기 완료·부화·등급 올리기·제련·정예·사냥터 클리어·훈련·스킬 수련·돌파).
 ///
 /// 그날(KST 09시 경계) 누적 수를 기기에 적어 두고, 바뀌었으면 **60초 세이브 업로드 본문 옆칸**으로 보낸다
-/// (`/save` 의 `guildTally` — 새 요청을 만들지 않는다, 요금). 서버가 그날 주제에 맞는 것만 세고 멤버 하루
-/// 상한으로 자른다 — 위조해도 얻는 최대치가 상한이다. 결투·보스는 서버가 확정 결과로 센다.
-/// ⚠️ 젤리로 당긴 완료는 **부르지 않는다**(돈이 길드전 점수가 되지 않게, §0-2).
+/// (`/save` 의 `guildTally` — 새 요청을 만들지 않는다, 요금). 서버가 그날 주제에 맞는 것만 세고, 저장본과
+/// 견줘 인정할 수 있는 만큼만 받는다(core_run `GuildWarGuard`). 결투·보스·길드 미션은 서버가 확정 결과로 센다.
+/// 젤리로 당긴 완료도 센다(2026-12-29 사장님 확정, §9).
 class GuildWarTally {
   static const _key = 'guild_war_tally_v1';
   static String _day = '';
   static Map<String, int> _counts = {};
   static bool _dirty = false;
-
-  /// 젤리로 즉시 부화한 알(수령해도 세지 않는다). 기기 메모리 — 재시작하면 잊는다(드문 경우라 허용).
-  static final Set<String> rushed = {};
 
   /// 길드에 들어가 있나 — `/guild/me` 를 받을 때마다 [GuildController] 가 적는다.
   /// 모르거나(시작 직후) 길드가 없으면 업로드에 집계를 싣지 않는다(서버가 길드를 조회하지 않게).
@@ -1077,6 +1074,10 @@ class GuildWarTally {
       _counts = {};
     }
   }
+
+  /// 시간이 드는 행동 — 점수 = 처음부터 즉시 끝내는 젤리 값([jelly]).
+  static void addValue(String action, int jelly, DateTime now) =>
+      add('$action:$jelly', now, jelly > 0 ? 1 : 0);
 
   /// 행동 [n] 번. [now] 는 주입 시계(UTC).
   static void add(String action, DateTime now, [int n = 1]) {
@@ -1147,7 +1148,6 @@ class GuildWarView {
     this.gr = 0,
     this.day = 0,
     this.theme,
-    this.cap = 0,
     this.myToday = 0,
     this.hasMatch = false,
     this.minMembers = 5,
@@ -1171,7 +1171,6 @@ class GuildWarView {
   final int gr;
   final int day;
   final String? theme;
-  final int cap;
   final int myToday;
   final bool hasMatch;
   final int minMembers;
@@ -1204,7 +1203,6 @@ class GuildWarView {
       gr: (j['gr'] as num?)?.toInt() ?? 0,
       day: (j['day'] as num?)?.toInt() ?? 0,
       theme: j['theme'] as String?,
-      cap: (j['cap'] as num?)?.toInt() ?? 0,
       myToday: (j['myToday'] as num?)?.toInt() ?? 0,
       hasMatch: m != null,
       minMembers: (j['minMembers'] as num?)?.toInt() ?? 5,

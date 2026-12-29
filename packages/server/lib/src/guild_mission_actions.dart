@@ -1,3 +1,4 @@
+import 'dart:io' show stderr;
 import 'dart:math' as math;
 
 import 'package:core_run/core_run.dart';
@@ -32,6 +33,7 @@ class GuildMissionActions {
     required this.run,
     required this.now,
     required this.addExp,
+    this.onWarAction,
   });
 
   final GuildStore guilds;
@@ -42,6 +44,17 @@ class GuildMissionActions {
 
   /// 길드 경험치 더하기 + 레벨·인원 맞추기([GuildActions.addExp]).
   final Future<void> Function(String guildId, int exp) addExp;
+
+  /// 길드전 점수(`mission` · `missionHelp`). 실패해도 미션은 그대로 진행한다.
+  final Future<void> Function(String userId, String action)? onWarAction;
+
+  Future<void> _war(String userId, String action) async {
+    try {
+      await onWarAction?.call(userId, action);
+    } catch (e) {
+      stderr.writeln('[guild/missionWar] $userId $action: $e');
+    }
+  }
 
   GuildMissionConfig get c => config.mission;
 
@@ -226,6 +239,8 @@ class GuildMissionActions {
     final ins = await store.insertHelper(h, maxRewards: c.helpRewardsPerDay);
     if (ins.error != null) return _err(ins.error!);
     final rewarded = ins.rewarded;
+    // 하루 도움 보상 횟수 안에서만(보상 없는 도움을 되풀이해 점수를 쌓지 못하게).
+    if (rewarded) await _war(userId, 'missionHelp');
     final after = m.copyWith(
       helpers: [
         ...m.helpers,
@@ -387,6 +402,7 @@ class GuildMissionActions {
     final gid = m.guildId;
     if (mine && gid != null) {
       await addExp(gid, o.success ? c.expSuccess : c.expPartial);
+      if (o.success) await _war(m.owner, 'mission');
     }
     return m.copyWith(
       settled: true,

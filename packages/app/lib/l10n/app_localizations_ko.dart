@@ -6435,10 +6435,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guildWarBreedHint =>
-      '짝짓기 수령·부화 수령·합성으로 점수를 얻어요. 젤리로 즉시 완료한 건 세지 않아요.';
+      '짝짓기 수령·부화 수령·합성으로 점수를 얻어요. 오래 걸리는 일일수록 점수가 크고, 젤리로 당겨도 똑같이 세요.';
 
   @override
-  String get guildWarForgeHint => '제련하면 점수 — 높은 등급일수록 훨씬 커요.';
+  String get guildWarForgeHint =>
+      '제련할수록 점수 — 모아 둔 화석이 힘이 돼요. 높은 등급일수록 조금 더 커요.';
 
   @override
   String get guildWarHuntHint => '정예와 사냥터 보스를 잡으면 점수.';
@@ -6447,7 +6448,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guildWarDuelHint => '결투에서 이기면 점수(서버가 확정한 승리만).';
 
   @override
-  String get guildWarTrainHint => '곤충 수련·훈련소 단계·스킬 수련으로 점수.';
+  String get guildWarTrainHint =>
+      '훈련 포인트 찍기·스킬 수련·돌파로 점수를 얻어요. 오래 걸리는 일일수록 점수가 커요.';
 
   @override
   String get guildWarBossHint => '길드 보스를 공격하면 점수.';
@@ -6491,8 +6493,8 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String guildWarMyToday(int n, int cap) {
-    return '오늘 내 점수 $n/$cap';
+  String guildWarMyToday(int n) {
+    return '오늘 내 점수 $n';
   }
 
   @override
@@ -8261,7 +8263,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guildWarBreedHintGrade =>
-      '짝짓기 수령·부화 수령·등급 올리기로 점수를 얻어요. 젤리로 즉시 완료한 건 세지 않아요.';
+      '짝짓기 수령·부화 수령·등급 올리기로 점수를 얻어요. 오래 걸리는 일일수록 점수가 크고, 젤리로 당겨도 똑같이 세요.';
 
   @override
   String get whatsNew20Grade =>

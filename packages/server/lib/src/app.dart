@@ -678,6 +678,8 @@ Handler buildHandler({
         run: cfg.run,
         now: actions.now,
         addExp: guildActions.addExp,
+        // 길드전 — 미션 성공·도움은 1~6일차 매일 점수.
+        onWarAction: guildWar.recordServerAction,
       ),
       boss: GuildBossActions(
         guilds: gStore,
@@ -900,10 +902,9 @@ Handler buildHandler({
           GameActions.adoptSession(r.save!, session),
           extra: r.extra,
         );
-        // 길드전 활동 점수(1.0.15) — 세이브가 아니라 **본문 옆칸**으로 온다(세이브 스키마를 안 건드린다).
-        // 실패해도 저장은 막지 않는다.
-        // 빈 tally(길드가 없거나 그날 행동이 없음)는 **아무것도 조회하지 않는다** — 업로드는 60초마다라
-        // 길드 없는 유저까지 멤버 조회를 하면 요청 수가 그대로 DB 로 간다.
+        // 길드전 활동 점수(1.0.15) — 행동 수는 **본문 옆칸**으로 온다. 저장본과 견줘 인정할 만큼만 정하고
+        // (`ofr` 에 기록) 점수는 저장이 끝난 뒤에 넣는다. 실패해도 저장은 막지 않는다.
+        // 집계를 보낸 적 없는 사람(길드 없음)은 아무것도 조회하지 않는다 — 업로드는 60초마다다.
         final tally = body['guildTally'];
         final tallyCounts = <String, int>{
           if (tally is Map)
@@ -911,12 +912,21 @@ Handler buildHandler({
               if (e.value is num && (e.value as num) > 0)
                 '${e.key}': (e.value as num).toInt(),
         };
-        if (tally is Map && tallyCounts.isNotEmpty) {
-          try {
-            await guildWar.recordTally(user.id, '${tally['day']}', tallyCounts);
-          } catch (e) {
-            stderr.writeln('[save/guildTally] ${user.id}: $e');
+        GuildWarCredit? warCredit;
+        try {
+          warCredit = await guildWar.creditTally(
+            user.id,
+            before: stored,
+            after: r.save!,
+            pet: cfg.pet,
+            dayKey: tally is Map ? '${tally['day']}' : null,
+            counts: tallyCounts,
+          );
+          if (warCredit != null) {
+            r = ActionResult.ok(warCredit.save, extra: r.extra);
           }
+        } catch (e) {
+          stderr.writeln('[save/guildTally] ${user.id}: $e');
         }
         final reasons = r.extra['clampReasons'];
         if (reasons is List) {
@@ -1085,6 +1095,13 @@ Handler buildHandler({
         }
 
         await store.save(user.id, r.save!.toJson());
+        if (warCredit != null) {
+          try {
+            await guildWar.addTally(user.id, warCredit);
+          } catch (e) {
+            stderr.writeln('[save/guildTally] ${user.id}: $e');
+          }
+        }
         // ⚠️ 세이브 전체를 되돌려주지 않는다. 이 엔드포인트는 주기 업로드라
         // 호출이 잦은데, 응답까지 세이브 통째면 왕복마다 세이브 크기 × 2 의
         // 이그레스가 나간다(과거 14MB 응답 × 수천 회 = 요금 대부분).

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:app/data/game_data.dart';
 import 'package:app/data/save_repository.dart';
+import 'package:app/domain/guild_service.dart';
 import 'package:app/domain/providers.dart';
 import 'package:app/domain/save_controller.dart';
 import 'package:core_models/core_models.dart';
@@ -98,5 +99,38 @@ void main() {
     expect(r.extra['fed'], 2);
     expect(s().bugs.length, 1);
     expect(s().bugs.single.rarityWorth, greaterThan(0));
+  });
+
+  test('길드전 집계 — 오늘 부화한 알만 젤리 값으로 센다(어제 끝난 알은 안 센다)', () async {
+    Future<Map<String, dynamic>?> run(Duration away) async {
+      GuildWarTally.reset();
+      final clock = _Clock(_t0);
+      final c = ProviderContainer(
+        overrides: [
+          gameDataProvider.overrideWith((ref) => _data()),
+          saveRepositoryProvider.overrideWithValue(
+            _Repo(
+              SaveGame.initial(
+                createdAt: _t0,
+              ).copyWith(lastSeen: _t0, bugs: [egg('a'), egg('b')]),
+            ),
+          ),
+          clockProvider.overrideWithValue(clock),
+        ],
+      );
+      addTearDown(c.dispose);
+      await c.read(gameDataProvider.future);
+      await c.read(saveControllerProvider.future);
+      final ctrl = c.read(saveControllerProvider.notifier);
+      await ctrl.setHatchRare(true);
+      clock.t = _t0.add(away);
+      await ctrl.setHatchRare(false);
+      return GuildWarTally.payload(clock.t);
+    }
+
+    final today = await run(const Duration(hours: 1));
+    expect(today!['counts'], {'hatch:5': 2});
+    expect(await run(const Duration(days: 1)), isNull);
+    GuildWarTally.reset();
   });
 }

@@ -6425,10 +6425,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildWarBreedHint =>
-      'ペアリングの受け取り・孵化の受け取り・合成でポイントを獲得。ゼリーで即完了したものはカウントされません。';
+      'ペアリングの受け取り・孵化の受け取り・合成でポイントを獲得。時間のかかる作業ほどポイントが大きく、ゼリーで即完了しても同じように数えます。';
 
   @override
-  String get guildWarForgeHint => '鍛冶でポイント — 高い等級ほど大きく増えます。';
+  String get guildWarForgeHint => '鍛冶をするほどポイント — 貯めた化石が力になります。高い等級ほど少し多くもらえます。';
 
   @override
   String get guildWarHuntHint => '精鋭と狩場のボスを倒すとポイント。';
@@ -6437,7 +6437,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildWarDuelHint => '決闘に勝つとポイント（サーバーが確定した勝利のみ）。';
 
   @override
-  String get guildWarTrainHint => '昆虫の修練・訓練所の段階・スキル修練でポイント。';
+  String get guildWarTrainHint =>
+      '訓練ポイントの割り振り・スキル修練・突破でポイントを獲得。時間のかかる作業ほどポイントが大きくなります。';
 
   @override
   String get guildWarBossHint => 'ギルドボスを攻撃するとポイント。';
@@ -6481,8 +6482,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String guildWarMyToday(int n, int cap) {
-    return '今日の自分のポイント $n/$cap';
+  String guildWarMyToday(int n) {
+    return '今日の自分のポイント $n';
   }
 
   @override
@@ -8249,7 +8250,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildWarBreedHintGrade =>
-      'ペアリングの受け取り・孵化の受け取り・等級上げでポイントを獲得。ゼリーで即完了したものはカウントされません。';
+      'ペアリングの受け取り・孵化の受け取り・等級上げでポイントを獲得。時間のかかる作業ほどポイントが大きく、ゼリーで即完了しても同じように数えます。';
 
   @override
   String get whatsNew20Grade => '虫ごとに等級(一般〜伝説)がつきました。同じ種の虫をエッセンスに変えて等級を上げましょう';

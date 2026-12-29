@@ -9,22 +9,57 @@ import 'guild_mission.dart' show fnv1a32;
 /// 일정(시즌 시간표 그대로): 월 09:00 KST 시작 → 1~6일차 활동 경쟁(하루 = 09시~다음 날 09시) →
 /// **7일차(일 09시~) 전투력 대결**(서버가 결투 엔진으로 멤버 1:1) → 결과·보상 → 월 09시 새 대전.
 ///
-/// ⚠️ 돈이 승패를 정하지 않게: 활동 점수는 **멤버별 하루 상한**이 있고(→ "몇 명이 참여했나"가 승부),
-/// 젤리로 당긴 완료는 세지 않는다. 7일차는 결투 방어팀(서버 검증)만 — 요정·스킬·장비·길드 버프 X.
+/// 하루 한도는 없다(2026-12-29 사장님 확정, §9). 시간이 드는 일은 **그 일을 즉시 끝내는 젤리 값**이 점수이고
+/// 기다려서 끝내든 젤리로 당기든 같다. 위조는 서버가 [GuildWarGuard] 로 거른다. 7일차는 결투 방어팀(서버 검증)만 — 요정·스킬·장비·길드 버프 X.
 @immutable
 class GuildWarDay {
-  const GuildWarDay({required this.theme, required this.cap});
+  const GuildWarDay({required this.theme});
 
   /// `breed` · `forge` · `hunt` · `duel` · `train` · `boss` · `clash`(7일차).
   final String theme;
 
-  /// 멤버 하루 상한(점). clash 는 0.
-  final int cap;
+  factory GuildWarDay.fromJson(Map<String, dynamic> j) =>
+      GuildWarDay(theme: '${j['theme']}');
+}
 
-  factory GuildWarDay.fromJson(Map<String, dynamic> j) => GuildWarDay(
-    theme: '${j['theme']}',
-    cap: (j['cap'] as num?)?.toInt() ?? 0,
-  );
+/// 앱이 센 점수를 서버가 인정하는 한계(`guild.json → war.guard`) — 게임 규칙이 아니라 **불가능한 값 거르기**다.
+/// 인정 = 처음 몫 + 그날 지난 시간 × 시간당 + 서버 저장본에서 확인된 몫(쓴 젤리·화석, 오른 등급·돌파).
+@immutable
+class GuildWarGuard {
+  const GuildWarGuard({
+    this.grant = 50,
+    this.hatchPerHour = 90,
+    this.breedPerHour = 40,
+    this.trainGrant = 250,
+    this.trainPerHour = 60,
+    this.huntPerHour = 400,
+    this.forgePerHour = 300,
+  });
+
+  final int grant;
+
+  /// 부화기·짝짓기 **한 칸**이 한 시간에 낼 수 있는 점수.
+  final int hatchPerHour;
+  final int breedPerHour;
+
+  final int trainGrant;
+  final int trainPerHour;
+  final int huntPerHour;
+  final int forgePerHour;
+
+  factory GuildWarGuard.fromJson(Map<String, dynamic>? j) {
+    const d = GuildWarGuard();
+    int i(String k, int v) => (j?[k] as num?)?.toInt() ?? v;
+    return GuildWarGuard(
+      grant: i('grant', d.grant),
+      hatchPerHour: i('hatchPerHour', d.hatchPerHour),
+      breedPerHour: i('breedPerHour', d.breedPerHour),
+      trainGrant: i('trainGrant', d.trainGrant),
+      trainPerHour: i('trainPerHour', d.trainPerHour),
+      huntPerHour: i('huntPerHour', d.huntPerHour),
+      forgePerHour: i('forgePerHour', d.forgePerHour),
+    );
+  }
 }
 
 @immutable
@@ -62,8 +97,9 @@ class GuildWarConfig {
     this.grLose = -20,
     this.loseShare = 0.5,
     this.tiers = const [],
-    this.forgeBase = 1,
-    this.forgeGrowth = 1.6,
+    this.forgeBase = 0.05,
+    this.forgeGrowth = 1.1,
+    this.guard = const GuildWarGuard(),
   });
 
   /// 첫 대전 주(월 시작 날짜, `2026-10-12`). 비면 열리지 않는다 — 출시 주에는 길드 만들기만(§8).
@@ -76,8 +112,8 @@ class GuildWarConfig {
   /// 1~7일차(길이 7).
   final List<GuildWarDay> days;
 
-  /// 행동 → 점수(`breedDone` · `hatch` · `synth` · `elite` · `bossKill` · `zoneClear` ·
-  /// `duelWin` · `bugLevel` · `trainStep` · `skillTrain` · `bossAttack`).
+  /// 횟수로 세는 행동 → 점수(`synth` = 등급 올리기 · `elite` · `zoneClear` · `duelWin` · `bossAttack` ·
+  /// `mission` · `missionHelp`). 시간이 드는 행동([valueActions])은 키에 점수가 붙어 온다(`hatch:15`).
   final Map<String, int> points;
 
   /// 일차별 승점(길이 7, 2026-10-05 사장님 확정 `[1,2,2,3,3,4,6]`). 그날 **이긴 쪽만** 가져간다 —
@@ -100,9 +136,20 @@ class GuildWarConfig {
   /// 2일차(제련) — 결과 장비 등급 단계 g(0 = 풀잎)당 `forgeBase × forgeGrowth^g` 점.
   final double forgeBase;
   final double forgeGrowth;
+  final GuildWarGuard guard;
 
-  int forgePoints(int gradeIndex) =>
-      (forgeBase * math.pow(forgeGrowth, math.max(0, gradeIndex))).round();
+  /// 제련 한 번의 점수(소수 — 하루 합을 낸 뒤 내림). 화석을 수만 개 모은 유저가 하루를 혼자 정하지 않게 작다.
+  double forgePoints(int gradeIndex) =>
+      forgeBase * math.pow(forgeGrowth, gradeIndex.clamp(0, 20));
+
+  /// 점수 = 즉시 완료 젤리 값인 행동 — 키가 `이름:젤리값`(`hatch:15`).
+  static const valueActions = {
+    'breedDone',
+    'hatch',
+    'trainStep',
+    'skillTrain',
+    'breakthrough',
+  };
 
   factory GuildWarConfig.fromJson(Map<String, dynamic>? j) {
     if (j == null) return const GuildWarConfig();
@@ -131,6 +178,7 @@ class GuildWarConfig {
       ],
       forgeBase: (j['forgeBase'] as num?)?.toDouble() ?? d.forgeBase,
       forgeGrowth: (j['forgeGrowth'] as num?)?.toDouble() ?? d.forgeGrowth,
+      guard: GuildWarGuard.fromJson(j['guard'] as Map<String, dynamic>?),
     );
   }
 
@@ -147,6 +195,7 @@ class GuildWarConfig {
     tiers: tiers,
     forgeBase: forgeBase,
     forgeGrowth: forgeGrowth,
+    guard: guard,
   );
 
   /// [week] 주에 대전이 열리나.
@@ -172,31 +221,52 @@ class GuildWarConfig {
   GuildWarTier? tierById(String id) =>
       tiers.where((t) => t.id == id).firstOrNull;
 
-  /// 그날 주제에 맞는 행동만 세어 점수(상한으로 자른다). [counts] = 그날 누적 행동 수.
+  /// 그날 주제에 맞는 행동만 세어 점수. [counts] = 그날 누적 행동 수. 한도는 없다 — 서버가 인정할 수 있는
+  /// 만큼만 받는다([GuildWarGuard]).
   int dayScore(int day, Map<String, int> counts) {
     final d = dayDef(day);
-    if (d == null || d.cap <= 0) return 0;
-    var sum = 0;
+    if (d == null) return 0;
+    var sum = 0.0;
     for (final e in counts.entries) {
       if (!actionOn(d.theme, e.key)) continue;
-      final per = e.key.startsWith('forge:')
-          ? forgePoints(int.tryParse(e.key.substring(6)) ?? 0)
-          : (points[e.key] ?? 0);
+      final (name, arg) = _split(e.key);
+      final per = switch (name) {
+        'forge' => forgePoints(arg),
+        _ when valueActions.contains(name) => math.max(0, arg),
+        _ => points[name] ?? 0,
+      };
       sum += per * math.max(0, e.value);
     }
-    return math.min(sum, d.cap);
+    // 앱이 보낸 수라 터무니없이 클 수 있다 — DB 정수 칸을 넘지 않게.
+    return math.min(sum + 1e-6, 1e9).floor();
   }
 
-  /// 행동이 그 주제에 속하나.
-  static bool actionOn(String theme, String action) => switch (theme) {
-    'breed' => const {'breedDone', 'hatch', 'synth'}.contains(action),
-    'forge' => action.startsWith('forge:'),
-    'hunt' => const {'elite', 'bossKill', 'zoneClear'}.contains(action),
-    'duel' => action == 'duelWin',
-    'train' => const {'bugLevel', 'trainStep', 'skillTrain'}.contains(action),
-    'boss' => action == 'bossAttack',
-    _ => false,
-  };
+  static (String, int) _split(String action) {
+    final i = action.indexOf(':');
+    return i < 0
+        ? (action, 0)
+        : (action.substring(0, i), int.tryParse(action.substring(i + 1)) ?? 0);
+  }
+
+  /// 행동이 그 주제에 속하나. 길드 미션 성공·도움은 1~6일차 **매일** 센다(2026-12-29 사장님 확정).
+  static bool actionOn(String theme, String action) {
+    final name = _split(action).$1;
+    if (name == 'mission' || name == 'missionHelp') return theme != 'clash';
+    return switch (theme) {
+      'breed' => const {'breedDone', 'hatch', 'synth'}.contains(name),
+      'forge' => name == 'forge',
+      'hunt' => const {'elite', 'zoneClear'}.contains(name),
+      'duel' => name == 'duelWin',
+      // 곤충 수련(레벨업)은 세지 않는다 — 골드만 있으면 수백 레벨을 바로 올려, 한도가 없으면 끝이 없다.
+      'train' => const {
+        'trainStep',
+        'skillTrain',
+        'breakthrough',
+      }.contains(name),
+      'boss' => name == 'bossAttack',
+      _ => false,
+    };
+  }
 
   /// 앱이 세는 주제(나머지 — 결투·보스 — 는 서버가 확정 결과로 센다).
   static bool appCounted(String theme) =>

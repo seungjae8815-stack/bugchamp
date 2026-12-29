@@ -1,6 +1,6 @@
 {
   "_comment": "길드 기본 규칙 — docs/design_guild.md §1. 길드 상태는 서버 테이블이 소유하고, 이 값은 앱 안내와 서버 검사가 함께 본다.",
-  "maxMembers": 20,
+  "maxMembers": 10,
   "_createJellyComment": "길드 개설 비용(젤리, 2026-10-01 사장님 확정 · 2026-10-05 200 → 500 사장님 확정). 서버가 먼저 치르고 앱은 같은 금액을 로컬에서 뺀다. 5·10 단위(roundJellyCost 규칙).",
   "createJellyCost": 500,
   "nameMinLength": 2,
@@ -112,26 +112,32 @@
     "_comment": "주간 길드전(5단계, design_guild.md §4). 월 09시 KST 시작 → 1~6일차 활동 경쟁(멤버 하루 상한 — '몇 명이 참여했나'가 승부) → 7일차 결투 방어팀 1:1(서버가 결투 엔진으로) → 승점 합 승리. 승리 = 보상 100%, 패배 = 50%(사장님 확정). startWeek 이전에는 열리지 않는다. 기본값은 먼 미래(=닫힘)이고 운영이 서버 환경변수 GUILD_WAR_START_WEEK(월요일 YYYY-MM-DD)로 덮어 연다 — 서버 재빌드 없이.",
     "startWeek": "2099-01-05",
     "minMembers": 5,
-    "_daysComment": "일차별 주제·멤버 하루 상한. 결투(4)·보스(6)는 서버가 확정 결과로 세고, 나머지는 앱이 센 값을 60초 업로드에 실어 보낸다(위조해도 상한까지). 젤리 즉시완료로 끝낸 짝짓기·부화는 세지 않는다.",
+    "_daysComment": "일차별 주제. 하루 한도 없음(2026-12-29 사장님 확정, design_guild.md §9). 결투(4)·보스(6)·미션은 서버가 확정 결과로 세고, 나머지는 앱이 센 값을 60초 업로드에 실어 보내면 서버가 guard 안에서만 인정한다. 젤리로 당겨 끝낸 것도 센다.",
     "days": [
-      {"theme": "breed", "cap": 100},
-      {"theme": "forge", "cap": 300},
-      {"theme": "hunt", "cap": 200},
-      {"theme": "duel", "cap": 50},
-      {"theme": "train", "cap": 150},
-      {"theme": "boss", "cap": 50},
-      {"theme": "clash", "cap": 0}
+      {"theme": "breed"},
+      {"theme": "forge"},
+      {"theme": "hunt"},
+      {"theme": "duel"},
+      {"theme": "train"},
+      {"theme": "boss"},
+      {"theme": "clash"}
     ],
     "points": {
-      "breedDone": 10, "hatch": 10, "synth": 3,
-      "elite": 1, "bossKill": 20, "zoneClear": 30,
-      "duelWin": 10,
-      "bugLevel": 2, "trainStep": 5, "skillTrain": 5,
-      "bossAttack": 25
+      "synth": 10,
+      "elite": 1, "zoneClear": 5,
+      "duelWin": 30,
+      "bossAttack": 100,
+      "mission": 20, "missionHelp": 10
     },
-    "_forgeComment": "2일차 제련 — 결과 장비 등급 단계 g(0 = 풀잎)당 forgeBase × forgeGrowth^g 점(지수). 화석을 모아 뒀다 몰아 치는 건 허용(준비한 대가) — 하루 상한이 자른다.",
-    "forgeBase": 1,
-    "forgeGrowth": 1.6,
+    "_valueComment": "짝짓기·부화·훈련 찍기·스킬 수련·돌파는 여기 없다 — 점수 = 그 일을 처음부터 즉시 끝내는 젤리 값(core_run GuildWarConfig.valueActions). 기다려도 젤리로 당겨도 같다. mission·missionHelp 는 1~6일차 매일(하루 출발 3·도움 보상 5회가 상한). 무료 유저 하루 어림: 부화 1칸 약 235 · 결투 8판 60% 승 144 · 보스 200 · 미션 최대 110.",
+    "guard": {
+      "_comment": "앱이 센 점수를 서버가 인정하는 한계 — 게임 규칙이 아니라 불가능한 값 거르기. 인정 = 처음 몫 + 그날 지난 시간 × 시간당(부화·짝짓기는 칸마다) + 저장본에서 확인된 몫(쓴 젤리·화석, 오른 등급·돌파). 모자란 몫은 버리지 않고 시간이 지나면 들어간다.",
+      "grant": 50, "hatchPerHour": 90, "breedPerHour": 40,
+      "trainGrant": 250, "trainPerHour": 60, "huntPerHour": 400, "forgePerHour": 300
+    },
+    "_forgeComment": "2일차 제련 — 결과 장비 등급 단계 g(0 = 풀잎)당 forgeBase × forgeGrowth^g 점(하루 합을 낸 뒤 내림). 화석을 모아 뒀다 몰아 치는 건 허용(준비한 대가). 한도가 없어 작게 잡았다: 화석 보유 중간 2,600 · 상위 5% 45,000(2026-12-29 운영 DB) — 예전 1 × 1.6^g 면 수만 점이다. 한 주 화석 수입 약 6,500 = 325점부터.",
+    "forgeBase": 0.05,
+    "forgeGrowth": 1.1,
     "_pointsComment": "일차별 승점(2026-10-05 사장님 확정 — 뒤로 갈수록 커짐). 그날 이긴 쪽만 승점을 가져가고 하루 무승부는 없다(점수 같으면 참여 인원 → 그 점수에 먼저 도달한 쪽, 7일차 승수가 같으면 1위끼리 대결 결과). 총합이 홀수(21)라 한 주 결과는 동점이 될 수 없다 — 값을 바꿀 땐 합을 홀수로 유지한다.",
     "dayPoints": [1, 2, 2, 3, 3, 4, 6],
     "grWin": 30, "grLose": -20,
