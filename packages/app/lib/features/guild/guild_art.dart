@@ -1,6 +1,8 @@
 import 'package:core_run/core_run.dart' show kGuildEmblemCount;
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_localizations.dart';
+
 import '../../ui/colors.dart';
 
 /// 길드 그림 공용(2026-10-05) — `assets/images/ui/guild/<name>.webp`.
@@ -103,4 +105,13 @@ class GuildCoinLabel extends StatelessWidget {
       ],
     );
   }
+}
+
+/// 남은 시간 — 하루가 넘으면 날짜로(길드 보스·길드전은 한 주라 "137시간"이 됐다).
+String guildTimeLeft(AppLocalizations l, Duration d) {
+  if (d.isNegative) d = Duration.zero;
+  final h = d.inHours % 24, m = d.inMinutes % 60;
+  return d.inDays > 0
+      ? l.boardTimeLeftDays(d.inDays, h, m)
+      : l.boardTimeLeft(h, m);
 }

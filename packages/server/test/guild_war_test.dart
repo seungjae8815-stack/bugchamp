@@ -114,6 +114,77 @@ void main() {
     expect(v['open'], false);
   });
 
+  test('같은 업로드가 겹쳐도 앱 몫은 한 번 — 서버가 센 몫은 그대로 더한다', () async {
+    t = DateTime.utc(2026, 10, 5, 3);
+    final s = SaveGame.initial(createdAt: DateTime.utc(2026));
+    final r = (await w.creditTally(
+      'a0',
+      before: s,
+      after: s,
+      pet: null,
+      dayKey: day(t),
+      counts: {'hatch:5': 4},
+    ))!;
+    await Future.wait([for (var i = 0; i < 5; i++) w.addTally('a0', r)]);
+    expect(await store.myScore('2026-10-05', 'a0', 1), 20);
+    await w.recordServerAction('a0', 'mission');
+    await w.addTally('a0', r);
+    expect(
+      await store.myScore('2026-10-05', 'a0', 1),
+      20 + (w.c.points['mission'] ?? 0),
+    );
+  });
+
+  test('돌파 단계를 올렸다 내렸다 해도 하루 인정은 breakthroughMax 까지', () async {
+    final five = [
+      for (var i = 1; i <= 7; i++)
+        if (w.c.dayDef(i)?.theme == 'train') i,
+    ].single;
+    t = DateTime.utc(2026, 10, 5 + five - 1, 0, 1);
+    final bugs = [
+      for (var i = 0; i < 30; i++)
+        IndividualBug(
+          id: 'b$i',
+          speciesId: 'rhinoceros_beetle',
+          element: Element.fire,
+          sizeMm: 40,
+          potential: 5,
+          temperament: Temperament.steadfast,
+          sex: Sex.male,
+          stage: LifeStage.adult,
+        ),
+    ];
+    var s = SaveGame.initial(
+      createdAt: DateTime.utc(2026),
+    ).copyWith(bugs: bugs);
+    for (var i = 0; i < 6; i++) {
+      final up = [
+        for (final b in bugs) b.copyWith(breakthroughTier: i.isEven ? 4 : 0),
+      ];
+      final r = (await w.creditTally(
+        'a0',
+        before: s,
+        after: s.copyWith(bugs: up),
+        pet: const PetConfig(
+          gradeAttackPct: {},
+          gradeHpPct: {},
+          stageMult: {},
+          stageDurationsSec: {},
+          breakthroughDurationsSec: [3600, 10800, 32400, 86400],
+        ),
+        dayKey: day(t),
+        counts: {'breakthrough:80': 9999},
+      ))!;
+      s = r.save;
+      await w.addTally('a0', r);
+    }
+    final g = w.c.guard;
+    expect(
+      await store.myScore('2026-10-05', 'a0', five),
+      g.trainGrant + g.breakthroughMax + (g.trainPerHour / 60).ceil(),
+    );
+  });
+
   test('1일차(육성) — 주제에 맞는 행동만 · 누적 수라 두 번 더하지 않는다', () async {
     const wk = '2026-10-05';
     t = DateTime.utc(2026, 10, 5, 3); // 월 12시 KST = 1일차

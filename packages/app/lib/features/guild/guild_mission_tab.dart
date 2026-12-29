@@ -276,7 +276,12 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
             ),
           ),
           const SizedBox(height: 10),
-          for (var i = 0; i < cfg.waitSeconds.length; i++)
+          // 혼자 되는 미션은 바로 성공하고 대기 배율도 없다 — 고를 것이 없으니 하나만.
+          for (
+            var i = 0;
+            i < (guildMissionSoloSlot(slot.mult) ? 1 : cfg.waitSeconds.length);
+            i++
+          )
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: OutlinedButton(
@@ -293,15 +298,12 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
                 child: Column(
                   children: [
                     Text(
-                      // 혼자 바로 성공하는 칸은 대기 배율이 없다(서버와 같은 판정) — ×1 로 보인다.
-                      l.guildMissionWaitOption(
-                        cfg.waitSeconds[i] ~/ 60,
-                        guildMultText(
-                          guildMissionSoloSlot(slot.mult)
-                              ? 1
-                              : cfg.waitMultOf(cfg.waitSeconds[i]),
-                        ),
-                      ),
+                      guildMissionSoloSlot(slot.mult)
+                          ? l.guildMissionStart
+                          : l.guildMissionWaitOption(
+                              cfg.waitSeconds[i] ~/ 60,
+                              guildMultText(cfg.waitMultOf(cfg.waitSeconds[i])),
+                            ),
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 3),
@@ -320,12 +322,13 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
           const SizedBox(height: 10),
           Text(
             [
-              l.guildMissionFailRule((cfg.partialRewardMult * 100).round()),
-              if (!guildMissionSoloSlot(slot.mult))
+              if (!guildMissionSoloSlot(slot.mult)) ...[
+                l.guildMissionFailRule((cfg.partialRewardMult * 100).round()),
                 l.guildMissionHelperRule(
                   (cfg.helperRewardShare * 100).round(),
                   cfg.helperCoins,
                 ),
+              ],
             ].join('\n'),
             textAlign: TextAlign.center,
             style: const TextStyle(color: _dim, fontSize: 11.5, height: 1.4),

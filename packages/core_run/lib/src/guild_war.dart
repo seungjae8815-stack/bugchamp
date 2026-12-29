@@ -32,6 +32,7 @@ class GuildWarGuard {
     this.breedPerHour = 40,
     this.trainGrant = 250,
     this.trainPerHour = 60,
+    this.breakthroughMax = 400,
     this.huntPerHour = 400,
     this.forgePerHour = 300,
   });
@@ -44,6 +45,9 @@ class GuildWarGuard {
 
   final int trainGrant;
   final int trainPerHour;
+
+  /// 저장본에서 확인된 돌파로 하루에 바로 인정하는 몫(넘으면 시간당으로 들어간다).
+  final int breakthroughMax;
   final int huntPerHour;
   final int forgePerHour;
 
@@ -56,6 +60,7 @@ class GuildWarGuard {
       breedPerHour: i('breedPerHour', d.breedPerHour),
       trainGrant: i('trainGrant', d.trainGrant),
       trainPerHour: i('trainPerHour', d.trainPerHour),
+      breakthroughMax: i('breakthroughMax', d.breakthroughMax),
       huntPerHour: i('huntPerHour', d.huntPerHour),
       forgePerHour: i('forgePerHour', d.forgePerHour),
     );

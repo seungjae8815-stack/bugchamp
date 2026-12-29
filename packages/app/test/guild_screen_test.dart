@@ -174,7 +174,18 @@ class _GuildServer implements GameServer {
   }) async {
     createdEmblem = emblem;
     joined.add('new');
-    return ServerResult.ok({..._me, 'jellySpent': 500});
+    final s = SaveGame.fromJson(uploaded!);
+    return ServerResult.ok({
+      ..._me,
+      'save': s
+          .copyWith(
+            materials: {
+              ...s.materials,
+              MaterialKind.jelly: s.materialCount(MaterialKind.jelly) - 500,
+            },
+          )
+          .toJson(),
+    });
   }
 
   // ── 선물함 ──
@@ -235,7 +246,14 @@ class _GuildServer implements GameServer {
   var realWar = false;
 
   @override
-  Future<ServerResult> guildWar() async => ServerResult.ok({
+  Future<ServerResult> guildWar() async {
+    warCalls++;
+    return _war();
+  }
+
+  var warCalls = 0;
+
+  ServerResult _war() => ServerResult.ok({
     if (wildWar) ...{
       'week': '2026-10-05',
       'open': true,
@@ -762,10 +780,13 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('개설 — 서버가 치른 젤리 500을 로컬에서도 뺀다', (tester) async {
+  testWidgets('개설 — 서버가 젤리 500을 치른 세이브를 채택한다', (tester) async {
     final server = _GuildServer();
     final c = await _pump(tester, server, _seed(550));
     expect(find.textContaining('있어야 길드를'), findsNothing);
+    // 이전 길드의 길드전을 받아 둔 상태.
+    await c.read(guildWarProvider.future);
+    expect(server.warCalls, 1);
     await tester.tap(find.text('길드 만들기 · 젤리 500'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, '장수풍뎅이단');
@@ -775,6 +796,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(server.joined, ['new']);
     expect(server.createdEmblem, 3, reason: '고른 문장이 만들기 요청에 실린다');
+    await c.read(guildWarProvider.future);
+    expect(server.warCalls, 2, reason: '길드가 바뀌면 이전 길드의 길드전을 버린다');
     expect(
       c
           .read(saveControllerProvider)

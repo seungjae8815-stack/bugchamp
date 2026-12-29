@@ -10735,7 +10735,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildShopNote.
   ///
   /// In en, this message translates to:
-  /// **'Earn coins from missions, helping, check-ins and the guild boss.'**
+  /// **'Earn coins from missions, helping, check-ins, the guild boss and gifts.'**
   String get guildShopNote;
 
   /// No description provided for @guildShopMaterials.

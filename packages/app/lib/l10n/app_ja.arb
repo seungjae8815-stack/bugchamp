@@ -2211,7 +2211,7 @@
   "guildSkillForbidden": "マスターのみ操作できます",
   "guildSkillReset": "リセット",
   "guildSkillResetBody": "ギルドスキルをすべてリセットしてポイントを戻しますか？",
-  "guildShopNote": "コインはミッション・手伝い・出席・ギルドボスで貯まります。",
+  "guildShopNote": "コインはミッション・手伝い・出席・ギルドボス・贈り物で貯まります。",
   "guildShopMaterials": "素材セット（狩り{h}時間分）",
   "guildShopFossil": "化石のかけら {n}個",
   "guildShopFairyDust": "妖精の粉 {n}",

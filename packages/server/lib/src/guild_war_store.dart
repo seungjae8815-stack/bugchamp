@@ -82,6 +82,15 @@ abstract interface class GuildWarStore {
     int cap,
   );
 
+  /// 앱이 센 몫의 그날 누적 [total] 까지 — 이미 넣은 누적보다 큰 만큼만 더한다(같은 업로드가 겹쳐도 한 번).
+  Future<void> setAppTotal(
+    String week,
+    String guildId,
+    String userId,
+    int day,
+    int total,
+  );
+
   Future<int> myScore(String week, String userId, int day);
 
   /// 길드의 1~7일차 성적(인덱스 0 = 1일차) — 합 · 점수 낸 인원 · 그 합에 도달한 시각.
@@ -232,6 +241,21 @@ class SupabaseGuildWarStore implements GuildWarStore {
     'p_day': day,
     'p_add': add,
     'p_cap': cap,
+  });
+
+  @override
+  Future<void> setAppTotal(
+    String week,
+    String guildId,
+    String userId,
+    int day,
+    int total,
+  ) => _rpc('guild_war_app_total', {
+    'p_week': week,
+    'p_guild': guildId,
+    'p_user': userId,
+    'p_day': day,
+    'p_total': total,
   });
 
   @override
@@ -518,6 +542,24 @@ class MemoryGuildWarStore implements GuildWarStore {
     if (room <= 0 || add <= 0) return;
     final k = '$week|$guildId|$userId|$day';
     _put(k, ((scores[k] ?? 0) + add).clamp(0, room));
+  }
+
+  /// (week|user|day) → 앱 몫 누적(모든 길드 합).
+  final Map<String, int> appTotals = {};
+
+  @override
+  Future<void> setAppTotal(
+    String week,
+    String guildId,
+    String userId,
+    int day,
+    int total,
+  ) async {
+    final extra = total - (appTotals['$week|$userId|$day'] ?? 0);
+    if (extra <= 0) return;
+    appTotals['$week|$userId|$day'] = total;
+    final k = '$week|$guildId|$userId|$day';
+    _put(k, (scores[k] ?? 0) + extra);
   }
 
   @override

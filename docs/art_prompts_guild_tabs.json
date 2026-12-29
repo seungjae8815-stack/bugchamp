@@ -1,0 +1,14 @@
+{
+ "title": "길드 탭 채팅·신청 · 길드전 사냥·대결 (시트 1장 = 아이콘 4개)",
+ "saveDir": "C:\\Users\\김승재\\Downloads",
+ "intro": "한 장에 4개를 묶었습니다. 위치가 순서와 다르게 나와도 괜찮습니다 — 보고 맞춰 잘라 넣습니다. 세이지 배경은 색으로 지웁니다.",
+ "items": [
+  {
+   "title": "채팅 · 가입 신청 · 3일차 사냥 · 7일차 대결",
+   "ref": "../packages/app/assets/images/ui/guild/tab_mission.webp",
+   "note": "자를 순서: top-left = 채팅 (ui/guild/tab_chat) · top-right = 가입 신청 (ui/guild/tab_requests) · bottom-left = 사냥 (ui/guild/war_hunt) · bottom-right = 대결 (ui/guild/war_clash). 길드 화면에서 18~28px 로 보인다(어두운 바탕).",
+   "prompt": "Use the attached image only as the art style reference. Do NOT copy its subject. Make a sprite sheet of 4 separate small game icons in a 2x2 grid (top row 2, bottom row 2). Each icon must stay readable at 20 pixels: one big bold object, very little inner detail. top-left: \"Guild chat\": two overlapping speech bubbles made of cream parchment with honey-gold borders, the front bubble showing three round dark dots; top-right: \"Join request\": a cream envelope sealed with a round red wax seal shaped like a small beetle, with a small green plus-shaped leaf badge on its corner; bottom-left: \"Hunt\": a wooden round target board with a bug-catching net leaning across it; bottom-right: \"Final clash\": a golden trophy cup with two crossed dark beetle horns behind it. Every icon is fully separate with wide empty space around it, nothing touches or crosses the center lines. Thick clean dark-brown outlines, soft glossy cel shading, same light from the top-left. Flat solid sage green background (#9CAF88) everywhere, no gradient, no shadow on the background, and do not use sage green inside the icons. No text, no letters, no numbers, no watermark, no frames around the cells. Square image.",
+   "file": "sheet_guild_tabs.png"
+  }
+ ]
+}

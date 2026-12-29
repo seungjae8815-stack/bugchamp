@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/guild_service.dart';
 import '../../domain/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../../ui/art.dart';
 import '../../ui/labels.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/toast.dart';
@@ -47,7 +48,7 @@ String guildWarThemeHint(
 };
 
 /// 일차 그림 — `war_<테마>`(breed·forge·hunt·duel·train·boss·clash, `guild.json → war.days[].theme`).
-/// 아직 없는 그림은 아이콘으로 폴백 — 파일만 넣으면 뜬다.
+/// 없는 그림은 뜻이 같은 게임 그림으로, 그것도 없으면 글리프 — 파일만 넣으면 뜬다.
 Widget guildWarThemeIcon(String? theme, {double size = 22, Color? color}) {
   final t = theme ?? 'clash';
   final icon = switch (t) {
@@ -59,10 +60,25 @@ Widget guildWarThemeIcon(String? theme, {double size = 22, Color? color}) {
     'boss' => Icons.pest_control_rounded,
     _ => Icons.flash_on_rounded,
   };
+  final glyph = Icon(icon, size: size * 0.8, color: color ?? _dim);
+  final near = switch (t) {
+    'forge' => 'icon/forge_auto',
+    'duel' => 'nav/battle',
+    'train' => 'icon/train_point',
+    'boss' => 'guild/tab_boss',
+    _ => null,
+  };
   return guildArt(
     'war_$t',
     size: size,
-    fallback: Icon(icon, size: size * 0.8, color: color ?? _dim),
+    fallback: near == null
+        ? glyph
+        : gameImage(
+            'assets/images/ui/$near.webp',
+            width: size,
+            height: size,
+            fallback: glyph,
+          ),
   );
 }
 
@@ -407,6 +423,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                 TextButton(
                   key: const ValueKey('guildWarNoteEdit'),
                   onPressed: _busy ? null : () => _editNote(v),
+                  style: TextButton.styleFrom(foregroundColor: _honey),
                   child: Text(
                     n == null ? l.guildWarNoteWrite : l.guildWarNoteEdit,
                   ),
@@ -493,8 +510,12 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
         if (v.canPlan && !v.virtual && v.day < 7)
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
+            child: OutlinedButton(
               onPressed: _busy ? null : () => _openLineup(v),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _honey,
+                side: const BorderSide(color: _honey),
+              ),
               child: Text(l.guildWarLineup),
             ),
           ),
@@ -660,7 +681,9 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
             [
               l.guildWarDayOf(v.day, guildWarThemeLabel(l, v.theme)),
               if (v.endsAt != null)
-                l.guildMissionReset(remainLabel(l, v.endsAt!.difference(now))),
+                l.guildMissionReset(
+                  guildTimeLeft(l, v.endsAt!.difference(now)),
+                ),
             ].join(' · '),
             style: const TextStyle(color: _dim, fontSize: 12),
           ),
@@ -821,12 +844,16 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
   }
 
   Widget _dayRow(AppLocalizations l, GuildWarView v, int d) {
-    final a = d - 1 < v.mine.length ? v.mine[d - 1] : 0;
-    final b = d - 1 < v.theirs.length ? v.theirs[d - 1] : 0;
+    // 7일차(정면 대결)는 하루 점수 대신 이긴 판 수 — 결과가 나와야 보인다.
+    final clash = d == 7 ? v.result : null;
+    final a =
+        clash?['clash'] as int? ?? (d - 1 < v.mine.length ? v.mine[d - 1] : 0);
+    final b =
+        clash?['theirClash'] as int? ??
+        (d - 1 < v.theirs.length ? v.theirs[d - 1] : 0);
     final past = d < v.day;
     final today = d == v.day;
-    // 7일차(정면 대결)는 하루 점수가 없다 — 결과는 아래 결과 칸에.
-    final scored = d <= 6 && (past || today);
+    final scored = d <= 6 ? past || today : clash != null;
     final mineCard = v.mineCardOn(d), theirCard = v.theirCardOn(d);
     final live = GuildWarCard.resolve(mineCard, theirCard);
     final war = ref.read(gameDataProvider).value?.guildConfig.war;

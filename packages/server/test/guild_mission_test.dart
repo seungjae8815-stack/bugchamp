@@ -123,6 +123,13 @@ void main() {
     expect(store.rows[id]!.success, isTrue);
   });
 
+  test('무한대 전투력으로 도와도 미션 화면이 JSON 으로 나간다', () async {
+    final id = activeId(await start('a', slot: 4));
+    await a.help('b', id, power: double.infinity, stage: 1, nickname: 'b');
+    final (_, body) = await a.view('a');
+    expect(() => jsonEncode(body), returnsNormally);
+  });
+
   test('도움 3명이 다 모이면 전투력이 모자라도 그 자리에서 성공', () async {
     final id = activeId(await start('a', slot: 4, wait: 600)); // 요구 350
     for (final u in ['b', 'c', 'd']) {

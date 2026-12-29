@@ -344,6 +344,9 @@ class GuildController extends AsyncNotifier<GuildView> {
   /// 마지막으로 서버에서 받은 시각(기기 시계 — 조회 간격만 잰다).
   DateTime? _fetchedAt;
 
+  bool _guildSeen = false;
+  String? _guildId;
+
   @override
   Future<GuildView> build() async {
     final server = ref.watch(gameServerProvider);
@@ -375,6 +378,18 @@ class GuildController extends AsyncNotifier<GuildView> {
 
   /// 길드 버프를 기기에 적어 둔다 — 다음 실행의 **오프라인 정산**(길드 조회보다 먼저 돈다)이 쓴다.
   GuildView _remember(GuildView v) {
+    // 길드가 바뀌면(새로 만들기·탈퇴·추방 뒤 재가입) 이전 길드의 미션·보스·길드전·선물 화면을 버린다.
+    final id = v.guild?.id;
+    if (v.available) {
+      if (_guildSeen && id != _guildId) {
+        ref.invalidate(guildMissionProvider);
+        ref.invalidate(guildBossProvider);
+        ref.invalidate(guildWarProvider);
+        ref.invalidate(guildGiftProvider);
+      }
+      _guildSeen = true;
+      _guildId = id;
+    }
     final defs = ref.read(gameDataProvider).value?.guildConfig.skills;
     if (v.available) GuildWarTally.inGuild = v.guild != null;
     if (v.available && defs != null) {
@@ -429,7 +444,7 @@ class GuildController extends AsyncNotifier<GuildView> {
   }) async {
     // 서버는 **자기 저장본**의 젤리로 판정·차감한다 — 먼저 최신 세이브를 올린다(방금 모은 젤리로
     // 잘못 거절되거나, 이미 쓴 젤리로 통과하지 않게).
-    // 올리기 → 개설 → 젤리 차감(필요하면 채택)을 한 줄로 돈다([withServerSaveLock]).
+    // 올리기 → 개설 → 채택을 한 줄로 돈다([withServerSaveLock]).
     final ctrl = ref.read(saveControllerProvider.notifier);
     final r = await withServerSaveLock(() async {
       if (!await flushSaveBeforeServerAction(_server, () => ctrl.latestSave)) {
@@ -442,15 +457,8 @@ class GuildController extends AsyncNotifier<GuildView> {
         emblem: emblem,
       );
       if (!r.isOk) return r;
-      final spent = (r.data!['jellySpent'] as num?)?.toInt() ?? 0;
-      if (spent > 0 && !await ctrl.trySpendJelly(spent)) {
-        // 올린 뒤 그 사이 젤리를 써서 로컬 잔액이 모자라다 — 서버는 이미 치렀다.
-        // 로컬을 그대로 두면 공짜 길드가 되고 다음 업로드가 서버 차감을 덮는다(젤리는 기기 권위).
-        // 서버 세이브(차감 반영본)를 받아 채택한다 — 이 순간은 서버가 진실이다.
-        final st = await _server.fetchState();
-        final sv = st.save;
-        if (st.isOk && sv != null) await ctrl.adoptServerSave(sv);
-      }
+      // 서버가 젤리를 치른 세이브를 채택한다 — 안 하면 다음 업로드가 차감을 덮어 공짜 길드가 된다.
+      if (r.save case final sv?) await ctrl.adoptServerSave(sv);
       return r;
     });
     if (r == null) return 'network';

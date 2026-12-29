@@ -74,6 +74,15 @@ void mountGuildRoutes(
   String s(Map<String, dynamic> b, String k) => b[k]?.toString() ?? '';
   double pw(Map<String, dynamic> b) => (b['power'] as num?)?.toDouble() ?? 0;
 
+  /// 길드가 주거나 받은 것을 저장한다. 저장 횟수를 크게 올려, 응답이 끊겨도 앱의 낡은 업로드가 덮지 못하게 한다(결제 지급과 같다).
+  Future<SaveGame> persist(String uid, SaveGame save) async {
+    final next = save.copyWith(
+      saveRev: save.saveRev + GameActions.serverRevJump,
+    );
+    await storeSave(uid, next);
+    return next;
+  }
+
   /// 상점 품목을 서버 세이브에 넣는다. 재료는 **자기 사냥터 몇 시간치**(정액이면 후반엔 껌값).
   (SaveGame, Map<String, dynamic>) grantItem(SaveGame save, GuildShopItem it) {
     switch (it.kind) {
@@ -243,8 +252,9 @@ void mountGuildRoutes(
         );
         if (r.$1 != 200) return r;
         final paid = spendJelly(save, cost);
-        if (paid != null) await storeSave(uid, paid);
-        return (200, {...r.$2, 'jellySpent': cost});
+        if (paid == null) return r;
+        final stored = await persist(uid, paid);
+        return (200, {...r.$2, 'save': stored.toJson()});
       }),
     )
     ..get('/guild/missions', (Request req) async {
@@ -299,7 +309,7 @@ void mountGuildRoutes(
           uid,
           deliver: (r) async {
             next = grant(save, r);
-            await storeSave(uid, next!);
+            next = await persist(uid, next!);
           },
         );
         if (r.missions == 0 || next == null) {
@@ -340,7 +350,7 @@ void mountGuildRoutes(
           uid,
           deliver: (jelly) async {
             next = addJelly(save, jelly);
-            await storeSave(uid, next!);
+            next = await persist(uid, next!);
           },
         );
         if (st != 200 || next == null) return (st, out);
@@ -396,7 +406,7 @@ void mountGuildRoutes(
           uid,
           deliver: (jelly, fossil) async {
             next = addJelly(save, jelly, fossil: fossil);
-            await storeSave(uid, next!);
+            next = await persist(uid, next!);
           },
         );
         if (st != 200 || next == null) return (st, out);
@@ -439,10 +449,8 @@ void mountGuildRoutes(
                       'rare':
                           (save.skillGradeShards['rare'] ?? 0) + r.rareShards,
                     },
-              // 응답이 끊겨도 낡은 업로드가 받은 것을 덮지 못하게(결제 지급과 같다).
-              saveRev: save.saveRev + GameActions.serverRevJump,
             );
-            await storeSave(uid, next!);
+            next = await persist(uid, next!);
           },
         );
         if (st != 200 || next == null) return (st, out);
@@ -469,7 +477,7 @@ void mountGuildRoutes(
             final save = await loadSave(uid);
             if (save == null) throw StateStoreException('no_save');
             next = grantAttend(save, bonus);
-            await storeSave(uid, next!);
+            next = await persist(uid, next!);
           },
         );
         if (st != 200 || next == null) return (st, out);
@@ -513,7 +521,7 @@ void mountGuildRoutes(
             final g = grantItem(save, it);
             next = g.$1;
             granted = g.$2;
-            await storeSave(uid, next!);
+            next = await persist(uid, next!);
           },
         );
         if (st != 200 || next == null) return (st, out);

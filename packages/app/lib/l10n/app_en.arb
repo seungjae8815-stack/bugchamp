@@ -4901,7 +4901,7 @@
   "guildSkillForbidden": "Only the leader can do this",
   "guildSkillReset": "Reset",
   "guildSkillResetBody": "Reset all guild skills and refund every point?",
-  "guildShopNote": "Earn coins from missions, helping, check-ins and the guild boss.",
+  "guildShopNote": "Earn coins from missions, helping, check-ins, the guild boss and gifts.",
   "guildShopMaterials": "Materials ({h}h of hunting)",
   "@guildShopMaterials": {
     "placeholders": {

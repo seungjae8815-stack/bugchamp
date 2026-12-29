@@ -6289,7 +6289,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildSkillResetBody => 'ギルドスキルをすべてリセットしてポイントを戻しますか？';
 
   @override
-  String get guildShopNote => 'コインはミッション・手伝い・出席・ギルドボスで貯まります。';
+  String get guildShopNote => 'コインはミッション・手伝い・出席・ギルドボス・贈り物で貯まります。';
 
   @override
   String guildShopMaterials(String h) {

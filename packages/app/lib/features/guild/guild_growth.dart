@@ -41,31 +41,52 @@ String guildSkillLabel(AppLocalizations l, String stat) => switch (stat) {
   _ => l.guildSkillMission,
 };
 
-/// 스킬 그림이 없을 때 아이콘 — 키는 스킬 id(= 그림 `skill_<id>`).
-IconData _skillIcon(String id) => switch (id) {
-  'attack' => Icons.local_fire_department_rounded,
-  'hp' => Icons.favorite_rounded,
-  'gold' => Icons.monetization_on_rounded,
-  'material' => Icons.inventory_2_rounded,
-  'xp' => Icons.auto_graph_rounded,
-  _ => Icons.flag_rounded,
-};
+/// 스킬 그림(`skill_<id>`)이 없을 때 — 뜻이 같은 강화·미션 그림.
+Widget _skillArt(String id) => gameIcon(
+  'mission',
+  size: 30,
+  fallback: Icons.flag_rounded,
+  assetPath: switch (id) {
+    'attack' => 'assets/images/upgrades/attack.webp',
+    'hp' => 'assets/images/upgrades/maxHp.webp',
+    'gold' => 'assets/images/upgrades/reward.webp',
+    'material' => 'assets/images/upgrades/materialFind.webp',
+    'xp' => 'assets/images/upgrades/xp.webp',
+    _ => null,
+  },
+);
+
+Grade _gradeOf(GuildShopItem it) =>
+    Grade.values.firstWhere((g) => g.key == it.grade, orElse: () => Grade.rare);
+
+Widget _shopArt(GuildShopItem it) {
+  const size = 32.0;
+  Widget mat(MaterialKind k) => materialImage(
+    k,
+    size: size,
+    fallback: const Icon(Icons.inventory_2_rounded, color: _honey),
+  );
+  return switch (it.kind) {
+    'materials' => mat(MaterialKind.chitin),
+    'fossil' => mat(MaterialKind.fossil),
+    'fairyDust' => fairyDustImage(size: size),
+    'fairyEgg' => fairyEggImage(
+      FairyGrade.values.firstWhere(
+        (g) => g.key == it.grade,
+        orElse: () => FairyGrade.values.first,
+      ),
+      size: size,
+    ),
+    _ => skillShardImage(_gradeOf(it), size: size, wild: true),
+  };
+}
 
 String _shopLabel(AppLocalizations l, GuildShopItem it) => switch (it.kind) {
   'materials' => l.guildShopMaterials(it.hours.toStringAsFixed(0)),
   'fossil' => l.guildShopFossil(it.amount),
   'fairyDust' => l.guildShopFairyDust(it.amount),
   'fairyEgg' => l.guildShopFairyEgg(it.amount),
-  _ => l.guildShopSkillShard(
-    gradeLabel(
-      l,
-      Grade.values.firstWhere(
-        (g) => g.key == it.grade,
-        orElse: () => Grade.rare,
-      ),
-    ),
-    it.amount,
-  ),
+  _ => l.guildShopSkillShard(gradeLabel(l, _gradeOf(it)), it.amount),
 };
 
 /// 길드 화면 머리의 레벨·경험치·코인 줄 + 출석·스킬·상점 버튼.
@@ -549,11 +570,7 @@ class GuildSkillScreen extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          guildArt(
-            'skill_${d.id}',
-            size: 34,
-            fallback: Icon(_skillIcon(d.id), color: _honey, size: 24),
-          ),
+          guildArt('skill_${d.id}', size: 34, fallback: _skillArt(d.id)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -660,6 +677,8 @@ class _GuildShopScreenState extends ConsumerState<GuildShopScreen> {
                     ),
                     child: Row(
                       children: [
+                        _shopArt(e.item),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

@@ -6,7 +6,6 @@ import '../../domain/guild_service.dart';
 import '../../domain/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/format.dart';
-import '../../ui/labels.dart';
 import '../../ui/toast.dart';
 import '../../ui/colors.dart';
 import 'guild_art.dart';
@@ -174,7 +173,7 @@ class _GuildBossTabState extends ConsumerState<GuildBossTab> {
           [
             '${formatCompact(v.hpLeft)} / ${formatCompact(v.hpMax)}',
             if (v.endsAt != null)
-              l.guildMissionReset(remainLabel(l, v.endsAt!.difference(now))),
+              l.guildMissionReset(guildTimeLeft(l, v.endsAt!.difference(now))),
           ].join(' · '),
           style: const TextStyle(color: _dim, fontSize: 11.5),
         ),

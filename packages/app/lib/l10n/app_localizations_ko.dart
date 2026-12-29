@@ -6299,7 +6299,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guildSkillResetBody => '길드 스킬을 모두 초기화하고 포인트를 돌려받을까요?';
 
   @override
-  String get guildShopNote => '코인은 미션·도움·출석·길드 보스에서 모여요.';
+  String get guildShopNote => '코인은 미션·도움·출석·길드 보스·선물에서 모여요.';
 
   @override
   String guildShopMaterials(String h) {

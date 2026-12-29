@@ -2705,8 +2705,14 @@ void main() {
       }, token: makeToken());
       expect(res.statusCode, 200);
       final body = jsonDecode(await res.readAsString()) as Map;
-      expect(body['jellySpent'], 500);
       expect((body['guild'] as Map)['name'], '장수풍뎅이단');
+      // 앱은 응답의 세이브를 그대로 채택한다(젤리만 빼면 저장 횟수가 어긋난다).
+      expect(
+        SaveGame.fromJson(
+          migrateToCurrent((body['save'] as Map).cast()),
+        ).materialCount(MaterialKind.jelly),
+        50,
+      );
       final saved = SaveGame.fromJson(
         migrateToCurrent((fake.lastSaved!['data'] as Map).cast()),
       );

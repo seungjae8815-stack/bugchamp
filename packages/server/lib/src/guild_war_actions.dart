@@ -11,7 +11,11 @@ import 'guild_actions.dart' show GuildResult, guildUndo;
 import 'guild_store.dart';
 import 'guild_war_store.dart';
 
-const _kDay = 'gwD', _kProven = 'gwP', _kClaimed = 'gwC', _kCredited = 'gwS';
+const _kDay = 'gwD',
+    _kProven = 'gwP',
+    _kClaimed = 'gwC',
+    _kCredited = 'gwS',
+    _kBroke = 'gwB';
 
 /// 하루 한도 없음 — DB 함수(`guild_war_add_v2`)의 한도 칸에 넘기는 값.
 const _kNoCap = 1 << 30;
@@ -24,16 +28,21 @@ class GuildWarCredit {
     required this.day,
     required this.guildId,
     required this.add,
+    required this.total,
   });
   final SaveGame save;
   final String week;
   final int day;
   final String? guildId;
   final int add;
+
+  /// 그날 인정한 앱 몫 누적([add] 포함) — DB 는 이 값까지만 채운다.
+  final int total;
 }
 
-/// 저장본 [before] 과 이번 업로드 [after] 를 견줘 확인되는 점수 — 쓴 젤리·화석, 오른 등급·돌파.
-int guildWarProven(
+/// 저장본 [before] 과 이번 업로드 [after] 를 견줘 확인되는 점수 — `sure` 쓴 젤리·화석과 오른 등급 · `broke` 오른 돌파.
+/// 돌파 단계는 기기가 정하는 값이라 내렸다 올리면 끝없이 는다 — 부르는 쪽이 하루 합을 [GuildWarGuard.breakthroughMax] 로 묶는다.
+({int sure, int broke}) guildWarProven(
   GuildWarConfig c,
   String theme,
   SaveGame before,
@@ -43,10 +52,14 @@ int guildWarProven(
   int spent(MaterialKind k) =>
       math.max(0, before.materialCount(k) - after.materialCount(k));
   if (theme == 'forge') {
-    return (spent(MaterialKind.fossil) * c.forgePoints(9)).ceil();
+    return (
+      sure: (spent(MaterialKind.fossil) * c.forgePoints(9)).ceil(),
+      broke: 0,
+    );
   }
-  if (theme != 'breed' && theme != 'train') return 0;
+  if (theme != 'breed' && theme != 'train') return (sure: 0, broke: 0);
   var out = spent(MaterialKind.jelly);
+  var broke = 0;
   final old = {for (final b in before.bugs) b.id: b};
   for (final b in after.bugs) {
     final p = old[b.id];
@@ -56,13 +69,13 @@ int guildWarProven(
     } else if (pet != null) {
       for (var tier = p.breakthroughTier; tier < b.breakthroughTier; tier++) {
         if (tier >= pet.maxTier) break;
-        out += pet.breakthroughJelly(
+        broke += pet.breakthroughJelly(
           Duration(seconds: pet.breakthroughDuration(tier)),
         );
       }
     }
   }
-  return out;
+  return (sure: out, broke: broke);
 }
 
 /// 그날 [elapsed] 만큼 지났을 때 인정하는 최대 점수([GuildWarGuard]).
@@ -156,8 +169,9 @@ class GuildWarActions {
     final theme = c.dayDef(day)?.theme;
     if (theme == null || !GuildWarConfig.appCounted(theme)) return null;
     int read(String k) => same ? int.tryParse(o[k] ?? '') ?? 0 : 0;
-    final proven =
-        read(_kProven) + guildWarProven(c, theme, before, after, pet);
+    final seen = guildWarProven(c, theme, before, after, pet);
+    final sure = read(_kProven) + seen.sure;
+    final broke = math.min(read(_kBroke) + seen.broke, c.guard.breakthroughMax);
     final claimed = math.max(
       read(_kClaimed),
       sent ? c.dayScore(day, counts) : 0,
@@ -168,7 +182,7 @@ class GuildWarActions {
       theme,
       after,
       elapsed: t.difference(guildWeekStart(t).add(Duration(days: day - 1))),
-      proven: proven,
+      proven: sure + broke,
     );
     var add = math.max(0, math.min(claimed, allowed) - credited);
     String? guildId;
@@ -184,7 +198,8 @@ class GuildWarActions {
         offers: {
           ...o,
           _kDay: today,
-          _kProven: '$proven',
+          _kProven: '$sure',
+          _kBroke: '$broke',
           _kClaimed: '$claimed',
           _kCredited: '${credited + add}',
         },
@@ -193,13 +208,14 @@ class GuildWarActions {
       day: day,
       guildId: guildId,
       add: add,
+      total: credited + add,
     );
   }
 
   Future<void> addTally(String userId, GuildWarCredit r) async {
     final g = r.guildId;
     if (g == null || r.add <= 0) return;
-    await store.addScore(r.week, g, userId, r.day, r.add, _kNoCap);
+    await store.setAppTotal(r.week, g, userId, r.day, r.total);
   }
 
   /// 서버가 확정한 행동(결투 승리·보스 공격·길드 미션 성공과 도움) — 그날 주제일 때만.

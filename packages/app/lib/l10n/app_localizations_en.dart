@@ -6425,7 +6425,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildShopNote =>
-      'Earn coins from missions, helping, check-ins and the guild boss.';
+      'Earn coins from missions, helping, check-ins, the guild boss and gifts.';
 
   @override
   String guildShopMaterials(String h) {

@@ -321,8 +321,6 @@ class _GuildGiftCardState extends ConsumerState<GuildGiftCard> {
                       style: TextButton.styleFrom(
                         foregroundColor: kHoney,
                         visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        alignment: Alignment.centerLeft,
                       ),
                       child: Text(
                         g.name == null

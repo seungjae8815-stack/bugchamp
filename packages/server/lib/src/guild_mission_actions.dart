@@ -21,6 +21,9 @@ class GuildMissionClaim {
   final int missions;
 }
 
+/// 앱이 보낸 전투력 — 합이 무한대가 되면 응답(JSON)을 만들지 못해 길드원 모두의 미션 화면이 멈춘다.
+double _power(double v, double min) => v.isNaN ? min : v.clamp(min, 1e30);
+
 /// 길드 미션(docs/design_guild.md §2) — 게시판·출발·도와주기·판정·보상 받기.
 ///
 /// 판정은 **끝난 뒤 첫 조회 때**(cron 없음 — 대회·시즌과 같은 구조). 누가 조회하든 한 번만 판정되게
@@ -173,7 +176,7 @@ class GuildMissionActions {
     if (my.any((m) => m.owner == userId && !m.settled)) {
       return _err('mission_running');
     }
-    final pw = power.isFinite && power >= 1 ? power : 1.0;
+    final pw = _power(power, 1);
     final s = board[slot];
     final need = pw * s.mult;
     // 혼자로 이미 충분 = 바로 성공(배율 ≤ 1) — 앱 예상 보상과 같은 판정.
@@ -240,7 +243,7 @@ class GuildMissionActions {
       userId: userId,
       nickname: nickname,
       // 한 사람 몫에 상한이 없다(2026-10-01 사장님 확정 — 센 길드원 한 명이 깨 줄 수 있다).
-      power: power.isFinite && power > 0 ? power : 0,
+      power: _power(power, 0),
       stage: stage < 1 ? 1 : stage,
       dayKey: day,
       rewarded: false, // DB 가 정한다(하루 도움 보상 횟수를 유저 잠금 아래 센다)
