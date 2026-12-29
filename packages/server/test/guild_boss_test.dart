@@ -55,6 +55,13 @@ void main() {
     }
   });
 
+  test('순위표에 길드장이 고른 문장이 붙는다', () async {
+    await guilds.updateGuild(gid, {'emblem': 7});
+    await a.attack('a');
+    final (_, v) = await a.view('a');
+    expect((v['top'] as List).single['emblem'], 7);
+  });
+
   test('체력 = 방어팀 있는 길드원 전투력 합 × hitsPerMember', () async {
     final (_, v) = await a.view('a');
     expect(v['hpMax'], 200 * 2);

@@ -6428,13 +6428,28 @@ class AppLocalizationsJa extends AppLocalizations {
       'ペアリングの受け取り・孵化の受け取り・合成でポイントを獲得。時間のかかる作業ほどポイントが大きく、ゼリーで即完了しても同じように数えます。';
 
   @override
-  String get guildWarForgeHint => '鍛冶をするほどポイント — 貯めた化石が力になります。高い等級ほど少し多くもらえます。';
+  String guildWarForgeHint(int n) {
+    return '装備を鍛冶するとポイント（草の葉の装備$n個で1ポイント）。高い等級ほど少し多くもらえます。貯めた化石が力になります。';
+  }
 
   @override
   String get guildWarHuntHint => '精鋭と狩場のボスを倒すとポイント。';
 
   @override
-  String get guildWarDuelHint => '決闘に勝つとポイント（サーバーが確定した勝利のみ）。';
+  String get guildWarDuelHint => '決闘に勝つとポイント。練習決闘は対象外です。';
+
+  @override
+  String guildWarDayLeft(String time) {
+    return '今日の締め切りまで $time';
+  }
+
+  @override
+  String guildWarMissionToo(int win, int help) {
+    return 'ギルドミッションも毎日ポイント：成功 $win・手伝い $help';
+  }
+
+  @override
+  String get guildPermWar => '作戦カード・出場順・今日の作戦';
 
   @override
   String get guildWarTrainHint =>
@@ -7252,10 +7267,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildErrEmblemInvalid => '選べない紋章です';
 
   @override
-  String get guildLeaveCoinsNote => '脱退すると、所持しているギルドコインと貢献度は失われ、元に戻せません。';
+  String get guildLeaveCoinsNote =>
+      'ギルドコインは保管され、次のギルドに入ると戻ってきます。貢献度と出席表は最初からになります。';
 
   @override
-  String get guildKickCoinsNote => '追放したメンバーのギルドコインと貢献度は失われ、元に戻せません。';
+  String get guildKickCoinsNote => '追放したメンバーの貢献度は失われ、元に戻せません。ギルドコインは本人に残ります。';
 
   @override
   String get guildReport => 'ギルドを通報';

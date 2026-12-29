@@ -630,11 +630,12 @@ class GuildBuffCache {
 /// 기본은 닫힘. 테스트 빌드는 `--dart-define=GUILD_OPEN=true`, 출시 때는 `true` 로 바꾼다.
 const bool kGuildOpen = bool.fromEnvironment('GUILD_OPEN');
 
-/// 홈 길드 아이콘의 빨간 점 — 신청을 받을 수 있는 사람인데 가입 신청이 쌓여 있을 때.
-final guildHasRequestsProvider = Provider<bool>((ref) {
+/// 하단 길드 아이콘의 빨간 점 — 오늘 출석 전이거나, 신청을 받을 수 있는 사람인데 가입 신청이 쌓여 있을 때.
+final guildDotProvider = Provider<bool>((ref) {
   if (!kGuildOpen) return false;
   final v = ref.watch(guildProvider).value;
-  return v != null && v.canAnswerRequests && v.requests.isNotEmpty;
+  return v?.guild != null &&
+      (!v!.donatedToday || (v.canAnswerRequests && v.requests.isNotEmpty));
 });
 
 // ── 길드 미션(2단계) ─────────────────────────────────────────────────
@@ -879,6 +880,8 @@ class GuildMissionController extends AsyncNotifier<GuildMissionsView> {
     final g = (r.data!['granted'] as Map?)?.cast<String, dynamic>() ?? const {};
     int n(String k) => (g[k] as num?)?.toInt() ?? 0;
     await refresh();
+    // 머리 줄의 코인을 다시 받는다.
+    unawaited(ref.read(guildProvider.notifier).refresh());
     return (
       error: null,
       reward: GuildMissionReward(

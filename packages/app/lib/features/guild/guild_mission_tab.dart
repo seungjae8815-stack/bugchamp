@@ -175,6 +175,7 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
   Timer? _tick;
   int _sinceFetch = 0;
   bool _busy = false;
+  final _scroll = ScrollController();
 
   GuildMissionConfig get _cfg =>
       ref.read(gameDataProvider).value?.guildConfig.mission ??
@@ -196,6 +197,7 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
   @override
   void dispose() {
     _pause();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -346,7 +348,16 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
         .start(slot.slot, wait);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (err != null) showCenterToast(context, guildMissionErrorText(l, err));
+    if (err != null) {
+      showCenterToast(context, guildMissionErrorText(l, err));
+    } else if (_scroll.hasClients) {
+      // 내 미션·받을 보상은 맨 위에 생긴다 — 아래 게시판에 머물면 아무 일도 없어 보인다.
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
   }
 
   Future<void> _claim() async {
@@ -423,6 +434,7 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
     final now = _now(v);
     final reset = v.nextDayAt;
     return ListView(
+      controller: _scroll,
       padding: EdgeInsets.fromLTRB(
         12,
         6,
@@ -478,7 +490,10 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
         if (v.active.isEmpty)
           _empty(l.guildMissionNoActive)
         else
-          for (final m in v.active) _activeCard(l, m, now),
+          // 내 미션을 맨 위로 — 도움을 받고 있는지 바로 보이게.
+          for (final mine in [true, false])
+            for (final m in v.active)
+              if (m.mine == mine) _activeCard(l, m, now),
         _header(l.guildMissionBoard),
         for (final s in v.board) _slotCard(l, v, s),
         if (v.recent.isNotEmpty) ...[

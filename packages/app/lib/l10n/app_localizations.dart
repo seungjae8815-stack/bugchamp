@@ -10945,8 +10945,8 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarForgeHint.
   ///
   /// In en, this message translates to:
-  /// **'Forge gear — saved-up fossils pay off. Higher grades score a little more.'**
-  String get guildWarForgeHint;
+  /// **'Forge gear ({n} Grass items = 1 point). Higher grades score a little more. Saved-up fossils pay off.'**
+  String guildWarForgeHint(int n);
 
   /// No description provided for @guildWarHuntHint.
   ///
@@ -10957,8 +10957,26 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarDuelHint.
   ///
   /// In en, this message translates to:
-  /// **'Win duels (confirmed by the server).'**
+  /// **'Win duels. Practice duels don\'t count.'**
   String get guildWarDuelHint;
+
+  /// No description provided for @guildWarDayLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'today\'s scoring ends in {time}'**
+  String guildWarDayLeft(String time);
+
+  /// No description provided for @guildWarMissionToo.
+  ///
+  /// In en, this message translates to:
+  /// **'Guild missions score every day too: success {win}, help {help}'**
+  String guildWarMissionToo(int win, int help);
+
+  /// No description provided for @guildPermWar.
+  ///
+  /// In en, this message translates to:
+  /// **'War cards, lineup, today\'s plan'**
+  String get guildPermWar;
 
   /// No description provided for @guildWarTrainHint.
   ///
@@ -12236,13 +12254,13 @@ abstract class AppLocalizations {
   /// No description provided for @guildLeaveCoinsNote.
   ///
   /// In en, this message translates to:
-  /// **'If you leave, your guild coins and contribution will be lost for good.'**
+  /// **'Your guild coins are kept and returned when you join another guild. Contribution and the attendance card start over.'**
   String get guildLeaveCoinsNote;
 
   /// No description provided for @guildKickCoinsNote.
   ///
   /// In en, this message translates to:
-  /// **'The member\'s guild coins and contribution will be lost for good.'**
+  /// **'The member\'s contribution will be lost for good. They keep their guild coins.'**
   String get guildKickCoinsNote;
 
   /// No description provided for @guildReport.

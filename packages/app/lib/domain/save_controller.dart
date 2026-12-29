@@ -2903,13 +2903,17 @@ class SaveController extends AsyncNotifier<SaveGame> {
       research: data.researchFxOf(s),
     );
     if (r.save == null) return r.error;
-    final startedJob = r.save!.trainPointJob != null && s.trainPointJob == null;
+    // 앞 훈련이 끝났는데 아직 정리 전이면 s 에 옛 작업이 남아 있다 — 있고 없고가 아니라 바뀌었는지로 본다.
+    final job = r.save!.trainPointJob;
+    final startedJob = job != null && !identical(job, s.trainPointJob);
+    final paid = r.save!.trainPoints[bugId]?.paid ?? 0;
     await _commit(r.save!);
-    if (startedJob) {
+    // 길드전 5일차 — 몇 개를 한 번에 찍든 한 개씩 찍은 것과 같은 점수.
+    for (var k = 1; startedJob && k <= count; k++) {
       GuildWarTally.addValue(
         'trainStep',
         _battleCfg.training.instantJelly(
-          r.save!.trainPointJob!.until.difference(now),
+          _battleCfg.training.pointTime(paid + k),
         ),
         now,
       );
@@ -4710,26 +4714,14 @@ class SaveController extends AsyncNotifier<SaveGame> {
   /// 필터([SaveGame.autoForgeOptions])를 걸어 두면 **그 능력치가 하나도 없는
   /// 건 쌓지 않고 버린다**(`kept == false`). 10칸이 금방 차 버리면 자동이
   /// 멈춰서, 원하는 것만 골라 받는 게 필터의 목적이다.
-  /// 제련 한 번 — 길드전 2일차(결과 등급 단계만큼 지수 점수).
   Future<({EquipItem? item, bool kept})> forgeOnce() async {
-    final r = await _forgeOnceImpl();
-    final item = r.item;
-    if (item != null) {
-      GuildWarTally.add(
-        'forge:${item.tier}',
-        ref.read(clockProvider).now().toUtc(),
-      );
-    }
-    return r;
-  }
-
-  Future<({EquipItem? item, bool kept})> _forgeOnceImpl() async {
     final r = await forgeMany(1);
     return (item: r.last, kept: r.kept > 0);
   }
 
   /// 망치질 **한 번**에 [times] 개를 뽑는다(§자동 제련 배수).
   ///
+  /// 뽑은 만큼(버려진 것도) 길드전 2일차 점수로 센다 — 화면은 이 함수만 부른다.
   /// 화석은 뽑은 만큼 든다 — 배수는 **시간을 줄여 줄 뿐 공짜가 아니다**.
   /// 필터에 걸려 버려진 것도 화석은 이미 탔다(그게 거르는 값이다).
   ///
@@ -4808,6 +4800,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
     // 첫 개에서 멈춰 배수가 통째로 죽는다.
     final stopOnHit = s.autoForgeStopOnHit && (want.isNotEmpty || minTier > 0);
     EquipItem? last;
+    final byTier = <int, int>{};
     var forged = 0, kept = 0;
     var full = false, dry = false, hit = false;
     // 필터에 걸려 버려진 장비의 판매 대금(재료 종류 -> 수량).
@@ -4838,6 +4831,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
       );
       have--;
       forged++;
+      byTier[item.tier] = (byTier[item.tier] ?? 0) + 1;
       last = item;
       // 두 축을 **모두** 넘어야 쌓인다. 등급이 먼저다 — 옵션이 맞아도 등급이
       // 낮으면 수치가 배율에 눌려 쓸모가 없다.
@@ -4886,6 +4880,10 @@ class SaveController extends AsyncNotifier<SaveGame> {
             : _bumpMissions(s.missionProgress, MissionType.forgeItems, forged),
       ),
     );
+    final now = ref.read(clockProvider).now().toUtc();
+    for (final e in byTier.entries) {
+      GuildWarTally.add('forge:${e.key}', now, e.value);
+    }
     return (
       last: last,
       forged: forged,

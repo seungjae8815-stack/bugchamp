@@ -10,6 +10,7 @@ import '../../domain/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/art.dart';
 import '../../ui/labels.dart';
+import '../../ui/format.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/toast.dart';
 import '../../ui/colors.dart';
@@ -37,9 +38,10 @@ String guildWarThemeHint(
   AppLocalizations l,
   String? theme, {
   bool gradeOn = false,
+  double forgeBase = 0.05,
 }) => switch (theme) {
   'breed' => gradeOn ? l.guildWarBreedHintGrade : l.guildWarBreedHint,
-  'forge' => l.guildWarForgeHint,
+  'forge' => l.guildWarForgeHint((1 / forgeBase).round()),
   'hunt' => l.guildWarHuntHint,
   'duel' => l.guildWarDuelHint,
   'train' => l.guildWarTrainHint,
@@ -215,7 +217,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                           ),
                     trailing: d == now
                         ? const Icon(Icons.check_rounded, color: _green)
-                        : null,
+                        : const Icon(Icons.chevron_right_rounded, color: _dim),
                     onTap: () => Navigator.of(ctx).pop(d),
                   ),
                 );
@@ -308,9 +310,24 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(color: Colors.white),
                               ),
-                              trailing: const Icon(
-                                Icons.drag_handle_rounded,
-                                color: _dim,
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    l.profileCombatPower(
+                                      formatCompact(m.power),
+                                    ),
+                                    style: const TextStyle(
+                                      color: _honey,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  const Icon(
+                                    Icons.drag_handle_rounded,
+                                    color: _dim,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -355,6 +372,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
       icon: Icons.edit_rounded,
       content: TextField(
         controller: input,
+        autofocus: true,
         maxLength: ref
             .read(gameDataProvider)
             .value
@@ -680,96 +698,26 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
           Text(
             [
               l.guildWarDayOf(v.day, guildWarThemeLabel(l, v.theme)),
-              if (v.endsAt != null)
+              // 1~6일차는 오늘 점수 마감(KST 09시 = UTC 자정), 7일차는 이번 주 끝.
+              if (v.day >= 1 && v.day < 7)
+                l.guildWarDayLeft(
+                  guildTimeLeft(
+                    l,
+                    DateTime.utc(
+                      now.year,
+                      now.month,
+                      now.day + 1,
+                    ).difference(now),
+                  ),
+                )
+              else if (v.endsAt != null)
                 l.guildMissionReset(
                   guildTimeLeft(l, v.endsAt!.difference(now)),
                 ),
             ].join(' · '),
             style: const TextStyle(color: _dim, fontSize: 12),
           ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: const Color(0x18000000),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                guildWarThemeIcon(v.theme, size: 40, color: _honey),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        guildWarThemeHint(
-                          l,
-                          v.theme,
-                          gradeOn:
-                              ref
-                                  .watch(gameDataProvider)
-                                  .value
-                                  ?.petConfig
-                                  ?.individualGrade
-                                  .enabled ??
-                              false,
-                        ),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12.5,
-                          height: 1.35,
-                        ),
-                      ),
-                      if (v.theme != null && v.theme != 'clash') ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          l.guildWarMyToday(v.myToday),
-                          style: const TextStyle(
-                            color: _honey,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        if (v.day >= 1 && v.day <= v.mineMembers.length)
-                          Text(
-                            l.guildWarMembersToday(
-                              v.mineMembers[v.day - 1],
-                              ((war?.memberBonus ?? 0) *
-                                      math.min(
-                                        v.mineMembers[v.day - 1],
-                                        war?.memberBonusMax ?? 0,
-                                      ) *
-                                      100)
-                                  .round(),
-                            ),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                            ),
-                          ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          for (var d = 1; d <= 7; d++) _dayRow(l, v, d),
-          if (v.mineCards.isNotEmpty) _plans(l, v),
-          if (v.needDays > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                l.guildWarNeedDays(v.needDays, v.myDays),
-                style: TextStyle(
-                  color: v.myDays >= v.needDays ? _green : _dim,
-                  fontSize: 12,
-                  height: 1.35,
-                ),
-              ),
-            ),
+          // 7일차 결과 — 아래로 내리지 않아도 이겼는지 보이게 맨 위에.
           if (result != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -828,6 +776,97 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                 ),
               ),
           ],
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0x18000000),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                guildWarThemeIcon(v.theme, size: 40, color: _honey),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        guildWarThemeHint(
+                          l,
+                          v.theme,
+                          forgeBase: war?.forgeBase ?? 0.05,
+                          gradeOn:
+                              ref
+                                  .watch(gameDataProvider)
+                                  .value
+                                  ?.petConfig
+                                  ?.individualGrade
+                                  .enabled ??
+                              false,
+                        ),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12.5,
+                          height: 1.35,
+                        ),
+                      ),
+                      if (v.theme != null && v.theme != 'clash') ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          l.guildWarMyToday(v.myToday),
+                          style: const TextStyle(
+                            color: _honey,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (v.day >= 1 && v.day <= v.mineMembers.length)
+                          Text(
+                            l.guildWarMembersToday(
+                              v.mineMembers[v.day - 1],
+                              ((war?.memberBonus ?? 0) *
+                                      math.min(
+                                        v.mineMembers[v.day - 1],
+                                        war?.memberBonusMax ?? 0,
+                                      ) *
+                                      100)
+                                  .round(),
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
+                        Text(
+                          l.guildWarMissionToo(
+                            war?.points['mission'] ?? 0,
+                            war?.points['missionHelp'] ?? 0,
+                          ),
+                          style: const TextStyle(color: _dim, fontSize: 12),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (var d = 1; d <= 7; d++) _dayRow(l, v, d),
+          if (v.mineCards.isNotEmpty) _plans(l, v),
+          if (v.needDays > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                l.guildWarNeedDays(v.needDays, v.myDays),
+                style: TextStyle(
+                  color: v.myDays >= v.needDays ? _green : _dim,
+                  fontSize: 12,
+                  height: 1.35,
+                ),
+              ),
+            ),
         ],
       ],
     );

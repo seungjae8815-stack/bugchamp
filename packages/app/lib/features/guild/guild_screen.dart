@@ -13,6 +13,7 @@ import '../../domain/save_controller.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/event_badge.dart';
 import '../../ui/format.dart';
+import '../../ui/red_dot.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/jelly_short.dart';
 import '../../ui/labels.dart';
@@ -796,7 +797,7 @@ class _NoGuildState extends ConsumerState<_NoGuild> {
             style: OutlinedButton.styleFrom(
               foregroundColor: requested ? _dim : _honey,
               side: BorderSide(
-                color: requested ? const Color(0x44FFFFFF) : _honey,
+                color: requested || !enabled ? const Color(0x44FFFFFF) : _honey,
               ),
               padding: const EdgeInsets.symmetric(horizontal: 12),
             ),
@@ -850,7 +851,7 @@ class _MyGuild extends ConsumerStatefulWidget {
 class _MyGuildState extends ConsumerState<_MyGuild> {
   int _tab = 0;
 
-  /// 한 번이라도 연 안쪽 탭 — 안 연 탭은 빌드하지 않는다(열지도 않은 미션·보스·길드전·채팅을 부르지 않게).
+  /// 한 번이라도 연 안쪽 탭 — 안 연 탭은 빌드하지 않는다(열지도 않은 미션·채팅을 부르지 않게).
   final _visited = <int>{0};
 
   /// 수락·거절 처리 중인 신청(연타 방지).
@@ -887,6 +888,17 @@ class _MyGuildState extends ConsumerState<_MyGuild> {
           'tab_requests',
           Icons.person_add_alt_1_rounded,
         ),
+    ];
+    // 안쪽 탭의 빨간 점 — 받을 보상·답할 신청만. 주간 보상(보스·길드전)은 다음 주가 지나면 사라져서
+    // 탭을 열기 전에도 한 번 조회하고, 미션은 연 뒤에만 본다(요금).
+    final dots = [
+      false,
+      _visited.contains(1) &&
+          (ref.watch(guildMissionProvider).value?.claimable ?? 0) > 0,
+      ref.watch(guildBossProvider).value?.canClaimLast ?? false,
+      ref.watch(guildWarProvider).value?.claimable != null,
+      false,
+      if (manage) v.requests.isNotEmpty,
     ];
     final tab = _tab.clamp(0, tabs.length - 1);
     _visited.add(tab);
@@ -954,51 +966,56 @@ class _MyGuildState extends ConsumerState<_MyGuild> {
                     padding: const EdgeInsets.symmetric(horizontal: 3),
                     child: GestureDetector(
                       onTap: () => setState(() => _tab = i),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 5),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: i == tab
-                              ? _honey.withValues(alpha: 0.22)
-                              : const Color(0x18FFFFFF),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: i == tab ? _honey : const Color(0x22FFFFFF),
+                      child: RedDotBadge(
+                        show: dots[i],
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: i == tab
+                                ? _honey.withValues(alpha: 0.22)
+                                : const Color(0x18FFFFFF),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: i == tab
+                                  ? _honey
+                                  : const Color(0x22FFFFFF),
+                            ),
                           ),
-                        ),
-                        // 6칸이라 360dp·영어·일본어에서 넘친다 — 한 줄로 두고 칸에 맞게 줄인다.
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Opacity(
-                                opacity: i == tab ? 1 : 0.6,
-                                child: guildArt(
-                                  tabs[i].$2,
-                                  size: 22,
-                                  fallback: Icon(
-                                    tabs[i].$3,
-                                    size: 18,
-                                    color: i == tab ? _honey : _dim,
+                          // 6칸이라 360dp·영어·일본어에서 넘친다 — 한 줄로 두고 칸에 맞게 줄인다.
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Opacity(
+                                  opacity: i == tab ? 1 : 0.6,
+                                  child: guildArt(
+                                    tabs[i].$2,
+                                    size: 22,
+                                    fallback: Icon(
+                                      tabs[i].$3,
+                                      size: 18,
+                                      color: i == tab ? _honey : _dim,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  tabs[i].$1,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  style: TextStyle(
-                                    color: i == tab ? _honey : _dim,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 12,
+                                const SizedBox(height: 2),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    tabs[i].$1,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: TextStyle(
+                                      color: i == tab ? _honey : _dim,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1336,7 +1353,12 @@ class _GuildMenu extends ConsumerWidget {
     final manage = view.myRole.canEditSettings;
     return PopupMenuButton<String>(
       icon: const Icon(Icons.more_vert_rounded),
-      color: const Color(0xF2141F0E),
+      // 화면과 색이 같으면 메뉴 경계가 안 보인다.
+      color: const Color(0xFF24351B),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: Color(0x55FFFFFF)),
+      ),
       onSelected: (k) => switch (k) {
         'notice' => _editNotice(context, ref),
         'emblem' => _changeEmblem(context, ref),
@@ -1403,13 +1425,15 @@ class _GuildMenu extends ConsumerWidget {
               ],
             ),
           ),
-        PopupMenuItem(
-          value: 'report',
-          child: Text(
-            l.guildReport,
-            style: const TextStyle(color: Colors.white),
+        // 길드장이 자기 길드를 신고할 일은 없다.
+        if (view.myRole != GuildRole.leader)
+          PopupMenuItem(
+            value: 'report',
+            child: Text(
+              l.guildReport,
+              style: const TextStyle(color: Colors.white),
+            ),
           ),
-        ),
         PopupMenuItem(
           value: 'leave',
           child: Text(

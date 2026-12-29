@@ -193,6 +193,34 @@ void main() {
       expect((await g.join('c', other)).$1, 200);
     });
 
+    test('나가거나 추방돼도 길드 코인은 다음 길드에서 돌려받는다 · 기여도는 처음부터', () async {
+      final s = MemoryGuildStore();
+      Future<String> make(String n, String u) async {
+        final g = (await s.insertGuild(
+          name: n,
+          lang: 'ko',
+          leader: u,
+          maxMembers: 10,
+          joinMode: GuildJoinMode.open,
+        ))!;
+        await s.insertMember(g.id, u, GuildRole.leader);
+        return g.id;
+      }
+
+      final g1 = await make('하나', 'x');
+      final g2 = await make('둘', 'y');
+      await s.insertMember(g1, 'z', GuildRole.member);
+      await s.addCoins('z', 300);
+      await s.deleteMember('z');
+      await s.insertMember(g2, 'z', GuildRole.member);
+      expect((await s.membershipOf('z'))!.coins, 300);
+      expect((await s.membershipOf('z'))!.contribution, 0);
+      // 길드가 해산돼도 같다 · 두 번 돌려주지 않는다.
+      await s.deleteGuild(g2);
+      await s.insertMember(g1, 'z', GuildRole.member);
+      expect((await s.membershipOf('z'))!.coins, 300);
+    });
+
     test('추방당한 쪽은 재가입 제한이 없다', () async {
       final id = await create('a');
       final other = await create('b', name: '다른길드');
@@ -374,7 +402,8 @@ void main() {
       final (_, me) = await g3.me('a');
       expect(me['donatedToday'], true, reason: '화면도 출석함으로');
       expect((await g3.donate('a')).$2['error'], 'already_donated');
-      expect(store.memberRows['a']!.coins, 0);
+      // 앞 길드에서 받은 10 은 보관됐다 돌아오고, 같은 날 또 받지는 못한다.
+      expect(store.memberRows['a']!.coins, 10);
       t = t.add(const Duration(days: 1));
       expect((await g3.donate('a')).$1, 200);
     });

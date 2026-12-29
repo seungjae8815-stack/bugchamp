@@ -1,6 +1,6 @@
 import '../domain/play_prefs.dart';
 import '../domain/pass_expiry.dart';
-import '../domain/guild_service.dart' show kGuildOpen, guildHasRequestsProvider;
+import '../domain/guild_service.dart' show kGuildOpen, guildDotProvider;
 import 'guild/guild_screen.dart';
 import 'dart:async';
 import '../domain/marketing_service.dart';
@@ -608,8 +608,7 @@ class _AppShellState extends ConsumerState<AppShell>
               final d = ref.watch(redDotsProvider);
               return {
                 ...d.tabDots,
-                // 관리자인데 가입 신청이 쌓여 있으면 길드 아이콘에 빨간 점.
-                if (ref.watch(guildHasRequestsProvider)) kGuildTabIndex,
+                if (ref.watch(guildDotProvider)) kGuildTabIndex,
               }.difference(locked.keys.toSet());
             }(),
           ),

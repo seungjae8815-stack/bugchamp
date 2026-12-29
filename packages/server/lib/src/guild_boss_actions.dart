@@ -92,11 +92,21 @@ class GuildBossActions {
         'attacksLeft': math.max(0, c.attacksPerDay - myToday),
         'myDamage': h != null && h.guildId == g.id ? h.damage : 0,
         'rank': await store.rankOf(week, g.id),
-        'top': await store.top(week, b.tier, 10),
+        'top': await _withEmblems(await store.top(week, b.tier, 10)),
         'hasTeam': await teamPowerOf(userId) != null,
         'lastWeek': last,
       },
     );
+  }
+
+  /// 순위표에 길드장이 고른 문장을 붙인다(DB 순위 함수는 문장을 모른다).
+  Future<List<Map<String, dynamic>>> _withEmblems(
+    List<Map<String, dynamic>> top,
+  ) async {
+    final e = await guilds.emblemsOf([for (final r in top) '${r['guild_id']}']);
+    return [
+      for (final r in top) {...r, 'emblem': e['${r['guild_id']}']},
+    ];
   }
 
   Future<GuildResult> attack(String userId) async {

@@ -319,9 +319,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     }
     final t = r.data?['t'];
     if (t is! Map || t.isEmpty) return;
-    final atEnd =
-        !_scroll.hasClients ||
-        _scroll.position.maxScrollExtent - _scroll.offset < 80;
+    final atEnd = _atEnd;
     setState(() => t.forEach((k, v) => _translated['$k'] = '$v'));
     // 번역으로 글 길이가 달라져도 맨 아래를 보던 사람은 맨 아래에 둔다(위를 읽던 사람은 그대로).
     if (atEnd) _jumpToBottom();
@@ -457,10 +455,20 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     });
   }
 
+  bool get _atEnd =>
+      !_scroll.hasClients ||
+      _scroll.position.maxScrollExtent - _scroll.offset < 80;
+
   void _jumpToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
       _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      // 글 높이가 바뀌면 끝 위치가 어림값이라 한 프레임 뒤 한 번 더 맞춘다.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        }
+      });
     });
   }
 
@@ -752,9 +760,11 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                 key: const ValueKey('chatTranslateSwitch'),
                 value: on,
                 onChanged: (v) {
+                  final atEnd = _atEnd;
                   setState(() {
                     unawaited(PlayPrefs.instance.setChatTranslate(v));
                   });
+                  if (atEnd) _jumpToBottom();
                   unawaited(_translateNew());
                 },
               ),

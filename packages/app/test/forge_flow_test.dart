@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:app/data/game_data.dart';
 import 'package:app/data/save_repository.dart';
+import 'package:app/domain/guild_service.dart' show GuildWarTally;
 import 'package:app/domain/providers.dart';
 import 'package:app/domain/save_controller.dart';
 import 'package:core_models/core_models.dart';
@@ -61,6 +62,18 @@ void main() {
 
   SaveGame seed() =>
       SaveGame.initial(createdAt: t0).copyWith(lastSeen: t0, gold: 0);
+
+  test('길드전 2일차 — 여러 개를 한 번에 제련해도 뽑은 만큼 센다', () async {
+    GuildWarTally.reset();
+    addTearDown(GuildWarTally.reset);
+    final c = make(seed().copyWith(materials: {MaterialKind.fossil: 20}));
+    await c.read(saveControllerProvider.future);
+    final r = await c.read(saveControllerProvider.notifier).forgeMany(10);
+    final counts = GuildWarTally.payload(t0)!['counts'] as Map<String, int>;
+    expect(counts.keys, everyElement(startsWith('forge:')));
+    expect(counts.values.fold(0, (a, b) => a + b), r.forged);
+    expect(r.forged, 10);
+  });
 
   group('제련', () {
     test('화석 조각 1개를 태워 장비 하나가 나온다', () async {

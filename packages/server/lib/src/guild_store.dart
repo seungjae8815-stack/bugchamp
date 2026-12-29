@@ -262,6 +262,9 @@ enum GuildBuyResult { ok, limit, coins }
 abstract interface class GuildStore {
   Future<GuildMemberRow?> membershipOf(String userId);
   Future<GuildRow?> guild(String guildId);
+
+  /// 길드 id → 고른 문장(안 고른 길드는 없음).
+  Future<Map<String, int>> emblemsOf(List<String> guildIds);
   Future<List<GuildMemberRow>> members(String guildId);
 
   /// 추천·검색 목록 — 같은 언어 → 자리 있음 → 전투력이 가까운 순(SQL 이 정렬).
@@ -427,6 +430,18 @@ class SupabaseGuildStore implements GuildStore {
   Future<GuildMemberRow?> membershipOf(String userId) async {
     final rows = await _get('guild_members?user_id=${_eq(userId)}&limit=1');
     return rows.isEmpty ? null : GuildMemberRow.fromJson(rows.first);
+  }
+
+  @override
+  Future<Map<String, int>> emblemsOf(List<String> guildIds) async {
+    if (guildIds.isEmpty) return const {};
+    return {
+      for (final r in await _get(
+        'guilds?id=in.(${guildIds.map(Uri.encodeComponent).join(',')})'
+        '&select=id,emblem',
+      ))
+        '${r['id']}': ?(r['emblem'] as num?)?.toInt(),
+    };
   }
 
   @override
@@ -768,6 +783,11 @@ class MemoryGuildStore implements GuildStore {
       memberRows[userId];
 
   @override
+  Future<Map<String, int>> emblemsOf(List<String> guildIds) async => {
+    for (final id in guildIds) id: ?(await guild(id))?.emblem,
+  };
+
+  @override
   Future<GuildRow?> guild(String guildId) async {
     final g = guilds[guildId];
     return g == null ? null : _counted(g);
@@ -851,7 +871,9 @@ class MemoryGuildStore implements GuildStore {
   @override
   Future<void> deleteGuild(String guildId) async {
     guilds.remove(guildId);
-    memberRows.removeWhere((_, m) => m.guildId == guildId);
+    for (final m in memberRows.values.toList()) {
+      if (m.guildId == guildId) await deleteMember(m.userId);
+    }
     requests.removeWhere((r) => r.guildId == guildId);
   }
 
@@ -873,6 +895,7 @@ class MemoryGuildStore implements GuildStore {
       role: role,
       joinedAt: now,
       lastSeen: now,
+      coins: _wallets.remove(userId) ?? 0,
     );
     return GuildInsertResult.ok;
   }
@@ -884,7 +907,13 @@ class MemoryGuildStore implements GuildStore {
   }
 
   @override
-  Future<void> deleteMember(String userId) async => memberRows.remove(userId);
+  Future<void> deleteMember(String userId) async {
+    final coins = memberRows.remove(userId)?.coins ?? 0;
+    if (coins > 0) _wallets[userId] = (_wallets[userId] ?? 0) + coins;
+  }
+
+  /// 길드가 없는 동안 보관하는 코인 — DB 트리거(`docs/_sql_20261229_guild_coin_wallet.sql`)와 같은 규칙.
+  final Map<String, int> _wallets = {};
 
   @override
   Future<void> touch(String userId, DateTime now) async {

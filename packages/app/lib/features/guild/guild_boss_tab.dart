@@ -8,6 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../ui/format.dart';
 import '../../ui/toast.dart';
 import '../../ui/colors.dart';
+import '../battle/world_boss_screen.dart' show LivingBoss;
 import 'guild_art.dart';
 import 'guild_screen.dart' show guildDisplayName;
 
@@ -36,6 +37,9 @@ class GuildBossTab extends ConsumerStatefulWidget {
 class _GuildBossTabState extends ConsumerState<GuildBossTab> {
   bool _busy = false;
 
+  /// 이번에 때린 횟수 — 바뀌면 보스가 번쩍인다.
+  int _hits = 0;
+
   /// 방금 공격 결과(피해·코인·처치) — 코인 앞에 코인 그림을 붙이려고 나눠 둔다.
   ({double damage, int coins, bool killed})? _last;
 
@@ -55,6 +59,7 @@ class _GuildBossTabState extends ConsumerState<GuildBossTab> {
     setState(() {
       _busy = false;
       if (r.error == null) {
+        _hits++;
         _last = (damage: r.damage, coins: r.coins, killed: r.killed);
       }
     });
@@ -147,13 +152,21 @@ class _GuildBossTabState extends ConsumerState<GuildBossTab> {
           height: 180,
           child: Opacity(
             opacity: 1 - v.progress * 0.35,
-            child: guildArt(
-              'boss',
-              fit: BoxFit.contain,
-              fallback: const Icon(
-                Icons.pest_control_rounded,
-                color: _red,
-                size: 96,
+            // 다른 탭을 볼 때는 숨쉬기를 멈춘다(배터리).
+            child: TickerMode(
+              enabled: widget.visible,
+              child: LivingBoss(
+                hits: _hits,
+                floats: true,
+                child: guildArt(
+                  'boss',
+                  fit: BoxFit.contain,
+                  fallback: const Icon(
+                    Icons.pest_control_rounded,
+                    color: _red,
+                    size: 96,
+                  ),
+                ),
               ),
             ),
           ),

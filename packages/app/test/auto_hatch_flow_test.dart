@@ -133,4 +133,44 @@ void main() {
     expect(await run(const Duration(days: 1)), isNull);
     GuildWarTally.reset();
   });
+
+  test('길드전 5일차 — 훈련 포인트는 몇 개를 한 번에 찍든 한 개씩과 같은 점수', () async {
+    Future<Map<String, dynamic>> run(List<int> counts) async {
+      GuildWarTally.reset();
+      final clock = _Clock(_t0);
+      final c = ProviderContainer(
+        overrides: [
+          gameDataProvider.overrideWith((ref) => _data()),
+          saveRepositoryProvider.overrideWithValue(
+            _Repo(
+              SaveGame.initial(createdAt: _t0).copyWith(
+                lastSeen: _t0,
+                bugs: [egg('a').copyWith(stage: LifeStage.adult, potential: 5)],
+                materials: {for (final k in kTrainingMaterials) k: 1 << 30},
+              ),
+            ),
+          ),
+          clockProvider.overrideWithValue(clock),
+        ],
+      );
+      addTearDown(c.dispose);
+      await c.read(gameDataProvider.future);
+      await c.read(saveControllerProvider.future);
+      final ctrl = c.read(saveControllerProvider.notifier);
+      for (final n in counts) {
+        expect(
+          await ctrl.allocTrainPointNow('a', TrainSlot.attack, count: n),
+          isNull,
+        );
+        // 끝난 훈련을 정리하지 않은 채 다음을 찍는다 — 그래도 세야 한다.
+        clock.t = clock.t.add(const Duration(hours: 4));
+      }
+      return GuildWarTally.payload(_t0)!;
+    }
+
+    final once = await run([4]);
+    expect(once['counts'], {'trainStep:5': 4});
+    expect(await run([1, 1, 1, 1]), once);
+    GuildWarTally.reset();
+  });
 }

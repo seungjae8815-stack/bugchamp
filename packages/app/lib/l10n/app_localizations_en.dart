@@ -6566,14 +6566,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Finish breeding, collect hatched eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.';
 
   @override
-  String get guildWarForgeHint =>
-      'Forge gear — saved-up fossils pay off. Higher grades score a little more.';
+  String guildWarForgeHint(int n) {
+    return 'Forge gear ($n Grass items = 1 point). Higher grades score a little more. Saved-up fossils pay off.';
+  }
 
   @override
   String get guildWarHuntHint => 'Defeat elites and zone bosses.';
 
   @override
-  String get guildWarDuelHint => 'Win duels (confirmed by the server).';
+  String get guildWarDuelHint => 'Win duels. Practice duels don\'t count.';
+
+  @override
+  String guildWarDayLeft(String time) {
+    return 'today\'s scoring ends in $time';
+  }
+
+  @override
+  String guildWarMissionToo(int win, int help) {
+    return 'Guild missions score every day too: success $win, help $help';
+  }
+
+  @override
+  String get guildPermWar => 'War cards, lineup, today\'s plan';
 
   @override
   String get guildWarTrainHint =>
@@ -7412,11 +7426,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildLeaveCoinsNote =>
-      'If you leave, your guild coins and contribution will be lost for good.';
+      'Your guild coins are kept and returned when you join another guild. Contribution and the attendance card start over.';
 
   @override
   String get guildKickCoinsNote =>
-      'The member\'s guild coins and contribution will be lost for good.';
+      'The member\'s contribution will be lost for good. They keep their guild coins.';
 
   @override
   String get guildReport => 'Report guild';

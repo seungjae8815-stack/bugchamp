@@ -223,6 +223,7 @@ Future<void> showGuildPermsHelp(
               row(l.guildPermKick, by((r) => r.canKick)),
               row(l.guildPermSettings, by((r) => r.canEditSettings)),
               row(l.guildPermSkills, by((r) => r.canEditSkills)),
+              row(l.guildPermWar, by((r) => r.canPlanWar)),
               row(l.guildPermRoles, by((r) => r.canAssignRoles)),
             ],
           ),

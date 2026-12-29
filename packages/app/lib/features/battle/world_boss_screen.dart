@@ -280,7 +280,7 @@ class _WorldBossScreenState extends ConsumerState<WorldBossScreen> {
                     ),
                 ],
               ),
-              child: _LivingBoss(
+              child: LivingBoss(
                 hits: _hits,
                 floats: boss.id == 'storm',
                 child: worldBossImage(boss.id, size: 190),
@@ -809,8 +809,9 @@ Widget worldBossIcon({double size = 30}) => gameIcon(
 );
 
 /// 숨 쉬는 보스 — 그림 한 장을 발 기준으로 살짝 늘였다 줄인다(나방은 떠 있는다). 맞으면 하얗게 번쩍인다.
-class _LivingBoss extends StatefulWidget {
-  const _LivingBoss({
+class LivingBoss extends StatefulWidget {
+  const LivingBoss({
+    super.key,
     required this.hits,
     required this.floats,
     required this.child,
@@ -821,10 +822,10 @@ class _LivingBoss extends StatefulWidget {
   final Widget child;
 
   @override
-  State<_LivingBoss> createState() => _LivingBossState();
+  State<LivingBoss> createState() => _LivingBossState();
 }
 
-class _LivingBossState extends State<_LivingBoss>
+class _LivingBossState extends State<LivingBoss>
     with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,

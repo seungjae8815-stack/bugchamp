@@ -5063,9 +5063,36 @@
   "guildWarBoss": "Guild boss",
   "guildWarClash": "Power clash",
   "guildWarBreedHint": "Finish breeding, collect hatched eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.",
-  "guildWarForgeHint": "Forge gear — saved-up fossils pay off. Higher grades score a little more.",
+  "guildWarForgeHint": "Forge gear ({n} Grass items = 1 point). Higher grades score a little more. Saved-up fossils pay off.",
+  "@guildWarForgeHint": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "guildWarHuntHint": "Defeat elites and zone bosses.",
-  "guildWarDuelHint": "Win duels (confirmed by the server).",
+  "guildWarDuelHint": "Win duels. Practice duels don't count.",
+  "guildWarDayLeft": "today's scoring ends in {time}",
+  "@guildWarDayLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "guildWarMissionToo": "Guild missions score every day too: success {win}, help {help}",
+  "@guildWarMissionToo": {
+    "placeholders": {
+      "win": {
+        "type": "int"
+      },
+      "help": {
+        "type": "int"
+      }
+    }
+  },
+  "guildPermWar": "War cards, lineup, today's plan",
   "guildWarTrainHint": "Spend training points, finish skill training and break through. Longer tasks score more.",
   "guildWarBossHint": "Attack the guild boss.",
   "guildWarClashHint": "Nothing to do today! Duel defense teams from both guilds fight 1:1 automatically. Results come in when you open this tab.",
@@ -6039,8 +6066,8 @@
   "guildEmblemChange": "Change emblem",
   "guildEmblemChanged": "Guild emblem changed",
   "guildErrEmblemInvalid": "That emblem can't be chosen",
-  "guildLeaveCoinsNote": "If you leave, your guild coins and contribution will be lost for good.",
-  "guildKickCoinsNote": "The member's guild coins and contribution will be lost for good.",
+  "guildLeaveCoinsNote": "Your guild coins are kept and returned when you join another guild. Contribution and the attendance card start over.",
+  "guildKickCoinsNote": "The member's contribution will be lost for good. They keep their guild coins.",
   "guildReport": "Report guild",
   "guildReportBody": "If this guild's name or description is inappropriate, let our team know. We'll review it and take action.",
   "guildReported": "Reported. Our team will take a look",

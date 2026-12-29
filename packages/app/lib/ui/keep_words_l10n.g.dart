@@ -2611,13 +2611,23 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get guildWarBreedHint => keepWords(super.guildWarBreedHint);
 
   @override
-  String get guildWarForgeHint => keepWords(super.guildWarForgeHint);
+  String guildWarForgeHint(int n) => keepWords(super.guildWarForgeHint(n));
 
   @override
   String get guildWarHuntHint => keepWords(super.guildWarHuntHint);
 
   @override
   String get guildWarDuelHint => keepWords(super.guildWarDuelHint);
+
+  @override
+  String guildWarDayLeft(String time) => keepWords(super.guildWarDayLeft(time));
+
+  @override
+  String guildWarMissionToo(int win, int help) =>
+      keepWords(super.guildWarMissionToo(win, help));
+
+  @override
+  String get guildPermWar => keepWords(super.guildPermWar);
 
   @override
   String get guildWarTrainHint => keepWords(super.guildWarTrainHint);

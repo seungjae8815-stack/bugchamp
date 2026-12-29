@@ -12,6 +12,7 @@ import 'package:app/features/guild/guild_screen.dart';
 import 'package:app/features/guild/guild_war_tab.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/domain/save_controller.dart';
+import 'package:app/ui/red_dot.dart';
 import 'package:core_models/core_models.dart';
 import 'package:core_save/core_save.dart';
 import 'package:flutter/material.dart' hide Element;
@@ -648,6 +649,10 @@ Future<ProviderContainer> _pump(
   tester.view.physicalSize = const Size(360, 780);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  // 길드 보스는 계속 숨 쉰다 — 멈춰 두지 않으면 pumpAndSettle 이 끝나지 않는다.
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   final container = ProviderContainer(
     overrides: [
       gameServerProvider.overrideWithValue(server),
@@ -1118,6 +1123,13 @@ void main() {
     final server = _GuildServer()..joined.add('g1');
     final c = await _pump(tester, server, _seed(0));
     expect(server.missionCalls, 0, reason: '안 연 안쪽 탭은 빌드하지 않는다');
+    bool dot(String tab) => tester
+        .widget<RedDotBadge>(
+          find.ancestor(of: find.text(tab), matching: find.byType(RedDotBadge)),
+        )
+        .show;
+    expect(dot('보스'), isTrue, reason: '안 받은 지난주 보상 — 탭을 열기 전에도 보인다');
+    expect(dot('미션'), isFalse);
     await tester.tap(find.text('미션'));
     await tester.pumpAndSettle(const Duration(milliseconds: 200));
     expect(server.missionCalls, 1, reason: '처음 열 때 한 번(겹쳐 부르지 않는다)');

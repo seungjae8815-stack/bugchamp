@@ -6438,14 +6438,28 @@ class AppLocalizationsKo extends AppLocalizations {
       '짝짓기 수령·부화 수령·합성으로 점수를 얻어요. 오래 걸리는 일일수록 점수가 크고, 젤리로 당겨도 똑같이 세요.';
 
   @override
-  String get guildWarForgeHint =>
-      '제련할수록 점수 — 모아 둔 화석이 힘이 돼요. 높은 등급일수록 조금 더 커요.';
+  String guildWarForgeHint(int n) {
+    return '장비를 제련하면 점수(풀잎 장비 $n개에 1점). 높은 등급일수록 조금 더 커요. 모아 둔 화석이 힘이 돼요.';
+  }
 
   @override
   String get guildWarHuntHint => '정예와 사냥터 보스를 잡으면 점수.';
 
   @override
-  String get guildWarDuelHint => '결투에서 이기면 점수(서버가 확정한 승리만).';
+  String get guildWarDuelHint => '결투에서 이기면 점수. 연습 결투는 세지 않아요.';
+
+  @override
+  String guildWarDayLeft(String time) {
+    return '오늘 점수 마감까지 $time';
+  }
+
+  @override
+  String guildWarMissionToo(int win, int help) {
+    return '길드 미션도 매일 점수 — 성공 $win, 도움 $help';
+  }
+
+  @override
+  String get guildPermWar => '작전 카드·출전 순서·오늘의 작전';
 
   @override
   String get guildWarTrainHint =>
@@ -7264,10 +7278,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guildErrEmblemInvalid => '고를 수 없는 문장이에요';
 
   @override
-  String get guildLeaveCoinsNote => '나가면 가진 길드 코인과 기여도가 사라지고 되돌릴 수 없어요.';
+  String get guildLeaveCoinsNote =>
+      '길드 코인은 보관했다가 다음 길드에 들어가면 돌려드려요. 기여도와 출석 표는 처음부터 다시 시작해요.';
 
   @override
-  String get guildKickCoinsNote => '내보낸 길드원의 길드 코인과 기여도는 사라지고 되돌릴 수 없어요.';
+  String get guildKickCoinsNote =>
+      '내보낸 길드원의 기여도는 사라지고 되돌릴 수 없어요. 길드 코인은 그 길드원에게 남아요.';
 
   @override
   String get guildReport => '길드 신고';
