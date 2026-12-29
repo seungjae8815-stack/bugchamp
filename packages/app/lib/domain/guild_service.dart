@@ -1119,11 +1119,13 @@ class GuildWarReward {
     required this.coins,
     required this.jelly,
     required this.claimed,
+    this.fossil = 0,
   });
   final bool won;
   final bool eligible;
   final int coins;
   final int jelly;
+  final int fossil;
   final bool claimed;
   bool get claimable => eligible && !claimed;
 
@@ -1135,6 +1137,7 @@ class GuildWarReward {
       coins: (j['coins'] as num?)?.toInt() ?? 0,
       jelly: (j['jelly'] as num?)?.toInt() ?? 0,
       claimed: j['claimed'] == true,
+      fossil: (j['fossil'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -1154,6 +1157,11 @@ class GuildWarView {
     this.opponent,
     this.opponentEmblem,
     this.virtual = false,
+    this.wild,
+    this.myDays = 0,
+    this.needDays = 0,
+    this.mineMembers = const [],
+    this.theirMembers = const [],
     this.mine = const [],
     this.theirs = const [],
     this.result,
@@ -1176,9 +1184,20 @@ class GuildWarView {
   final int minMembers;
   final String? opponent;
 
-  /// 상대 길드 문장(보일 값). 가상 길드·옛 서버(상대 id 없음)면 null.
+  /// 상대 길드 문장(보일 값). 옛 서버(상대 id 없음)면 null.
   final int? opponentEmblem;
   final bool virtual;
+
+  /// 야생 길드 id(`guild.json → war.wild.guilds`) — 상대 유저 길드가 있으면 null.
+  final String? wild;
+
+  /// 이번 주 점수를 낸 날 / 보상에 필요한 날.
+  final int myDays;
+  final int needDays;
+
+  /// 일차별 참여 인원 — 인원 보너스 표시.
+  final List<int> mineMembers;
+  final List<int> theirMembers;
   final List<int> mine;
   final List<int> theirs;
   final Map<String, dynamic>? result;
@@ -1208,12 +1227,17 @@ class GuildWarView {
       minMembers: (j['minMembers'] as num?)?.toInt() ?? 5,
       opponent: m?['opponent'] as String?,
       opponentEmblem: m?['opponentId'] == null
-          ? null
+          ? (m?['opponentEmblem'] as num?)?.toInt()
           : guildEmblemOf(
               '${m!['opponentId']}',
               (m['opponentEmblem'] as num?)?.toInt(),
             ),
       virtual: m?['virtual'] == true,
+      wild: m?['wild'] as String?,
+      myDays: (j['myDays'] as num?)?.toInt() ?? 0,
+      needDays: (j['needDays'] as num?)?.toInt() ?? 0,
+      mineMembers: ints(m?['mineMembers']),
+      theirMembers: ints(m?['theirMembers']),
       mine: ints(m?['mine']),
       theirs: ints(m?['theirs']),
       result: (j['result'] as Map?)?.cast<String, dynamic>(),
@@ -1243,7 +1267,7 @@ class GuildWarController extends AsyncNotifier<GuildWarView> {
   }
 
   /// 보상 받기 — 먼저 최신 세이브를 올리고 돌아온 세이브를 채택한다.
-  Future<({String? error, int jelly, int coins})> claim() async {
+  Future<({String? error, int jelly, int coins, int fossil})> claim() async {
     // 올리기 → 서버 행동 → 채택을 한 줄로 돈다([withServerSaveLock]).
     final ctrl = ref.read(saveControllerProvider.notifier);
     final r = await withServerSaveLock(() async {
@@ -1255,10 +1279,10 @@ class GuildWarController extends AsyncNotifier<GuildWarView> {
       return r;
     });
     if (r == null) {
-      return (error: 'network', jelly: 0, coins: 0);
+      return (error: 'network', jelly: 0, coins: 0, fossil: 0);
     }
     if (!r.isOk || r.save == null) {
-      return (error: r.error ?? 'network', jelly: 0, coins: 0);
+      return (error: r.error ?? 'network', jelly: 0, coins: 0, fossil: 0);
     }
     await refresh();
     ref.read(guildProvider.notifier).refresh();
@@ -1266,6 +1290,7 @@ class GuildWarController extends AsyncNotifier<GuildWarView> {
       error: null,
       jelly: (r.data!['jelly'] as num?)?.toInt() ?? 0,
       coins: (r.data!['coins'] as num?)?.toInt() ?? 0,
+      fossil: (r.data!['fossil'] as num?)?.toInt() ?? 0,
     );
   }
 }

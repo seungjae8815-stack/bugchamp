@@ -109,9 +109,9 @@
     ]
   },
   "war": {
-    "_comment": "주간 길드전(5단계, design_guild.md §4). 월 09시 KST 시작 → 1~6일차 활동 경쟁(멤버 하루 상한 — '몇 명이 참여했나'가 승부) → 7일차 결투 방어팀 1:1(서버가 결투 엔진으로) → 승점 합 승리. 승리 = 보상 100%, 패배 = 50%(사장님 확정). startWeek 이전에는 열리지 않는다. 기본값은 먼 미래(=닫힘)이고 운영이 서버 환경변수 GUILD_WAR_START_WEEK(월요일 YYYY-MM-DD)로 덮어 연다 — 서버 재빌드 없이.",
+    "_comment": "주간 길드전(5단계, design_guild.md §4). 월 09시 KST 시작 → 1~6일차 활동 경쟁(하루 한도 없음 · 참여한 사람마다 길드 점수 보너스) → 7일차 결투 방어팀 1:1(서버가 결투 엔진으로) → 승점 합 승리. 승자·패자 보상표가 따로다(2026-12-29 사장님 확정, §9.2). startWeek 이전에는 열리지 않는다. 기본값은 먼 미래(=닫힘)이고 운영이 서버 환경변수 GUILD_WAR_START_WEEK(월요일 YYYY-MM-DD)로 덮어 연다 — 서버 재빌드 없이.",
     "startWeek": "2099-01-05",
-    "minMembers": 5,
+    "minMembers": 3,
     "_daysComment": "일차별 주제. 하루 한도 없음(2026-12-29 사장님 확정, design_guild.md §9). 결투(4)·보스(6)·미션은 서버가 확정 결과로 세고, 나머지는 앱이 센 값을 60초 업로드에 실어 보내면 서버가 guard 안에서만 인정한다. 젤리로 당겨 끝낸 것도 센다.",
     "days": [
       {"theme": "breed"},
@@ -141,14 +141,38 @@
     "_pointsComment": "일차별 승점(2026-10-05 사장님 확정 — 뒤로 갈수록 커짐). 그날 이긴 쪽만 승점을 가져가고 하루 무승부는 없다(점수 같으면 참여 인원 → 그 점수에 먼저 도달한 쪽, 7일차 승수가 같으면 1위끼리 대결 결과). 총합이 홀수(21)라 한 주 결과는 동점이 될 수 없다 — 값을 바꿀 땐 합을 홀수로 유지한다.",
     "dayPoints": [1, 2, 2, 3, 3, 4, 6],
     "grWin": 30, "grLose": -20,
-    "loseShare": 0.5,
-    "_tiersComment": "등급점(GR) 경계와 **승리** 보상(멤버 한 명당, 패배는 절반). 받을 자격 = 그 주 월 09시 전에 가입 + 그 주 점수 1 이상. 젤리는 주 1회 유한 통로 — jelly_sim 에 줄이 있다.",
+    "_rewardComment": "보상 자격 = 그 주 월 09시 전에 가입 + 1~6일차 중 rewardMinDays 일 이상 점수(2026-12-29 사장님 확정).",
+    "rewardMinDays": 3,
+    "_memberBonusComment": "그날 점수를 낸 사람 한 명마다 길드 하루 점수 +10%, 10명이면 ×2(최대). 비율이 아니라 인원수라 쉬는 길드원을 내보내도 이득이 없다. 야생 길드에도 똑같이 붙는다.",
+    "memberBonus": 0.1, "memberBonusMax": 10,
+    "_matchComment": "상대 = 같은 티어 → 지난주 점수가 가까운 길드 → 등급점. 지난주 점수가 matchMaxRatio 배보다 더 차이 나면 붙이지 않고 야생 길드를 만난다.",
+    "matchMaxRatio": 3,
+    "wild": {
+      "_comment": "야생 길드(2026-12-29 사장님 — 길드가 모자랄 때). 화면에 야생이라고 밝힌다. 인원 = 매칭할 때 우리 인원, 세기 = 우리 티어(이길수록 부지런하고 세진다). perPerson = 활동하는 한 명의 1~6일차 점수(무료 유저 어림, 저마다 0.6~1.4배). active = 그날 활동하는 비율 · score = 점수 배율 · power = 7일차에 우리 곤충 대비 전투력 배율.",
+      "perPerson": [200, 150, 200, 150, 130, 220],
+      "levels": {
+        "bronze": {"active": 0.45, "score": 0.7, "power": 0.85},
+        "silver": {"active": 0.55, "score": 0.85, "power": 0.93},
+        "gold": {"active": 0.65, "score": 1.05, "power": 1.0}
+      },
+      "guilds": [
+        {"id": "w_dew", "emblem": 1, "name": {"ko": "이슬숲 사슴벌레단", "en": "Dewwood Stag Beetles", "ja": "朝露の森クワガタ団"}},
+        {"id": "w_oak", "emblem": 2, "name": {"ko": "참나무 장수풍뎅이단", "en": "Oakbark Rhino Beetles", "ja": "クヌギ林カブト団"}},
+        {"id": "w_reed", "emblem": 3, "name": {"ko": "갈대밭 사마귀단", "en": "Reedfield Mantises", "ja": "葦原カマキリ団"}},
+        {"id": "w_moon", "emblem": 4, "name": {"ko": "달빛 반딧불이단", "en": "Moonlight Fireflies", "ja": "月明かりホタル団"}},
+        {"id": "w_hill", "emblem": 5, "name": {"ko": "언덕 너머 메뚜기단", "en": "Farhill Grasshoppers", "ja": "丘向こうのバッタ団"}},
+        {"id": "w_pond", "emblem": 6, "name": {"ko": "연못가 물방개단", "en": "Pondside Diving Beetles", "ja": "池のほとりゲンゴロウ団"}},
+        {"id": "w_wind", "emblem": 7, "name": {"ko": "바람골 말벌단", "en": "Windvale Hornets", "ja": "風の谷スズメバチ団"}},
+        {"id": "w_fern", "emblem": 8, "name": {"ko": "고사리 골짜기단", "en": "Fern Hollow Band", "ja": "シダの谷団"}},
+        {"id": "w_stone", "emblem": 9, "name": {"ko": "바위틈 하늘소단", "en": "Stonecleft Longhorns", "ja": "岩陰カミキリ団"}},
+        {"id": "w_night", "emblem": 10, "name": {"ko": "한밤의 귀뚜라미단", "en": "Midnight Crickets", "ja": "真夜中コオロギ団"}}
+      ]
+    },
+    "_tiersComment": "티어 3개(2026-12-29 사장님 확정 — 길드가 적은데 위로 올라가는 건 의미가 없다. 결투 리그와 같은 이유). 길드가 늘면 플래티넘·다이아를 되돌린다(값은 design_guild.md §9.2). 등급점(GR) 경계와 보상(멤버 한 명당). coins·jelly·fossil = 승자, loseCoins·loseFossil = 패자(젤리 없음). 젤리는 주 1회 유한 통로 — jelly_sim 에 줄이 있다.",
     "tiers": [
-      {"id": "bronze", "minGr": 0, "coins": 100, "jelly": 10},
-      {"id": "silver", "minGr": 100, "coins": 150, "jelly": 15},
-      {"id": "gold", "minGr": 250, "coins": 200, "jelly": 20},
-      {"id": "platinum", "minGr": 450, "coins": 250, "jelly": 22},
-      {"id": "diamond", "minGr": 700, "coins": 300, "jelly": 25}
+      {"id": "bronze", "minGr": 0, "coins": 100, "jelly": 10, "fossil": 100, "loseCoins": 40, "loseFossil": 40},
+      {"id": "silver", "minGr": 100, "coins": 150, "jelly": 15, "fossil": 150, "loseCoins": 60, "loseFossil": 60},
+      {"id": "gold", "minGr": 250, "coins": 200, "jelly": 20, "fossil": 200, "loseCoins": 80, "loseFossil": 80}
     ]
   }
 }

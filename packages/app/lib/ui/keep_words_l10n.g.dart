@@ -2642,11 +2642,25 @@ class KeepWordsKo extends AppLocalizationsKo {
   String guildWarNeedMembers(int n) => keepWords(super.guildWarNeedMembers(n));
 
   @override
-  String get guildWarVsVirtual => keepWords(super.guildWarVsVirtual);
-
-  @override
   String guildWarDayOf(int d, String theme) =>
       keepWords(super.guildWarDayOf(d, theme));
+
+  @override
+  String guildWarVsWild(String name) => keepWords(super.guildWarVsWild(name));
+
+  @override
+  String guildWarWildBug(String bug) => keepWords(super.guildWarWildBug(bug));
+
+  @override
+  String guildWarCoins(int n) => keepWords(super.guildWarCoins(n));
+
+  @override
+  String guildWarMembersToday(int n, int pct) =>
+      keepWords(super.guildWarMembersToday(n, pct));
+
+  @override
+  String guildWarNeedDays(int need, int n) =>
+      keepWords(super.guildWarNeedDays(need, n));
 
   @override
   String guildWarMyToday(int n) => keepWords(super.guildWarMyToday(n));
@@ -2659,12 +2673,12 @@ class KeepWordsKo extends AppLocalizationsKo {
       keepWords(super.guildWarClashResult(a, b));
 
   @override
-  String guildWarReward(String result, int coins, int jelly) =>
-      keepWords(super.guildWarReward(result, coins, jelly));
+  String guildWarReward(String result, String items) =>
+      keepWords(super.guildWarReward(result, items));
 
   @override
-  String guildWarClaimed(int coins, int jelly) =>
-      keepWords(super.guildWarClaimed(coins, jelly));
+  String guildWarClaimed(String items) =>
+      keepWords(super.guildWarClaimed(items));
 
   @override
   String duelPickDeployed(int n) => keepWords(super.duelPickDeployed(n));

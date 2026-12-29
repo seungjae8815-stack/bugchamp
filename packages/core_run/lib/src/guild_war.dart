@@ -69,20 +69,120 @@ class GuildWarTier {
     required this.minGr,
     required this.coins,
     required this.jelly,
+    this.fossil = 0,
+    this.loseCoins = 0,
+    this.loseFossil = 0,
   });
   final String id;
   final int minGr;
 
-  /// 승리 보상(멤버 한 명당). 패배는 [GuildWarConfig.loseShare] 만큼.
+  /// 승리 보상(멤버 한 명당).
   final int coins;
   final int jelly;
+  final int fossil;
+
+  /// 패배 보상 — 젤리는 없다(2026-12-29 사장님 확정, 승자·패자 표를 따로).
+  final int loseCoins;
+  final int loseFossil;
+
+  ({int coins, int jelly, int fossil}) reward({required bool won}) => won
+      ? (coins: coins, jelly: jelly, fossil: fossil)
+      : (coins: loseCoins, jelly: 0, fossil: loseFossil);
 
   factory GuildWarTier.fromJson(Map<String, dynamic> j) => GuildWarTier(
     id: '${j['id']}',
     minGr: (j['minGr'] as num?)?.toInt() ?? 0,
     coins: (j['coins'] as num?)?.toInt() ?? 0,
     jelly: (j['jelly'] as num?)?.toInt() ?? 0,
+    fossil: (j['fossil'] as num?)?.toInt() ?? 0,
+    loseCoins: (j['loseCoins'] as num?)?.toInt() ?? 0,
+    loseFossil: (j['loseFossil'] as num?)?.toInt() ?? 0,
   );
+}
+
+/// 야생 길드 한 곳 — 이름은 다국어(`name[로케일]`), 문장은 유저 길드와 같은 그림.
+typedef GuildWarWildGuild = ({String id, int emblem, Map<String, String> name});
+
+/// 야생 길드(2026-12-29 사장님 — 맞붙을 길드가 모자랄 때). 화면에 "야생 길드"라고 밝힌다.
+/// 세기는 **우리 티어**로 정해진다: 이길수록 더 부지런한 야생 길드를 만난다. 내 점수를 보고 따라오지 않는다.
+@immutable
+class GuildWarWild {
+  const GuildWarWild({
+    this.perPerson = const [200, 150, 200, 150, 130, 220],
+    this.levels = const {},
+    this.guilds = const [],
+  });
+
+  /// 1~6일차 — 활동하는 한 명이 하루에 내는 점수(미션 몫 포함, 무료 유저 어림).
+  final List<int> perPerson;
+
+  /// 티어 id → 활동하는 비율 · 점수 배율 · 7일차 전투력 배율.
+  final Map<String, ({double active, double score, double power})> levels;
+  final List<GuildWarWildGuild> guilds;
+
+  ({double active, double score, double power}) level(String tier) =>
+      levels[tier] ?? (active: 0.5, score: 1, power: 1);
+
+  GuildWarWildGuild? guildFor(int seed) =>
+      guilds.isEmpty ? null : guilds[seed % guilds.length];
+
+  /// [day] 일차에 [now] 까지 난 성적. 사람처럼 저마다 다른 시각에 점수를 내서 하루 동안 차오른다.
+  /// 같은 [seed]·같은 시각이면 언제 다시 계산해도 같다.
+  GuildWarDayStat statOn(
+    int day, {
+    required int size,
+    required String tier,
+    required int seed,
+    required DateTime weekStart,
+    required DateTime now,
+  }) {
+    if (day < 1 || day > perPerson.length) return const GuildWarDayStat();
+    final lv = level(tier);
+    final start = weekStart.add(Duration(days: day - 1));
+    var total = 0, members = 0;
+    DateTime? last;
+    for (var i = 0; i < size; i++) {
+      final r = math.Random(fnv1a32('$seed|wild|$day|$i'));
+      final on = r.nextDouble() < lv.active;
+      final pts = perPerson[day - 1] * lv.score * (0.6 + 0.8 * r.nextDouble());
+      final at = start.add(Duration(minutes: 30 + r.nextInt(22 * 60)));
+      if (!on || at.isAfter(now)) continue;
+      total += pts.round();
+      members++;
+      if (last == null || at.isAfter(last)) last = at;
+    }
+    return GuildWarDayStat(total: total, members: members, reachedAt: last);
+  }
+
+  factory GuildWarWild.fromJson(Map<String, dynamic>? j) {
+    if (j == null) return const GuildWarWild();
+    double d(Object? v, double or) => (v as num?)?.toDouble() ?? or;
+    return GuildWarWild(
+      perPerson: [
+        for (final x in (j['perPerson'] as List? ?? const []))
+          (x as num).toInt(),
+      ],
+      levels: {
+        for (final e in ((j['levels'] as Map?) ?? const {}).entries)
+          '${e.key}': (
+            active: d((e.value as Map)['active'], 0.5),
+            score: d((e.value as Map)['score'], 1),
+            power: d((e.value as Map)['power'], 1),
+          ),
+      },
+      guilds: [
+        for (final x in (j['guilds'] as List? ?? const []))
+          (
+            id: '${(x as Map)['id']}',
+            emblem: (x['emblem'] as num?)?.toInt() ?? 1,
+            name: {
+              for (final e in (x['name'] as Map).entries)
+                '${e.key}': '${e.value}',
+            },
+          ),
+      ],
+    );
+  }
 }
 
 @immutable
@@ -95,7 +195,11 @@ class GuildWarConfig {
     this.dayPoints = const [1, 2, 2, 3, 3, 4, 6],
     this.grWin = 30,
     this.grLose = -20,
-    this.loseShare = 0.5,
+    this.rewardMinDays = 3,
+    this.memberBonus = 0.1,
+    this.memberBonusMax = 10,
+    this.matchMaxRatio = 3,
+    this.wild = const GuildWarWild(),
     this.tiers = const [],
     this.forgeBase = 0.05,
     this.forgeGrowth = 1.1,
@@ -129,8 +233,26 @@ class GuildWarConfig {
   final int grWin;
   final int grLose;
 
-  /// 패배 보상 = 승리 보상 × 이 비율(사장님 확정 50%).
-  final double loseShare;
+  /// 보상 자격 — 1~6일차 중 점수를 낸 날 수(2026-12-29 사장님 확정).
+  final int rewardMinDays;
+
+  /// 그날 점수를 낸 사람 한 명마다 길드 점수 +[memberBonus], [memberBonusMax]명까지(10명이면 ×2).
+  final double memberBonus;
+  final int memberBonusMax;
+
+  /// 지난주 점수가 이 배수보다 더 차이 나는 길드끼리는 붙이지 않는다(야생 길드를 만난다).
+  final double matchMaxRatio;
+  final GuildWarWild wild;
+
+  /// 인원 보너스를 곱한 하루 성적 — 승패와 화면이 같은 값을 쓴다.
+  GuildWarDayStat boosted(GuildWarDayStat d) => GuildWarDayStat(
+    total:
+        (d.total * (1 + memberBonus * math.min(d.members, memberBonusMax)) +
+                1e-6)
+            .floor(),
+    members: d.members,
+    reachedAt: d.reachedAt,
+  );
   final List<GuildWarTier> tiers;
 
   /// 2일차(제련) — 결과 장비 등급 단계 g(0 = 풀잎)당 `forgeBase × forgeGrowth^g` 점.
@@ -171,7 +293,12 @@ class GuildWarConfig {
           : d.dayPoints,
       grWin: i('grWin', d.grWin),
       grLose: i('grLose', d.grLose),
-      loseShare: (j['loseShare'] as num?)?.toDouble() ?? d.loseShare,
+      rewardMinDays: i('rewardMinDays', d.rewardMinDays),
+      memberBonus: (j['memberBonus'] as num?)?.toDouble() ?? d.memberBonus,
+      memberBonusMax: i('memberBonusMax', d.memberBonusMax),
+      matchMaxRatio:
+          (j['matchMaxRatio'] as num?)?.toDouble() ?? d.matchMaxRatio,
+      wild: GuildWarWild.fromJson(j['wild'] as Map<String, dynamic>?),
       tiers: [
         for (final x in (j['tiers'] as List? ?? const []))
           GuildWarTier.fromJson(x as Map<String, dynamic>),
@@ -191,7 +318,11 @@ class GuildWarConfig {
     dayPoints: dayPoints,
     grWin: grWin,
     grLose: grLose,
-    loseShare: loseShare,
+    rewardMinDays: rewardMinDays,
+    memberBonus: memberBonus,
+    memberBonusMax: memberBonusMax,
+    matchMaxRatio: matchMaxRatio,
+    wild: wild,
     tiers: tiers,
     forgeBase: forgeBase,
     forgeGrowth: forgeGrowth,
@@ -288,7 +419,7 @@ class GuildWarDayStat {
   /// 그날 점수를 1 이상 낸 길드원 수.
   final int members;
 
-  /// 그날 마지막으로 점수가 오른 시각(= 지금 합에 도달한 시각). 모르면 null(가상 길드 등).
+  /// 그날 마지막으로 점수가 오른 시각(= 지금 합에 도달한 시각). 모르면 null.
   final DateTime? reachedAt;
 }
 

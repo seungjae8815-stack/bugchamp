@@ -270,11 +270,11 @@ void main(List<String> args) {
         : '$_guildBossRank위 $gBossJelly젤리 (주간 → ÷7)',
   ));
 
-  // ── 4e. 길드전(1.0.15) — 주 1회, 티어별 · 승리 100% / 패배 50%(사장님 확정).
+  // ── 4e. 길드전(1.0.15) — 주 1회, 티어별 · 승자만 젤리(2026-12-29 사장님 확정).
   final gTier = guild.war.tierById(_guildTier) ?? guild.war.tierOf(0);
   final gWarJelly = switch (_guildWar) {
     'win' => gTier.jelly,
-    'lose' => (gTier.jelly * guild.war.loseShare).round(),
+    'lose' => gTier.reward(won: false).jelly,
     _ => 0,
   };
   rows.add((

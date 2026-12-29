@@ -10,18 +10,13 @@ void main() {
         as Map<String, dynamic>,
   ).war;
 
-  test('실데이터 — 7일 · 7일차는 대결 · 티어 5개 · 승리 젤리는 티어가 높을수록 많다', () {
+  test('실데이터 — 7일 · 7일차는 대결 · 티어 3개 · 승리 젤리는 티어가 높을수록 많다', () {
     expect(cfg.days, hasLength(7));
     expect(cfg.days.last.theme, 'clash');
-    expect(cfg.tiers.map((t) => t.id), [
-      'bronze',
-      'silver',
-      'gold',
-      'platinum',
-      'diamond',
-    ]);
+    expect(cfg.tiers.map((t) => t.id), ['bronze', 'silver', 'gold']);
     for (var i = 1; i < cfg.tiers.length; i++) {
       expect(cfg.tiers[i].jelly, greaterThanOrEqualTo(cfg.tiers[i - 1].jelly));
+      expect(cfg.tiers[i].reward(won: false).jelly, 0, reason: '패자는 젤리 없음');
       expect(cfg.tiers[i].minGr, greaterThan(cfg.tiers[i - 1].minGr));
     }
     // 점수 키가 주제와 이어져 있어야 한다(오타면 점수가 조용히 0).
@@ -48,6 +43,43 @@ void main() {
     for (final d in cfg.days) {
       expect(GuildWarConfig.actionOn(d.theme, 'mission'), d.theme != 'clash');
     }
+  });
+
+  test('야생 길드 — 티어마다 값이 있고 위로 갈수록 세다 · 이름은 세 언어', () {
+    final wild = cfg.wild;
+    expect(wild.perPerson, hasLength(6));
+    expect(wild.levels.keys, cfg.tiers.map((t) => t.id));
+    for (final g in wild.guilds) {
+      expect(g.name.keys, containsAll(['ko', 'en', 'ja']));
+      expect(g.emblem, inInclusiveRange(1, kGuildEmblemCount));
+    }
+    final start = DateTime.utc(2026, 10, 5);
+    // 여러 대전의 평균 — 5명 길드의 1일차.
+    double avg(String tier) {
+      var sum = 0;
+      for (var s = 0; s < 300; s++) {
+        sum += wild
+            .statOn(
+              1,
+              size: 5,
+              tier: tier,
+              seed: s,
+              weekStart: start,
+              now: start.add(const Duration(days: 1)),
+            )
+            .total;
+      }
+      return sum / 300;
+    }
+
+    for (var i = 1; i < cfg.tiers.length; i++) {
+      expect(avg(cfg.tiers[i].id), greaterThan(avg(cfg.tiers[i - 1].id)));
+    }
+  });
+
+  test('인원 보너스 — 한 명마다 +10%, 10명에서 멈춘다', () {
+    int b(int n) => cfg.boosted(GuildWarDayStat(total: 1000, members: n)).total;
+    expect([b(0), b(1), b(5), b(10), b(15)], [1000, 1100, 1500, 2000, 2000]);
   });
 
   test('일차 = 월 09시 KST 부터', () {

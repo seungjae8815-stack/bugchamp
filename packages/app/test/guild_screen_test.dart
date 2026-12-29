@@ -180,43 +180,69 @@ class _GuildServer implements GameServer {
   // ── 길드전 ──
   var warClaimed = false;
 
+  /// 켜면 상대 길드가 없는 주(야생 길드) 3일차 응답.
+  var wildWar = false;
+
   @override
   Future<ServerResult> guildWar() async => ServerResult.ok({
-    'week': '2026-10-05',
-    'open': true,
-    'startWeek': '2026-10-05',
-    'tier': 'silver',
-    'gr': 130,
-    'day': 7,
-    'theme': 'clash',
-    'cap': 0,
-    'myToday': 0,
-    'match': {
-      'opponent': '사슴벌레회',
-      'opponentId': 'g2',
-      'opponentEmblem': 5,
-      'virtual': false,
-      'mine': [100, 50, 0, 30, 0, 10],
-      'theirs': [80, 60, 0, 0, 0, 0],
-    },
-    'result': {
-      'points': 12,
-      'theirPoints': 6,
-      'won': true,
-      'draw': false,
-      'clash': 3,
-      'theirClash': 2,
-      'days': [0, 1, -1, 0, -1, 0],
-      'pairs': [
-        {'me': '대장', 'them': '적장', 'won': true},
-      ],
-    },
-    'reward': {
-      'won': true,
-      'eligible': true,
-      'coins': 150,
-      'jelly': 15,
-      'claimed': warClaimed,
+    if (wildWar) ...{
+      'week': '2026-10-05',
+      'open': true,
+      'tier': 'bronze',
+      'gr': 0,
+      'day': 3,
+      'theme': 'hunt',
+      'myToday': 40,
+      'myDays': 2,
+      'needDays': 3,
+      'match': {
+        'opponent': null,
+        'opponentId': null,
+        'opponentEmblem': 4,
+        'virtual': true,
+        'wild': 'w_moon',
+        'mine': [330, 200, 156, 0, 0, 0],
+        'theirs': [280, 210, 90, 0, 0, 0],
+        'mineMembers': [3, 2, 3, 0, 0, 0],
+        'theirMembers': [2, 2, 1, 0, 0, 0],
+      },
+    } else ...{
+      'week': '2026-10-05',
+      'open': true,
+      'startWeek': '2026-10-05',
+      'tier': 'silver',
+      'gr': 130,
+      'day': 7,
+      'theme': 'clash',
+      'myToday': 0,
+      'match': {
+        'opponent': '사슴벌레회',
+        'opponentId': 'g2',
+        'opponentEmblem': 5,
+        'virtual': false,
+        'mine': [100, 50, 0, 30, 0, 10],
+        'theirs': [80, 60, 0, 0, 0, 0],
+      },
+      'result': {
+        'points': 12,
+        'theirPoints': 6,
+        'won': true,
+        'draw': false,
+        'clash': 3,
+        'theirClash': 2,
+        'days': [0, 1, -1, 0, -1, 0],
+        'pairs': [
+          {'me': '대장', 'them': '적장', 'won': true},
+        ],
+      },
+      'reward': {
+        'won': true,
+        'eligible': true,
+        'coins': 150,
+        'jelly': 15,
+        'fossil': 150,
+        'claimed': warClaimed,
+      },
     },
   });
 
@@ -800,6 +826,30 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 3));
   });
+
+  for (final (lang, name) in [
+    ('ko', '달빛 반딧불이단'),
+    ('en', 'Moonlight Fireflies'),
+    ('ja', '月明かりホタル団'),
+  ]) {
+    testWidgets('길드전 탭 — 야생 길드 상대($lang)', (tester) async {
+      final server = _GuildServer()
+        ..joined.add('g1')
+        ..wildWar = true;
+      await _pump(tester, server, _seed(0), locale: Locale(lang));
+      final l = lookupAppLocalizations(Locale(lang));
+      await tester.tap(find.text(l.guildTabWar));
+      await tester.pumpAndSettle(const Duration(milliseconds: 200));
+      expect(find.text(l.guildWarVsWild(name)), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('guildWarEmblem:opponent')),
+        findsOneWidget,
+      );
+      expect(find.text(l.guildWarMembersToday(3, 30)), findsOneWidget);
+      expect(find.text(l.guildWarNeedDays(3, 2)), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   test('길드전 활동 집계 — 하루가 바뀌면 0부터 · 보낸 뒤엔 바뀐 게 없으면 안 싣는다', () {
     GuildWarTally.reset();

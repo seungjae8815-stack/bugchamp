@@ -6610,14 +6610,33 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get guildWarVsVirtual => 'vs Wild Guild (tier average)';
-
-  @override
-  String get guildWarVirtualName => 'Wild';
-
-  @override
   String guildWarDayOf(int d, String theme) {
     return 'Day $d · $theme';
+  }
+
+  @override
+  String guildWarVsWild(String name) {
+    return 'vs $name · Wild Guild';
+  }
+
+  @override
+  String guildWarWildBug(String bug) {
+    return 'Wild $bug';
+  }
+
+  @override
+  String guildWarCoins(int n) {
+    return '$n coins';
+  }
+
+  @override
+  String guildWarMembersToday(int n, int pct) {
+    return '$n joined today · guild score +$pct% (+10% each, up to +100%)';
+  }
+
+  @override
+  String guildWarNeedDays(int need, int n) {
+    return 'Score on at least $need of the 6 days to earn the reward. So far: $n';
   }
 
   @override
@@ -6645,13 +6664,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String guildWarReward(String result, int coins, int jelly) {
-    return '$result reward — $coins coins · $jelly jelly';
+  String guildWarReward(String result, String items) {
+    return '$result reward — $items';
   }
 
   @override
-  String guildWarClaimed(int coins, int jelly) {
-    return 'Received $coins coins · $jelly jelly!';
+  String guildWarClaimed(String items) {
+    return 'Received $items!';
   }
 
   @override

@@ -1,0 +1,14 @@
+{
+ "title": "길드전 작전 카드 3장 · 승리 깃발 (시트 1장 = 아이콘 4개)",
+ "saveDir": "C:\\Users\\김승재\\Downloads",
+ "intro": "한 장에 4개를 묶었습니다. 위치가 순서와 다르게 나와도 괜찮습니다 — 보고 맞춰 잘라 넣습니다. 세이지 배경은 색으로 지웁니다.",
+ "items": [
+  {
+   "title": "집중 · 방해 · 승부수 · 승리 깃발",
+   "ref": "../packages/app/assets/images/ui/guild/tab_war.webp",
+   "note": "자를 순서: top-left = 집중 (ui/guild/card_focus) · top-right = 방해 (ui/guild/card_disrupt) · bottom-left = 승부수 (ui/guild/card_stakes) · bottom-right = 승리 깃발 (ui/guild/win_flag). 카드는 48~72px, 깃발은 길드 이름 옆 18~22px 로 보인다(어두운 바탕).",
+   "prompt": "Use the attached image only as the art style reference. Do NOT copy its subject. Make a sprite sheet of 4 separate small game icons in a 2x2 grid (top row 2, bottom row 2). The first three are upright playing-card shaped tactic cards of exactly the same size and shape, with rounded corners and a thick honey-gold border, each with one big bold symbol and very little inner detail; the fourth is a small flag. top-left: \"Focus card\": deep red card face, a golden rhinoceros beetle horn pointing up in front of a bright flame; top-right: \"Disrupt card\": deep purple card face, a white spider web with a torn paper scroll stuck in the middle; bottom-left: \"High stakes card\": dark navy card face, two crossed stag beetle mandibles clashing over one big shining gold star; bottom-right: \"Victory flag\": a bright honey-gold triangular pennant on a short dark wooden pole, a simple dark beetle silhouette on the cloth and a tiny laurel sprig at the base, very simple so it stays readable at 20 pixels. Every icon is fully separate with wide empty space around it, nothing touches or crosses the center lines. Thick clean dark-brown outlines, soft glossy cel shading, same light from the top-left. Flat solid sage green background (#9CAF88) everywhere, no gradient, no shadow on the background, and do not use sage green inside the icons. No text, no letters, no numbers, no watermark, no frames around the cells. Square image.",
+   "file": "sheet_guild_cards.png"
+  }
+ ]
+}

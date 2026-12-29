@@ -6482,14 +6482,33 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get guildWarVsVirtual => 'vs 야생 길드(같은 티어 평균)';
-
-  @override
-  String get guildWarVirtualName => '야생';
-
-  @override
   String guildWarDayOf(int d, String theme) {
     return '$d일차 · $theme';
+  }
+
+  @override
+  String guildWarVsWild(String name) {
+    return 'vs $name · 야생 길드';
+  }
+
+  @override
+  String guildWarWildBug(String bug) {
+    return '야생 $bug';
+  }
+
+  @override
+  String guildWarCoins(int n) {
+    return '코인 $n';
+  }
+
+  @override
+  String guildWarMembersToday(int n, int pct) {
+    return '오늘 참여 $n명 · 길드 점수 +$pct% (한 명마다 +10%, 최대 +100%)';
+  }
+
+  @override
+  String guildWarNeedDays(int need, int n) {
+    return '6일 중 $need일 이상 점수를 내야 보상을 받아요. 지금까지 $n일';
   }
 
   @override
@@ -6517,13 +6536,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String guildWarReward(String result, int coins, int jelly) {
-    return '$result 보상 — 코인 $coins · 젤리 $jelly';
+  String guildWarReward(String result, String items) {
+    return '$result 보상 — $items';
   }
 
   @override
-  String guildWarClaimed(int coins, int jelly) {
-    return '코인 $coins · 젤리 $jelly개를 받았어요!';
+  String guildWarClaimed(String items) {
+    return '$items 받았어요!';
   }
 
   @override

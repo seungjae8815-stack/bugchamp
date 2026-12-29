@@ -2,7 +2,8 @@ import 'dart:io' show stderr;
 import 'dart:math' as math;
 
 import 'package:core_battle/core_battle.dart';
-import 'package:core_models/core_models.dart' show MaterialKind;
+import 'package:core_models/core_models.dart'
+    show Element, MaterialKind, Temperament;
 import 'package:core_run/core_run.dart';
 import 'package:core_save/core_save.dart';
 
@@ -242,6 +243,7 @@ class GuildWarActions {
       c.minMembers,
       // 직전 상대 회피(2026-10-01 사장님 요청) — 같은 상대와 2주 연속 붙지 않게.
       prevWeek: guildWeekKey(t.subtract(const Duration(days: 7))),
+      maxRatio: c.matchMaxRatio,
     );
     if (m == null) {
       return (
@@ -253,16 +255,9 @@ class GuildWarActions {
     final a = m.sideA(g.id);
     final oppId = a ? m.guildB : m.guildA;
     final opp = oppId == null ? null : await guilds.guild(oppId);
-    final mineTotals = [
-      for (final d in await store.dayStats(week, g.id)) d.total,
-    ];
-    final oppTotals = [
-      for (final d
-          in oppId == null
-              ? await store.tierAverageStats(week, a ? m.tierA : m.tierB)
-              : await store.dayStats(week, oppId))
-        d.total,
-    ];
+    final mineDays = await _days(m, a: a, at: t);
+    final oppDays = await _days(m, a: !a, at: t);
+    final wild = oppId == null ? c.wild.guildFor(_seed(m)) : null;
     final def = c.dayDef(day);
     return (
       200,
@@ -271,14 +266,21 @@ class GuildWarActions {
         'day': day,
         'theme': def?.theme,
         'myToday': await store.myScore(week, userId, day),
+        // 보상 자격 — 1~6일차 중 점수를 낸 날 수 / 필요한 날 수.
+        'myDays': await store.scoredDays(week, g.id, userId),
+        'needDays': c.rewardMinDays,
         'match': {
           'opponent': opp?.name,
-          // 상대 문장 — null 이면 앱이 [opponentId] 해시로 기본 문장(가상 길드는 둘 다 null).
+          // 상대 문장 — null 이면 앱이 [opponentId] 해시로 기본 문장.
           'opponentId': opp?.id,
-          'opponentEmblem': opp?.emblem,
+          'opponentEmblem': opp?.emblem ?? wild?.emblem,
           'virtual': oppId == null,
-          'mine': mineTotals.take(6).toList(),
-          'theirs': oppTotals.take(6).toList(),
+          // 야생 길드 id — 이름은 앱이 guild.json 에서 자기 언어로 읽는다.
+          'wild': ?wild?.id,
+          'mine': [for (final d in mineDays) d.total],
+          'theirs': [for (final d in oppDays) d.total],
+          'mineMembers': [for (final d in mineDays) d.members],
+          'theirMembers': [for (final d in oppDays) d.members],
         },
         if (result != null) 'result': _relative(result, a),
         'reward': result == null
@@ -307,10 +309,52 @@ class GuildWarActions {
           {
             'me': (p as Map)[a ? 'a' : 'b'],
             'them': p[a ? 'b' : 'a'],
+            'wild': ?p['wild'],
             'won': a ? p['winA'] == true : p['winA'] == false,
           },
       ],
     };
+  }
+
+  static int _seed(GuildWarMatch m) => fnv1a32('war|${m.id}');
+
+  /// 한쪽의 1~6일차 성적(인원 보너스 포함). B 가 없으면 야생 길드 — [at] 까지 난 점수.
+  Future<List<GuildWarDayStat>> _days(
+    GuildWarMatch m, {
+    required bool a,
+    required DateTime at,
+  }) async {
+    final gid = a ? m.guildA : m.guildB;
+    final raw = gid != null
+        ? (await store.dayStats(m.week, gid)).take(6)
+        : [
+            for (var d = 1; d <= 6; d++)
+              c.wild.statOn(
+                d,
+                size: math.max(m.sizeA, c.minMembers),
+                tier: m.tierA,
+                seed: _seed(m),
+                weekStart: DateTime.parse('${m.week}T00:00:00Z'),
+                now: at,
+              ),
+          ];
+    return [for (final d in raw) c.boosted(d)];
+  }
+
+  /// 7일차 야생 길드의 [i]번째 팀 — 우리 같은 순위 팀의 세기 × 티어 배율, 오행·기질은 섞는다.
+  List<DuelBug> _wildTeam(List<DuelBug> ours, GuildWarMatch m, int i) {
+    final r = math.Random(fnv1a32('${_seed(m)}|wildTeam|$i'));
+    final power = c.wild.level(m.tierA).power * (0.9 + 0.2 * r.nextDouble());
+    return [
+      for (final b in ours.reversed)
+        b
+            .withTraining(atkMult: power, defMult: power, hpMult: power)
+            .copyWith(
+              element: Element.values[r.nextInt(Element.values.length)],
+              temperament:
+                  Temperament.values[r.nextInt(Temperament.values.length)],
+            ),
+    ];
   }
 
   // ── 7일차 · 결과 ──
@@ -323,10 +367,12 @@ class GuildWarActions {
     if (!await store.tryLockResolve(m.id)) {
       return (await store.matchOf(m.week, m.guildA))?.result;
     }
-    final dayA = await store.dayStats(m.week, m.guildA);
-    final dayB = m.guildB == null
-        ? await store.tierAverageStats(m.week, m.tierA)
-        : await store.dayStats(m.week, m.guildB!);
+    // 판정은 7일차 이후 — 야생 길드의 1~6일차가 다 끝난 시각으로 센다.
+    final end = DateTime.parse(
+      '${m.week}T00:00:00Z',
+    ).add(const Duration(days: 6));
+    final dayA = await _days(m, a: true, at: end);
+    final dayB = await _days(m, a: false, at: end);
     // 대결 참가 = 보상 자격과 같은 조건 — 그 주 월 09시 KST **전에** 가입한 길드원만(7일차 용병 차단).
     final weekStart = DateTime.parse('${m.week}T00:00:00Z');
 
@@ -354,27 +400,26 @@ class GuildWarActions {
     final sb = await side(m.guildB);
     var clashA = 0, clashB = 0;
     final pairs = <Map<String, dynamic>>[];
-    final seed0 = fnv1a32('war|${m.id}');
-    if (m.guildB == null) {
-      // 가상 길드 — 한 판씩 동전(seed 고정 — 다시 조회해도 같다).
-      for (var i = 0; i < sa.length; i++) {
-        final winA = (fnv1a32('$seed0|$i') & 1) == 0;
-        winA ? clashA++ : clashB++;
-        pairs.add({'a': sa[i].nick, 'b': null, 'winA': winA});
-      }
-    } else {
-      final n = sa.length < sb.length ? sa.length : sb.length;
-      for (var i = 0; i < n; i++) {
-        final duel = simulateDuel(
-          seed: fnv1a32('$seed0|$i'),
-          teamA: sa[i].team,
-          teamB: sb[i].team,
-          params: duelParams,
-        );
-        final winA = duel.winsA > duel.winsB;
-        winA ? clashA++ : clashB++;
-        pairs.add({'a': sa[i].nick, 'b': sb[i].nick, 'winA': winA});
-      }
+    final seed0 = _seed(m);
+    final wild = m.guildB == null;
+    final n = wild ? sa.length : math.min(sa.length, sb.length);
+    for (var i = 0; i < n; i++) {
+      final teamB = wild ? _wildTeam(sa[i].team, m, i) : sb[i].team;
+      final duel = simulateDuel(
+        seed: fnv1a32('$seed0|$i'),
+        teamA: sa[i].team,
+        teamB: teamB,
+        params: duelParams,
+      );
+      final winA = duel.winsA > duel.winsB;
+      winA ? clashA++ : clashB++;
+      pairs.add({
+        'a': sa[i].nick,
+        'b': wild ? null : sb[i].nick,
+        // 야생 쪽은 닉네임 대신 앞장선 곤충의 종.
+        if (wild) 'wild': teamB.first.speciesId,
+        'winA': winA,
+      });
     }
     // 7일차 승수가 같으면 전투력 1위끼리 대결 결과(첫 짝). 대결이 없었으면 방어팀이 있는 쪽,
     // 그것도 같으면 null → seed(결정론).
@@ -383,16 +428,16 @@ class GuildWarActions {
         : (sa.length != sb.length ? sa.length > sb.length : null);
     final o = guildWarOutcome(
       c,
-      dayA: dayA.take(6).toList(),
-      dayB: dayB.take(6).toList(),
+      dayA: dayA,
+      dayB: dayB,
       clashA: clashA,
       clashB: clashB,
       topWinA: topWinA,
       seed: seed0,
     );
     final result = {
-      'dayA': [for (final d in dayA.take(6)) d.total],
-      'dayB': [for (final d in dayB.take(6)) d.total],
+      'dayA': [for (final d in dayA) d.total],
+      'dayB': [for (final d in dayB) d.total],
       'clashA': clashA,
       'clashB': clashB,
       'pointsA': o.pointsA,
@@ -443,31 +488,32 @@ class GuildWarActions {
     }
     if (result == null) return null;
     final start = guildWeekStart(ref);
-    // 자격: 그 주 월 09시 **전에** 가입 + 그 주 점수 1 이상(보상 사냥 방지).
+    // 자격: 그 주 월 09시 **전에** 가입 + 1~6일차 중 [GuildWarConfig.rewardMinDays]일 이상 점수.
     final eligible =
         !mine.joinedAt.isAfter(start) &&
-        (await store.scoredMembers(week, mine.guildId)).contains(userId);
+        await store.scoredDays(week, mine.guildId, userId) >= c.rewardMinDays;
     final a = m.sideA(mine.guildId);
     final winner = (result['winner'] as num).toInt();
     final won = a ? winner == 0 : winner == 1;
     final tier = c.tierById(a ? m.tierA : m.tierB) ?? c.tierOf(0);
-    final share = won ? 1.0 : c.loseShare;
+    final reward = tier.reward(won: won);
     return {
       'week': week,
       'won': won,
       'eligible': eligible,
-      'coins': (tier.coins * share).round(),
-      'jelly': (tier.jelly * share).round(),
+      'coins': reward.coins,
+      'jelly': reward.jelly,
+      'fossil': reward.fossil,
       'claimed': await store.claimed(week, userId),
     };
   }
 
   /// 받을 수 있는 대전 보상(이번 주 결과 → 없으면 지난주). 수령 기록을 **먼저** 남기고 [deliver]
-  /// (라우트가 젤리를 서버 세이브에 넣고 저장)를 부른다. 실패하면 수령 기록을 되돌리고 오류를 다시 던진다.
+  /// (라우트가 젤리·화석을 서버 세이브에 넣고 저장)를 부른다. 실패하면 수령 기록을 되돌리고 오류를 다시 던진다.
   /// 코인은 [deliver] 가 성공한 **뒤에** 넣는다(되돌릴 일이 없게).
   Future<(int, Map<String, dynamic>, int)> claim(
     String userId, {
-    Future<void> Function(int jelly)? deliver,
+    Future<void> Function(int jelly, int fossil)? deliver,
   }) async {
     final mine = await guilds.membershipOf(userId);
     if (mine == null)
@@ -480,7 +526,7 @@ class GuildWarActions {
       if (!await store.insertClaim(week, userId)) continue;
       if (deliver != null) {
         try {
-          await deliver(r['jelly'] as int);
+          await deliver(r['jelly'] as int, r['fossil'] as int);
         } catch (_) {
           await guildUndo('war', () => store.deleteClaim(week, userId));
           rethrow;
@@ -489,7 +535,11 @@ class GuildWarActions {
       await guilds.addCoins(userId, r['coins'] as int);
       return (
         200,
-        <String, dynamic>{'coins': r['coins'], 'won': r['won']},
+        <String, dynamic>{
+          'coins': r['coins'],
+          'fossil': r['fossil'],
+          'won': r['won'],
+        },
         r['jelly'] as int,
       );
     }

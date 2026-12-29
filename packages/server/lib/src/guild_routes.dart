@@ -164,12 +164,14 @@ void mountGuildRoutes(
     return out;
   }
 
-  SaveGame addJelly(SaveGame save, int jelly) => save.copyWith(
-    materials: {
-      ...save.materials,
-      MaterialKind.jelly: save.materialCount(MaterialKind.jelly) + jelly,
-    },
-  );
+  SaveGame addJelly(SaveGame save, int jelly, {int fossil = 0}) =>
+      save.copyWith(
+        materials: {
+          ...save.materials,
+          MaterialKind.jelly: save.materialCount(MaterialKind.jelly) + jelly,
+          MaterialKind.fossil: save.materialCount(MaterialKind.fossil) + fossil,
+        },
+      );
 
   /// 수령 결과를 서버 세이브에 넣는다 — 재료·화석은 더하고, 요정 알은 요정함 규칙으로(넘치면 가루).
   SaveGame grant(SaveGame save, GuildMissionClaim r) {
@@ -361,8 +363,8 @@ void mountGuildRoutes(
         SaveGame? next;
         final (st, out, jelly) = await war.claim(
           uid,
-          deliver: (jelly) async {
-            next = addJelly(save, jelly);
+          deliver: (jelly, fossil) async {
+            next = addJelly(save, jelly, fossil: fossil);
             await storeSave(uid, next!);
           },
         );

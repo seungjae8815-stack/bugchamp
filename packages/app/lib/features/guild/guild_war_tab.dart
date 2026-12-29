@@ -1,4 +1,6 @@
-import 'package:core_models/core_models.dart' show ChatRules;
+import 'dart:math' as math;
+
+import 'package:core_models/core_models.dart' show ChatRules, MaterialKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -99,9 +101,28 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
     showCenterToast(
       context,
       r.error == null
-          ? l.guildWarClaimed(r.coins, r.jelly)
+          ? l.guildWarClaimed(_rewardText(l, r.coins, r.jelly, r.fossil))
           : guildBossErrorText(l, r.error!),
     );
+  }
+
+  String _rewardText(AppLocalizations l, int coins, int jelly, int fossil) => [
+    l.guildWarCoins(coins),
+    if (jelly > 0) '${materialLabel(l, MaterialKind.jelly)} $jelly',
+    if (fossil > 0) '${materialLabel(l, MaterialKind.fossil)} $fossil',
+  ].join(' · ');
+
+  /// 야생 길드 이름(guild.json) — 모르는 id(새 서버)면 물음표.
+  String _wildName(String? id, String locale) {
+    final guilds = ref
+        .read(gameDataProvider)
+        .value
+        ?.guildConfig
+        .war
+        .wild
+        .guilds;
+    final g = guilds?.where((g) => g.id == id).firstOrNull;
+    return g?.name[locale] ?? g?.name['ko'] ?? '?';
   }
 
   @override
@@ -127,6 +148,9 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
         rules.maskNickname('${n ?? ''}', fallback: l.nicknameFallback);
     final claim = v.claimable;
     final result = v.result;
+    final locale = Localizations.localeOf(context).languageCode;
+    final species = ref.watch(gameDataProvider).value?.speciesById;
+    final war = ref.watch(gameDataProvider).value?.guildConfig.war;
     final myEmblem = ref.watch(guildProvider).value?.guild?.emblemShown;
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -158,8 +182,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                   child: Text(
                     l.guildWarReward(
                       claim.won ? l.guildWarWin : l.guildWarLose,
-                      claim.coins,
-                      claim.jelly,
+                      _rewardText(l, claim.coins, claim.jelly, claim.fossil),
                     ),
                     style: const TextStyle(
                       color: Colors.white,
@@ -187,7 +210,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
             style: const TextStyle(color: _dim, height: 1.4),
           )
         else ...[
-          // 대진 — 우리 문장 VS 상대 문장(가상 길드는 물음표 방패).
+          // 대진 — 우리 문장 VS 상대 문장(모르면 물음표).
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -221,7 +244,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
           const SizedBox(height: 6),
           Text(
             v.virtual
-                ? l.guildWarVsVirtual
+                ? l.guildWarVsWild(_wildName(v.wild, locale))
                 : l.guildWarVs(
                     v.opponent == null
                         ? '?'
@@ -286,6 +309,23 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
+                        if (v.day >= 1 && v.day <= v.mineMembers.length)
+                          Text(
+                            l.guildWarMembersToday(
+                              v.mineMembers[v.day - 1],
+                              ((war?.memberBonus ?? 0) *
+                                      math.min(
+                                        v.mineMembers[v.day - 1],
+                                        war?.memberBonusMax ?? 0,
+                                      ) *
+                                      100)
+                                  .round(),
+                            ),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
                       ],
                     ],
                   ),
@@ -295,6 +335,18 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
           ),
           const SizedBox(height: 10),
           for (var d = 1; d <= 7; d++) _dayRow(l, v, d),
+          if (v.needDays > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                l.guildWarNeedDays(v.needDays, v.myDays),
+                style: TextStyle(
+                  color: v.myDays >= v.needDays ? _green : _dim,
+                  fontSize: 12,
+                  height: 1.35,
+                ),
+              ),
+            ),
           if (result != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -340,7 +392,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                     Expanded(
                       child: Text(
                         '${nick(p['me'])}  vs  '
-                        '${p['them'] == null ? l.guildWarVirtualName : nick(p['them'])}',
+                        '${p['them'] == null ? l.guildWarWildBug(species?[p['wild']]?.name.resolve(locale) ?? '') : nick(p['them'])}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

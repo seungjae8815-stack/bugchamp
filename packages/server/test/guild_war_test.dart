@@ -177,10 +177,13 @@ void main() {
     expect((v2['match'] as Map)['opponentEmblem'], 9);
     // A 가 1·2·4·5·6일차(1+2+3+3+4 = 13), B 가 3일차(2)를 이긴다. 7일차(6)는 누가 이겨도 A 승.
     await tally('a0', day(t), {'breedDone:10': 5});
+    await tally('b1', day(t), {'breedDone:10': 1});
     t = DateTime.utc(2026, 10, 6, 3);
     await tally('a0', day(t), {'forge:3': 100}, fossil: 100);
+    await tally('b1', day(t), {'forge:3': 20}, fossil: 20);
     t = DateTime.utc(2026, 10, 7, 3);
     await tally('b0', day(t), {'zoneClear': 2});
+    await tally('b1', day(t), {'elite': 1});
     t = DateTime.utc(2026, 10, 8, 3);
     await w.recordServerAction('a0', 'duelWin');
     t = DateTime.utc(2026, 10, 9, 3);
@@ -210,9 +213,18 @@ void main() {
     expect(jelly, cfg.war.tiers.first.jelly);
     expect(out['coins'], cfg.war.tiers.first.coins);
     expect((await w.claim('a0')).$1, 409, reason: '한 번만');
-    // 진 쪽은 절반.
-    final (_, _, lose) = await w.claim('b0');
-    expect(lose, (cfg.war.tiers.first.jelly * cfg.war.loseShare).round());
+    expect(out['fossil'], cfg.war.tiers.first.fossil);
+    // 진 쪽 — 3일을 채운 b1 은 패자 표(젤리 없음), 하루만 한 b0 은 못 받는다.
+    int? gotFossil;
+    final (st2, lose, loseJelly) = await w.claim(
+      'b1',
+      deliver: (_, fossil) async => gotFossil = fossil,
+    );
+    expect(st2, 200);
+    expect(loseJelly, 0);
+    expect(gotFossil, cfg.war.tiers.first.loseFossil);
+    expect(lose['coins'], cfg.war.tiers.first.loseCoins);
+    expect((await w.claim('b0')).$1, 409, reason: '하루만 참여');
     // 점수를 안 낸 사람은 못 받는다.
     expect((await w.claim('a4')).$1, 409);
   });
@@ -226,17 +238,57 @@ void main() {
     expect((await w.claim('late')).$1, 409);
   });
 
-  test('상대가 없으면 가상 길드(같은 티어 평균)', () async {
+  test('상대가 없으면 야생 길드 — 하루 동안 점수가 차오르고 7일차는 실제 결투', () async {
     for (var i = 0; i < 5; i++) {
       await guilds.deleteMember('b$i');
+      teams['a$i'] = [_bug('a$i')];
     }
+    Future<Map> look() async => (await w.view('a0')).$2['match'] as Map;
+    t = DateTime.utc(2026, 10, 5, 0, 1);
+    final early = await look();
+    expect(early['virtual'], true);
+    expect(cfg.war.wild.guilds.map((g) => g.id), contains(early['wild']));
+    expect(early['opponentEmblem'], isNotNull);
+    expect((early['theirs'] as List).first, 0, reason: '하루가 막 시작했다');
+    // 하루 동안 줄지 않고, 지난날은 그대로다.
+    var last = 0;
+    for (var h = 1; h < 24; h += 3) {
+      t = DateTime.utc(2026, 10, 5, h);
+      final now = ((await look())['theirs'] as List).first as int;
+      expect(now, greaterThanOrEqualTo(last));
+      last = now;
+    }
+    t = DateTime.utc(2026, 10, 11, 3);
+    final (_, r) = await w.view('a0');
+    expect(((r['match'] as Map)['theirs'] as List).first, last);
+    final pairs = (r['result'] as Map)['pairs'] as List;
+    expect(pairs, hasLength(5));
+    expect(pairs.every((p) => (p as Map)['wild'] == 'x'), isTrue);
+    expect((r['result'] as Map)['won'], isFalse, reason: '아무도 점수를 안 냈다');
+  });
+
+  test('인원 보너스 — 한 명마다 +10%', () async {
     t = DateTime.utc(2026, 10, 5, 3);
-    final (_, v) = await w.view('a0');
-    expect((v['match'] as Map)['virtual'], true);
+    for (final u in ['a0', 'a1', 'a2']) {
+      await tally(u, day(t), {'breedDone:10': 1});
+    }
+    final m = (await w.view('a0')).$2['match'] as Map;
+    expect((m['mine'] as List).first, 39);
+    expect((m['mineMembers'] as List).first, 3);
+  });
+
+  test('지난주 점수가 3배 넘게 차이 나면 붙지 않고 야생 길드를 만난다', () async {
+    store.scores['2026-10-05|$ga|a0|1'] = 1000;
+    store.scores['2026-10-05|$gb|b0|1'] = 100;
+    t = DateTime.utc(2026, 10, 12, 3);
+    final m = (await w.view('a0')).$2['match'] as Map;
+    expect(m['virtual'], true);
   });
 
   test('인원 미달이면 매칭하지 않는다', () async {
-    await guilds.deleteMember('a4');
+    for (final u in ['a2', 'a3', 'a4']) {
+      await guilds.deleteMember(u);
+    }
     t = DateTime.utc(2026, 10, 5, 3);
     final (_, v) = await w.view('a0');
     expect(v['match'], isNull);
@@ -278,7 +330,7 @@ void main() {
   test('하루 점수가 같으면 그날 점수 낸 인원이 많은 쪽 → 같으면 먼저 도달한 쪽', () async {
     t = DateTime.utc(2026, 10, 5, 1);
     await w.view('a0');
-    // 1일차: A 는 한 명이 30, B 는 세 명이 10씩(합 30) → B.
+    // 1일차: 합은 30 으로 같지만 B 는 세 명이 냈다(인원 보너스 ×1.3 대 ×1.1) → B.
     await tally('a0', day(t), {'breedDone:10': 3});
     for (final u in ['b0', 'b1', 'b2']) {
       await tally(u, day(t), {'breedDone:10': 1});
@@ -301,6 +353,10 @@ void main() {
     await w.view('a0'); // 매칭만
     await tally('a0', day(t), {'breedDone:10': 5});
     await tally('b0', day(t), {'breedDone:10': 1});
+    for (final d in [2, 3]) {
+      store.scores['2026-10-05|$ga|a0|$d'] = 5;
+      store.scores['2026-10-05|$gb|b0|$d'] = 1;
+    }
     // 7일차를 건너뛰고 다음 주 월요일에 바로 수령.
     t = DateTime.utc(2026, 10, 12, 3);
     final m = await store.matchOf('2026-10-05', ga);

@@ -1,11 +1,12 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:core_run/core_run.dart' show GuildWarDayStat;
 import 'package:http/http.dart' as http;
 
 import 'state_store.dart' show StateStoreException;
 
-/// 이번 주 대전 한 판. [guildB] 가 null 이면 가상 길드(같은 티어 평균을 따라 한다).
+/// 이번 주 대전 한 판. [guildB] 가 null 이면 야생 길드(core_run [GuildWarWild]).
 class GuildWarMatch {
   GuildWarMatch({
     required this.id,
@@ -14,6 +15,7 @@ class GuildWarMatch {
     this.guildB,
     this.tierA = 'bronze',
     this.tierB = 'bronze',
+    this.sizeA = 0,
     this.result,
   });
 
@@ -25,6 +27,9 @@ class GuildWarMatch {
   /// 매칭 때 티어 — 보상은 이 티어로 준다.
   final String tierA;
   final String tierB;
+
+  /// 매칭할 때 A 의 인원 — 야생 길드 인원이 된다(주중에 내보내 약하게 만들지 못하게 고정).
+  final int sizeA;
 
   /// 7일차에 한 번 적는다(null = 아직).
   final Map<String, dynamic>? result;
@@ -38,6 +43,7 @@ class GuildWarMatch {
     guildB: j['guild_b']?.toString(),
     tierA: j['tier_a'] as String? ?? 'bronze',
     tierB: j['tier_b'] as String? ?? 'bronze',
+    sizeA: (j['size_a'] as num?)?.toInt() ?? 0,
     result: (j['result'] as Map?)?.cast<String, dynamic>(),
   );
 }
@@ -71,9 +77,6 @@ abstract interface class GuildWarStore {
   /// 길드의 1~7일차 성적(인덱스 0 = 1일차) — 합 · 점수 낸 인원 · 그 합에 도달한 시각.
   Future<List<GuildWarDayStat>> dayStats(String week, String guildId);
 
-  /// 같은 티어 길드들의 일차별 평균(가상 길드 성적 — 도달 시각은 없다).
-  Future<List<GuildWarDayStat>> tierAverageStats(String week, String tier);
-
   /// 이번 주 대전 — 없으면 매칭해서 만든다. 고르는 순서: **[prevWeek] 주 상대가 아닌 길드**(직전 상대 회피,
   /// 다른 후보가 없으면 다시 붙는다 — 가상 길드보다 낫다) → 같은 티어 → 가까운 등급점, 아무도 없으면 가상.
   /// 인원 미달이면 null.
@@ -82,6 +85,7 @@ abstract interface class GuildWarStore {
     String guildId,
     int minMembers, {
     String? prevWeek,
+    double maxRatio = 0,
   });
 
   /// 이미 있는 대전만(만들지 않는다).
@@ -94,8 +98,8 @@ abstract interface class GuildWarStore {
   /// 결과를 **아직 없을 때만** 적는다. 이번 호출이 적었으면 true(등급점을 한 번만 바꾸려고).
   Future<bool> saveResult(String matchId, Map<String, dynamic> result);
 
-  /// 그 주에 점수를 1 이상 낸 길드원.
-  Future<Set<String>> scoredMembers(String week, String guildId);
+  /// 그 주 1~6일차 중 이 길드에서 점수를 낸 날 수(보상 자격).
+  Future<int> scoredDays(String week, String guildId, String userId);
 
   Future<bool> insertClaim(String week, String userId);
   Future<bool> claimed(String week, String userId);
@@ -211,25 +215,19 @@ class SupabaseGuildWarStore implements GuildWarStore {
       );
 
   @override
-  Future<List<GuildWarDayStat>> tierAverageStats(
-    String week,
-    String tier,
-  ) async => _days(
-    await _rpc('guild_war_tier_avg_stats', {'p_week': week, 'p_tier': tier}),
-  );
-
-  @override
   Future<GuildWarMatch?> match(
     String week,
     String guildId,
     int minMembers, {
     String? prevWeek,
+    double maxRatio = 0,
   }) async {
-    final r = await _rpc('guild_war_match', {
+    final r = await _rpc('guild_war_match_v2', {
       'p_week': week,
       'p_guild': guildId,
       'p_min': minMembers,
       'p_prev': ?prevWeek,
+      'p_max_ratio': maxRatio,
     });
     if (r is! Map) return null;
     return GuildWarMatch.fromJson(r.cast<String, dynamic>());
@@ -263,13 +261,11 @@ class SupabaseGuildWarStore implements GuildWarStore {
   }
 
   @override
-  Future<Set<String>> scoredMembers(String week, String guildId) async => {
-    for (final r in await _get(
-      'guild_war_scores?week=${_eq(week)}&guild_id=${_eq(guildId)}'
-      '&score=gt.0&select=user_id',
-    ))
-      '${r['user_id']}',
-  };
+  Future<int> scoredDays(String week, String guildId, String userId) async =>
+      (await _get(
+        'guild_war_scores?week=${_eq(week)}&guild_id=${_eq(guildId)}'
+        '&user_id=${_eq(userId)}&score=gt.0&day=lte.6&select=day',
+      )).length;
 
   @override
   Future<bool> insertClaim(String week, String userId) async {
@@ -408,39 +404,12 @@ class MemoryGuildWarStore implements GuildWarStore {
   }
 
   @override
-  Future<List<GuildWarDayStat>> tierAverageStats(
-    String week,
-    String tier,
-  ) async {
-    final guilds = {
-      for (final k in scores.keys)
-        if (k.startsWith('$week|')) k.split('|')[1],
-    }.where((g) => guildOf(g)?.tier == tier).toList();
-    if (guilds.isEmpty) return List.filled(7, const GuildWarDayStat());
-    final total = List.filled(7, 0);
-    final members = List.filled(7, 0);
-    for (final g in guilds) {
-      final t = await dayStats(week, g);
-      for (var i = 0; i < 7; i++) {
-        total[i] += t[i].total;
-        members[i] += t[i].members;
-      }
-    }
-    return [
-      for (var i = 0; i < 7; i++)
-        GuildWarDayStat(
-          total: (total[i] / guilds.length).round(),
-          members: (members[i] / guilds.length).round(),
-        ),
-    ];
-  }
-
-  @override
   Future<GuildWarMatch?> match(
     String week,
     String guildId,
     int minMembers, {
     String? prevWeek,
+    double maxRatio = 0,
   }) async {
     final have = await matchOf(week, guildId);
     if (have != null) return have;
@@ -454,10 +423,22 @@ class MemoryGuildWarStore implements GuildWarStore {
       for (final m in matches)
         if (m.week == week) ...[m.guildA, ?m.guildB],
     };
+    int lastScore(String g) => scores.entries
+        .where((e) => e.key.startsWith('$prevWeek|$g|'))
+        .fold(0, (a, e) => a + e.value);
+    // 지난주 점수 비(로그) — 한쪽이라도 기록이 없으면 0(모름).
+    double gap(String g) {
+      final x = lastScore(guildId), y = lastScore(g);
+      return x <= 0 || y <= 0 ? 0 : math.log(x / y).abs();
+    }
+
     final candidates =
         [
           for (final g in _allGuilds())
-            if (g != guildId && !busy.contains(g) && membersOf(g) >= minMembers)
+            if (g != guildId &&
+                !busy.contains(g) &&
+                membersOf(g) >= minMembers &&
+                (maxRatio <= 0 || gap(g) <= math.log(maxRatio)))
               g,
         ]..sort((a, b) {
           final pa = a == prevOpp ? 1 : 0;
@@ -466,6 +447,8 @@ class MemoryGuildWarStore implements GuildWarStore {
           final ta = guildOf(a)?.tier == me?.tier ? 0 : 1;
           final tb = guildOf(b)?.tier == me?.tier ? 0 : 1;
           if (ta != tb) return ta - tb;
+          final s = gap(a).compareTo(gap(b));
+          if (s != 0) return s;
           return ((guildOf(a)?.gr ?? 0) - (me?.gr ?? 0)).abs().compareTo(
             ((guildOf(b)?.gr ?? 0) - (me?.gr ?? 0)).abs(),
           );
@@ -480,6 +463,7 @@ class MemoryGuildWarStore implements GuildWarStore {
       tierB: opp == null
           ? (me?.tier ?? 'bronze')
           : (guildOf(opp)?.tier ?? 'bronze'),
+      sizeA: membersOf(guildId),
     );
     matches.add(m);
     return m;
@@ -515,17 +499,17 @@ class MemoryGuildWarStore implements GuildWarStore {
       guildB: m.guildB,
       tierA: m.tierA,
       tierB: m.tierB,
+      sizeA: m.sizeA,
       result: result,
     );
     return true;
   }
 
   @override
-  Future<Set<String>> scoredMembers(String week, String guildId) async => {
-    for (final e in scores.entries)
-      if (e.key.startsWith('$week|$guildId|') && e.value > 0)
-        e.key.split('|')[2],
-  };
+  Future<int> scoredDays(String week, String guildId, String userId) async => [
+    for (var d = 1; d <= 6; d++)
+      if ((scores['$week|$guildId|$userId|$d'] ?? 0) > 0) d,
+  ].length;
 
   @override
   Future<bool> insertClaim(String week, String userId) async =>

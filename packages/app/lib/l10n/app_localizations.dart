@@ -11008,23 +11008,41 @@ abstract class AppLocalizations {
   /// **'vs {name}'**
   String guildWarVs(String name);
 
-  /// No description provided for @guildWarVsVirtual.
-  ///
-  /// In en, this message translates to:
-  /// **'vs Wild Guild (tier average)'**
-  String get guildWarVsVirtual;
-
-  /// No description provided for @guildWarVirtualName.
-  ///
-  /// In en, this message translates to:
-  /// **'Wild'**
-  String get guildWarVirtualName;
-
   /// No description provided for @guildWarDayOf.
   ///
   /// In en, this message translates to:
   /// **'Day {d} · {theme}'**
   String guildWarDayOf(int d, String theme);
+
+  /// No description provided for @guildWarVsWild.
+  ///
+  /// In en, this message translates to:
+  /// **'vs {name} · Wild Guild'**
+  String guildWarVsWild(String name);
+
+  /// No description provided for @guildWarWildBug.
+  ///
+  /// In en, this message translates to:
+  /// **'Wild {bug}'**
+  String guildWarWildBug(String bug);
+
+  /// No description provided for @guildWarCoins.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} coins'**
+  String guildWarCoins(int n);
+
+  /// No description provided for @guildWarMembersToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} joined today · guild score +{pct}% (+10% each, up to +100%)'**
+  String guildWarMembersToday(int n, int pct);
+
+  /// No description provided for @guildWarNeedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Score on at least {need} of the 6 days to earn the reward. So far: {n}'**
+  String guildWarNeedDays(int need, int n);
 
   /// No description provided for @guildWarMyToday.
   ///
@@ -11065,14 +11083,14 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarReward.
   ///
   /// In en, this message translates to:
-  /// **'{result} reward — {coins} coins · {jelly} jelly'**
-  String guildWarReward(String result, int coins, int jelly);
+  /// **'{result} reward — {items}'**
+  String guildWarReward(String result, String items);
 
   /// No description provided for @guildWarClaimed.
   ///
   /// In en, this message translates to:
-  /// **'Received {coins} coins · {jelly} jelly!'**
-  String guildWarClaimed(int coins, int jelly);
+  /// **'Received {items}!'**
+  String guildWarClaimed(String items);
 
   /// No description provided for @duelPickDeployed.
   ///

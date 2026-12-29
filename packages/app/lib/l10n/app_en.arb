@@ -5105,8 +5105,6 @@
       }
     }
   },
-  "guildWarVsVirtual": "vs Wild Guild (tier average)",
-  "guildWarVirtualName": "Wild",
   "guildWarDayOf": "Day {d} · {theme}",
   "@guildWarDayOf": {
     "placeholders": {
@@ -5115,6 +5113,52 @@
       },
       "theme": {
         "type": "String"
+      }
+    }
+  },
+  "guildWarVsWild": "vs {name} · Wild Guild",
+  "@guildWarVsWild": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guildWarWildBug": "Wild {bug}",
+  "@guildWarWildBug": {
+    "placeholders": {
+      "bug": {
+        "type": "String"
+      }
+    }
+  },
+  "guildWarCoins": "{n} coins",
+  "@guildWarCoins": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "guildWarMembersToday": "{n} joined today · guild score +{pct}% (+10% each, up to +100%)",
+  "@guildWarMembersToday": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "guildWarNeedDays": "Score on at least {need} of the 6 days to earn the reward. So far: {n}",
+  "@guildWarNeedDays": {
+    "placeholders": {
+      "need": {
+        "type": "int"
+      },
+      "n": {
+        "type": "int"
       }
     }
   },
@@ -5151,28 +5195,22 @@
       }
     }
   },
-  "guildWarReward": "{result} reward — {coins} coins · {jelly} jelly",
+  "guildWarReward": "{result} reward — {items}",
   "@guildWarReward": {
     "placeholders": {
       "result": {
         "type": "String"
       },
-      "coins": {
-        "type": "int"
-      },
-      "jelly": {
-        "type": "int"
+      "items": {
+        "type": "String"
       }
     }
   },
-  "guildWarClaimed": "Received {coins} coins · {jelly} jelly!",
+  "guildWarClaimed": "Received {items}!",
   "@guildWarClaimed": {
     "placeholders": {
-      "coins": {
-        "type": "int"
-      },
-      "jelly": {
-        "type": "int"
+      "items": {
+        "type": "String"
       }
     }
   },
