@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:core_models/core_models.dart' show ChatRules, MaterialKind;
+import 'package:core_run/core_run.dart' show GuildWarCard;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +9,7 @@ import '../../domain/guild_service.dart';
 import '../../domain/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/labels.dart';
+import '../../ui/game_dialog.dart';
 import '../../ui/toast.dart';
 import '../../ui/colors.dart';
 import 'guild_art.dart';
@@ -72,6 +74,26 @@ String guildTierLabel(AppLocalizations l, String tier) => switch (tier) {
   _ => l.leagueBronze,
 };
 
+String guildWarCardName(AppLocalizations l, String card) => switch (card) {
+  GuildWarCard.focus => l.guildWarCardFocus,
+  GuildWarCard.disrupt => l.guildWarCardDisrupt,
+  _ => l.guildWarCardStakes,
+};
+
+Widget _cardArt(String card, {double height = 64}) => guildArt(
+  'card_$card',
+  width: height * 0.75,
+  height: height,
+  fallback: Icon(Icons.style_rounded, color: _honey, size: height * 0.6),
+);
+
+/// 지난주 승리 깃발.
+Widget _winFlag() => guildArt(
+  'win_flag',
+  size: 24,
+  fallback: const Icon(Icons.flag_rounded, color: _honey, size: 20),
+);
+
 /// 주간 길드전 탭(docs/design_guild.md §4). 보일 때 한 번 새로 받는다(주기 조회 없음).
 class GuildWarTab extends ConsumerStatefulWidget {
   const GuildWarTab({super.key, required this.visible});
@@ -105,6 +127,272 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
           : guildBossErrorText(l, r.error!),
     );
   }
+
+  Future<void> _plan(Future<String?> Function(GuildWarController c) run) async {
+    final l = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    final err = await run(ref.read(guildWarProvider.notifier));
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showCenterToast(context, switch (err) {
+      null => l.guildWarPlanSaved,
+      'too_late' || 'card_used' => l.guildWarPlanLate,
+      'forbidden' => l.guildErrForbidden,
+      _ => l.guildErrGeneric,
+    });
+  }
+
+  /// 카드 설명 + (길드장·부길드장이면) 걸 날 고르기.
+  Future<void> _openCard(GuildWarView v, String card) async {
+    final l = AppLocalizations.of(context);
+    final war = ref.read(gameDataProvider).value?.guildConfig.war;
+    final now = v.mineCards.indexOf(card) + 1; // 0 = 안 걸었다
+    final locked = now > 0 && now <= v.day;
+    final days = [
+      if (v.canPlan && !locked)
+        for (var d = GuildWarCard.firstDay; d <= GuildWarCard.lastDay; d++)
+          if (d > v.day) d,
+    ];
+    // 0 = 빼기.
+    final pick = await showGameDialog<int>(
+      context,
+      title: guildWarCardName(l, card),
+      iconWidget: _cardArt(card, height: 72),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(switch (card) {
+            GuildWarCard.focus => l.guildWarCardFocusDesc(
+              ((war?.cardFocus ?? 0) * 100).round(),
+            ),
+            GuildWarCard.disrupt => l.guildWarCardDisruptDesc,
+            _ => l.guildWarCardStakesDesc(war?.cardStakes ?? 0),
+          }, style: const TextStyle(color: Colors.white, height: 1.4)),
+          const SizedBox(height: 8),
+          Text(
+            l.guildWarCardRule,
+            style: const TextStyle(color: _dim, fontSize: 12, height: 1.4),
+          ),
+          const SizedBox(height: 10),
+          for (final d in days)
+            Builder(
+              builder: (ctx) {
+                final other = v.mineCardOn(d);
+                return Material(
+                  type: MaterialType.transparency,
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: guildWarThemeIcon(_themeOf(d), color: _honey),
+                    title: Text(
+                      l.guildWarDayOf(d, guildWarThemeLabel(l, _themeOf(d))),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    // 다른 카드가 걸린 날을 고르면 그 카드와 바뀐다.
+                    subtitle: other == null || other == card
+                        ? null
+                        : Text(
+                            l.guildWarCardReplaces(guildWarCardName(l, other)),
+                            style: const TextStyle(color: _red, fontSize: 11.5),
+                          ),
+                    trailing: d == now
+                        ? const Icon(Icons.check_rounded, color: _green)
+                        : null,
+                    onTap: () => Navigator.of(ctx).pop(d),
+                  ),
+                );
+              },
+            ),
+          if (now > 0 && days.isNotEmpty)
+            Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () => Navigator.of(ctx).pop(0),
+                child: Text(l.guildWarCardClear),
+              ),
+            ),
+        ],
+      ),
+      actions: [gameDialogButton(l.actionClose, popOnTap(context))],
+    );
+    if (pick == null || !mounted || pick == now) return;
+    await _plan(
+      (c) => pick == 0 ? c.setCard(now, null) : c.setCard(pick, card),
+    );
+  }
+
+  Future<void> _openLineup(GuildWarView v) async {
+    final l = AppLocalizations.of(context);
+    final rules =
+        ref.read(gameDataProvider).value?.chatRules ?? const ChatRules();
+    final at = {for (final (i, u) in v.lineup.indexed) u: i};
+    final order = [...?ref.read(guildProvider).value?.members]
+      ..sort((a, b) {
+        final x = at[a.userId] ?? v.lineup.length;
+        final y = at[b.userId] ?? v.lineup.length;
+        return x != y ? x - y : b.power.compareTo(a.power);
+      });
+    final picked = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xF2141F0E),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(ctx).height * 0.75,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.guildWarLineup,
+                    style: const TextStyle(
+                      color: _honey,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    l.guildWarLineupHint,
+                    style: const TextStyle(
+                      color: _dim,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                  Expanded(
+                    child: ReorderableListView(
+                      buildDefaultDragHandles: false,
+                      onReorderItem: (from, to) =>
+                          set(() => order.insert(to, order.removeAt(from))),
+                      children: [
+                        for (final (i, m) in order.indexed)
+                          ReorderableDragStartListener(
+                            key: ValueKey(m.userId),
+                            index: i,
+                            child: ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: Text(
+                                '${i + 1}',
+                                style: const TextStyle(
+                                  color: _honey,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              title: Text(
+                                rules.maskNickname(
+                                  m.nickname,
+                                  fallback: l.nicknameFallback,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                              trailing: const Icon(
+                                Icons.drag_handle_rounded,
+                                color: _dim,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(const []),
+                          child: Text(l.guildWarLineupReset),
+                        ),
+                      ),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => Navigator.of(
+                            ctx,
+                          ).pop([for (final m in order) m.userId]),
+                          child: Text(l.actionSave),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await _plan((c) => c.setLineup(picked));
+  }
+
+  /// 작전 — 카드(누르면 설명·날 고르기)와 7일차 출전 순서.
+  Widget _plans(AppLocalizations l, GuildWarView v) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l.guildWarCards,
+          style: const TextStyle(color: _honey, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final card in GuildWarCard.all)
+              // 야생 길드는 카드를 안 써서 방해가 헛수다.
+              if (!(v.virtual && card == GuildWarCard.disrupt))
+                Expanded(
+                  child: InkWell(
+                    key: ValueKey('guildWarCard:$card'),
+                    onTap: _busy ? null : () => _openCard(v, card),
+                    child: Column(
+                      children: [
+                        Opacity(
+                          opacity: v.mineCards.contains(card) ? 1 : 0.55,
+                          child: _cardArt(card),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          guildWarCardName(l, card),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          v.mineCards.contains(card)
+                              ? l.guildWarCardOn(v.mineCards.indexOf(card) + 1)
+                              : l.guildWarCardFree,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: v.mineCards.contains(card) ? _green : _dim,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+          ],
+        ),
+        // 야생 길드의 7일차 팀은 우리 순서를 따라와서 순서를 정할 이유가 없다.
+        if (v.canPlan && !v.virtual && v.day < 7)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: _busy ? null : () => _openLineup(v),
+              child: Text(l.guildWarLineup),
+            ),
+          ),
+      ],
+    ),
+  );
 
   String _rewardText(AppLocalizations l, int coins, int jelly, int fossil) => [
     l.guildWarCoins(coins),
@@ -220,6 +508,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                   emblem: myEmblem,
                   size: 48,
                 ),
+              if (v.flag) _winFlag(),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 14),
                 child: Text(
@@ -231,6 +520,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
                   ),
                 ),
               ),
+              if (v.opponentFlag) _winFlag(),
               if (v.opponentEmblem case final e?)
                 GuildEmblem(
                   key: const ValueKey('guildWarEmblem:opponent'),
@@ -335,6 +625,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
           ),
           const SizedBox(height: 10),
           for (var d = 1; d <= 7; d++) _dayRow(l, v, d),
+          if (v.mineCards.isNotEmpty) _plans(l, v),
           if (v.needDays > 0)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -427,6 +718,18 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
     final today = d == v.day;
     // 7일차(정면 대결)는 하루 점수가 없다 — 결과는 아래 결과 칸에.
     final scored = d <= 6 && (past || today);
+    final mineCard = v.mineCardOn(d), theirCard = v.theirCardOn(d);
+    final live = GuildWarCard.resolve(mineCard, theirCard);
+    final war = ref.read(gameDataProvider).value?.guildConfig.war;
+    final points =
+        (war?.pointsOn(d) ?? 0) + (war?.stakesExtra(live.a, live.b) ?? 0);
+    // 방해로 없어진 카드는 흐리게.
+    Widget card(String? c, bool on) => SizedBox(
+      width: 20,
+      child: c == null
+          ? null
+          : Opacity(opacity: on ? 1 : 0.3, child: _cardArt(c, height: 24)),
+    );
     final color = !past && !today
         ? const Color(0x44FFFFFF)
         : (a > b ? _green : (a < b ? _red : _dim));
@@ -455,11 +758,24 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
               ),
             ),
           ),
+          card(mineCard, live.a != null),
           Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                scored ? '$a  :  $b' : '—',
+                style: TextStyle(color: color, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+          card(theirCard, live.b != null),
+          SizedBox(
+            width: 52,
             child: Text(
-              scored ? '$a  :  $b' : '—',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: color, fontWeight: FontWeight.w800),
+              l.guildWarDayPoints(points),
+              maxLines: 1,
+              textAlign: TextAlign.right,
+              style: TextStyle(color: today ? _honey : _dim, fontSize: 11),
             ),
           ),
         ],

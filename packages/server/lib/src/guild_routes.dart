@@ -355,6 +355,26 @@ void mountGuildRoutes(
       }
     })
     ..post(
+      '/guild/war/card',
+      post('war/card', (uid, b) async {
+        final day = b['day'], card = b['card'];
+        if (day is! int || (card != null && card is! String)) {
+          return (400, {'error': 'bad_request'});
+        }
+        return war.setCard(uid, day, card as String?);
+      }),
+    )
+    ..post(
+      '/guild/war/lineup',
+      post('war/lineup', (uid, b) async {
+        final order = b['order'];
+        if (order is! List || order.length > 100) {
+          return (400, {'error': 'bad_request'});
+        }
+        return war.setLineup(uid, [for (final u in order) '$u']);
+      }),
+    )
+    ..post(
       '/guild/war/claim',
       post('war/claim', (uid, _) async {
         // 세이브가 없으면 수령 기록을 남기기 **전에** 멈춘다.

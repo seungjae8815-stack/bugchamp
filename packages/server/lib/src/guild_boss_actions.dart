@@ -150,7 +150,10 @@ class GuildBossActions {
     final h = await store.hitsOf(week, userId);
     if (h == null || h.hits <= 0) return null;
     final rank = await store.rankOf(week, h.guildId);
-    final jelly = c.rankJelly(rank ?? 0);
+    final tier = (await store.boss(week, h.guildId))?.tier;
+    final jelly = rank == null || tier == null
+        ? 0
+        : c.rankJelly(rank, guilds: await store.attackedGuilds(week, tier));
     return {
       'week': week,
       'rank': rank,

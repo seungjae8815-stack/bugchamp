@@ -2663,6 +2663,37 @@ class KeepWordsKo extends AppLocalizationsKo {
       keepWords(super.guildWarNeedDays(need, n));
 
   @override
+  String guildWarCardFocusDesc(int pct) =>
+      keepWords(super.guildWarCardFocusDesc(pct));
+
+  @override
+  String get guildWarCardDisruptDesc =>
+      keepWords(super.guildWarCardDisruptDesc);
+
+  @override
+  String guildWarCardStakesDesc(int n) =>
+      keepWords(super.guildWarCardStakesDesc(n));
+
+  @override
+  String get guildWarCardRule => keepWords(super.guildWarCardRule);
+
+  @override
+  String guildWarCardOn(int d) => keepWords(super.guildWarCardOn(d));
+
+  @override
+  String guildWarCardReplaces(String card) =>
+      keepWords(super.guildWarCardReplaces(card));
+
+  @override
+  String get guildWarPlanLate => keepWords(super.guildWarPlanLate);
+
+  @override
+  String get guildWarLineupHint => keepWords(super.guildWarLineupHint);
+
+  @override
+  String guildWarDayPoints(int n) => keepWords(super.guildWarDayPoints(n));
+
+  @override
   String guildWarMyToday(int n) => keepWords(super.guildWarMyToday(n));
 
   @override

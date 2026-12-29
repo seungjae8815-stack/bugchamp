@@ -1162,6 +1162,12 @@ class GuildWarView {
     this.needDays = 0,
     this.mineMembers = const [],
     this.theirMembers = const [],
+    this.mineCards = const [],
+    this.theirCards = const [],
+    this.lineup = const [],
+    this.canPlan = false,
+    this.flag = false,
+    this.opponentFlag = false,
     this.mine = const [],
     this.theirs = const [],
     this.result,
@@ -1198,6 +1204,25 @@ class GuildWarView {
   /// 일차별 참여 인원 — 인원 보너스 표시.
   final List<int> mineMembers;
   final List<int> theirMembers;
+
+  /// 1~6일차 작전 카드(없으면 null). 상대 카드는 시작된 날만 온다.
+  final List<String?> mineCards;
+  final List<String?> theirCards;
+
+  /// 7일차 출전 순서(유저 id) — 비면 전투력 순.
+  final List<String> lineup;
+
+  /// 길드장·부길드장이라 작전을 정할 수 있나.
+  final bool canPlan;
+
+  /// 지난주에 이겼나(승리 깃발).
+  final bool flag;
+  final bool opponentFlag;
+
+  String? _cardOn(List<String?> cards, int day) =>
+      day >= 1 && day <= cards.length ? cards[day - 1] : null;
+  String? mineCardOn(int day) => _cardOn(mineCards, day);
+  String? theirCardOn(int day) => _cardOn(theirCards, day);
   final List<int> mine;
   final List<int> theirs;
   final Map<String, dynamic>? result;
@@ -1214,6 +1239,9 @@ class GuildWarView {
     final m = (j['match'] as Map?)?.cast<String, dynamic>();
     List<int> ints(Object? x) => [
       for (final v in (x as List? ?? const [])) (v as num).toInt(),
+    ];
+    List<String?> strs(Object? x) => [
+      for (final v in (x as List? ?? const [])) v as String?,
     ];
     return GuildWarView(
       open: j['open'] == true,
@@ -1238,6 +1266,12 @@ class GuildWarView {
       needDays: (j['needDays'] as num?)?.toInt() ?? 0,
       mineMembers: ints(m?['mineMembers']),
       theirMembers: ints(m?['theirMembers']),
+      mineCards: strs(m?['mineCards']),
+      theirCards: strs(m?['theirCards']),
+      lineup: [for (final u in strs(m?['lineup'])) ?u],
+      canPlan: m?['canPlan'] == true,
+      flag: m?['flag'] == true,
+      opponentFlag: m?['opponentFlag'] == true,
       mine: ints(m?['mine']),
       theirs: ints(m?['theirs']),
       result: (j['result'] as Map?)?.cast<String, dynamic>(),
@@ -1264,6 +1298,18 @@ class GuildWarController extends AsyncNotifier<GuildWarView> {
   Future<void> refresh() async {
     final r = await _server.guildWar();
     if (r.isOk) state = AsyncData(GuildWarView.fromJson(r.data!));
+  }
+
+  /// 작전 바꾸기 — 오류 코드(성공이면 null).
+  Future<String?> setCard(int day, String? card) async =>
+      _plan(await _server.guildWarCard(day, card));
+  Future<String?> setLineup(List<String> order) async =>
+      _plan(await _server.guildWarLineup(order));
+
+  String? _plan(ServerResult r) {
+    if (!r.isOk) return r.error ?? 'network';
+    state = AsyncData(GuildWarView.fromJson(r.data!));
+    return null;
   }
 
   /// 보상 받기 — 먼저 최신 세이브를 올리고 돌아온 세이브를 채택한다.

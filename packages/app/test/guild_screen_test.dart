@@ -183,6 +183,9 @@ class _GuildServer implements GameServer {
   /// 켜면 상대 길드가 없는 주(야생 길드) 3일차 응답.
   var wildWar = false;
 
+  /// [wildWar] 와 함께 켜면 같은 3일차인데 상대가 유저 길드.
+  var realWar = false;
+
   @override
   Future<ServerResult> guildWar() async => ServerResult.ok({
     if (wildWar) ...{
@@ -199,12 +202,23 @@ class _GuildServer implements GameServer {
         'opponent': null,
         'opponentId': null,
         'opponentEmblem': 4,
-        'virtual': true,
-        'wild': 'w_moon',
+        'virtual': !realWar,
+        if (!realWar) 'wild': 'w_moon',
         'mine': [330, 200, 156, 0, 0, 0],
         'theirs': [280, 210, 90, 0, 0, 0],
         'mineMembers': [3, 2, 3, 0, 0, 0],
         'theirMembers': [2, 2, 1, 0, 0, 0],
+        'mineCards': [null, 'focus', null, null, null, null],
+        'theirCards': [
+          null,
+          if (realWar) 'disrupt' else null,
+          null,
+          null,
+          null,
+          null,
+        ],
+        'canPlan': true,
+        'flag': true,
       },
     } else ...{
       'week': '2026-10-05',
@@ -245,6 +259,21 @@ class _GuildServer implements GameServer {
       },
     },
   });
+
+  @override
+  Future<ServerResult> guildWarCard(int day, String? card) async {
+    cardSet = (day, card);
+    return guildWar();
+  }
+
+  (int, String?)? cardSet;
+  List<String>? lineupSet;
+
+  @override
+  Future<ServerResult> guildWarLineup(List<String> order) async {
+    lineupSet = order;
+    return guildWar();
+  }
 
   @override
   Future<ServerResult> guildWarClaim() async {
@@ -846,10 +875,62 @@ void main() {
         findsOneWidget,
       );
       expect(find.text(l.guildWarMembersToday(3, 30)), findsOneWidget);
-      expect(find.text(l.guildWarNeedDays(3, 2)), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text(l.guildWarNeedDays(3, 2)),
+        120,
+        scrollable: find
+            .ancestor(
+              of: find.text(l.guildWarVsWild(name)),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(tester.takeException(), isNull);
+      // 작전 카드 — 야생 상대면 방해는 없다 · 이미 쓴 카드는 날을 못 고른다 · 시작 안 한 날에 건다.
+      Future<void> open(String card) async {
+        final f = find.byKey(ValueKey('guildWarCard:$card'));
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+        await tester.tap(f);
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.byKey(const ValueKey('guildWarCard:disrupt')), findsNothing);
+      expect(find.text(l.guildWarLineup), findsNothing);
+      await open('focus');
+      expect(find.byType(ListTile), findsNothing);
+      await tester.tap(find.text(l.actionClose));
+      await tester.pumpAndSettle();
+      await open('stakes');
+      expect(find.byType(ListTile), findsNWidgets(3), reason: '4·5·6일차');
+      await tester.tap(find.byType(ListTile).at(1));
+      await tester.pumpAndSettle();
+      expect(server.cardSet, (5, 'stakes'));
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 3));
     });
   }
+
+  testWidgets('길드전 탭 — 유저 길드 상대: 방해 카드 · 7일차 출전 순서', (tester) async {
+    final server = _GuildServer()
+      ..joined.add('g1')
+      ..wildWar = true
+      ..realWar = true;
+    await _pump(tester, server, _seed(0));
+    await tester.tap(find.text('길드전'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 200));
+    final btn = find.text('7일차 출전 순서');
+    await tester.ensureVisible(btn);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('guildWarCard:disrupt')), findsOneWidget);
+    await tester.tap(btn);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(server.lineupSet, isNotEmpty);
+    await tester.pump(const Duration(seconds: 3));
+  });
 
   test('길드전 활동 집계 — 하루가 바뀌면 0부터 · 보낸 뒤엔 바뀐 게 없으면 안 싣는다', () {
     GuildWarTally.reset();

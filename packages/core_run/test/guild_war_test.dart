@@ -82,6 +82,27 @@ void main() {
     expect([b(0), b(1), b(5), b(10), b(15)], [1000, 1100, 1500, 2000, 2000]);
   });
 
+  test('작전 카드 — 방해끼리는 둘 다 사라진다 · 승부수 덤은 짝수', () {
+    const f = GuildWarCard.focus, d = GuildWarCard.disrupt;
+    expect(GuildWarCard.resolve(f, d), (a: null, b: d));
+    expect(GuildWarCard.resolve(d, d), (a: null, b: null));
+    expect(GuildWarCard.resolve(f, null), (a: f, b: null));
+    expect(cfg.cardStakes.isEven, isTrue, reason: '한 주 승점 합이 홀수로 남는다');
+  });
+
+  test('길드 보스 순위 젤리 — 3곳 미만 없음 · 10곳까지 비례 · 상위 절반', () {
+    final b = GuildConfig.fromJson(
+      jsonDecode(File('../app/assets/data/guild.json').readAsStringSync())
+          as Map<String, dynamic>,
+    ).boss;
+    expect(b.rankJelly(1, guilds: 2), 0);
+    expect(b.rankJelly(1, guilds: 3), 9);
+    expect(b.rankJelly(2, guilds: 3), 0);
+    expect(b.rankJelly(1, guilds: 10), 30);
+    expect(b.rankJelly(5, guilds: 10), 5);
+    expect(b.rankJelly(6, guilds: 10), 0);
+  });
+
   test('일차 = 월 09시 KST 부터', () {
     final start = guildWeekStart(DateTime.utc(2026, 10, 7));
     expect(start, DateTime.utc(2026, 10, 5));

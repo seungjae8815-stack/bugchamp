@@ -27,6 +27,9 @@ class GuildBossConfig {
     this.killExp = 20,
     this.attackExp = 1,
     this.rankRewards = const [],
+    this.rankMinGuilds = 0,
+    this.rankFullGuilds = 0,
+    this.rankTopShare = 1,
   });
 
   final int attacksPerDay;
@@ -46,6 +49,12 @@ class GuildBossConfig {
 
   /// 주간 순위(같은 티어) 보상 — 그 주에 공격한 길드원 한 명당 젤리.
   final List<SeasonRankReward> rankRewards;
+
+  /// 순위 젤리의 참가 길드 수 보정(2026-12-29 사장님 확정 — 결투 리그 `peopleScaledJelly` 와 같은 규칙):
+  /// 공격한 길드가 [rankMinGuilds] 미만이면 없음 · [rankFullGuilds] 까지 비례 · 상위 [rankTopShare] 까지만.
+  final int rankMinGuilds;
+  final int rankFullGuilds;
+  final double rankTopShare;
 
   factory GuildBossConfig.fromJson(Map<String, dynamic>? j) {
     if (j == null) return const GuildBossConfig();
@@ -72,6 +81,10 @@ class GuildBossConfig {
         for (final r in (j['rankRewards'] as List? ?? const []))
           SeasonRankReward.fromJson(r as Map<String, dynamic>),
       ],
+      rankMinGuilds: (j['rankMinGuilds'] as num?)?.toInt() ?? d.rankMinGuilds,
+      rankFullGuilds:
+          (j['rankFullGuilds'] as num?)?.toInt() ?? d.rankFullGuilds,
+      rankTopShare: (j['rankTopShare'] as num?)?.toDouble() ?? d.rankTopShare,
     );
   }
 
@@ -102,10 +115,15 @@ class GuildBossConfig {
     return out;
   }
 
-  int rankJelly(int rank) {
-    if (rank < 1) return 0;
+  /// [guilds] = 그 주 같은 티어에서 보스를 공격한 길드 수.
+  int rankJelly(int rank, {required int guilds}) {
+    if (rank < 1 || guilds < rankMinGuilds) return 0;
+    if (rank > (guilds * rankTopShare).floor()) return 0;
     for (final r in rankRewards) {
-      if (rank <= r.maxRank) return r.jelly;
+      if (rank > r.maxRank) continue;
+      return guilds >= rankFullGuilds
+          ? r.jelly
+          : (r.jelly * guilds / rankFullGuilds).round();
     }
     return 0;
   }

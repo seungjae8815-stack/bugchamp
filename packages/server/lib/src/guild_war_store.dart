@@ -48,6 +48,13 @@ class GuildWarMatch {
   );
 }
 
+/// 한 길드의 한 주 작전 — 일차별 카드와 7일차 출전 순서(유저 id).
+class GuildWarPlan {
+  const GuildWarPlan({this.cards = const {}, this.lineup = const []});
+  final Map<int, String> cards;
+  final List<String> lineup;
+}
+
 /// 길드전 테이블(`docs/_sql_20261001_guild_war.sql`). 규칙은 [GuildWarActions].
 abstract interface class GuildWarStore {
   /// 그날 점수를 **올리기만** 한다(앱 누적값 — 같은 값을 두 번 보내도 한 번).
@@ -100,6 +107,27 @@ abstract interface class GuildWarStore {
 
   /// 그 주 1~6일차 중 이 길드에서 점수를 낸 날 수(보상 자격).
   Future<int> scoredDays(String week, String guildId, String userId);
+
+  /// 이번 주 두 길드의 작전(`docs/_sql_20261229_guild_war_plans.sql`).
+  Future<Map<String, GuildWarPlan>> plans(String week, List<String> guildIds);
+
+  /// [day] 에 [card] 를 건다(null = 뺀다). 같은 종류가 [minDay] 뒤 다른 날에 걸려 있으면 옮긴다.
+  /// 이미 시작된 날에 쓴 종류면 false.
+  Future<bool> setCard(
+    String week,
+    String guildId,
+    int day,
+    String? card, {
+    required int minDay,
+    required String by,
+  });
+
+  Future<void> setLineup(
+    String week,
+    String guildId,
+    List<String> userIds, {
+    required String by,
+  });
 
   Future<bool> insertClaim(String week, String userId);
   Future<bool> claimed(String week, String userId);
@@ -266,6 +294,80 @@ class SupabaseGuildWarStore implements GuildWarStore {
         'guild_war_scores?week=${_eq(week)}&guild_id=${_eq(guildId)}'
         '&user_id=${_eq(userId)}&score=gt.0&day=lte.6&select=day',
       )).length;
+
+  @override
+  Future<Map<String, GuildWarPlan>> plans(
+    String week,
+    List<String> guildIds,
+  ) async {
+    final rows = await _get(
+      'guild_war_plans?week=${_eq(week)}'
+      '&guild_id=in.(${guildIds.map(Uri.encodeComponent).join(',')})'
+      '&select=guild_id,day,card,lineup',
+    );
+    return {
+      for (final g in guildIds)
+        g: GuildWarPlan(
+          cards: {
+            for (final r in rows)
+              if (r['guild_id'] == g && r['card'] != null)
+                (r['day'] as num).toInt(): '${r['card']}',
+          },
+          lineup: [
+            for (final r in rows)
+              if (r['guild_id'] == g && r['lineup'] is List)
+                for (final u in r['lineup'] as List) '$u',
+          ],
+        ),
+    };
+  }
+
+  @override
+  Future<bool> setCard(
+    String week,
+    String guildId,
+    int day,
+    String? card, {
+    required int minDay,
+    required String by,
+  }) async =>
+      (await _rpc('guild_war_set_card', {
+        'p_week': week,
+        'p_guild': guildId,
+        'p_day': day,
+        'p_card': card,
+        'p_min_day': minDay,
+        'p_user': by,
+      })) ==
+      true;
+
+  @override
+  Future<void> setLineup(
+    String week,
+    String guildId,
+    List<String> userIds, {
+    required String by,
+  }) async {
+    final res = await _http.post(
+      _rest('guild_war_plans?on_conflict=week,guild_id,day'),
+      headers: {
+        ..._headers,
+        'Prefer': 'resolution=merge-duplicates,return=minimal',
+      },
+      body: jsonEncode([
+        {
+          'week': week,
+          'guild_id': guildId,
+          'day': 7,
+          'lineup': userIds,
+          'set_by': by,
+        },
+      ]),
+    );
+    if (res.statusCode >= 300) {
+      throw StateStoreException('출전 순서 기록 실패: ${res.statusCode}');
+    }
+  }
 
   @override
   Future<bool> insertClaim(String week, String userId) async {
@@ -510,6 +612,53 @@ class MemoryGuildWarStore implements GuildWarStore {
     for (var d = 1; d <= 6; d++)
       if ((scores['$week|$guildId|$userId|$d'] ?? 0) > 0) d,
   ].length;
+
+  /// (week|guild) → 작전.
+  final Map<String, GuildWarPlan> planRows = {};
+
+  @override
+  Future<Map<String, GuildWarPlan>> plans(
+    String week,
+    List<String> guildIds,
+  ) async => {
+    for (final g in guildIds) g: planRows['$week|$g'] ?? const GuildWarPlan(),
+  };
+
+  @override
+  Future<bool> setCard(
+    String week,
+    String guildId,
+    int day,
+    String? card, {
+    required int minDay,
+    required String by,
+  }) async {
+    final p = planRows['$week|$guildId'] ?? const GuildWarPlan();
+    if (card != null &&
+        p.cards.entries.any((e) => e.value == card && e.key < minDay)) {
+      return false;
+    }
+    planRows['$week|$guildId'] = GuildWarPlan(
+      cards: {
+        for (final e in p.cards.entries)
+          if (e.key != day && e.value != card) e.key: e.value,
+        day: ?card,
+      },
+      lineup: p.lineup,
+    );
+    return true;
+  }
+
+  @override
+  Future<void> setLineup(
+    String week,
+    String guildId,
+    List<String> userIds, {
+    required String by,
+  }) async => planRows['$week|$guildId'] = GuildWarPlan(
+    cards: planRows['$week|$guildId']?.cards ?? const {},
+    lineup: userIds,
+  );
 
   @override
   Future<bool> insertClaim(String week, String userId) async =>

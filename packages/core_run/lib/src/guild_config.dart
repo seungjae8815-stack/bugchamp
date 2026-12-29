@@ -191,6 +191,9 @@ enum GuildRole {
   bool canAnswerRequests({required bool deputyCanAccept}) =>
       this == GuildRole.leader || (this == GuildRole.deputy && deputyCanAccept);
 
+  /// 길드전 작전 카드 · 7일차 출전 순서(2026-12-29 사장님 확정, §9.6).
+  bool get canPlanWar => this != GuildRole.member;
+
   /// 추방(길드장 → 부길드장·멤버).
   bool get canKick => this == GuildRole.leader;
 

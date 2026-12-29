@@ -6456,7 +6456,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guildWarClashHint =>
-      '오늘은 할 일이 없어요! 결투 방어팀 전투력 순으로 1:1 대결이 자동으로 벌어지고, 이 탭을 열면 결과가 나와요.';
+      '오늘은 할 일이 없어요! 결투 방어팀끼리 1:1 대결이 자동으로 벌어지고, 이 탭을 열면 결과가 나와요.';
 
   @override
   String guildWarTier(String tier, int gr) {
@@ -6509,6 +6509,73 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String guildWarNeedDays(int need, int n) {
     return '6일 중 $need일 이상 점수를 내야 보상을 받아요. 지금까지 $n일';
+  }
+
+  @override
+  String get guildWarCards => '작전 카드';
+
+  @override
+  String get guildWarCardFocus => '집중';
+
+  @override
+  String get guildWarCardDisrupt => '방해';
+
+  @override
+  String get guildWarCardStakes => '승부수';
+
+  @override
+  String guildWarCardFocusDesc(int pct) {
+    return '그날 우리 길드 점수가 $pct% 늘어요.';
+  }
+
+  @override
+  String get guildWarCardDisruptDesc =>
+      '그날 상대가 건 카드를 없애요. 상대가 카드를 걸지 않았다면 아무 일도 없어요.';
+
+  @override
+  String guildWarCardStakesDesc(int n) {
+    return '그날 승점이 $n점 늘어요. 어느 쪽이든 그날 이긴 길드가 가져가요.';
+  }
+
+  @override
+  String get guildWarCardRule =>
+      '길드장·부길드장이 2~6일차 중 하루를 골라, 그날이 시작되기 전까지 걸어요. 하루에 한 장, 종류마다 일주일에 한 번이에요. 상대에게는 그날이 시작될 때 보여요.';
+
+  @override
+  String guildWarCardOn(int d) {
+    return '$d일차에 사용';
+  }
+
+  @override
+  String get guildWarCardFree => '아직 안 걸었어요';
+
+  @override
+  String guildWarCardReplaces(String card) {
+    return '$card 카드가 빠져요';
+  }
+
+  @override
+  String get guildWarCardClear => '이 카드 빼기';
+
+  @override
+  String get guildWarPlanSaved => '작전을 저장했어요';
+
+  @override
+  String get guildWarPlanLate => '이미 시작된 날은 바꿀 수 없어요';
+
+  @override
+  String get guildWarLineup => '7일차 출전 순서';
+
+  @override
+  String get guildWarLineupHint =>
+      '줄을 끌어 순서를 바꿔요. 같은 번호끼리 1:1로 싸우고, 상대 순서는 결과가 나온 뒤에 보여요. 이번 주가 시작된 뒤에 들어온 길드원은 나가지 않아요.';
+
+  @override
+  String get guildWarLineupReset => '전투력 순으로';
+
+  @override
+  String guildWarDayPoints(int n) {
+    return '승점 $n';
   }
 
   @override

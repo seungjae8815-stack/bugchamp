@@ -255,8 +255,12 @@ class GuildWarActions {
     final a = m.sideA(g.id);
     final oppId = a ? m.guildB : m.guildA;
     final opp = oppId == null ? null : await guilds.guild(oppId);
-    final mineDays = await _days(m, a: a, at: t);
-    final oppDays = await _days(m, a: !a, at: t);
+    final plans = await _plans(m);
+    final mineDays = await _days(m, plans, a: a, at: t);
+    final oppDays = await _days(m, plans, a: !a, at: t);
+    final myPlan = a ? plans.a : plans.b;
+    final oppPlan = a ? plans.b : plans.a;
+    final prevWeek = guildWeekKey(t.subtract(const Duration(days: 7)));
     final wild = oppId == null ? c.wild.guildFor(_seed(m)) : null;
     final def = c.dayDef(day);
     return (
@@ -281,6 +285,16 @@ class GuildWarActions {
           'theirs': [for (final d in oppDays) d.total],
           'mineMembers': [for (final d in mineDays) d.members],
           'theirMembers': [for (final d in oppDays) d.members],
+          // 1~6일차 카드. 상대 카드는 **시작된 날만** 보낸다(미리 보이면 작전이 아니다).
+          'mineCards': [for (var d = 1; d <= 6; d++) myPlan.cards[d]],
+          'theirCards': [
+            for (var d = 1; d <= 6; d++) d <= day ? oppPlan.cards[d] : null,
+          ],
+          'lineup': myPlan.lineup,
+          'canPlan': mine.role.canPlanWar,
+          // 지난주 승리 깃발(표시만).
+          'flag': await _wonIn(prevWeek, g.id),
+          'opponentFlag': oppId != null && await _wonIn(prevWeek, oppId),
         },
         if (result != null) 'result': _relative(result, a),
         'reward': result == null
@@ -318,9 +332,79 @@ class GuildWarActions {
 
   static int _seed(GuildWarMatch m) => fnv1a32('war|${m.id}');
 
-  /// 한쪽의 1~6일차 성적(인원 보너스 포함). B 가 없으면 야생 길드 — [at] 까지 난 점수.
+  Future<bool> _wonIn(String week, String guildId) async {
+    final m = await store.matchOf(week, guildId);
+    final w = (m?.result?['winner'] as num?)?.toInt();
+    return w != null && w == (m!.sideA(guildId) ? 0 : 1);
+  }
+
+  /// 양쪽 작전. 야생 길드는 카드를 쓰지 않는다.
+  Future<({GuildWarPlan a, GuildWarPlan b})> _plans(GuildWarMatch m) async {
+    final p = await store.plans(m.week, [m.guildA, ?m.guildB]);
+    return (
+      a: p[m.guildA] ?? const GuildWarPlan(),
+      b: p[m.guildB] ?? const GuildWarPlan(),
+    );
+  }
+
+  /// 작전을 바꿀 수 있나 — 길드장·부길드장, 이번 주 대전이 있을 때. 오류면 [error].
+  Future<({GuildResult? error, String week, String guildId, int day})> _planner(
+    String userId,
+  ) async {
+    final t = now().toUtc();
+    final week = guildWeekKey(t);
+    final day = guildWarDayIndex(t, guildWeekStart(t));
+    final mine = await guilds.membershipOf(userId);
+    final gid = mine?.guildId ?? '';
+    GuildResult? error;
+    if (mine == null) {
+      error = _err('not_in_guild');
+    } else if (!mine.role.canPlanWar) {
+      error = _err('forbidden', 403);
+    } else if (!c.openOn(week) || await store.matchOf(week, gid) == null) {
+      error = _err('no_match');
+    }
+    return (error: error, week: week, guildId: gid, day: day);
+  }
+
+  /// 작전 카드 걸기([card] null = 빼기) — 그날이 시작되기 전까지.
+  Future<GuildResult> setCard(String userId, int day, String? card) async {
+    if (day < GuildWarCard.firstDay ||
+        day > GuildWarCard.lastDay ||
+        (card != null && !GuildWarCard.all.contains(card))) {
+      return _err('bad_request', 400);
+    }
+    final p = await _planner(userId);
+    if (p.error != null) return p.error!;
+    if (day <= p.day) return _err('too_late');
+    final ok = await store.setCard(
+      p.week,
+      p.guildId,
+      day,
+      card,
+      minDay: p.day + 1,
+      by: userId,
+    );
+    return ok ? view(userId) : _err('card_used');
+  }
+
+  /// 7일차 출전 순서 — 7일차가 시작되기 전까지. 비우면 전투력 순.
+  Future<GuildResult> setLineup(String userId, List<String> order) async {
+    final p = await _planner(userId);
+    if (p.error != null) return p.error!;
+    if (p.day >= 7) return _err('too_late');
+    final members = {for (final m in await guilds.members(p.guildId)) m.userId};
+    await store.setLineup(p.week, p.guildId, [
+      for (final u in {...order})
+        if (members.contains(u)) u,
+    ], by: userId);
+    return view(userId);
+  }
+
+  /// 한쪽의 1~6일차 성적(인원 보너스·카드 포함). B 가 없으면 야생 길드 — [at] 까지 난 점수.
   Future<List<GuildWarDayStat>> _days(
-    GuildWarMatch m, {
+    GuildWarMatch m,
+    ({GuildWarPlan a, GuildWarPlan b}) plans, {
     required bool a,
     required DateTime at,
   }) async {
@@ -338,8 +422,16 @@ class GuildWarActions {
                 now: at,
               ),
           ];
-    return [for (final d in raw) c.boosted(d)];
+    return [
+      for (final (i, d) in raw.indexed)
+        c.boosted(d, card: a ? _live(plans, i + 1).a : _live(plans, i + 1).b),
+    ];
   }
+
+  static ({String? a, String? b}) _live(
+    ({GuildWarPlan a, GuildWarPlan b}) p,
+    int day,
+  ) => GuildWarCard.resolve(p.a.cards[day], p.b.cards[day]);
 
   /// 7일차 야생 길드의 [i]번째 팀 — 우리 같은 순위 팀의 세기 × 티어 배율, 오행·기질은 섞는다.
   List<DuelBug> _wildTeam(List<DuelBug> ours, GuildWarMatch m, int i) {
@@ -371,17 +463,20 @@ class GuildWarActions {
     final end = DateTime.parse(
       '${m.week}T00:00:00Z',
     ).add(const Duration(days: 6));
-    final dayA = await _days(m, a: true, at: end);
-    final dayB = await _days(m, a: false, at: end);
+    final plans = await _plans(m);
+    final dayA = await _days(m, plans, a: true, at: end);
+    final dayB = await _days(m, plans, a: false, at: end);
     // 대결 참가 = 보상 자격과 같은 조건 — 그 주 월 09시 KST **전에** 가입한 길드원만(7일차 용병 차단).
     final weekStart = DateTime.parse('${m.week}T00:00:00Z');
 
-    // 멤버를 방어팀 전투력 순으로 1:1. 인원이 다르면 남는 쪽은 부전승 없음(인원 늘리기 경쟁 방지).
+    // 길드가 정한 출전 순서 → 나머지는 방어팀 전투력 순으로 1:1. 인원이 다르면 남는 쪽은 부전승 없음(인원 늘리기 경쟁 방지).
     Future<List<({String nick, List<DuelBug> team, double power})>> side(
       String? gid,
+      List<String> lineup,
     ) async {
       if (gid == null) return const [];
-      final out = <({String nick, List<DuelBug> team, double power})>[];
+      final at = {for (final (i, u) in lineup.indexed) u: i};
+      final out = <({String nick, List<DuelBug> team, double power, int at})>[];
       for (final mem in await guilds.members(gid)) {
         if (mem.joinedAt.isAfter(weekStart)) continue;
         final team = await teamOf(mem.userId);
@@ -390,14 +485,23 @@ class GuildWarActions {
           0,
           (a, x) => a + x.atk + x.def + x.spd + x.maxHp * 0.15,
         );
-        out.add((nick: mem.nickname, team: team, power: p));
+        out.add((
+          nick: mem.nickname,
+          team: team,
+          power: p,
+          at: at[mem.userId] ?? lineup.length,
+        ));
       }
-      out.sort((x, y) => y.power.compareTo(x.power));
-      return out;
+      out.sort(
+        (x, y) => x.at != y.at ? x.at - y.at : y.power.compareTo(x.power),
+      );
+      return [
+        for (final x in out) (nick: x.nick, team: x.team, power: x.power),
+      ];
     }
 
-    final sa = await side(m.guildA);
-    final sb = await side(m.guildB);
+    final sa = await side(m.guildA, plans.a.lineup);
+    final sb = await side(m.guildB, plans.b.lineup);
     var clashA = 0, clashB = 0;
     final pairs = <Map<String, dynamic>>[];
     final seed0 = _seed(m);
@@ -421,7 +525,7 @@ class GuildWarActions {
         'winA': winA,
       });
     }
-    // 7일차 승수가 같으면 전투력 1위끼리 대결 결과(첫 짝). 대결이 없었으면 방어팀이 있는 쪽,
+    // 7일차 승수가 같으면 첫 짝 대결 결과. 대결이 없었으면 방어팀이 있는 쪽,
     // 그것도 같으면 null → seed(결정론).
     final bool? topWinA = pairs.isNotEmpty
         ? pairs.first['winA'] as bool
@@ -433,6 +537,10 @@ class GuildWarActions {
       clashA: clashA,
       clashB: clashB,
       topWinA: topWinA,
+      dayExtra: [
+        for (var d = 1; d <= 6; d++)
+          c.stakesExtra(_live(plans, d).a, _live(plans, d).b),
+      ],
       seed: seed0,
     );
     final result = {

@@ -261,7 +261,7 @@ void main(List<String> args) {
 
   // ── 4d. 길드 보스 주간 순위(1.0.15) — 같은 티어 10위까지, 그 주에 공격한 길드원 한 명당.
   // 보스 공격·처치·미션·출석·상점에는 젤리가 없다(무한 통로).
-  final gBossJelly = guild.boss.rankJelly(_guildBossRank);
+  final gBossJelly = guild.boss.rankJelly(_guildBossRank, guilds: 100);
   rows.add((
     name: '길드 보스 순위',
     perDay: gBossJelly / 7,

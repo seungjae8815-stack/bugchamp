@@ -6445,7 +6445,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildWarClashHint =>
-      '今日はやることがありません！決闘の防衛チームの戦闘力順に1対1の対決が自動で行われ、このタブを開くと結果が出ます。';
+      '今日はやることがありません！決闘の防衛チーム同士の1対1の対決が自動で行われ、このタブを開くと結果が出ます。';
 
   @override
   String guildWarTier(String tier, int gr) {
@@ -6498,6 +6498,73 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String guildWarNeedDays(int need, int n) {
     return '6日のうち$need日以上ポイントを獲得すると報酬がもらえます。現在 $n日';
+  }
+
+  @override
+  String get guildWarCards => '作戦カード';
+
+  @override
+  String get guildWarCardFocus => '集中';
+
+  @override
+  String get guildWarCardDisrupt => '妨害';
+
+  @override
+  String get guildWarCardStakes => '勝負手';
+
+  @override
+  String guildWarCardFocusDesc(int pct) {
+    return 'その日の自分たちのギルドポイントが$pct%増えます。';
+  }
+
+  @override
+  String get guildWarCardDisruptDesc =>
+      'その日に相手が使ったカードを無効にします。相手がカードを使っていなければ何も起こりません。';
+
+  @override
+  String guildWarCardStakesDesc(int n) {
+    return 'その日の勝ち点が$n増えます。どちらのギルドでも、その日に勝った方が獲得します。';
+  }
+
+  @override
+  String get guildWarCardRule =>
+      'ギルド長か副ギルド長が2〜6日目から1日を選び、その日が始まる前に使います。1日1枚、種類ごとに週1回です。相手にはその日が始まると見えます。';
+
+  @override
+  String guildWarCardOn(int d) {
+    return '$d日目に使用';
+  }
+
+  @override
+  String get guildWarCardFree => 'まだ使っていません';
+
+  @override
+  String guildWarCardReplaces(String card) {
+    return '$cardカードが外れます';
+  }
+
+  @override
+  String get guildWarCardClear => 'このカードを外す';
+
+  @override
+  String get guildWarPlanSaved => '作戦を保存しました';
+
+  @override
+  String get guildWarPlanLate => 'すでに始まった日は変更できません';
+
+  @override
+  String get guildWarLineup => '7日目の出場順';
+
+  @override
+  String get guildWarLineupHint =>
+      'ドラッグして順番を変えます。同じ番号同士が1対1で戦い、相手の順番は結果が出てから見えます。今週が始まった後に加入したメンバーは出場しません。';
+
+  @override
+  String get guildWarLineupReset => '戦闘力順にする';
+
+  @override
+  String guildWarDayPoints(int n) {
+    return '勝ち点$n';
   }
 
   @override

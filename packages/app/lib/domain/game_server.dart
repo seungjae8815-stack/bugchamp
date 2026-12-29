@@ -231,6 +231,10 @@ abstract interface class GameServer {
   /// 길드전 보상(코인 + 젤리) — `save` 를 채택한다.
   Future<ServerResult> guildWarClaim();
 
+  /// 작전 카드 걸기([card] null = 빼기) · 7일차 출전 순서 — 응답은 [guildWar] 모양.
+  Future<ServerResult> guildWarCard(int day, String? card);
+  Future<ServerResult> guildWarLineup(List<String> order);
+
   /// 방치 수입 정산 — 금액은 서버가 정한다.
   Future<ServerResult> sync();
 
@@ -751,6 +755,12 @@ class NoGameServer implements GameServer {
       const ServerResult.fail('unavailable', 0);
   @override
   Future<ServerResult> guildWarClaim() async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> guildWarCard(int day, String? card) async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> guildWarLineup(List<String> order) async =>
       const ServerResult.fail('unavailable', 0);
 }
 
@@ -1388,6 +1398,14 @@ class HttpGameServer implements GameServer {
   @override
   Future<ServerResult> guildWarClaim() =>
       _send('POST', '/guild/war/claim', const {});
+
+  @override
+  Future<ServerResult> guildWarCard(int day, String? card) =>
+      _send('POST', '/guild/war/card', {'day': day, 'card': card});
+
+  @override
+  Future<ServerResult> guildWarLineup(List<String> order) =>
+      _send('POST', '/guild/war/lineup', {'order': order});
 
   @override
   Future<ServerResult> guildSettings({

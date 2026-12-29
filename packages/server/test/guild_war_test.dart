@@ -407,6 +407,98 @@ void main() {
     expect(b[0].total, 20, reason: '새로 한 두 번만');
   });
 
+  group('작전 카드', () {
+    Future<Map> match(String u) async => (await w.view(u)).$2['match'] as Map;
+    setUp(() async {
+      await guilds.setRole('a0', GuildRole.leader);
+      await guilds.setRole('b0', GuildRole.leader);
+      t = DateTime.utc(2026, 10, 5, 3);
+      await w.view('a0'); // 매칭
+    });
+
+    test('길드장·부길드장만 · 시작된 날은 못 건다 · 종류마다 한 장(옮길 수 있다)', () async {
+      expect((await w.setCard('a1', 2, 'focus')).$1, 403);
+      await guilds.setRole('a1', GuildRole.deputy);
+      expect((await w.setCard('a1', 2, 'focus')).$1, 200);
+      expect((await w.setCard('a0', 1, 'stakes')).$1, 400);
+      expect((await w.setCard('a0', 7, 'stakes')).$1, 400);
+      expect((await w.setCard('a0', 3, 'nope')).$1, 400);
+      // 아직 시작 안 한 날이면 옮긴다.
+      expect((await w.setCard('a0', 3, 'focus')).$1, 200);
+      expect((await match('a0'))['mineCards'], [
+        null,
+        null,
+        'focus',
+        null,
+        null,
+        null,
+      ]);
+      t = DateTime.utc(2026, 10, 7, 3); // 3일차 — 이미 쓴 카드
+      expect((await w.setCard('a0', 3, null)).$2['error'], 'too_late');
+      expect((await w.setCard('a0', 5, 'focus')).$2['error'], 'card_used');
+    });
+
+    test('상대 카드는 그날이 시작돼야 보인다', () async {
+      await w.setCard('b0', 3, 'stakes');
+      expect((await match('a0'))['theirCards'], everyElement(isNull));
+      t = DateTime.utc(2026, 10, 7, 3);
+      expect((await match('a0'))['theirCards'][2], 'stakes');
+    });
+
+    test('집중 +20% · 방해는 상대 카드를 없앤다', () async {
+      await w.setCard('a0', 2, 'focus');
+      t = DateTime.utc(2026, 10, 6, 3);
+      await w.recordServerAction('a0', 'mission'); // 20
+      expect((await match('a0'))['mine'][1], (20 * 1.1 * 1.2).floor());
+      store.planRows['2026-10-05|$gb'] = const GuildWarPlan(
+        cards: {2: 'disrupt'},
+      );
+      expect((await match('a0'))['mine'][1], 22);
+    });
+
+    test('승부수 — 그날 이긴 쪽이 승점 +2(합은 홀수로 남는다)', () async {
+      await w.setCard('a0', 2, 'stakes');
+      t = DateTime.utc(2026, 10, 6, 3);
+      await w.recordServerAction('b0', 'mission');
+      t = DateTime.utc(2026, 10, 11, 3);
+      final r = (await w.view('b0')).$2['result'] as Map;
+      expect((r['points'] as int) + (r['theirPoints'] as int), 23);
+    });
+
+    test('이긴 길드는 다음 주에 승리 깃발', () async {
+      t = DateTime.utc(2026, 10, 11, 3);
+      final won = ((await w.view('a0')).$2['result'] as Map)['won'];
+      t = DateTime.utc(2026, 10, 12, 3);
+      final m = await match('a0');
+      expect(m['flag'], won);
+      expect(m['opponentFlag'], !(won as bool));
+    });
+  });
+
+  test('7일차 출전 순서 — 정한 순서대로, 안 정한 사람은 전투력 순으로 뒤에', () async {
+    for (var i = 0; i < 5; i++) {
+      teams['a$i'] = [_bug('a$i', 1 + i * 0.1)];
+      teams['b$i'] = [_bug('b$i')];
+    }
+    await guilds.setRole('a0', GuildRole.leader);
+    t = DateTime.utc(2026, 10, 5, 3);
+    await w.view('a0');
+    expect((await w.setLineup('a1', ['a1'])).$1, 403);
+    expect((await w.setLineup('a0', ['a1', 'zz', 'a0', 'a1'])).$1, 200);
+    t = DateTime.utc(2026, 10, 11, 3);
+    expect((await w.setLineup('a0', [])).$2['error'], 'too_late');
+    final pairs = ((await w.view('a0')).$2['result'] as Map)['pairs'] as List;
+    final nick = {
+      for (final m in guilds.memberRows.values) m.userId: m.nickname,
+    };
+    expect(
+      [for (final p in pairs) (p as Map)['me']],
+      [
+        for (final u in ['a1', 'a0', 'a4', 'a3', 'a2']) nick[u],
+      ],
+    );
+  });
+
   test('GUILD_WAR_START_WEEK — 월요일이면 덮고, 아니면 무시', () {
     final logs = <String>[];
     final c2 = guildConfigWithStartWeekEnv(cfg, '2026-10-12', log: logs.add);

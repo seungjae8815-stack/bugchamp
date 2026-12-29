@@ -10975,7 +10975,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarClashHint.
   ///
   /// In en, this message translates to:
-  /// **'Nothing to do today! Members are paired 1:1 by duel defense team power and fight automatically. Results come in when you open this tab.'**
+  /// **'Nothing to do today! Duel defense teams from both guilds fight 1:1 automatically. Results come in when you open this tab.'**
   String get guildWarClashHint;
 
   /// No description provided for @guildWarTier.
@@ -11043,6 +11043,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Score on at least {need} of the 6 days to earn the reward. So far: {n}'**
   String guildWarNeedDays(int need, int n);
+
+  /// No description provided for @guildWarCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Tactic cards'**
+  String get guildWarCards;
+
+  /// No description provided for @guildWarCardFocus.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus'**
+  String get guildWarCardFocus;
+
+  /// No description provided for @guildWarCardDisrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'Disrupt'**
+  String get guildWarCardDisrupt;
+
+  /// No description provided for @guildWarCardStakes.
+  ///
+  /// In en, this message translates to:
+  /// **'High Stakes'**
+  String get guildWarCardStakes;
+
+  /// No description provided for @guildWarCardFocusDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guild scores {pct}% more that day.'**
+  String guildWarCardFocusDesc(int pct);
+
+  /// No description provided for @guildWarCardDisruptDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancels the card the other guild played that day. If they played none, nothing happens.'**
+  String get guildWarCardDisruptDesc;
+
+  /// No description provided for @guildWarCardStakesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'That day is worth {n} more points, and whichever guild wins the day takes them.'**
+  String guildWarCardStakesDesc(int n);
+
+  /// No description provided for @guildWarCardRule.
+  ///
+  /// In en, this message translates to:
+  /// **'The leader or a deputy picks one of days 2–6 before that day starts. One card per day, each kind once a week. The other guild sees it when the day starts.'**
+  String get guildWarCardRule;
+
+  /// No description provided for @guildWarCardOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {d}'**
+  String guildWarCardOn(int d);
+
+  /// No description provided for @guildWarCardFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Not played yet'**
+  String get guildWarCardFree;
+
+  /// No description provided for @guildWarCardReplaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes {card}'**
+  String guildWarCardReplaces(String card);
+
+  /// No description provided for @guildWarCardClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Take this card back'**
+  String get guildWarCardClear;
+
+  /// No description provided for @guildWarPlanSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan saved'**
+  String get guildWarPlanSaved;
+
+  /// No description provided for @guildWarPlanLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Days that already started can\'t be changed'**
+  String get guildWarPlanLate;
+
+  /// No description provided for @guildWarLineup.
+  ///
+  /// In en, this message translates to:
+  /// **'Day 7 lineup'**
+  String get guildWarLineup;
+
+  /// No description provided for @guildWarLineupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder. Members with the same number fight 1:1, and you see the other guild\'s order only in the results. Members who joined after this week started don\'t fight.'**
+  String get guildWarLineupHint;
+
+  /// No description provided for @guildWarLineupReset.
+  ///
+  /// In en, this message translates to:
+  /// **'By power'**
+  String get guildWarLineupReset;
+
+  /// No description provided for @guildWarDayPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} pts'**
+  String guildWarDayPoints(int n);
 
   /// No description provided for @guildWarMyToday.
   ///

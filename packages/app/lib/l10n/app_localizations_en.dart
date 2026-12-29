@@ -6584,7 +6584,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildWarClashHint =>
-      'Nothing to do today! Members are paired 1:1 by duel defense team power and fight automatically. Results come in when you open this tab.';
+      'Nothing to do today! Duel defense teams from both guilds fight 1:1 automatically. Results come in when you open this tab.';
 
   @override
   String guildWarTier(String tier, int gr) {
@@ -6637,6 +6637,73 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String guildWarNeedDays(int need, int n) {
     return 'Score on at least $need of the 6 days to earn the reward. So far: $n';
+  }
+
+  @override
+  String get guildWarCards => 'Tactic cards';
+
+  @override
+  String get guildWarCardFocus => 'Focus';
+
+  @override
+  String get guildWarCardDisrupt => 'Disrupt';
+
+  @override
+  String get guildWarCardStakes => 'High Stakes';
+
+  @override
+  String guildWarCardFocusDesc(int pct) {
+    return 'Your guild scores $pct% more that day.';
+  }
+
+  @override
+  String get guildWarCardDisruptDesc =>
+      'Cancels the card the other guild played that day. If they played none, nothing happens.';
+
+  @override
+  String guildWarCardStakesDesc(int n) {
+    return 'That day is worth $n more points, and whichever guild wins the day takes them.';
+  }
+
+  @override
+  String get guildWarCardRule =>
+      'The leader or a deputy picks one of days 2–6 before that day starts. One card per day, each kind once a week. The other guild sees it when the day starts.';
+
+  @override
+  String guildWarCardOn(int d) {
+    return 'Day $d';
+  }
+
+  @override
+  String get guildWarCardFree => 'Not played yet';
+
+  @override
+  String guildWarCardReplaces(String card) {
+    return 'Removes $card';
+  }
+
+  @override
+  String get guildWarCardClear => 'Take this card back';
+
+  @override
+  String get guildWarPlanSaved => 'Plan saved';
+
+  @override
+  String get guildWarPlanLate => 'Days that already started can\'t be changed';
+
+  @override
+  String get guildWarLineup => 'Day 7 lineup';
+
+  @override
+  String get guildWarLineupHint =>
+      'Drag to reorder. Members with the same number fight 1:1, and you see the other guild\'s order only in the results. Members who joined after this week started don\'t fight.';
+
+  @override
+  String get guildWarLineupReset => 'By power';
+
+  @override
+  String guildWarDayPoints(int n) {
+    return '$n pts';
   }
 
   @override

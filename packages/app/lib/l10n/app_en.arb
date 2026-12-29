@@ -5068,7 +5068,7 @@
   "guildWarDuelHint": "Win duels (confirmed by the server).",
   "guildWarTrainHint": "Spend training points, finish skill training and break through. Longer tasks score more.",
   "guildWarBossHint": "Attack the guild boss.",
-  "guildWarClashHint": "Nothing to do today! Members are paired 1:1 by duel defense team power and fight automatically. Results come in when you open this tab.",
+  "guildWarClashHint": "Nothing to do today! Duel defense teams from both guilds fight 1:1 automatically. Results come in when you open this tab.",
   "guildWarTier": "{tier} tier · {gr} GR",
   "@guildWarTier": {
     "placeholders": {
@@ -5157,6 +5157,59 @@
       "need": {
         "type": "int"
       },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "guildWarCards": "Tactic cards",
+  "guildWarCardFocus": "Focus",
+  "guildWarCardDisrupt": "Disrupt",
+  "guildWarCardStakes": "High Stakes",
+  "guildWarCardFocusDesc": "Your guild scores {pct}% more that day.",
+  "@guildWarCardFocusDesc": {
+    "placeholders": {
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "guildWarCardDisruptDesc": "Cancels the card the other guild played that day. If they played none, nothing happens.",
+  "guildWarCardStakesDesc": "That day is worth {n} more points, and whichever guild wins the day takes them.",
+  "@guildWarCardStakesDesc": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "guildWarCardRule": "The leader or a deputy picks one of days 2–6 before that day starts. One card per day, each kind once a week. The other guild sees it when the day starts.",
+  "guildWarCardOn": "Day {d}",
+  "@guildWarCardOn": {
+    "placeholders": {
+      "d": {
+        "type": "int"
+      }
+    }
+  },
+  "guildWarCardFree": "Not played yet",
+  "guildWarCardReplaces": "Removes {card}",
+  "@guildWarCardReplaces": {
+    "placeholders": {
+      "card": {
+        "type": "String"
+      }
+    }
+  },
+  "guildWarCardClear": "Take this card back",
+  "guildWarPlanSaved": "Plan saved",
+  "guildWarPlanLate": "Days that already started can't be changed",
+  "guildWarLineup": "Day 7 lineup",
+  "guildWarLineupHint": "Drag to reorder. Members with the same number fight 1:1, and you see the other guild's order only in the results. Members who joined after this week started don't fight.",
+  "guildWarLineupReset": "By power",
+  "guildWarDayPoints": "{n} pts",
+  "@guildWarDayPoints": {
+    "placeholders": {
       "n": {
         "type": "int"
       }

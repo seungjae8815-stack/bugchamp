@@ -200,6 +200,8 @@ class GuildWarConfig {
     this.memberBonusMax = 10,
     this.matchMaxRatio = 3,
     this.wild = const GuildWarWild(),
+    this.cardFocus = 0.2,
+    this.cardStakes = 2,
     this.tiers = const [],
     this.forgeBase = 0.05,
     this.forgeGrowth = 1.1,
@@ -244,10 +246,21 @@ class GuildWarConfig {
   final double matchMaxRatio;
   final GuildWarWild wild;
 
-  /// 인원 보너스를 곱한 하루 성적 — 승패와 화면이 같은 값을 쓴다.
-  GuildWarDayStat boosted(GuildWarDayStat d) => GuildWarDayStat(
+  /// 작전 카드 — 집중의 길드 점수 배율(+) · 승부수의 덤 승점(짝수).
+  final double cardFocus;
+  final int cardStakes;
+
+  /// [day] 일차에 살아 있는 카드가 [a]·[b] 일 때 그날 덤 승점.
+  int stakesExtra(String? a, String? b) =>
+      (a == GuildWarCard.stakes ? cardStakes : 0) +
+      (b == GuildWarCard.stakes ? cardStakes : 0);
+
+  /// 인원 보너스와 살아 있는 카드([card])를 곱한 하루 성적 — 승패와 화면이 같은 값을 쓴다.
+  GuildWarDayStat boosted(GuildWarDayStat d, {String? card}) => GuildWarDayStat(
     total:
-        (d.total * (1 + memberBonus * math.min(d.members, memberBonusMax)) +
+        (d.total *
+                    (1 + memberBonus * math.min(d.members, memberBonusMax)) *
+                    (card == GuildWarCard.focus ? 1 + cardFocus : 1) +
                 1e-6)
             .floor(),
     members: d.members,
@@ -299,6 +312,8 @@ class GuildWarConfig {
       matchMaxRatio:
           (j['matchMaxRatio'] as num?)?.toDouble() ?? d.matchMaxRatio,
       wild: GuildWarWild.fromJson(j['wild'] as Map<String, dynamic>?),
+      cardFocus: (j['cardFocus'] as num?)?.toDouble() ?? d.cardFocus,
+      cardStakes: i('cardStakes', d.cardStakes),
       tiers: [
         for (final x in (j['tiers'] as List? ?? const []))
           GuildWarTier.fromJson(x as Map<String, dynamic>),
@@ -323,6 +338,8 @@ class GuildWarConfig {
     memberBonusMax: memberBonusMax,
     matchMaxRatio: matchMaxRatio,
     wild: wild,
+    cardFocus: cardFocus,
+    cardStakes: cardStakes,
     tiers: tiers,
     forgeBase: forgeBase,
     forgeGrowth: forgeGrowth,
@@ -404,6 +421,19 @@ class GuildWarConfig {
       const {'breed', 'forge', 'hunt', 'train'}.contains(theme);
 }
 
+/// 작전 카드 id(그림 = `images/ui/guild/card_<id>.webp`).
+abstract final class GuildWarCard {
+  static const focus = 'focus', disrupt = 'disrupt', stakes = 'stakes';
+  static const all = [focus, disrupt, stakes];
+
+  /// 걸 수 있는 날(1일차는 매칭과 동시에 시작해 미리 걸 수 없다).
+  static const firstDay = 2, lastDay = 6;
+
+  /// 같은 날 양쪽 카드 → 살아 있는 카드. 방해는 상대 카드를 없앤다(방해끼리는 둘 다 사라진다).
+  static ({String? a, String? b}) resolve(String? a, String? b) =>
+      (a: b == disrupt ? null : a, b: a == disrupt ? null : b);
+}
+
 /// 대전 N일차(1~7). 주 시작 = 월 09:00 KST = 월 00:00 UTC.
 int guildWarDayIndex(DateTime utc, DateTime weekStart) =>
     (utc.toUtc().difference(weekStart).inHours ~/ 24 + 1).clamp(1, 7);
@@ -441,7 +471,7 @@ int guildWarDayWinner(
 
 /// 대전 결과 — 1~6일차 성적([dayA]·[dayB])과 7일차 대결 승수로 승점을 낸다.
 /// 날마다 이긴 쪽만 [GuildWarConfig.pointsOn] 승점(무승부 없음). 7일차 승수가 같으면 [topWinA]
-/// (전투력 1위끼리 대결 결과, 대결이 없었으면 null → [seed]). 승점 합이 같을 수 있는 표(합이 짝수)면
+/// (첫 짝 대결 결과, 대결이 없었으면 null → [seed]). 승점 합이 같을 수 있는 표(합이 짝수)면
 /// 7일차 승자가 이긴다 — 실데이터는 합이 홀수라 그럴 일이 없다.
 ({int pointsA, int pointsB, int winner, List<int> dayWinners, int clashWinner})
 guildWarOutcome(
@@ -451,6 +481,9 @@ guildWarOutcome(
   required int clashA,
   required int clashB,
   bool? topWinA,
+
+  /// 1~6일차 덤 승점(승부수). 짝수라 합이 홀수로 남는다.
+  List<int> dayExtra = const [],
   required int seed,
 }) {
   var pa = 0, pb = 0;
@@ -459,7 +492,8 @@ guildWarOutcome(
     final a = i < dayA.length ? dayA[i] : const GuildWarDayStat();
     final b = i < dayB.length ? dayB[i] : const GuildWarDayStat();
     final w = guildWarDayWinner(a, b, seed: seed, day: i + 1);
-    w == 0 ? pa += c.pointsOn(i + 1) : pb += c.pointsOn(i + 1);
+    final pts = c.pointsOn(i + 1) + (i < dayExtra.length ? dayExtra[i] : 0);
+    w == 0 ? pa += pts : pb += pts;
     winners.add(w);
   }
   final int clashWinner;

@@ -130,6 +130,9 @@ abstract interface class GuildBossStore {
   /// 같은 티어 안 순위(단계 → 피해율 → 먼저 도달). 기록이 없으면 null.
   Future<int?> rankOf(String week, String guildId);
 
+  /// 그 주 같은 티어에서 보스를 공격한 길드 수(순위 젤리 보정 — 100 까지만 센다).
+  Future<int> attackedGuilds(String week, String tier);
+
   /// 같은 티어 상위 길드(순위표).
   Future<List<Map<String, dynamic>>> top(String week, String tier, int limit);
 
@@ -268,6 +271,12 @@ class SupabaseGuildBossStore implements GuildBossStore {
     });
     return (r as num?)?.toInt();
   }
+
+  @override
+  Future<int> attackedGuilds(String week, String tier) async => (await _get(
+    'guild_boss?week=${_eq(week)}&tier=${_eq(tier)}'
+    '&base_power=gt.0&select=guild_id&limit=100',
+  )).length;
 
   @override
   Future<List<Map<String, dynamic>>> top(
@@ -457,6 +466,10 @@ class MemoryGuildBossStore implements GuildBossStore {
     final i = _ranked(week, b.tier).indexWhere((x) => x.guildId == guildId);
     return i < 0 ? null : i + 1;
   }
+
+  @override
+  Future<int> attackedGuilds(String week, String tier) async =>
+      _ranked(week, tier).length;
 
   @override
   Future<List<Map<String, dynamic>>> top(
