@@ -4807,7 +4807,7 @@
     }
   },
   "guildMissionEnough": "You can clear this one alone",
-  "guildMissionHelpHint": "You are {left} short. If guildmates add enough power to pass the requirement within {min} min, it succeeds on the spot — one strong helper or many small ones both work.",
+  "guildMissionHelpHint": "You are {left} short. For {min} min, up to {max} guildmates can help. It ends right away once {max} have joined; otherwise the result comes when time runs out.",
   "@guildMissionHelpHint": {
     "placeholders": {
       "left": {
@@ -4815,10 +4815,13 @@
       },
       "min": {
         "type": "int"
+      },
+      "max": {
+        "type": "int"
       }
     }
   },
-  "guildMissionProgress": "{total} / {need} · {n} helping",
+  "guildMissionProgress": "{total} / {need} · {n}/{max} helping",
   "@guildMissionProgress": {
     "placeholders": {
       "total": {
@@ -4828,6 +4831,9 @@
         "type": "String"
       },
       "n": {
+        "type": "int"
+      },
+      "max": {
         "type": "int"
       }
     }
@@ -4866,8 +4872,16 @@
   },
   "guildHelpTitle": "Guild help requests",
   "guildHelpEmpty": "No requests to help right now",
-  "guildHelpEnough": "Your help clears it right away",
-  "guildHelpShort": "{left} short — every bit helps",
+  "guildHelpEnough": "Your help fills the power needed",
+  "guildHelpReady": "Power is full — ends once {max} have joined",
+  "@guildHelpReady": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "guildHelpShort": "{left} short — lend a hand",
   "@guildHelpShort": {
     "placeholders": {
       "left": {

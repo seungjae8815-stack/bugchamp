@@ -6194,13 +6194,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guildMissionEnough => '혼자서 바로 깰 수 있어요';
 
   @override
-  String guildMissionHelpHint(String left, int min) {
-    return '전투력이 $left 모자라요. $min분 안에 길드원이 채워 주면 그 자리에서 성공해요. 센 한 명이든, 여러 명이 조금씩이든 괜찮아요.';
+  String guildMissionHelpHint(String left, int min, int max) {
+    return '전투력이 $left 모자라요. $min분 동안 길드원 $max명까지 도와줄 수 있어요. $max명이 모이면 바로 끝나고, 아니면 시간이 다 됐을 때 결과가 나와요.';
   }
 
   @override
-  String guildMissionProgress(String total, String need, int n) {
-    return '$total / $need · 도움 $n명';
+  String guildMissionProgress(String total, String need, int n, int max) {
+    return '$total / $need · 도움 $n/$max명';
   }
 
   @override
@@ -6240,11 +6240,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guildHelpEmpty => '지금은 도울 요청이 없어요';
 
   @override
-  String get guildHelpEnough => '내가 도우면 바로 성공해요';
+  String get guildHelpEnough => '내가 도우면 전투력이 다 차요';
+
+  @override
+  String guildHelpReady(int max) {
+    return '전투력은 찼어요 — $max명이 모이면 바로 끝나요';
+  }
 
   @override
   String guildHelpShort(String left) {
-    return '$left 모자라요 — 조금씩 보태 주세요';
+    return '$left 모자라요 — 함께 도와주세요';
   }
 
   @override

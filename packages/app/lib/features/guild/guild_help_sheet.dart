@@ -94,7 +94,9 @@ class _HelpListState extends ConsumerState<_HelpList> {
                         ),
                       ),
                       Text(
-                        power >= m.need - m.total
+                        m.total >= m.need
+                            ? l.guildHelpReady(m.helperMax)
+                            : power >= m.need - m.total
                             ? l.guildHelpEnough
                             : l.guildHelpShort(formatCompact(m.need - m.total)),
                         style: power >= m.need - m.total

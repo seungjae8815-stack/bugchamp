@@ -455,20 +455,11 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     });
   }
 
-  bool get _atEnd =>
-      !_scroll.hasClients ||
-      _scroll.position.maxScrollExtent - _scroll.offset < 80;
+  bool get _atEnd => !_scroll.hasClients || _scroll.offset < 80;
 
   void _jumpToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_scroll.hasClients) return;
-      _scroll.jumpTo(_scroll.position.maxScrollExtent);
-      // 글 높이가 바뀌면 끝 위치가 어림값이라 한 프레임 뒤 한 번 더 맞춘다.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scroll.hasClients) {
-          _scroll.jumpTo(_scroll.position.maxScrollExtent);
-        }
-      });
+      if (_scroll.hasClients) _scroll.jumpTo(0);
     });
   }
 
@@ -721,15 +712,26 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
                     style: const TextStyle(color: Color(0x99FFFFFF)),
                   ),
                 )
-              : ListView.builder(
-                  controller: _scroll,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+              // 뒤집은 목록 = 처음부터 맨 아래(최신 글)를 그린다. 맨 위를 그린 뒤 아래로 튀면
+              // 열 때마다 번쩍인다. 글이 적을 땐 예전처럼 위에서부터.
+              : Align(
+                  alignment: Alignment.topCenter,
+                  child: ListView.builder(
+                    controller: _scroll,
+                    reverse: true,
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    itemCount: _messages.length,
+                    itemBuilder: (context, i) => _bubble(
+                      _messages[_messages.length - 1 - i],
+                      save,
+                      myId,
+                      l,
+                    ),
                   ),
-                  itemCount: _messages.length,
-                  itemBuilder: (context, i) =>
-                      _bubble(_messages[i], save, myId, l),
                 ),
         ),
         _composer(l, available),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -203,6 +204,16 @@ class BugChampApp extends ConsumerWidget {
         // 흰 글씨가 안 보이던 전투·랭킹 등 화면을 한 번에 맞춘다). 플레이/보관함은
         // 자체 다크 배경을 그 위에 그리므로 영향 없음.
         scaffoldBackgroundColor: const Color(0xFF11190B),
+        // 안드로이드는 화면이 바뀌는 동안 뒤에 colorScheme.surface(밝은 테마 = 흰색)를 깔아
+        // 채팅 같은 새 화면을 열 때마다 하얗게 번쩍였다(2026-12-29 사장님). 같은 전환에 바탕만 어둡게.
+        pageTransitionsTheme: const PageTransitionsTheme(
+          builders: {
+            TargetPlatform.android: PredictiveBackPageTransitionsBuilder(
+              fallbackColor: Color(0xFF11190B),
+            ),
+            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          },
+        ),
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFF16240D),
           foregroundColor: Colors.white,

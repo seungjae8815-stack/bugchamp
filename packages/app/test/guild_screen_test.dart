@@ -1295,7 +1295,7 @@ void main() {
     await tester.tap(find.text('출발').last);
     await tester.pumpAndSettle();
     expect(find.text('도움 요청하고 출발'), findsOneWidget);
-    expect(find.textContaining('10분 안에'), findsOneWidget);
+    expect(find.textContaining('10분 동안 길드원 3명까지'), findsOneWidget);
     expect(find.textContaining('달성률'), findsOneWidget);
     expect(find.textContaining('도와준 길드원'), findsOneWidget);
     expect(tester.takeException(), isNull);

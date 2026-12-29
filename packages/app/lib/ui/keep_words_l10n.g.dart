@@ -2503,12 +2503,12 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get guildMissionEnough => keepWords(super.guildMissionEnough);
 
   @override
-  String guildMissionHelpHint(String left, int min) =>
-      keepWords(super.guildMissionHelpHint(left, min));
+  String guildMissionHelpHint(String left, int min, int max) =>
+      keepWords(super.guildMissionHelpHint(left, min, max));
 
   @override
-  String guildMissionProgress(String total, String need, int n) =>
-      keepWords(super.guildMissionProgress(total, need, n));
+  String guildMissionProgress(String total, String need, int n, int max) =>
+      keepWords(super.guildMissionProgress(total, need, n, max));
 
   @override
   String get guildGiveRankHint => keepWords(super.guildGiveRankHint);
@@ -2532,6 +2532,9 @@ class KeepWordsKo extends AppLocalizationsKo {
 
   @override
   String get guildHelpEnough => keepWords(super.guildHelpEnough);
+
+  @override
+  String guildHelpReady(int max) => keepWords(super.guildHelpReady(max));
 
   @override
   String guildHelpShort(String left) => keepWords(super.guildHelpShort(left));

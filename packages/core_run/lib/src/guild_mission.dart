@@ -11,8 +11,8 @@ import 'run_math.dart';
 /// [GuildMissionConfig.waitSec] 동안 길드원이 **도와주기**로 전투력을 보탠다.
 /// 판정·보상은 서버가 이 파일의 함수로 한다. 수치는 `guild.json → mission`.
 ///
-/// 2026-12-29 사장님 확정: 판정은 **합산 전투력 하나**다 — 합이 요구를 넘는 순간 바로 성공하고
-/// (센 한 명이든 약한 여럿이든 같다), 시간이 끝나도록 못 넘으면 달성률만큼 일부만 받는다.
+/// 2026-12-29 사장님 확정: 돕는 사람은 [GuildMissionConfig.helperMax] 3명까지. **3명이 차면 바로 끝나고**, 덜 차면
+/// 전투력이 이미 요구를 넘었어도 시간이 끝까지 간다. 끝날 때 합산이 요구 이상이면 성공, 모자라면 달성률만큼 일부만.
 /// 돕는 사람의 몫에 상한이 없고, 대기 시간을 고르거나 그에 따라 보상이 달라지는 것은 없앴다.
 ///
 /// ⚠️ 요구 전투력 = 출발자 전투력 × 배율이라 출발자 전투력을 부풀려도 요구치가 같이 오른다.
@@ -25,7 +25,7 @@ class GuildMissionConfig {
     this.boardMults = const [0.8, 1.3, 1.8, 2.5, 3.5],
     this.kinds = const ['forest', 'cave', 'swamp', 'ruins', 'canyon', 'meadow'],
     this.waitSec = 600,
-    this.helperMax = 10,
+    this.helperMax = 3,
     this.helpRewardsPerDay = 5,
     this.helperRewardShare = 0.5,
     this.partialRewardMult = 0.5,
@@ -51,10 +51,10 @@ class GuildMissionConfig {
   /// 게시판 칸의 이름(분위기) 후보 — 길드·날짜 seed 로 섞어 고른다.
   final List<String> kinds;
 
-  /// 도움을 기다리는 시간(초) — 합산이 요구를 넘으면 그 전에 끝난다.
+  /// 도움을 기다리는 시간(초) — [helperMax] 명이 차면 그 전에 끝난다.
   final int waitSec;
 
-  /// 도울 수 있는 인원(목록이 끝없이 길어지지 않게 — 성공 조건이 아니다).
+  /// 도울 수 있는 인원 — 다 차면 바로 끝난다(성공은 합산 전투력으로).
   final int helperMax;
 
   /// 하루에 보상을 받는 도움 횟수. 그 뒤로도 도울 수는 있다(돕는 게 손해가 되지 않게).

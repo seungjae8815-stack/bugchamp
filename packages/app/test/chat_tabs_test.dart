@@ -234,6 +234,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('목록은 튀지 않고 처음부터 최신 글', (tester) async {
+    await _pump(
+      tester,
+      extra: [for (var i = 4; i < 40; i++) _msg('$i', '글 $i')],
+    );
+    expect(find.text('글 39'), findsOneWidget);
+    expect(find.text('전체 인사'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('글 38')).dy,
+      lessThan(tester.getTopLeft(find.text('글 39')).dy),
+    );
+    // 맨 아래가 0 = 열 때 옮길 거리가 없다(맨 위를 그린 뒤 아래로 튀며 번쩍이지 않는다).
+    final list = tester.widget<ListView>(find.byType(ListView));
+    expect(list.controller!.offset, 0);
+  });
+
+  testWidgets('글이 적으면 위에서부터 놓인다', (tester) async {
+    await _pump(tester);
+    expect(tester.getTopLeft(find.text('전체 인사')).dy, lessThan(300));
+  });
+
   testWidgets('길드 글은 길드 번호로 따로 물어 번역을 보여 준다', (tester) async {
     final server = _Translate();
     await _pump(

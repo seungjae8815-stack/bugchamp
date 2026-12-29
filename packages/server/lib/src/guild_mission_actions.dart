@@ -260,14 +260,13 @@ class GuildMissionActions {
     final rewarded = ins.rewarded;
     // 하루 도움 보상 횟수 안에서만(보상 없는 도움을 되풀이해 점수를 쌓지 못하게).
     if (rewarded) await _war(userId, 'missionHelp');
-    // 합산이 요구를 넘는 순간 성공(2026-12-29 사장님 확정). 넣은 **뒤에** 다시 읽는다 —
-    // 동시에 도운 두 사람이 서로를 못 보고 둘 다 "아직 모자람"으로 세지 않게.
-    // 자리가 다 찼는데도 모자라면 더 보탤 사람이 없으니 기다리지 않고 달성률로 끝낸다.
+    // 자리(3명)가 다 차면 시간이 남아도 바로 끝난다. 덜 찼으면 전투력이 이미 요구를 넘었어도 끝까지 기다린다
+    // (2026-12-29 사장님 확정 — 센 한 명이 끝내 버리지 않고 다른 길드원도 도울 틈). 성공 여부는 끝날 때 합산으로.
+    // 넣은 **뒤에** 다시 읽는다 — 동시에 도운 두 사람이 서로를 못 보고 둘 다 "아직 자리 있음"으로 세지 않게.
     final after = await store.mission(m.id);
     if (after != null &&
         !after.settled &&
-        (after.total >= after.needPower ||
-            after.helpers.length >= after.helperMax)) {
+        after.helpers.length >= after.helperMax) {
       await _settleOne(after, t);
     }
     final (st, body) = await view(userId);

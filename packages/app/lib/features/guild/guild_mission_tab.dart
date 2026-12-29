@@ -274,6 +274,7 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
                 : l.guildMissionHelpHint(
                     formatCompact(need - power),
                     cfg.waitSec ~/ 60,
+                    cfg.helperMax,
                   ),
             textAlign: TextAlign.center,
             style: const TextStyle(
@@ -564,6 +565,7 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
                     formatCompact(m.total),
                     formatCompact(m.need),
                     m.helpers.length,
+                    m.helperMax,
                   ),
                   style: const TextStyle(color: _dim, fontSize: 11.5),
                 ),

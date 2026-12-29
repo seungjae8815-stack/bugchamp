@@ -10561,14 +10561,14 @@ abstract class AppLocalizations {
   /// No description provided for @guildMissionHelpHint.
   ///
   /// In en, this message translates to:
-  /// **'You are {left} short. If guildmates add enough power to pass the requirement within {min} min, it succeeds on the spot — one strong helper or many small ones both work.'**
-  String guildMissionHelpHint(String left, int min);
+  /// **'You are {left} short. For {min} min, up to {max} guildmates can help. It ends right away once {max} have joined; otherwise the result comes when time runs out.'**
+  String guildMissionHelpHint(String left, int min, int max);
 
   /// No description provided for @guildMissionProgress.
   ///
   /// In en, this message translates to:
-  /// **'{total} / {need} · {n} helping'**
-  String guildMissionProgress(String total, String need, int n);
+  /// **'{total} / {need} · {n}/{max} helping'**
+  String guildMissionProgress(String total, String need, int n, int max);
 
   /// No description provided for @guildMissionAskHelp.
   ///
@@ -10633,13 +10633,19 @@ abstract class AppLocalizations {
   /// No description provided for @guildHelpEnough.
   ///
   /// In en, this message translates to:
-  /// **'Your help clears it right away'**
+  /// **'Your help fills the power needed'**
   String get guildHelpEnough;
+
+  /// No description provided for @guildHelpReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Power is full — ends once {max} have joined'**
+  String guildHelpReady(int max);
 
   /// No description provided for @guildHelpShort.
   ///
   /// In en, this message translates to:
-  /// **'{left} short — every bit helps'**
+  /// **'{left} short — lend a hand'**
   String guildHelpShort(String left);
 
   /// No description provided for @guildMissionErrSlotDone.

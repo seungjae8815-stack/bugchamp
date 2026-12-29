@@ -6318,13 +6318,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guildMissionEnough => 'You can clear this one alone';
 
   @override
-  String guildMissionHelpHint(String left, int min) {
-    return 'You are $left short. If guildmates add enough power to pass the requirement within $min min, it succeeds on the spot — one strong helper or many small ones both work.';
+  String guildMissionHelpHint(String left, int min, int max) {
+    return 'You are $left short. For $min min, up to $max guildmates can help. It ends right away once $max have joined; otherwise the result comes when time runs out.';
   }
 
   @override
-  String guildMissionProgress(String total, String need, int n) {
-    return '$total / $need · $n helping';
+  String guildMissionProgress(String total, String need, int n, int max) {
+    return '$total / $need · $n/$max helping';
   }
 
   @override
@@ -6365,11 +6365,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guildHelpEmpty => 'No requests to help right now';
 
   @override
-  String get guildHelpEnough => 'Your help clears it right away';
+  String get guildHelpEnough => 'Your help fills the power needed';
+
+  @override
+  String guildHelpReady(int max) {
+    return 'Power is full — ends once $max have joined';
+  }
 
   @override
   String guildHelpShort(String left) {
-    return '$left short — every bit helps';
+    return '$left short — lend a hand';
   }
 
   @override

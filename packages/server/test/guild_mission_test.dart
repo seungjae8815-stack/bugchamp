@@ -89,7 +89,7 @@ void main() {
     expect((await a.claimAll('a')).missions, 0);
   });
 
-  test('×3.5 칸 — 도움 요청이 채팅에 뜨고, 여럿이 보탠 합이 요구에 닿는 순간 성공', () async {
+  test('×3.5 칸 — 도움 요청이 채팅에 뜨고, 3명이 차면 바로 끝난다', () async {
     final body = await start('a', slot: 4); // 요구 350
     final id = activeId(body);
     expect(store.chat, ['#help:$id']);
@@ -97,19 +97,31 @@ void main() {
       final (st, _) = await a.help(u, id, power: 90, stage: 1, nickname: u);
       expect(st, 200);
     }
-    expect(store.rows[id]!.settled, isFalse, reason: '280 — 아직');
+    expect(store.rows[id]!.settled, isFalse, reason: '아직 두 명');
     final (_, last) = await a.help('d', id, power: 70, stage: 1, nickname: 'd');
     expect(store.rows[id]!.success, isTrue, reason: '350 = 요구');
     expect(store.rows[id]!.endsAt, t, reason: '시간이 끝나기를 기다리지 않는다');
     expect(last['active'], isEmpty);
   });
 
-  test('센 길드원 한 명이 도우면 그 자리에서 성공', () async {
+  test('센 길드원 한 명이 요구를 넘겨도 3명이 아니면 시간이 끝까지 간다', () async {
     final id = activeId(await start('a', slot: 4)); // 요구 350
     await a.help('b', id, power: 1e12, stage: 1, nickname: 'b');
     final m = store.rows[id]!;
     expect(m.helpers.single.power, 1e12, reason: '몫 상한 없음');
-    expect(m.success, isTrue);
+    expect(m.settled, isFalse, reason: '전투력은 찼지만 아직 한 명');
+    await a.help(
+      'c',
+      id,
+      power: 1,
+      stage: 1,
+      nickname: 'c',
+    ); // 그 사이 다른 길드원도 돕는다
+    expect(store.rows[id]!.settled, isFalse);
+    t = t.add(Duration(seconds: cfg.mission.waitSec + 1));
+    await a.view('a');
+    expect(store.rows[id]!.success, isTrue);
+    expect((await a.claimAll('c')).missions, 1);
   });
 
   test('무한대 전투력으로 도와도 미션 화면이 JSON 으로 나간다', () async {
@@ -119,16 +131,12 @@ void main() {
     expect(() => jsonEncode(body), returnsNormally);
   });
 
-  test('세 명이 도와도 합이 모자라면 성공이 아니다 · 자리가 다 차면 달성률로 바로 끝난다', () async {
+  test('세 명이 차면 합이 모자라도 바로 끝난다 — 성공이 아니라 달성률만큼', () async {
     for (var i = 0; i < cfg.mission.helperMax; i++) {
       await guilds.insertMember(gid, 'h$i', GuildRole.member);
     }
     final id = activeId(await start('a', slot: 4)); // 요구 350
-    for (var i = 0; i < 3; i++) {
-      await a.help('h$i', id, power: 1, stage: 1, nickname: 'h$i');
-    }
-    expect(store.rows[id]!.settled, isFalse);
-    for (var i = 3; i < cfg.mission.helperMax; i++) {
+    for (var i = 0; i < cfg.mission.helperMax; i++) {
       await a.help('h$i', id, power: 1, stage: 1, nickname: 'h$i');
     }
     final m = store.rows[id]!;
@@ -158,6 +166,7 @@ void main() {
   test('돕는 사람 보상은 **자기 사냥터** 기준 · 절반', () async {
     final id = activeId(await start('a', slot: 1, stage: 1)); // ×1.3
     await a.help('b', id, power: 100, stage: 800, nickname: 'b');
+    t = t.add(Duration(seconds: cfg.mission.waitSec + 1));
     final r = await a.claimAll('b');
     final want = guildMissionReward(
       cfg.mission,
