@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:core_models/core_models.dart';
 import 'package:http/http.dart' as http;
@@ -57,7 +58,7 @@ void main() {
     now: () => DateTime.utc(2026, 12, 29),
     translate:
         translate ??
-        (texts, lang) async {
+        (texts, lang, source) async {
           calls.add(texts);
           return [for (final t in texts) '$lang<$t>'];
         },
@@ -106,11 +107,44 @@ void main() {
     expect(
       await make(
         store,
-        translate: (_, _) async => throw StateError('x'),
+        translate: (_, _, _) async => throw StateError('x'),
       ).translate([1], 'ja'),
       isEmpty,
     );
     expect(await make(store).translate([1], 'ja'), hasLength(1));
+  });
+
+  test('곤충 이름은 게임 속 이름으로 바꿔 보내고 원래 언어를 알려 준다', () async {
+    final raw =
+        jsonDecode(File('../app/assets/data/species.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final names = [
+      for (final s in raw['species'] as List)
+        LocalizedText.fromJson(
+          (s as Map<String, dynamic>)['name'] as Map<String, dynamic>,
+        ),
+    ];
+    Future<String?> sent(String body, String lang) async {
+      final out = await ChatTranslator(
+        store: _Store({1: body}),
+        rules: const ChatRules(translateDailyChars: 1000),
+        names: names,
+        now: () => DateTime.utc(2026, 12, 29),
+        translate: (texts, _, source) async => ['$source:${texts.single}'],
+      ).translate([1], lang);
+      return out[1];
+    }
+
+    expect(await sent('왕사슴벌레가 장수풍뎅이 이겼어', 'ja'), 'ko:オオクワガタ가 カブトムシ 이겼어');
+    expect(await sent('전설장수풍뎅이 떴다', 'en'), 'ko:전설Rhinoceros Beetle 떴다');
+    expect(await sent('カブトムシの伝説が出ました', 'ko'), 'ja:장수풍뎅이の伝説が出ました');
+    expect(
+      await sent('My giant stag beetle won again', 'ko'),
+      'en:My 왕사슴벌레 won again',
+    );
+    expect(await sent('여치 잡았어요', 'ja'), 'ko:キリギリス 잡았어요');
+    expect(await sent('자꾸 보여치고 싶다', 'ja'), 'ko:자꾸 보여치고 싶다');
+    expect(await sent('Привет всем', 'ko'), 'null:Привет всем');
   });
 
   test('구글 번역 요청·응답 모양', () async {
@@ -123,6 +157,7 @@ void main() {
         expect(req.headers['Authorization'], 'Bearer tok');
         expect(jsonDecode(req.body), {
           'q': ['안녕'],
+          'source': 'ko',
           'target': 'ja',
           'format': 'text',
         });
@@ -140,6 +175,6 @@ void main() {
         );
       }),
     );
-    expect(await g(['안녕'], 'ja'), ['こんにちは']);
+    expect(await g(['안녕'], 'ja', 'ko'), ['こんにちは']);
   });
 }

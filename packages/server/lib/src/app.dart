@@ -2932,6 +2932,7 @@ Handler buildHandler({
     final translator = ChatTranslator(
       store: store,
       rules: cfg.chatRules,
+      names: [for (final s in cfg.speciesById.values) s.name],
       now: clock ?? () => DateTime.now().toUtc(),
       translate: translateTexts,
     );

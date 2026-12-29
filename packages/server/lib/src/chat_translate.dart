@@ -6,9 +6,13 @@ import 'package:http/http.dart' as http;
 
 import 'state_store.dart';
 
-/// 글 여러 개를 [lang] 으로 번역한다. 결과는 같은 순서·같은 개수.
+/// 글 여러 개를 [lang] 으로 번역한다. [source] = 원래 언어(null 이면 알아서 판정). 결과는 같은 순서·같은 개수.
 typedef TranslateTexts =
-    Future<List<String>> Function(List<String> texts, String lang);
+    Future<List<String>> Function(
+      List<String> texts,
+      String lang,
+      String? source,
+    );
 
 /// 전체 채팅 번역(2026-12-29 사장님) — 글마다 언어당 한 번만 번역해 저장하고, 하루 글자 수를 무료 한도 안으로 묶는다.
 ///
@@ -18,12 +22,16 @@ class ChatTranslator {
     required this.store,
     required this.rules,
     required this.now,
+    this.names = const [],
     TranslateTexts? translate,
   }) : _translate = translate ?? GoogleTranslate().call;
 
   final StateStore store;
   final ChatRules rules;
   final DateTime Function() now;
+
+  /// 곤충 이름(ko·en·ja) — 번역기가 엉뚱하게 옮겨서(장수풍뎅이 → 長寿スカラ) 번역 전에 게임 속 이름으로 바꿔 넣는다.
+  final List<LocalizedText> names;
   final TranslateTexts _translate;
 
   static const langs = {'ko', 'en', 'ja'};
@@ -81,6 +89,14 @@ class ChatTranslator {
         (_, b) => !chatNeedsTranslation(b, lang) || rules.hasBannedWord(b),
       );
       if (bodies.isEmpty) return out;
+      // 이름을 바꾸면 글자 종류가 섞여 번역기가 언어를 잘못 안다 — 원래 언어는 바꾸기 전 글로 정해 함께 보낸다.
+      final groups = <String?, Map<int, String>>{};
+      bodies.updateAll((id, b) {
+        final source = chatLanguageOf(b);
+        final text = _withNames(b, source, lang);
+        (groups[source] ??= {})[id] = text;
+        return text;
+      });
       final chars = bodies.values.fold(0, (n, b) => n + b.length);
       // 번역을 부르기 **전에** 잡는다 — 실패해도 돌려놓지 않는다(요금이 나왔는지 알 수 없다).
       if (!await store.reserveTranslateChars(
@@ -90,15 +106,46 @@ class ChatTranslator {
       )) {
         return out;
       }
-      final texts = await _translate(bodies.values.toList(), lang);
-      if (texts.length != bodies.length) return out;
-      final done = Map.fromIterables(bodies.keys, texts);
-      out = {...out, ...done};
-      await store.saveChatTranslations(done, lang);
+      for (final g in groups.entries) {
+        final texts = await _translate(g.value.values.toList(), lang, g.key);
+        if (texts.length != g.value.length) continue;
+        final done = Map.fromIterables(g.value.keys, texts);
+        out = {...out, ...done};
+        await store.saveChatTranslations(done, lang);
+      }
     } catch (e) {
       stderr.writeln('[chat-translate] $e');
     }
     return out;
+  }
+
+  /// 원래 언어마다 이름을 찾는 식(긴 이름 먼저 — 왕사슴벌레를 "왕" + 사슴벌레로 자르지 않게).
+  late final _nameFinder = {
+    for (final source in langs)
+      if (names.isNotEmpty)
+        source: RegExp(
+          (names.map((n) => n.resolve(source)).toList()
+                ..sort((a, b) => b.length.compareTo(a.length)))
+              .map((n) {
+                final p = RegExp.escape(n);
+                if (source == 'en') return '\\b$p\\b';
+                // 두 글자 이름(여치)은 다른 낱말 속에서도 나온다("보여치고") — 앞이 한글이면 이름이 아니다.
+                return n.length <= 2 ? '(?<![가-힣])$p' : p;
+              })
+              .join('|'),
+          caseSensitive: false,
+        ),
+  };
+
+  String _withNames(String text, String? source, String lang) {
+    final finder = _nameFinder[source];
+    if (finder == null) return text;
+    return text.replaceAllMapped(finder, (m) {
+      final hit = m[0]!.toLowerCase();
+      return names
+          .firstWhere((n) => n.resolve(source!).toLowerCase() == hit)
+          .resolve(lang);
+    });
   }
 }
 
@@ -109,7 +156,11 @@ class GoogleTranslate {
   final http.Client _http;
   static const _timeout = Duration(seconds: 8);
 
-  Future<List<String>> call(List<String> texts, String lang) async {
+  Future<List<String>> call(
+    List<String> texts,
+    String lang,
+    String? source,
+  ) async {
     final tokenRes = await _http
         .get(
           Uri.parse(
@@ -130,7 +181,12 @@ class GoogleTranslate {
             'Authorization': 'Bearer $token',
             'Content-Type': 'application/json',
           },
-          body: jsonEncode({'q': texts, 'target': lang, 'format': 'text'}),
+          body: jsonEncode({
+            'q': texts,
+            'source': ?source,
+            'target': lang,
+            'format': 'text',
+          }),
         )
         .timeout(_timeout);
     if (res.statusCode != 200) {

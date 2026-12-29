@@ -88,21 +88,33 @@ final _jamo = RegExp(r'[\u1100-\u11FF\u3130-\u318F]');
 /// 라틴 문자는 낱말이 길어 3글자를 1로 친다. 한자만 있는 글은 일본어로 본다.
 /// shortcut: 라틴 문자는 모두 영어로 본다(스페인어 등은 영어 앱에서 원문 그대로), 지원 언어를 늘릴 때 고친다.
 bool chatNeedsTranslation(String text, String lang) {
+  final n = _letterCounts(text);
+  final own = n[lang];
+  if (own == null) return false;
+  return n.values.fold(0, (a, b) => a + b) - own > own;
+}
+
+/// 글의 언어(ko·en·ja) — 가장 많은 글자 종류. 그 밖의 문자가 가장 많거나 글자가 없으면 null(모름).
+String? chatLanguageOf(String text) {
+  final top = _letterCounts(
+    text,
+  ).entries.reduce((a, b) => b.value > a.value ? b : a);
+  return top.value == 0 || top.key.isEmpty ? null : top.key;
+}
+
+/// 언어별 글자 수. 빈 키 = 그 밖의 문자.
+Map<String, int> _letterCounts(String text) {
   final t = text.replaceAll(_laugh, '');
   int n(RegExp r) => r.allMatches(t).length;
   final hangul = n(_hangul);
   final japanese = n(_kana) + n(_han);
-  final rawLatin = n(_latin);
-  final latin = rawLatin ~/ 3;
-  final other = n(_letter) - hangul - japanese - rawLatin - n(_jamo);
-  final own = switch (lang) {
-    'ko' => hangul,
-    'ja' => japanese,
-    'en' => latin,
-    _ => null,
+  final latin = n(_latin);
+  return {
+    'ko': hangul,
+    'ja': japanese,
+    'en': latin ~/ 3,
+    '': n(_letter) - hangul - japanese - latin - n(_jamo),
   };
-  if (own == null) return false;
-  return hangul + japanese + latin + other - own > own;
 }
 
 /// 메시지 검사 결과.
