@@ -50,14 +50,12 @@ void main() {
   Future<Map<String, dynamic>> start(
     String u, {
     int slot = 0,
-    int wait = 60,
     double power = 100,
     int stage = 1,
   }) async {
     final (st, body) = await a.start(
       u,
       slot: slot,
-      waitSec: wait,
       power: power,
       stage: stage,
       nickname: u,
@@ -70,14 +68,13 @@ void main() {
       ((body['active'] as List).first as Map)['id'] as String;
 
   test('×0.8 칸은 혼자 바로 성공하고 보상을 받는다 · 두 번은 못 받는다', () async {
-    final body = await start('a', wait: 600);
+    final body = await start('a');
     expect(body['active'], isEmpty);
     expect((body['recent'] as List).single['success'], true);
     expect(store.chat, isEmpty, reason: '바로 끝났으면 도움 요청을 안 올린다');
     expect(guilds.guilds[gid]!.exp, cfg.mission.expSuccess);
 
     final r = await a.claimAll('a');
-    // 혼자 바로 성공은 10분을 골라도 대기 배율 1.
     final want = guildMissionReward(
       cfg.mission,
       run,
@@ -92,35 +89,27 @@ void main() {
     expect((await a.claimAll('a')).missions, 0);
   });
 
-  test('×3.5 칸 — 도움 요청이 채팅에 뜨고, 세 명이 모이면 바로 성공', () async {
-    final body = await start('a', slot: 4);
+  test('×3.5 칸 — 도움 요청이 채팅에 뜨고, 여럿이 보탠 합이 요구에 닿는 순간 성공', () async {
+    final body = await start('a', slot: 4); // 요구 350
     final id = activeId(body);
     expect(store.chat, ['#help:$id']);
     for (final u in ['b', 'c']) {
-      final (st, _) = await a.help(u, id, power: 100, stage: 1, nickname: u);
+      final (st, _) = await a.help(u, id, power: 90, stage: 1, nickname: u);
       expect(st, 200);
     }
-    expect(store.rows[id]!.settled, isFalse, reason: '도움 2명 — 아직');
-    final (_, last) = await a.help(
-      'd',
-      id,
-      power: 100,
-      stage: 1,
-      nickname: 'd',
-    );
-    expect(store.rows[id]!.success, isTrue, reason: '3명 다 모임');
+    expect(store.rows[id]!.settled, isFalse, reason: '280 — 아직');
+    final (_, last) = await a.help('d', id, power: 70, stage: 1, nickname: 'd');
+    expect(store.rows[id]!.success, isTrue, reason: '350 = 요구');
+    expect(store.rows[id]!.endsAt, t, reason: '시간이 끝나기를 기다리지 않는다');
     expect(last['active'], isEmpty);
   });
 
-  test('센 길드원 한 명이 도우면 깬다 — 단, 시간은 끝까지 흐르고 그때 판정', () async {
+  test('센 길드원 한 명이 도우면 그 자리에서 성공', () async {
     final id = activeId(await start('a', slot: 4)); // 요구 350
     await a.help('b', id, power: 1e12, stage: 1, nickname: 'b');
     final m = store.rows[id]!;
     expect(m.helpers.single.power, 1e12, reason: '몫 상한 없음');
-    expect(m.settled, isFalse, reason: '도움이 다 차기 전엔 시간이 흐른다');
-    t = t.add(const Duration(seconds: 61));
-    await a.view('a');
-    expect(store.rows[id]!.success, isTrue);
+    expect(m.success, isTrue);
   });
 
   test('무한대 전투력으로 도와도 미션 화면이 JSON 으로 나간다', () async {
@@ -130,20 +119,27 @@ void main() {
     expect(() => jsonEncode(body), returnsNormally);
   });
 
-  test('도움 3명이 다 모이면 전투력이 모자라도 그 자리에서 성공', () async {
-    final id = activeId(await start('a', slot: 4, wait: 600)); // 요구 350
-    for (final u in ['b', 'c', 'd']) {
-      await a.help(u, id, power: 1, stage: 1, nickname: u); // 합 103
+  test('세 명이 도와도 합이 모자라면 성공이 아니다 · 자리가 다 차면 달성률로 바로 끝난다', () async {
+    for (var i = 0; i < cfg.mission.helperMax; i++) {
+      await guilds.insertMember(gid, 'h$i', GuildRole.member);
+    }
+    final id = activeId(await start('a', slot: 4)); // 요구 350
+    for (var i = 0; i < 3; i++) {
+      await a.help('h$i', id, power: 1, stage: 1, nickname: 'h$i');
+    }
+    expect(store.rows[id]!.settled, isFalse);
+    for (var i = 3; i < cfg.mission.helperMax; i++) {
+      await a.help('h$i', id, power: 1, stage: 1, nickname: 'h$i');
     }
     final m = store.rows[id]!;
-    expect(m.success, isTrue);
-    expect(m.endsAt, t, reason: '10분을 기다리지 않는다');
+    expect(m.settled, isTrue);
+    expect(m.success, isFalse);
   });
 
   test('시간이 끝나면 조회 때 부분 판정 — 보상 = 배율 × 달성률 × 0.5', () async {
     final id = activeId(await start('a', slot: 3)); // ×2.5, 요구 250
     await a.help('b', id, power: 100, stage: 1, nickname: 'b'); // 200/250
-    t = t.add(const Duration(seconds: 61));
+    t = t.add(Duration(seconds: cfg.mission.waitSec + 1));
     final (_, body) = await a.view('c');
     final done = (body['recent'] as List).single as Map;
     expect(done['success'], false);
@@ -162,7 +158,6 @@ void main() {
   test('돕는 사람 보상은 **자기 사냥터** 기준 · 절반', () async {
     final id = activeId(await start('a', slot: 1, stage: 1)); // ×1.3
     await a.help('b', id, power: 100, stage: 800, nickname: 'b');
-    t = t.add(const Duration(seconds: 61)); // 시간이 끝나야 판정
     final r = await a.claimAll('b');
     final want = guildMissionReward(
       cfg.mission,
@@ -182,22 +177,34 @@ void main() {
     final (st, body) = await a.start(
       'a',
       slot: 0,
-      waitSec: 60,
       power: 100,
       stage: 1,
       nickname: 'a',
     );
     expect(st, 409);
     expect(body['error'], 'mission_running');
-    t = t.add(const Duration(minutes: 2));
+    t = t.add(Duration(seconds: cfg.mission.waitSec + 1));
     await a.view('a'); // 판정
     expect(store.rows[id]!.settled, isTrue);
     await start('a');
-    await start('a');
+    // 같은 칸은 하루 한 번 — 다녀온 칸은 게시판에 표시된다.
+    final (st3, b3) = await a.start(
+      'a',
+      slot: 0,
+      power: 100,
+      stage: 1,
+      nickname: 'a',
+    );
+    expect(st3, 409);
+    expect(b3['error'], 'slot_done');
+    final last = await start('a', slot: 1);
+    expect(
+      [for (final s in last['board'] as List) (s as Map)['done'] == true],
+      [true, true, false, false, true],
+    );
     final (st2, b2) = await a.start(
       'a',
       slot: 0,
-      waitSec: 60,
       power: 100,
       stage: 1,
       nickname: 'a',
@@ -209,6 +216,10 @@ void main() {
     t = DateTime.utc(2026, 10, 6, 0, 1);
     final (_, v) = await a.view('a');
     expect(v['startsLeft'], 3);
+    expect(
+      (v['board'] as List).any((s) => (s as Map)['done'] == true),
+      isFalse,
+    );
   });
 
   test('도움 보상은 하루 5회까지 — 그 뒤로도 도울 수는 있다', () async {
@@ -217,7 +228,7 @@ void main() {
     for (var round = 0; round < 2; round++) {
       for (final o in owners) {
         if (n == 6) break;
-        final id = activeId(await start(o, slot: 4));
+        final id = activeId(await start(o, slot: 4 - round));
         final (st, body) = await a.help(
           'b',
           id,
@@ -228,7 +239,7 @@ void main() {
         expect(st, 200);
         expect(body['helpRewarded'], n < 5, reason: '${n + 1}번째 도움');
         n++;
-        t = t.add(const Duration(minutes: 2));
+        t = t.add(Duration(seconds: cfg.mission.waitSec + 1));
         await a.view(o);
       }
     }
@@ -249,7 +260,7 @@ void main() {
   test('동시에 여러 번 출발해도 한 번만(진행 중 1개) — DB 가 유저 잠금 아래 다시 센다', () async {
     final rs = await Future.wait([
       for (var i = 0; i < 6; i++)
-        a.start('a', slot: 4, waitSec: 60, power: 100, stage: 1, nickname: 'a'),
+        a.start('a', slot: 4, power: 100, stage: 1, nickname: 'a'),
     ]);
     expect(rs.where((r) => r.$1 == 200), hasLength(1));
     expect(store.rows.values.where((m) => m.owner == 'a'), hasLength(1));
@@ -261,7 +272,7 @@ void main() {
     }
     final ids = <String>[];
     for (final u in ['a', 'b', 'c', 'd', 'e', 'f']) {
-      final body = await start(u, slot: 4, wait: 600);
+      final body = await start(u, slot: 4);
       ids.add(
         (body['active'] as List).cast<Map>().firstWhere(
               (m) => m['owner'] == u,
@@ -280,7 +291,7 @@ void main() {
   });
 
   test('보상 지급(저장)이 실패하면 수령 기록을 되돌리고 코인도 안 준다', () async {
-    await start('a', wait: 600); // ×0.8 혼자 성공
+    await start('a'); // ×0.8 혼자 성공
     await expectLater(
       a.claimAll('a', deliver: (_) async => throw StateError('db')),
       throwsStateError,
@@ -303,40 +314,35 @@ void main() {
     expect(hs.single['power'], 77);
   });
 
-  test(
-    '예상 보상(core_run guildMissionExpected) = 실제 지급 — 출발자·도우미 · 대기 배율',
-    () async {
-      final id = activeId(await start('a', slot: 4, wait: 600, stage: 300));
-      for (final u in ['b', 'c', 'd']) {
-        await a.help(u, id, power: 1, stage: 500, nickname: u); // 3명 = 성공
-      }
-      final owner = await a.claimAll('a');
-      final wantOwner = guildMissionExpected(
-        cfg.mission,
-        run,
-        stage: 300,
-        mult: cfg.mission.boardMults[4],
-        waitSec: 600,
-      );
-      expect(owner.reward.toJson(), wantOwner.toJson());
-      final helper = await a.claimAll('b');
-      final wantHelper = guildMissionExpected(
-        cfg.mission,
-        run,
-        stage: 500,
-        mult: cfg.mission.boardMults[4],
-        waitSec: 600,
-        helper: true,
-      );
-      expect(helper.reward.toJson(), wantHelper.toJson());
-    },
-  );
+  test('예상 보상(core_run guildMissionExpected) = 실제 지급 — 출발자·도우미', () async {
+    final id = activeId(await start('a', slot: 4, stage: 300));
+    for (final u in ['b', 'c', 'd']) {
+      await a.help(u, id, power: 100, stage: 500, nickname: u); // 합 400 = 성공
+    }
+    final owner = await a.claimAll('a');
+    final wantOwner = guildMissionExpected(
+      cfg.mission,
+      run,
+      stage: 300,
+      mult: cfg.mission.boardMults[4],
+    );
+    expect(owner.reward.toJson(), wantOwner.toJson());
+    final helper = await a.claimAll('b');
+    final wantHelper = guildMissionExpected(
+      cfg.mission,
+      run,
+      stage: 500,
+      mult: cfg.mission.boardMults[4],
+      helper: true,
+    );
+    expect(helper.reward.toJson(), wantHelper.toJson());
+  });
 
   test('길드전 점수 — 도움마다, 성공하면 출발한 사람에게 한 번만', () async {
     final m = (await start('a', slot: 4))['active'] as List;
     final id = '${(m.single as Map)['id']}';
     for (final u in ['b', 'c', 'd']) {
-      await a.help(u, id, power: 1, stage: 1, nickname: u);
+      await a.help(u, id, power: 90, stage: 1, nickname: u);
     }
     await a.view('a');
     expect(war, [

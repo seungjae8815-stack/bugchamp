@@ -2463,13 +2463,6 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get guildMissionSoloHint => keepWords(super.guildMissionSoloHint);
 
   @override
-  String get guildMissionWaitHint => keepWords(super.guildMissionWaitHint);
-
-  @override
-  String guildMissionWaitOption(int min, String mult) =>
-      keepWords(super.guildMissionWaitOption(min, mult));
-
-  @override
   String guildMissionCoins(int n) => keepWords(super.guildMissionCoins(n));
 
   @override
@@ -2499,16 +2492,53 @@ class KeepWordsKo extends AppLocalizationsKo {
       keepWords(super.guildMissionOwner(name));
 
   @override
-  String guildMissionProgress(int p, int n, int max) =>
-      keepWords(super.guildMissionProgress(p, n, max));
+  String guildMissionPowers(String mine, String need) =>
+      keepWords(super.guildMissionPowers(mine, need));
 
   @override
-  String guildMissionSlotSolo(String mult) =>
-      keepWords(super.guildMissionSlotSolo(mult));
+  String guildMissionShort(String left) =>
+      keepWords(super.guildMissionShort(left));
 
   @override
-  String guildMissionSlotNeed(String mult) =>
-      keepWords(super.guildMissionSlotNeed(mult));
+  String get guildMissionEnough => keepWords(super.guildMissionEnough);
+
+  @override
+  String guildMissionHelpHint(String left, int min) =>
+      keepWords(super.guildMissionHelpHint(left, min));
+
+  @override
+  String guildMissionProgress(String total, String need, int n) =>
+      keepWords(super.guildMissionProgress(total, need, n));
+
+  @override
+  String get guildGiveRankHint => keepWords(super.guildGiveRankHint);
+
+  @override
+  String get guildGiveRankNone => keepWords(super.guildGiveRankNone);
+
+  @override
+  String guildGiveRankDone(String name, String rank) =>
+      keepWords(super.guildGiveRankDone(name, rank));
+
+  @override
+  String guildGiveRankCleared(String name) =>
+      keepWords(super.guildGiveRankCleared(name));
+
+  @override
+  String guildHelpChip(int n) => keepWords(super.guildHelpChip(n));
+
+  @override
+  String get guildHelpEmpty => keepWords(super.guildHelpEmpty);
+
+  @override
+  String get guildHelpEnough => keepWords(super.guildHelpEnough);
+
+  @override
+  String guildHelpShort(String left) => keepWords(super.guildHelpShort(left));
+
+  @override
+  String get guildMissionErrSlotDone =>
+      keepWords(super.guildMissionErrSlotDone);
 
   @override
   String guildMissionPartial(int p) => keepWords(super.guildMissionPartial(p));
@@ -3175,10 +3205,6 @@ class KeepWordsKo extends AppLocalizationsKo {
   @override
   String guildMissionHelperRule(int pct, int coins) =>
       keepWords(super.guildMissionHelperRule(pct, coins));
-
-  @override
-  String guildMissionWaitPick(int min) =>
-      keepWords(super.guildMissionWaitPick(min));
 
   @override
   String trainCommandEffect(String stat, String per, String total) =>

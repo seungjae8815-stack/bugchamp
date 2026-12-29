@@ -176,6 +176,7 @@ abstract interface class GameServer {
 
   /// 직책(`leader` = 위임 · `deputy` · `member`) — 길드장만.
   Future<ServerResult> guildSetRole(String userId, String role);
+  Future<ServerResult> guildGiveRank(String userId, String rank);
   Future<ServerResult> guildAnswerRequest(
     String userId, {
     required bool accept,
@@ -193,7 +194,6 @@ abstract interface class GameServer {
   /// 출발 — [power] 는 홈 상단 전투력(요구치 = 이 값 × 배율이라 부풀려도 얻는 게 없다).
   Future<ServerResult> guildMissionStart({
     required int slot,
-    required int waitSec,
     required double power,
   });
   Future<ServerResult> guildMissionHelp(
@@ -718,6 +718,9 @@ class NoGameServer implements GameServer {
   Future<ServerResult> guildSetRole(String userId, String role) async =>
       const ServerResult.fail('unavailable', 0);
   @override
+  Future<ServerResult> guildGiveRank(String userId, String rank) async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
   Future<ServerResult> guildAnswerRequest(
     String userId, {
     required bool accept,
@@ -735,7 +738,6 @@ class NoGameServer implements GameServer {
   @override
   Future<ServerResult> guildMissionStart({
     required int slot,
-    required int waitSec,
     required double power,
   }) async => const ServerResult.fail('unavailable', 0);
   @override
@@ -1365,6 +1367,10 @@ class HttpGameServer implements GameServer {
       _send('POST', '/guild/role', {'userId': userId, 'role': role});
 
   @override
+  Future<ServerResult> guildGiveRank(String userId, String rank) =>
+      _send('POST', '/guild/rank', {'userId': userId, 'rank': rank});
+
+  @override
   Future<ServerResult> guildAnswerRequest(
     String userId, {
     required bool accept,
@@ -1379,13 +1385,8 @@ class HttpGameServer implements GameServer {
   @override
   Future<ServerResult> guildMissionStart({
     required int slot,
-    required int waitSec,
     required double power,
-  }) => _send('POST', '/guild/mission/start', {
-    'slot': slot,
-    'wait': waitSec,
-    'power': power,
-  });
+  }) => _send('POST', '/guild/mission/start', {'slot': slot, 'power': power});
 
   @override
   Future<ServerResult> guildMissionHelp(

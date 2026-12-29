@@ -205,6 +205,9 @@ enum GuildRole {
   /// 길드전 작전 카드 · 7일차 출전 순서(2026-12-29 사장님 확정, §9.6).
   bool get canPlanWar => this != GuildRole.member;
 
+  /// 멤버 등급 부여(2026-12-29 사장님 확정) — 자기보다 낮은 직책에게만.
+  bool get canGiveRanks => this != GuildRole.member;
+
   /// 추방(길드장 → 부길드장·멤버).
   bool get canKick => this == GuildRole.leader;
 
@@ -242,17 +245,19 @@ const kDefaultGuildMemberRanks = [
   GuildMemberRankDef('elder', 10000),
 ];
 
-/// 기여도 → (지금 등급, 다음 등급 또는 null). 앱·서버 공용(새 DB 칸 없이 파생값).
+/// 기여도 → (지금 등급, 다음 등급 또는 null). 앱·서버 공용.
+/// [given] = 길드장·부길드장이 부여한 등급 id — 자동 등급보다 **높을 때만** 쓴다(번 등급을 깎지 않는다).
 /// [ranks] 는 순서와 상관없이 [GuildMemberRankDef.min] 으로 정렬해 본다.
 ({GuildMemberRankDef rank, GuildMemberRankDef? next}) guildMemberRank(
   List<GuildMemberRankDef> ranks,
-  int contribution,
-) {
+  int contribution, {
+  String given = '',
+}) {
   final list = [...(ranks.isEmpty ? kDefaultGuildMemberRanks : ranks)]
     ..sort((a, b) => a.min.compareTo(b.min));
   var i = 0;
   for (var k = 0; k < list.length; k++) {
-    if (contribution >= list[k].min) i = k;
+    if (contribution >= list[k].min || list[k].id == given) i = k;
   }
   return (rank: list[i], next: i + 1 < list.length ? list[i + 1] : null);
 }

@@ -125,7 +125,13 @@ class GuildMissionActions {
         'inGuild': mine != null,
         'board': mine == null
             ? const []
-            : [for (final s in guildMissionBoard(c, userId, day)) s.toJson()],
+            : [
+                for (final s in guildMissionBoard(c, userId, day))
+                  {
+                    ...s.toJson(),
+                    if (_slotDone(userId, my, day, s.slot)) 'done': true,
+                  },
+              ],
         'startsLeft': math.max(0, starts - _startsOn(userId, my, day)),
         'startsMax': starts,
         'helpRewardsLeft': math.max(
@@ -151,7 +157,6 @@ class GuildMissionActions {
   Future<GuildResult> start(
     String userId, {
     required int slot,
-    required int waitSec,
     required double power,
     required int stage,
     required String nickname,
@@ -162,7 +167,6 @@ class GuildMissionActions {
     final day = _day(t);
     final board = guildMissionBoard(c, userId, day);
     if (slot < 0 || slot >= board.length) return _err('bad_request', 400);
-    if (!c.waitSeconds.contains(waitSec)) return _err('bad_request', 400);
     final my = await _settleDue(
       await store.userMissions(userId, _keepSince(t)),
       t,
@@ -176,6 +180,8 @@ class GuildMissionActions {
     if (my.any((m) => m.owner == userId && !m.settled)) {
       return _err('mission_running');
     }
+    // shortcut: 동시 요청 두 개면 혼자 되는 칸을 두 번 갈 수 있다(하루 출발 수는 DB 가 지킨다) — 악용이 보이면 SQL 로 옮긴다.
+    if (_slotDone(userId, my, day, slot)) return _err('slot_done');
     final pw = _power(power, 1);
     final s = board[slot];
     final need = pw * s.mult;
@@ -190,12 +196,12 @@ class GuildMissionActions {
         slot: slot,
         kind: s.kind,
         mult: s.mult,
-        waitSec: waitSec,
+        waitSec: c.waitSec,
         needPower: need,
         ownerPower: pw,
         ownerStage: stage < 1 ? 1 : stage,
         startedAt: t,
-        endsAt: solo ? t : t.add(Duration(seconds: waitSec)),
+        endsAt: solo ? t : t.add(Duration(seconds: c.waitSec)),
         solo: solo,
         helperMax: c.helperMax,
       ),
@@ -236,7 +242,7 @@ class GuildMissionActions {
     if (m.helpers.any((h) => h.userId == userId)) {
       return _err('already_helped');
     }
-    if (m.helpers.length >= c.helperMax) return _err('helpers_full');
+    if (m.helpers.length >= m.helperMax) return _err('helpers_full');
     final day = _day(t);
     final h = GuildHelperRow(
       missionId: m.id,
@@ -254,25 +260,15 @@ class GuildMissionActions {
     final rewarded = ins.rewarded;
     // 하루 도움 보상 횟수 안에서만(보상 없는 도움을 되풀이해 점수를 쌓지 못하게).
     if (rewarded) await _war(userId, 'missionHelp');
-    final after = m.copyWith(
-      helpers: [
-        ...m.helpers,
-        GuildHelperRow(
-          missionId: h.missionId,
-          userId: h.userId,
-          nickname: h.nickname,
-          power: h.power,
-          stage: h.stage,
-          dayKey: h.dayKey,
-          rewarded: rewarded,
-          createdAt: h.createdAt,
-        ),
-      ],
-    );
-    // 전투력이 요구를 넘어도 시간은 계속 흐른다(끝나면 합산으로 판정).
-    // **도움이 다 차면 그 자리에서 성공**(2026-10-01 사장님 확정).
-    if (after.helpers.length >= after.helperMax) {
-      await _settleOne(after, t, full: true);
+    // 합산이 요구를 넘는 순간 성공(2026-12-29 사장님 확정). 넣은 **뒤에** 다시 읽는다 —
+    // 동시에 도운 두 사람이 서로를 못 보고 둘 다 "아직 모자람"으로 세지 않게.
+    // 자리가 다 찼는데도 모자라면 더 보탤 사람이 없으니 기다리지 않고 달성률로 끝낸다.
+    final after = await store.mission(m.id);
+    if (after != null &&
+        !after.settled &&
+        (after.total >= after.needPower ||
+            after.helpers.length >= after.helperMax)) {
+      await _settleOne(after, t);
     }
     final (st, body) = await view(userId);
     return (st, {...body, 'helpRewarded': rewarded});
@@ -361,7 +357,6 @@ class GuildMissionActions {
         stage: m.ownerStage,
         mult: m.mult,
         factor: factor,
-        waitMult: m.solo ? 1.0 : c.waitMultOf(m.waitSec),
       );
     }
     final h = m.helpers.where((h) => h.userId == userId).firstOrNull;
@@ -372,10 +367,17 @@ class GuildMissionActions {
       stage: h.stage,
       mult: m.mult,
       factor: factor,
-      waitMult: c.waitMultOf(m.waitSec),
       helper: true,
     );
   }
+
+  /// 오늘 이미 출발한 칸인가(길드를 옮겨도 이어진다 — 유저 기준).
+  bool _slotDone(
+    String userId,
+    List<GuildMissionRow> my,
+    String day,
+    int slot,
+  ) => my.any((m) => m.owner == userId && m.dayKey == day && m.slot == slot);
 
   int _startsOn(String userId, List<GuildMissionRow> my, String day) =>
       my.where((m) => m.owner == userId && m.dayKey == day).length;
@@ -396,15 +398,8 @@ class GuildMissionActions {
       (!m.settled && !t.isBefore(m.endsAt)) ? await _settleOne(m, t) : m,
   ];
 
-  /// [full] = 도움이 다 모임 → 전투력과 무관하게 성공.
-  Future<GuildMissionRow> _settleOne(
-    GuildMissionRow m,
-    DateTime t, {
-    bool full = false,
-  }) async {
-    final o = full
-        ? (ratio: 1.0, success: true, factor: 1.0)
-        : guildMissionOutcome(c, total: m.total, need: m.needPower);
+  Future<GuildMissionRow> _settleOne(GuildMissionRow m, DateTime t) async {
+    final o = guildMissionOutcome(c, total: m.total, need: m.needPower);
     final early = t.isBefore(m.endsAt);
     final mine = await store.settle(
       m.id,
@@ -432,7 +427,6 @@ class GuildMissionActions {
     'mine': m.owner == me,
     'kind': m.kind,
     'mult': m.mult,
-    'waitSec': m.waitSec,
     'need': m.needPower,
     'total': m.total,
     'endsAt': m.endsAt.toIso8601String(),
@@ -446,6 +440,6 @@ class GuildMissionActions {
         {'userId': h.userId, 'nickname': h.nickname, 'power': h.power},
     ],
     'helped': m.helpers.any((h) => h.userId == me),
-    'helperMax': c.helperMax,
+    'helperMax': m.helperMax,
   };
 }

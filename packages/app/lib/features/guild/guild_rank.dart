@@ -7,7 +7,7 @@ import '../../ui/colors.dart';
 import '../../ui/format.dart';
 import '../../ui/game_dialog.dart';
 
-/// 멤버 등급(2026-10-05 사장님 확정) — 기여도 자동 · **표시 전용**(혜택·권한 없음).
+/// 멤버 등급(2026-10-05 · 부여 2026-12-29 사장님 확정) — 기여도 자동 + 길드장·부길드장 부여 · **표시 전용**(혜택·권한 없음).
 /// 계산은 core_run [guildMemberRank](서버와 같은 함수), 기준은 `guild.json → memberRanks`.
 
 /// 등급 id → 이름. 모르는 id(JSON 에 새로 넣은 것)는 id 그대로.
@@ -80,16 +80,20 @@ class GuildMyRankBar extends StatelessWidget {
     required this.view,
     required this.ranks,
     required this.contribution,
+    this.given = '',
   });
 
   final GuildView view;
   final List<GuildMemberRankDef> ranks;
   final int contribution;
 
+  /// 길드장·부길드장이 준 등급(빈 값 = 없음).
+  final String given;
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final r = guildMemberRank(ranks, contribution);
+    final r = guildMemberRank(ranks, contribution, given: given);
     final next = r.next;
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
@@ -224,6 +228,7 @@ Future<void> showGuildPermsHelp(
               row(l.guildPermSettings, by((r) => r.canEditSettings)),
               row(l.guildPermSkills, by((r) => r.canEditSkills)),
               row(l.guildPermWar, by((r) => r.canPlanWar)),
+              row(l.guildPermRanks, by((r) => r.canGiveRanks)),
               row(l.guildPermRoles, by((r) => r.canAssignRoles)),
             ],
           ),

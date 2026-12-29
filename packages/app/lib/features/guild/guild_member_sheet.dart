@@ -88,7 +88,7 @@ class _GuildMemberSheetState extends ConsumerState<GuildMemberSheet> {
     final d = _detail;
     final m = d?.member ?? widget.member;
     final ranks = data?.guildConfig.memberRanks ?? kDefaultGuildMemberRanks;
-    final rankId = d?.rankId ?? guildMemberRank(ranks, m.contribution).rank.id;
+    final rankId = d?.rankId ?? m.rankId(ranks);
     return ListView(
       controller: widget.scroll,
       padding: EdgeInsets.fromLTRB(

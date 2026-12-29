@@ -6109,15 +6109,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildMissionSoloHint => 'ひとりでも十分です — 出発するとすぐ成功します。';
 
   @override
-  String get guildMissionWaitHint =>
-      '待つ時間を選んでください。その間にメンバーが手伝うと戦闘力が加わり、時間切れのときに合計が必要戦闘力を超えれば成功です。手伝いが3人そろうとその場で成功！長く待つほど報酬が増えます。';
-
-  @override
-  String guildMissionWaitOption(int min, String mult) {
-    return '$min分待機 · 報酬 ×$mult';
-  }
-
-  @override
   String get guildMissionClaimTitle => 'ミッション報酬';
 
   @override
@@ -6174,25 +6165,83 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String guildMissionProgress(int p, int n, int max) {
-    return '$p% · 手伝い $n/$max人';
-  }
-
-  @override
   String get guildMissionHelp => '手伝う';
 
   @override
   String get guildMissionHelpedTag => '手伝い済み';
 
   @override
-  String guildMissionSlotSolo(String mult) {
-    return '必要戦闘力 ×$mult · ひとりで可';
+  String guildMissionPowers(String mine, String need) {
+    return '自分の戦闘力 $mine / 必要 $need';
   }
 
   @override
-  String guildMissionSlotNeed(String mult) {
-    return '必要戦闘力 ×$mult · 手伝いが必要';
+  String guildMissionShort(String left) {
+    return '$left足りません — 仲間の手伝いが必要';
   }
+
+  @override
+  String get guildMissionEnough => 'ひとりですぐクリアできます';
+
+  @override
+  String guildMissionHelpHint(String left, int min) {
+    return '戦闘力が$left足りません。$min分以内に仲間が戦闘力を足して必要戦闘力を超えれば、その場で成功です。強い1人でも、みんなで少しずつでもかまいません。';
+  }
+
+  @override
+  String guildMissionProgress(String total, String need, int n) {
+    return '$total / $need · 手伝い$n人';
+  }
+
+  @override
+  String get guildMissionAskHelp => '手伝いを頼んで出発';
+
+  @override
+  String get guildGiveRank => 'ランクを与える';
+
+  @override
+  String get guildGiveRankHint => '貢献度で得たランクより高いときだけ表示されます。';
+
+  @override
+  String get guildGiveRankNone => '与えない(貢献度どおり)';
+
+  @override
+  String guildGiveRankDone(String name, String rank) {
+    return '$nameさんに$rankランクを与えました';
+  }
+
+  @override
+  String guildGiveRankCleared(String name) {
+    return '$nameさんに与えたランクを取り消しました';
+  }
+
+  @override
+  String get guildPermRanks => 'メンバーランクの付与';
+
+  @override
+  String guildHelpChip(int n) {
+    return 'ギルドの手伝い $n件';
+  }
+
+  @override
+  String get guildHelpTitle => 'ギルドの手伝い依頼';
+
+  @override
+  String get guildHelpEmpty => 'いま手伝える依頼はありません';
+
+  @override
+  String get guildHelpEnough => '手伝えばすぐ成功します';
+
+  @override
+  String guildHelpShort(String left) {
+    return '$left足りません — 少しずつ足しましょう';
+  }
+
+  @override
+  String get guildMissionErrSlotDone => '今日はもう行きました — 同じミッションは1日1回です';
+
+  @override
+  String get guildMissionSlotDone => '出発済み';
 
   @override
   String get guildMissionStart => '出発';
@@ -7341,7 +7390,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildPermRanksNote =>
-      'メンバーランクはこのギルドで獲得したコイン(貢献度)で自動的に上がります。表示のみで、特典・権限はありません。ギルドを抜けると貢献度とともに消えます。';
+      'メンバーランクはこのギルドで獲得したコイン(貢献度)で自動的に上がり、ギルドマスター・副マスターがより高いランクを与えることもできます。表示のみで、特典・権限はありません。ギルドを抜けると貢献度とともに消えます。';
 
   @override
   String get guildRecruitingTitle => 'メンバー募集中のギルド';
@@ -7450,11 +7499,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String guildMissionHelperRule(int pct, int coins) {
     return '手伝った仲間: 自分の狩場基準で素材・化石$pct% + コイン$coins';
-  }
-
-  @override
-  String guildMissionWaitPick(int min) {
-    return '$min分待つ';
   }
 
   @override

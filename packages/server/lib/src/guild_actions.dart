@@ -317,6 +317,27 @@ class GuildActions {
     return me(actorId);
   }
 
+  /// 멤버 등급 부여(길드장·부길드장 → 자기보다 낮은 직책, 2026-12-29 사장님 확정). 빈 값 = 부여 취소.
+  /// 표시 전용이고, 기여도로 번 등급보다 낮으면 보이지 않는다([guildMemberRank]).
+  Future<GuildResult> giveRank(
+    String actorId,
+    String targetId,
+    String rankId,
+  ) async {
+    if (actorId == targetId) return _err('forbidden', 403);
+    final ctx = await _pair(actorId, targetId);
+    if (ctx == null) return _err('not_same_guild', 404);
+    final (actor, target) = ctx;
+    if (!actor.role.canGiveRanks || !_outranks(actor.role, target.role)) {
+      return _err('forbidden', 403);
+    }
+    if (rankId.isNotEmpty && !config.memberRanks.any((r) => r.id == rankId)) {
+      return _err('bad_request', 400);
+    }
+    await store.setGivenRank(targetId, rankId);
+    return me(actorId);
+  }
+
   /// 가입 신청 수락·거절 — 길드장, 또는 길드장이 허용([GuildRow.deputyCanAccept])한 부길드장.
   Future<GuildResult> answerRequest(
     String actorId,
@@ -477,7 +498,11 @@ class GuildActions {
     return _ok({
       'member': {
         ...row.toApi(),
-        'rank': guildMemberRank(config.memberRanks, row.contribution).rank.id,
+        'rank': guildMemberRank(
+          config.memberRanks,
+          row.contribution,
+          given: row.givenRank,
+        ).rank.id,
       },
     });
   }

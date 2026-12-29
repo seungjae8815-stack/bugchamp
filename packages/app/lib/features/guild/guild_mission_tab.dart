@@ -83,6 +83,7 @@ String guildMultText(double m) =>
 
 String guildMissionErrorText(AppLocalizations l, String code) => switch (code) {
   'no_starts_left' => l.guildMissionErrNoStarts,
+  'slot_done' => l.guildMissionErrSlotDone,
   'mission_running' => l.guildMissionErrRunning,
   'mission_closed' => l.guildMissionErrClosed,
   'already_helped' => l.guildMissionErrHelped,
@@ -93,7 +94,7 @@ String guildMissionErrorText(AppLocalizations l, String code) => switch (code) {
 };
 
 /// 보상 한 줄 — 키틴·미네랄·수액·화석·코인 그림 + 수, 길드 경험치·요정 알 확률(있으면).
-/// 미션 카드·대기 시간 고르기에 쓴다. 360dp 에서 넘치지 않게 줄바꿈(Wrap).
+/// 미션 카드·출발 확인 창에 쓴다. 360dp 에서 넘치지 않게 줄바꿈(Wrap).
 Widget guildMissionRewardChips(
   AppLocalizations l,
   GuildMissionReward r, {
@@ -224,11 +225,7 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
 
   /// 성공했을 때 받을 보상(예상) — 서버 지급과 **같은 core_run 함수**(guildMissionExpected).
   /// 사냥터는 지금 내 세이브(서버도 출발 순간 서버 세이브의 사냥터를 쓴다), 길드 버프 "미션 보상" 포함.
-  GuildMissionReward _expected(
-    double mult,
-    int waitSec, {
-    bool helper = false,
-  }) {
+  GuildMissionReward _expected(double mult) {
     final data = ref.read(gameDataProvider).value;
     final save = ref.read(saveControllerProvider).value;
     final run = data?.runConfig;
@@ -238,9 +235,7 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
       run,
       stage: save.stageNumber,
       mult: mult,
-      waitSec: waitSec,
       bonus: ref.read(guildBonusProvider)['missionReward'] ?? 0,
-      helper: helper,
     );
   }
 
@@ -255,7 +250,10 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
   Future<void> _start(GuildMissionSlot slot) async {
     final l = AppLocalizations.of(context);
     final cfg = _cfg;
-    final wait = await showGameDialog<int>(
+    final power = ref.read(guildMissionProvider.notifier).myPower;
+    final need = power * slot.mult;
+    final solo = guildMissionSoloSlot(slot.mult);
+    final ok = await showGameDialog<bool>(
       context,
       title: guildMissionKindLabel(l, slot.kind),
       iconWidget: gameIcon(
@@ -268,8 +266,15 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _powerLine(l, power, need, center: true),
+          const SizedBox(height: 8),
           Text(
-            slot.mult <= 1 ? l.guildMissionSoloHint : l.guildMissionWaitHint,
+            solo
+                ? l.guildMissionSoloHint
+                : l.guildMissionHelpHint(
+                    formatCompact(need - power),
+                    cfg.waitSec ~/ 60,
+                  ),
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: Color(0xD9FFFFFF),
@@ -278,74 +283,52 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
             ),
           ),
           const SizedBox(height: 10),
-          // 혼자 되는 미션은 바로 성공하고 대기 배율도 없다 — 고를 것이 없으니 하나만.
-          for (
-            var i = 0;
-            i < (guildMissionSoloSlot(slot.mult) ? 1 : cfg.waitSeconds.length);
-            i++
-          )
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: OutlinedButton(
-                key: ValueKey('guildMissionWait:${cfg.waitSeconds[i]}'),
-                onPressed: () => Navigator.pop(context, cfg.waitSeconds[i]),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _honey,
-                  side: const BorderSide(color: _honey),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 8,
-                    horizontal: 10,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      guildMissionSoloSlot(slot.mult)
-                          ? l.guildMissionStart
-                          : l.guildMissionWaitOption(
-                              cfg.waitSeconds[i] ~/ 60,
-                              guildMultText(cfg.waitMultOf(cfg.waitSeconds[i])),
-                            ),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 3),
-                    // 이 대기 시간으로 성공했을 때 받을 것 — 배율이 반영돼 숫자가 바뀐다.
-                    guildMissionRewardChips(
-                      l,
-                      _expected(slot.mult, cfg.waitSeconds[i]),
-                      exp: cfg.expSuccess,
-                      eggChance: cfg.eggChance,
-                      size: 13,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 10),
           Text(
-            [
-              if (!guildMissionSoloSlot(slot.mult)) ...[
+            l.guildMissionRewardSuccess,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: _honey,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Center(
+            child: guildMissionRewardChips(
+              l,
+              _expected(slot.mult),
+              exp: cfg.expSuccess,
+              eggChance: cfg.eggChance,
+              size: 14,
+            ),
+          ),
+          if (!solo) ...[
+            const SizedBox(height: 10),
+            Text(
+              [
                 l.guildMissionFailRule((cfg.partialRewardMult * 100).round()),
                 l.guildMissionHelperRule(
                   (cfg.helperRewardShare * 100).round(),
                   cfg.helperCoins,
                 ),
-              ],
-            ].join('\n'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: _dim, fontSize: 11.5, height: 1.4),
-          ),
+              ].join('\n'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: _dim, fontSize: 11.5, height: 1.4),
+            ),
+          ],
         ],
       ),
       actions: [
         gameDialogButton(l.actionCancel, popOnTap(context), primary: false),
+        gameDialogButton(
+          solo ? l.guildMissionStart : l.guildMissionAskHelp,
+          popOnTap(context, true),
+        ),
       ],
     );
-    if (wait == null || !mounted) return;
+    if (ok != true || !mounted) return;
     setState(() => _busy = true);
-    final err = await ref
-        .read(guildMissionProvider.notifier)
-        .start(slot.slot, wait);
+    final err = await ref.read(guildMissionProvider.notifier).start(slot.slot);
     if (!mounted) return;
     setState(() => _busy = false);
     if (err != null) {
@@ -578,9 +561,9 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
               Expanded(
                 child: Text(
                   l.guildMissionProgress(
-                    (m.progress * 100).floor(),
+                    formatCompact(m.total),
+                    formatCompact(m.need),
                     m.helpers.length,
-                    m.helperMax,
                   ),
                   style: const TextStyle(color: _dim, fontSize: 11.5),
                 ),
@@ -672,12 +655,30 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
     ),
   );
 
+  /// 내 전투력 / 요구 전투력 — 넘으면 초록, 모자라면 꿀색.
+  Widget _powerLine(
+    AppLocalizations l,
+    double mine,
+    double need, {
+    bool center = false,
+  }) => Text(
+    l.guildMissionPowers(formatCompact(mine), formatCompact(need)),
+    textAlign: center ? TextAlign.center : null,
+    style: TextStyle(
+      color: mine >= need ? _green : _honey,
+      fontSize: center ? 14.5 : 12,
+      fontWeight: FontWeight.w900,
+    ),
+  );
+
   Widget _slotCard(
     AppLocalizations l,
     GuildMissionsView v,
     GuildMissionSlot s,
   ) {
-    final can = !_busy && v.startsLeft > 0 && !v.hasRunning;
+    final can = !_busy && v.startsLeft > 0 && !v.hasRunning && !s.done;
+    final power = ref.read(guildMissionProvider.notifier).myPower;
+    final need = power * s.mult;
     final cfg = _cfg;
     return _missionCard(
       s.kind,
@@ -695,14 +696,15 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
                     fontWeight: FontWeight.w900,
                   ),
                 ),
+                const SizedBox(height: 2),
+                _powerLine(l, power, need),
                 Text(
-                  s.mult <= 1
-                      ? l.guildMissionSlotSolo(guildMultText(s.mult))
-                      : l.guildMissionSlotNeed(guildMultText(s.mult)),
+                  guildMissionSoloSlot(s.mult)
+                      ? l.guildMissionEnough
+                      : l.guildMissionShort(formatCompact(need - power)),
                   style: const TextStyle(color: _dim, fontSize: 11.5),
                 ),
                 const SizedBox(height: 3),
-                // 성공 보상(가장 짧은 대기 기준) — 대기 시간을 고르면 배율이 더해진 값이 보인다.
                 // 이름표는 한 줄 위에(옆에 두면 영어·일본어에서 보상 칸이 좁아져 넘친다).
                 Text(
                   l.guildMissionRewardSuccess,
@@ -714,10 +716,7 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
                 ),
                 guildMissionRewardChips(
                   l,
-                  _expected(
-                    s.mult,
-                    cfg.waitSeconds.isEmpty ? 60 : cfg.waitSeconds.first,
-                  ),
+                  _expected(s.mult),
                   exp: cfg.expSuccess,
                   eggChance: cfg.eggChance,
                   size: 13,
@@ -732,7 +731,7 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
               side: BorderSide(color: can ? _honey : const Color(0x33FFFFFF)),
             ),
             child: Text(
-              l.guildMissionStart,
+              s.done ? l.guildMissionSlotDone : l.guildMissionStart,
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
           ),

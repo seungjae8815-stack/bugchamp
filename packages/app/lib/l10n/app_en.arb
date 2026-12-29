@@ -4716,18 +4716,6 @@
   "guildMissionErrNothing": "No rewards to claim",
   "guildMissionHelped": "Helped! Your power was added",
   "guildMissionSoloHint": "You can clear this one alone — it succeeds instantly.",
-  "guildMissionWaitHint": "Choose how long to wait. Guildmates who help add their power — if the total beats the requirement when time runs out, you succeed. If 3 helpers join, it succeeds instantly! Longer waits give bigger rewards.",
-  "guildMissionWaitOption": "Wait {min} min · reward ×{mult}",
-  "@guildMissionWaitOption": {
-    "placeholders": {
-      "min": {
-        "type": "int"
-      },
-      "mult": {
-        "type": "String"
-      }
-    }
-  },
   "guildMissionClaimTitle": "Mission rewards",
   "guildMissionCoins": "Guild coins +{n}",
   "@guildMissionCoins": {
@@ -4797,38 +4785,98 @@
       }
     }
   },
-  "guildMissionProgress": "{p}% · helpers {n}/{max}",
+  "guildMissionHelp": "Help",
+  "guildMissionHelpedTag": "Helped",
+  "guildMissionPowers": "My power {mine} / needs {need}",
+  "@guildMissionPowers": {
+    "placeholders": {
+      "mine": {
+        "type": "String"
+      },
+      "need": {
+        "type": "String"
+      }
+    }
+  },
+  "guildMissionShort": "{left} short — needs guildmates",
+  "@guildMissionShort": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "guildMissionEnough": "You can clear this one alone",
+  "guildMissionHelpHint": "You are {left} short. If guildmates add enough power to pass the requirement within {min} min, it succeeds on the spot — one strong helper or many small ones both work.",
+  "@guildMissionHelpHint": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "guildMissionProgress": "{total} / {need} · {n} helping",
   "@guildMissionProgress": {
     "placeholders": {
-      "p": {
-        "type": "int"
+      "total": {
+        "type": "String"
+      },
+      "need": {
+        "type": "String"
       },
       "n": {
         "type": "int"
+      }
+    }
+  },
+  "guildMissionAskHelp": "Ask for help and start",
+  "guildGiveRank": "Give a rank",
+  "guildGiveRankHint": "Shown only when higher than the rank earned by contribution.",
+  "guildGiveRankNone": "No given rank (contribution only)",
+  "guildGiveRankDone": "{name} is now {rank}",
+  "@guildGiveRankDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
       },
-      "max": {
+      "rank": {
+        "type": "String"
+      }
+    }
+  },
+  "guildGiveRankCleared": "Removed the rank given to {name}",
+  "@guildGiveRankCleared": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guildPermRanks": "Give member ranks",
+  "guildHelpChip": "Guild help: {n}",
+  "@guildHelpChip": {
+    "placeholders": {
+      "n": {
         "type": "int"
       }
     }
   },
-  "guildMissionHelp": "Help",
-  "guildMissionHelpedTag": "Helped",
-  "guildMissionSlotSolo": "Power ×{mult} · clear it solo",
-  "@guildMissionSlotSolo": {
+  "guildHelpTitle": "Guild help requests",
+  "guildHelpEmpty": "No requests to help right now",
+  "guildHelpEnough": "Your help clears it right away",
+  "guildHelpShort": "{left} short — every bit helps",
+  "@guildHelpShort": {
     "placeholders": {
-      "mult": {
+      "left": {
         "type": "String"
       }
     }
   },
-  "guildMissionSlotNeed": "Power ×{mult} · needs help",
-  "@guildMissionSlotNeed": {
-    "placeholders": {
-      "mult": {
-        "type": "String"
-      }
-    }
-  },
+  "guildMissionErrSlotDone": "You already did this one today — each mission can be done once a day",
+  "guildMissionSlotDone": "Done",
   "guildMissionStart": "Start",
   "guildMissionSuccess": "Success",
   "guildMissionPartial": "{p}%",
@@ -6115,7 +6163,7 @@
       }
     }
   },
-  "guildPermRanksNote": "Member ranks rise automatically with the coins you earn in this guild (contribution). They are for display only, with no perks or permissions. Leaving the guild resets your contribution.",
+  "guildPermRanksNote": "Member ranks rise automatically with the coins you earn in this guild (contribution), and the leader or a deputy can give a higher one. They are for display only, with no perks or permissions. Leaving the guild resets your contribution.",
   "guildRecruitingTitle": "Recruiting guilds",
   "guildSearchResultTitle": "Search results",
   "guildRecruitingEmpty": "No guilds are recruiting right now — why not create your own?",
@@ -6227,14 +6275,6 @@
         "type": "int"
       },
       "coins": {
-        "type": "int"
-      }
-    }
-  },
-  "guildMissionWaitPick": "Wait {min} min",
-  "@guildMissionWaitPick": {
-    "placeholders": {
-      "min": {
         "type": "int"
       }
     }

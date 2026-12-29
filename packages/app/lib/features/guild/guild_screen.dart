@@ -891,10 +891,13 @@ class _MyGuildState extends ConsumerState<_MyGuild> {
     ];
     // 안쪽 탭의 빨간 점 — 받을 보상·답할 신청만. 주간 보상(보스·길드전)은 다음 주가 지나면 사라져서
     // 탭을 열기 전에도 한 번 조회하고, 미션은 연 뒤에만 본다(요금).
+    final help = ref.watch(guildHelpStatusProvider);
     final dots = [
       false,
-      _visited.contains(1) &&
-          (ref.watch(guildMissionProvider).value?.claimable ?? 0) > 0,
+      (_visited.contains(1) &&
+              (ref.watch(guildMissionProvider).value?.claimable ?? 0) > 0) ||
+          help.claimable ||
+          (help.reward && help.count > 0),
       ref.watch(guildBossProvider).value?.canClaimLast ?? false,
       ref.watch(guildWarProvider).value?.claimable != null,
       false,
@@ -1058,8 +1061,9 @@ class _MyGuildState extends ConsumerState<_MyGuild> {
         ref.watch(gameDataProvider).value?.guildConfig.memberRanks ??
         kDefaultGuildMemberRanks;
     final mine = v.members.where((m) => m.userId == myId).firstOrNull;
-    // 멤버 줄을 누르면 나오는 메뉴(임명·위임·추방)는 전부 길드장 권한이다 — 부길드장·멤버는 누를 게 없다.
-    final canActOnOthers = v.myRole.canKick || v.myRole.canAssignRoles;
+    // ⋮ 메뉴 — 임명·위임·추방은 길드장, 등급 부여는 부길드장도. 멤버는 누를 게 없다.
+    final canActOnOthers =
+        v.myRole.canKick || v.myRole.canAssignRoles || v.myRole.canGiveRanks;
     return ListView.builder(
       padding: EdgeInsets.only(
         top: 4,
@@ -1072,6 +1076,7 @@ class _MyGuildState extends ConsumerState<_MyGuild> {
             view: v,
             ranks: ranks,
             contribution: mine?.contribution ?? 0,
+            given: mine?.givenRank ?? '',
           );
         }
         final m = v.members[i - 1];
@@ -1122,13 +1127,7 @@ class _MyGuildState extends ConsumerState<_MyGuild> {
                       ),
                       Row(
                         children: [
-                          GuildRankBadge(
-                            rankId: guildMemberRank(
-                              ranks,
-                              m.contribution,
-                            ).rank.id,
-                            size: 11,
-                          ),
+                          GuildRankBadge(rankId: m.rankId(ranks), size: 11),
                           const SizedBox(width: 5),
                           Flexible(
                             child: Text(
@@ -1206,6 +1205,13 @@ class _MyGuildState extends ConsumerState<_MyGuild> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (v.myRole.canGiveRanks)
+              _sheetItem(
+                ctx,
+                Icons.military_tech_rounded,
+                l.guildGiveRank,
+                () => _giveRank(l, m, name),
+              ),
             if (leader && m.role == GuildRole.member)
               _sheetItem(
                 ctx,
@@ -1259,6 +1265,81 @@ class _MyGuildState extends ConsumerState<_MyGuild> {
           ],
         ),
       ),
+    );
+  }
+
+  /// 멤버 등급 부여 — 기여도로 번 등급보다 높은 것만 고를 수 있다(낮은 것은 줘도 안 보인다).
+  Future<void> _giveRank(
+    AppLocalizations l,
+    GuildMemberInfo m,
+    String name,
+  ) async {
+    final ranks = [
+      ...ref.read(gameDataProvider).value?.guildConfig.memberRanks ??
+          kDefaultGuildMemberRanks,
+    ]..sort((a, b) => a.min.compareTo(b.min));
+    final higher = ranks.where((r) => r.min > m.contribution).toList();
+    Widget option(String id, Widget child) => Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: OutlinedButton(
+        key: ValueKey('guildGiveRank:$id'),
+        onPressed: popOnTap(context, id),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _honey,
+          side: BorderSide(
+            color: m.givenRank == id ? _honey : const Color(0x33FFFFFF),
+          ),
+        ),
+        child: child,
+      ),
+    );
+    final pick = await showGameDialog<String>(
+      context,
+      title: l.guildGiveRank,
+      iconWidget: Image.asset(
+        'assets/images/ui/guild/rank_elder.webp',
+        width: 40,
+        height: 40,
+        errorBuilder: (_, _, _) =>
+            const Icon(Icons.military_tech_rounded, size: 34, color: _honey),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            higher.isEmpty ? l.guildRankMax : l.guildGiveRankHint,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: _dim, fontSize: 12),
+          ),
+          for (final r in higher)
+            option(r.id, GuildRankBadge(rankId: r.id, size: 18)),
+          if (m.givenRank.isNotEmpty) option('', Text(l.guildGiveRankNone)),
+        ],
+      ),
+      actions: [
+        gameDialogButton(l.actionCancel, popOnTap(context), primary: false),
+      ],
+    );
+    if (pick == null || pick == m.givenRank || !mounted) return;
+    final err = await ref.read(guildProvider.notifier).giveRank(m.userId, pick);
+    if (!mounted) return;
+    showCenterToast(
+      context,
+      err != null
+          ? guildErrorText(l, err)
+          : pick.isEmpty
+          ? l.guildGiveRankCleared(name)
+          : l.guildGiveRankDone(name, guildRankLabel(l, pick)),
     );
   }
 

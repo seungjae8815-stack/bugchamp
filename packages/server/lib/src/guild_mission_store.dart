@@ -97,7 +97,7 @@ class GuildMissionRow {
   final double ratio;
   final bool success;
 
-  /// 혼자 출발 즉시 성공 — 대기 배율을 주지 않는다(바로 끝났는데 10분 배율을 받는 구멍).
+  /// 혼자 출발 즉시 성공.
   final bool solo;
 
   /// 도울 수 있는 인원 — DB 트리거가 이 값으로 자른다(JSON 과 트리거가 따로 놀지 않게 행에 적는다).
@@ -476,10 +476,7 @@ class MemoryGuildMissionStore implements GuildMissionStore {
   final Map<String, GuildMissionRow> rows = {};
   final Set<String> claims = {};
   final List<String> chat = [];
-  final int helperMax;
   var _seq = 0;
-
-  MemoryGuildMissionStore({this.helperMax = 3});
 
   @override
   Future<(GuildMissionRow?, String?)> startMission(
@@ -531,7 +528,7 @@ class MemoryGuildMissionStore implements GuildMissionStore {
     if (m.helpers.any((x) => x.userId == h.userId)) {
       return (error: 'already_helped', rewarded: false);
     }
-    if (m.helpers.length >= helperMax) {
+    if (m.helpers.length >= m.helperMax) {
       return (error: 'helpers_full', rewarded: false);
     }
     final today = rows.values

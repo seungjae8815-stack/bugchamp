@@ -6243,15 +6243,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can clear this one alone — it succeeds instantly.';
 
   @override
-  String get guildMissionWaitHint =>
-      'Choose how long to wait. Guildmates who help add their power — if the total beats the requirement when time runs out, you succeed. If 3 helpers join, it succeeds instantly! Longer waits give bigger rewards.';
-
-  @override
-  String guildMissionWaitOption(int min, String mult) {
-    return 'Wait $min min · reward ×$mult';
-  }
-
-  @override
   String get guildMissionClaimTitle => 'Mission rewards';
 
   @override
@@ -6308,25 +6299,85 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String guildMissionProgress(int p, int n, int max) {
-    return '$p% · helpers $n/$max';
-  }
-
-  @override
   String get guildMissionHelp => 'Help';
 
   @override
   String get guildMissionHelpedTag => 'Helped';
 
   @override
-  String guildMissionSlotSolo(String mult) {
-    return 'Power ×$mult · clear it solo';
+  String guildMissionPowers(String mine, String need) {
+    return 'My power $mine / needs $need';
   }
 
   @override
-  String guildMissionSlotNeed(String mult) {
-    return 'Power ×$mult · needs help';
+  String guildMissionShort(String left) {
+    return '$left short — needs guildmates';
   }
+
+  @override
+  String get guildMissionEnough => 'You can clear this one alone';
+
+  @override
+  String guildMissionHelpHint(String left, int min) {
+    return 'You are $left short. If guildmates add enough power to pass the requirement within $min min, it succeeds on the spot — one strong helper or many small ones both work.';
+  }
+
+  @override
+  String guildMissionProgress(String total, String need, int n) {
+    return '$total / $need · $n helping';
+  }
+
+  @override
+  String get guildMissionAskHelp => 'Ask for help and start';
+
+  @override
+  String get guildGiveRank => 'Give a rank';
+
+  @override
+  String get guildGiveRankHint =>
+      'Shown only when higher than the rank earned by contribution.';
+
+  @override
+  String get guildGiveRankNone => 'No given rank (contribution only)';
+
+  @override
+  String guildGiveRankDone(String name, String rank) {
+    return '$name is now $rank';
+  }
+
+  @override
+  String guildGiveRankCleared(String name) {
+    return 'Removed the rank given to $name';
+  }
+
+  @override
+  String get guildPermRanks => 'Give member ranks';
+
+  @override
+  String guildHelpChip(int n) {
+    return 'Guild help: $n';
+  }
+
+  @override
+  String get guildHelpTitle => 'Guild help requests';
+
+  @override
+  String get guildHelpEmpty => 'No requests to help right now';
+
+  @override
+  String get guildHelpEnough => 'Your help clears it right away';
+
+  @override
+  String guildHelpShort(String left) {
+    return '$left short — every bit helps';
+  }
+
+  @override
+  String get guildMissionErrSlotDone =>
+      'You already did this one today — each mission can be done once a day';
+
+  @override
+  String get guildMissionSlotDone => 'Done';
 
   @override
   String get guildMissionStart => 'Start';
@@ -7501,7 +7552,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildPermRanksNote =>
-      'Member ranks rise automatically with the coins you earn in this guild (contribution). They are for display only, with no perks or permissions. Leaving the guild resets your contribution.';
+      'Member ranks rise automatically with the coins you earn in this guild (contribution), and the leader or a deputy can give a higher one. They are for display only, with no perks or permissions. Leaving the guild resets your contribution.';
 
   @override
   String get guildRecruitingTitle => 'Recruiting guilds';
@@ -7612,11 +7663,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String guildMissionHelperRule(int pct, int coins) {
     return 'Helpers: $pct% of materials/fossils (by their own zone) + $coins coins';
-  }
-
-  @override
-  String guildMissionWaitPick(int min) {
-    return 'Wait $min min';
   }
 
   @override

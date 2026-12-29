@@ -17,6 +17,7 @@ import 'pet_attackers.dart';
 import 'upgrade_fork_dialog.dart';
 import 'festival_sheet.dart';
 import 'newbie_sheet.dart';
+import '../guild/guild_help_sheet.dart';
 import 'today_sheet.dart';
 import 'offline_reward_table.dart';
 import 'abyss_blessing_dialog.dart';
@@ -7847,6 +7848,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               onTap: () => showNewbieSheet(context),
             ),
           _todayEntry(l, save),
+          // 길드 도움 요청은 한 줄로 모은다(2026-12-29 사장님 — 요청마다 알림이면 너무 잦다).
+          if (ref.watch(guildHelpStatusProvider) case final h when h.count > 0)
+            _questChip(
+              label: l.guildHelpChip(h.count),
+              icon: 'mission',
+              fallback: Icons.volunteer_activism_rounded,
+              ready: h.reward,
+              onTap: () => showGuildHelpSheet(context, ref),
+            ),
         ],
       ),
     );

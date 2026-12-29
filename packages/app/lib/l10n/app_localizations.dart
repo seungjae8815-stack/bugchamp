@@ -10444,18 +10444,6 @@ abstract class AppLocalizations {
   /// **'You can clear this one alone — it succeeds instantly.'**
   String get guildMissionSoloHint;
 
-  /// No description provided for @guildMissionWaitHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Choose how long to wait. Guildmates who help add their power — if the total beats the requirement when time runs out, you succeed. If 3 helpers join, it succeeds instantly! Longer waits give bigger rewards.'**
-  String get guildMissionWaitHint;
-
-  /// No description provided for @guildMissionWaitOption.
-  ///
-  /// In en, this message translates to:
-  /// **'Wait {min} min · reward ×{mult}'**
-  String guildMissionWaitOption(int min, String mult);
-
   /// No description provided for @guildMissionClaimTitle.
   ///
   /// In en, this message translates to:
@@ -10540,12 +10528,6 @@ abstract class AppLocalizations {
   /// **'{name}\'s mission'**
   String guildMissionOwner(String name);
 
-  /// No description provided for @guildMissionProgress.
-  ///
-  /// In en, this message translates to:
-  /// **'{p}% · helpers {n}/{max}'**
-  String guildMissionProgress(int p, int n, int max);
-
   /// No description provided for @guildMissionHelp.
   ///
   /// In en, this message translates to:
@@ -10558,17 +10540,119 @@ abstract class AppLocalizations {
   /// **'Helped'**
   String get guildMissionHelpedTag;
 
-  /// No description provided for @guildMissionSlotSolo.
+  /// No description provided for @guildMissionPowers.
   ///
   /// In en, this message translates to:
-  /// **'Power ×{mult} · clear it solo'**
-  String guildMissionSlotSolo(String mult);
+  /// **'My power {mine} / needs {need}'**
+  String guildMissionPowers(String mine, String need);
 
-  /// No description provided for @guildMissionSlotNeed.
+  /// No description provided for @guildMissionShort.
   ///
   /// In en, this message translates to:
-  /// **'Power ×{mult} · needs help'**
-  String guildMissionSlotNeed(String mult);
+  /// **'{left} short — needs guildmates'**
+  String guildMissionShort(String left);
+
+  /// No description provided for @guildMissionEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'You can clear this one alone'**
+  String get guildMissionEnough;
+
+  /// No description provided for @guildMissionHelpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You are {left} short. If guildmates add enough power to pass the requirement within {min} min, it succeeds on the spot — one strong helper or many small ones both work.'**
+  String guildMissionHelpHint(String left, int min);
+
+  /// No description provided for @guildMissionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} / {need} · {n} helping'**
+  String guildMissionProgress(String total, String need, int n);
+
+  /// No description provided for @guildMissionAskHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for help and start'**
+  String get guildMissionAskHelp;
+
+  /// No description provided for @guildGiveRank.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a rank'**
+  String get guildGiveRank;
+
+  /// No description provided for @guildGiveRankHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown only when higher than the rank earned by contribution.'**
+  String get guildGiveRankHint;
+
+  /// No description provided for @guildGiveRankNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No given rank (contribution only)'**
+  String get guildGiveRankNone;
+
+  /// No description provided for @guildGiveRankDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is now {rank}'**
+  String guildGiveRankDone(String name, String rank);
+
+  /// No description provided for @guildGiveRankCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed the rank given to {name}'**
+  String guildGiveRankCleared(String name);
+
+  /// No description provided for @guildPermRanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Give member ranks'**
+  String get guildPermRanks;
+
+  /// No description provided for @guildHelpChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Guild help: {n}'**
+  String guildHelpChip(int n);
+
+  /// No description provided for @guildHelpTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guild help requests'**
+  String get guildHelpTitle;
+
+  /// No description provided for @guildHelpEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No requests to help right now'**
+  String get guildHelpEmpty;
+
+  /// No description provided for @guildHelpEnough.
+  ///
+  /// In en, this message translates to:
+  /// **'Your help clears it right away'**
+  String get guildHelpEnough;
+
+  /// No description provided for @guildHelpShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} short — every bit helps'**
+  String guildHelpShort(String left);
+
+  /// No description provided for @guildMissionErrSlotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'You already did this one today — each mission can be done once a day'**
+  String get guildMissionErrSlotDone;
+
+  /// No description provided for @guildMissionSlotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get guildMissionSlotDone;
 
   /// No description provided for @guildMissionStart.
   ///
@@ -12386,7 +12470,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildPermRanksNote.
   ///
   /// In en, this message translates to:
-  /// **'Member ranks rise automatically with the coins you earn in this guild (contribution). They are for display only, with no perks or permissions. Leaving the guild resets your contribution.'**
+  /// **'Member ranks rise automatically with the coins you earn in this guild (contribution), and the leader or a deputy can give a higher one. They are for display only, with no perks or permissions. Leaving the guild resets your contribution.'**
   String get guildPermRanksNote;
 
   /// No description provided for @guildRecruitingTitle.
@@ -12562,12 +12646,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Helpers: {pct}% of materials/fossils (by their own zone) + {coins} coins'**
   String guildMissionHelperRule(int pct, int coins);
-
-  /// No description provided for @guildMissionWaitPick.
-  ///
-  /// In en, this message translates to:
-  /// **'Wait {min} min'**
-  String guildMissionWaitPick(int min);
 
   /// No description provided for @chatTabAll.
   ///

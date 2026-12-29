@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:app/data/game_data.dart';
 import 'package:app/data/save_repository.dart';
+import 'package:app/domain/chat_service.dart';
 import 'package:app/domain/game_server.dart';
 import 'package:app/domain/guild_service.dart';
 import 'package:app/domain/providers.dart';
 import 'package:app/features/guild/guild_art.dart';
+import 'package:app/features/guild/guild_help_sheet.dart';
 import 'package:app/features/guild/guild_mission_tab.dart';
 import 'package:app/features/guild/guild_screen.dart';
 import 'package:app/features/guild/guild_war_tab.dart';
@@ -75,6 +78,15 @@ class _GuildServer implements GameServer {
   var listCalls = 0;
   var missionCalls = 0;
 
+  /// 막내(u3)에게 부여된 등급.
+  var given = '';
+
+  @override
+  Future<ServerResult> guildGiveRank(String userId, String rank) async {
+    given = rank;
+    return ServerResult.ok(_me);
+  }
+
   Map<String, dynamic> get _me => joined.isEmpty
       ? {'guild': null, 'requested': <String>[]}
       : {
@@ -126,6 +138,7 @@ class _GuildServer implements GameServer {
               'nickname': '막내',
               'power': 0.5e6,
               'contribution': 600,
+              'givenRank': given,
               'lastSeen': DateTime.now().toUtc().toIso8601String(),
             },
           ],
@@ -539,7 +552,7 @@ class _GuildServer implements GameServer {
         .toIso8601String(),
     'board': [
       for (final (i, m) in [0.8, 1.3, 1.8, 2.5, 3.5].indexed)
-        {'slot': i, 'kind': 'forest', 'mult': m},
+        {'slot': i, 'kind': 'forest', 'mult': m, if (i == 0) 'done': true},
     ],
     'startsLeft': 3,
     'helpRewardsLeft': 5,
@@ -639,6 +652,16 @@ SaveGame _seed(int jelly) => SaveGame.initial(
   createdAt: DateTime.utc(2026, 10),
 ).copyWith(materials: {MaterialKind.jelly: jelly});
 
+class _HelpChat extends NoChatService {
+  const _HelpChat(this._events);
+
+  final Stream<ChatMessage> _events;
+
+  @override
+  Stream<ChatMessage> subscribe({String? guildId, bool mixed = false}) =>
+      _events;
+}
+
 Future<ProviderContainer> _pump(
   WidgetTester tester,
   _GuildServer server,
@@ -717,12 +740,21 @@ void main() {
     expect(find.byKey(const ValueKey('guildRank:elite')), findsOneWidget);
     expect(find.byKey(const ValueKey('guildRank:worker')), findsOneWidget);
     expect(find.byKey(const ValueKey('guildRank:rookie')), findsWidgets);
-    // 멤버 줄에 메뉴 표시가 없고, 눌러도 추방이 안 나온다.
-    expect(
-      find.byIcon(Icons.more_vert_rounded),
-      findsOneWidget,
-      reason: '앱바 메뉴만',
-    );
+    // 멤버(막내) 줄에만 ⋮ — 등급 부여만 있고 추방은 없다. 길드장 줄에는 없다.
+    expect(find.byKey(const ValueKey('guildMemberMenu:u1')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('guildMemberMenu:u3')));
+    await tester.pumpAndSettle();
+    expect(find.text('추방'), findsNothing);
+    await tester.tap(find.text('등급 부여'));
+    await tester.pumpAndSettle();
+    // 기여도 600(일꾼) — 그보다 높은 정예·원로만 고를 수 있다.
+    expect(find.byKey(const ValueKey('guildGiveRank:worker')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('guildGiveRank:elder')));
+    await tester.pumpAndSettle();
+    expect(server.given, 'elder');
+    expect(find.byKey(const ValueKey('guildRank:elder')), findsOneWidget);
+    expect(find.text('막내 님에게 원로 등급을 줬어요'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
     // 줄을 누르면 길드원 정보 시트(추방 메뉴가 아니다).
     await tester.tap(find.text('막내'));
     await tester.pumpAndSettle();
@@ -731,7 +763,12 @@ void main() {
     await tester.tapAt(const Offset(5, 5));
     await tester.pumpAndSettle();
     // 앱바 메뉴 — 소개·가입 방식·수락 허용 스위치가 없다.
-    await tester.tap(find.byIcon(Icons.more_vert_rounded));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.more_vert_rounded),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('소개 수정'), findsNothing);
     expect(find.text('부길드장 가입 수락 허용'), findsNothing);
@@ -822,7 +859,7 @@ void main() {
 
     expect(find.text('오늘의 게시판'), findsOneWidget);
     expect(find.text('대장 님의 미션'), findsOneWidget);
-    expect(find.textContaining('28%'), findsOneWidget);
+    expect(find.textContaining('100 / 350'), findsOneWidget);
 
     await tester.tap(find.text('도와주기'));
     await tester.pump(const Duration(milliseconds: 300));
@@ -1229,9 +1266,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('미션 — 함께하는 길드원(출발·전투력) · 성공 보상 · 대기 시간마다 숫자가 바뀐다', (
-    tester,
-  ) async {
+  testWidgets('미션 — 함께하는 길드원 · 내 전투력/요구 전투력 · 모자란 만큼 도움 요청', (tester) async {
     final server = _GuildServer()..joined.add('g1');
     await _pump(tester, server, _seed(0));
     await tester.tap(find.text('미션'));
@@ -1241,7 +1276,10 @@ void main() {
     expect(find.text('전투력 80'), findsOneWidget);
     expect(find.text('전투력 120'), findsOneWidget);
     expect(find.text('성공 보상'), findsWidgets);
-    // ×3.5 칸 출발 → 대기 1·10분의 보상이 다르다(배율 1.0 · 1.25).
+    expect(find.textContaining('200 / 350'), findsNothing);
+    expect(find.textContaining('100 / 350'), findsOneWidget);
+    expect(find.text('혼자서 바로 깰 수 있어요'), findsWidgets);
+    expect(find.text('다녀옴'), findsOneWidget, reason: '같은 칸은 하루 한 번');
     await tester.scrollUntilVisible(
       find.text('출발').last,
       200,
@@ -1252,18 +1290,12 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(find.text('출발').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('출발').last);
     await tester.pumpAndSettle();
-    String chips(int sec) => tester
-        .widgetList<Text>(
-          find.descendant(
-            of: find.byKey(ValueKey('guildMissionWait:$sec')),
-            matching: find.byType(Text),
-          ),
-        )
-        .map((t) => t.data)
-        .join('|');
-    expect(chips(60), isNot(chips(600)));
+    expect(find.text('도움 요청하고 출발'), findsOneWidget);
+    expect(find.textContaining('10분 안에'), findsOneWidget);
     expect(find.textContaining('달성률'), findsOneWidget);
     expect(find.textContaining('도와준 길드원'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -1271,6 +1303,103 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('길드원').first);
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('도움 요청 모음 — 요청을 한 창에 · 도우면 목록에서 빠진다', (tester) async {
+    final server = _GuildServer()..joined.add('g1');
+    final c = await _pump(tester, server, _seed(0));
+    await c.read(guildMissionProvider.future);
+    expect(
+      openHelpRequests(
+        c.read(guildMissionProvider).requireValue,
+        DateTime.now(),
+      ),
+      hasLength(1),
+    );
+    // 시간이 지난 요청은 세지 않는다.
+    expect(
+      openHelpRequests(
+        c.read(guildMissionProvider).requireValue,
+        DateTime.now().add(const Duration(minutes: 5)),
+      ),
+      isEmpty,
+    );
+    late WidgetRef r;
+    late BuildContext ctx;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: MaterialApp(
+          locale: const Locale('ko'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) {
+                r = ref;
+                ctx = context;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    showGuildHelpSheet(ctx, r);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('대장 · '), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('guildHelp:m1')));
+    await tester.pumpAndSettle();
+    expect(server.helped, ['m1']);
+    expect(find.text('지금은 도울 요청이 없어요'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('도움 요청 채팅이 몰려도 미션 조회는 30초에 한 번', (tester) async {
+    final server = _GuildServer()..joined.add('g1');
+    final chat = StreamController<ChatMessage>.broadcast();
+    addTearDown(chat.close);
+    final c = ProviderContainer(
+      overrides: [
+        gameServerProvider.overrideWithValue(server),
+        gameDataProvider.overrideWith((ref) => _data()),
+        saveRepositoryProvider.overrideWithValue(_Repo(_seed(0))),
+        chatServiceProvider.overrideWithValue(_HelpChat(chat.stream)),
+      ],
+    );
+    await tester.runAsync(() => c.read(guildProvider.future));
+    await tester.runAsync(() => c.read(guildMissionProvider.future));
+    final sub = c.listen(guildHelpFeedProvider, (_, _) {});
+    // 막 받은 목록(3초 안)은 다시 받지 않으므로 실제 시간을 조금 흘린다.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 3100)),
+    );
+    final before = server.missionCalls;
+    void ask(String body) => chat.add(
+      ChatMessage(
+        id: '1',
+        userId: 'u1',
+        nickname: '대장',
+        body: body,
+        createdAt: DateTime.utc(2026),
+        guildId: 'g1',
+      ),
+    );
+    ask('안녕');
+    await tester.pump(const Duration(seconds: 2));
+    expect(server.missionCalls, before, reason: '보통 채팅은 상관없다');
+    for (var i = 0; i < 10; i++) {
+      ask('#help:m$i');
+    }
+    await tester.pump(const Duration(seconds: 2));
+    expect(server.missionCalls, before + 1);
+    ask('#help:m99');
+    await tester.pump(const Duration(seconds: 5));
+    expect(server.missionCalls, before + 1, reason: '30초 안에는 모은다');
+    sub.close();
+    c.dispose();
+    await tester.pump(const Duration(seconds: 31));
   });
 
   testWidgets('길드 없음 — 들어오자마자 "모집 중" 목록 · 비었으면 만들기 안내 · 실패는 다시 시도', (

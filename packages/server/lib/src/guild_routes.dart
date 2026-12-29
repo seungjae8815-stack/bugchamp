@@ -276,7 +276,6 @@ void mountGuildRoutes(
         return missions.start(
           uid,
           slot: (b['slot'] as num?)?.toInt() ?? -1,
-          waitSec: (b['wait'] as num?)?.toInt() ?? 0,
           power: pw(b),
           stage: save.stageNumber,
           nickname: save.nickname,
@@ -547,6 +546,13 @@ void mountGuildRoutes(
       post(
         'role',
         (uid, b) => guild.setRole(uid, s(b, 'userId'), s(b, 'role')),
+      ),
+    )
+    ..post(
+      '/guild/rank',
+      post(
+        'rank',
+        (uid, b) => guild.giveRank(uid, s(b, 'userId'), s(b, 'rank')),
       ),
     )
     ..post(

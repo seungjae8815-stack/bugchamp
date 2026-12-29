@@ -144,6 +144,7 @@ class GuildMemberRow {
     this.nickname = '',
     this.power = 0,
     this.badge = '',
+    this.givenRank = '',
   }) : joinedAt = joinedAt ?? DateTime.utc(2000),
        lastSeen = lastSeen ?? DateTime.utc(2000);
 
@@ -167,6 +168,9 @@ class GuildMemberRow {
   final double power;
   final String badge;
 
+  /// 길드장·부길드장이 부여한 멤버 등급(빈 값 = 기여도 자동만). 칸이 없는 옛 DB 면 빈 값.
+  final String givenRank;
+
   factory GuildMemberRow.fromJson(Map<String, dynamic> j) => GuildMemberRow(
     guildId: '${j['guild_id']}',
     userId: '${j['user_id']}',
@@ -181,6 +185,7 @@ class GuildMemberRow {
     nickname: j['nickname'] as String? ?? '',
     power: (j['power'] as num?)?.toDouble() ?? 0,
     badge: j['badge'] as String? ?? '',
+    givenRank: j['given_rank'] as String? ?? '',
   );
 
   GuildMemberRow copyWith({
@@ -190,6 +195,7 @@ class GuildMemberRow {
     int? coins,
     String? donateDay,
     int? attendCount,
+    String? givenRank,
   }) => GuildMemberRow(
     guildId: guildId,
     userId: userId,
@@ -203,6 +209,7 @@ class GuildMemberRow {
     nickname: nickname,
     power: power,
     badge: badge,
+    givenRank: givenRank ?? this.givenRank,
   );
 
   Map<String, dynamic> toApi() => {
@@ -214,6 +221,7 @@ class GuildMemberRow {
     'nickname': nickname,
     'power': power,
     'badge': badge,
+    'givenRank': givenRank,
   };
 }
 
@@ -295,6 +303,7 @@ abstract interface class GuildStore {
     GuildRole role,
   );
   Future<void> setRole(String userId, GuildRole role);
+  Future<void> setGivenRank(String userId, String rankId);
   Future<void> deleteMember(String userId);
   Future<void> touch(String userId, DateTime now);
 
@@ -539,6 +548,10 @@ class SupabaseGuildStore implements GuildStore {
       _patch('guild_members?user_id=${_eq(userId)}', {'role': role.key});
 
   @override
+  Future<void> setGivenRank(String userId, String rankId) =>
+      _patch('guild_members?user_id=${_eq(userId)}', {'given_rank': rankId});
+
+  @override
   Future<void> deleteMember(String userId) =>
       _delete('guild_members?user_id=${_eq(userId)}');
 
@@ -742,6 +755,7 @@ class MemoryGuildStore implements GuildStore {
       attendCount: m.attendCount,
       nickname: p?.nickname ?? '',
       power: p?.power ?? 0,
+      givenRank: m.givenRank,
     );
   }
 
@@ -904,6 +918,12 @@ class MemoryGuildStore implements GuildStore {
   Future<void> setRole(String userId, GuildRole role) async {
     final m = memberRows[userId];
     if (m != null) memberRows[userId] = m.copyWith(role: role);
+  }
+
+  @override
+  Future<void> setGivenRank(String userId, String rankId) async {
+    final m = memberRows[userId];
+    if (m != null) memberRows[userId] = m.copyWith(givenRank: rankId);
   }
 
   @override

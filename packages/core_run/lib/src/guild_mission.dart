@@ -7,13 +7,13 @@ import 'run_math.dart';
 
 /// 길드 미션(docs/design_guild.md §2, 2026-10-01 2단계).
 ///
-/// 하루(KST 09:00 경계) 3회 출발 · 게시판 5칸(**길드원마다 다름**) · 대기 1·3·10분 중 선택 ·
-/// 그 사이 길드원이 **도와주기**로 전투력을 보탠다(최대 3명).
+/// 하루(KST 09:00 경계) 3회 출발 · 게시판 5칸(**길드원마다 다름**) · 내 전투력이 요구보다 낮으면
+/// [GuildMissionConfig.waitSec] 동안 길드원이 **도와주기**로 전투력을 보탠다.
 /// 판정·보상은 서버가 이 파일의 함수로 한다. 수치는 `guild.json → mission`.
 ///
-/// 2026-10-01 사장님 확정: 돕는 사람의 몫에 **상한을 두지 않는다**(내가 약해도 센 길드원 한 명이
-/// 도와주면 깬다). 대기 시간은 **도움이 다 찰 때까지 계속 흐르고**, 끝나면 합산 전투력으로 판정한다.
-/// **도움이 [GuildMissionConfig.helperMax] 명 다 모이면 그 자리에서 성공**이다.
+/// 2026-12-29 사장님 확정: 판정은 **합산 전투력 하나**다 — 합이 요구를 넘는 순간 바로 성공하고
+/// (센 한 명이든 약한 여럿이든 같다), 시간이 끝나도록 못 넘으면 달성률만큼 일부만 받는다.
+/// 돕는 사람의 몫에 상한이 없고, 대기 시간을 고르거나 그에 따라 보상이 달라지는 것은 없앴다.
 ///
 /// ⚠️ 요구 전투력 = 출발자 전투력 × 배율이라 출발자 전투력을 부풀려도 요구치가 같이 오른다.
 /// 돕는 쪽 전투력은 상한이 없으니 부풀린 값으로 남의 미션을 깨 줄 수 있다 — 얻는 건 재료·코인뿐이고
@@ -24,9 +24,8 @@ class GuildMissionConfig {
     this.dailyStarts = 3,
     this.boardMults = const [0.8, 1.3, 1.8, 2.5, 3.5],
     this.kinds = const ['forest', 'cave', 'swamp', 'ruins', 'canyon', 'meadow'],
-    this.waitSeconds = const [60, 180, 600],
-    this.waitMults = const [1.0, 1.1, 1.25],
-    this.helperMax = 3,
+    this.waitSec = 600,
+    this.helperMax = 10,
     this.helpRewardsPerDay = 5,
     this.helperRewardShare = 0.5,
     this.partialRewardMult = 0.5,
@@ -52,10 +51,10 @@ class GuildMissionConfig {
   /// 게시판 칸의 이름(분위기) 후보 — 길드·날짜 seed 로 섞어 고른다.
   final List<String> kinds;
 
-  /// 고를 수 있는 대기 시간(초)과 그 보상 배율(오래 기다린 대가).
-  final List<int> waitSeconds;
-  final List<double> waitMults;
+  /// 도움을 기다리는 시간(초) — 합산이 요구를 넘으면 그 전에 끝난다.
+  final int waitSec;
 
+  /// 도울 수 있는 인원(목록이 끝없이 길어지지 않게 — 성공 조건이 아니다).
   final int helperMax;
 
   /// 하루에 보상을 받는 도움 횟수. 그 뒤로도 도울 수는 있다(돕는 게 손해가 되지 않게).
@@ -96,11 +95,6 @@ class GuildMissionConfig {
   /// 길드 미션 탭을 **보고 있을 때만** 이 간격으로 조회한다(요금은 조회 수에 선형).
   final int pollSeconds;
 
-  double waitMultOf(int seconds) {
-    final i = waitSeconds.indexOf(seconds);
-    return i < 0 || i >= waitMults.length ? 1.0 : waitMults[i];
-  }
-
   factory GuildMissionConfig.fromJson(Map<String, dynamic>? j) {
     if (j == null) return const GuildMissionConfig();
     const d = GuildMissionConfig();
@@ -115,10 +109,7 @@ class GuildMissionConfig {
       kinds: j['kinds'] is List
           ? [for (final x in j['kinds'] as List) '$x']
           : d.kinds,
-      waitSeconds: j['waitSeconds'] is List
-          ? [for (final x in j['waitSeconds'] as List) (x as num).toInt()]
-          : d.waitSeconds,
-      waitMults: fl('waitMults', d.waitMults),
+      waitSec: i('waitSec', d.waitSec),
       helperMax: i('helperMax', d.helperMax),
       helpRewardsPerDay: i('helpRewardsPerDay', d.helpRewardsPerDay),
       helperRewardShare: f('helperRewardShare', d.helperRewardShare),
@@ -164,10 +155,14 @@ class GuildMissionSlot {
     required this.slot,
     required this.kind,
     required this.mult,
+    this.done = false,
   });
   final int slot;
   final String kind;
   final double mult;
+
+  /// 오늘 이미 출발한 칸 — 같은 칸은 하루 한 번(2026-12-29 사장님 확정: 쉬운 칸만 세 번 가지 않게).
+  final bool done;
 
   Map<String, dynamic> toJson() => {'slot': slot, 'kind': kind, 'mult': mult};
 }
@@ -255,19 +250,17 @@ class GuildMissionReward {
 /// 한 사람의 보상 — **자기 사냥터(스테이지)** 기준이다. 돕는 사람도 출발자의 사냥터가 아니라 자기 것으로
 /// 잰다(쉬움 유저가 극한 친구를 도와 재료를 2,900배 받는 구멍을 막는다 — 재료가 `1.008^스테이지`).
 ///
-/// [factor] = [guildMissionOutcome] 의 보상 배수, [waitMult] = 대기 배율(혼자 바로 성공이면 1),
-/// [helper] 면 [GuildMissionConfig.helperRewardShare] 를 곱하고 코인은 고정.
+/// [factor] = [guildMissionOutcome] 의 보상 배수, [helper] 면 [GuildMissionConfig.helperRewardShare] 를 곱하고 코인은 고정.
 GuildMissionReward guildMissionReward(
   GuildMissionConfig c,
   RunConfig run, {
   required int stage,
   required double mult,
   required double factor,
-  double waitMult = 1.0,
   bool helper = false,
 }) {
   final share = helper ? c.helperRewardShare : 1.0;
-  final scale = mult * factor * waitMult * share;
+  final scale = mult * factor * share;
   // shortcut: 길드 미션은 난이도를 저장하지 않아 쉬움 표로 잰다(`materialFollowsGold`), 길드를 열 때 미션 기록에 난이도를 넣는다.
   final each =
       materialAmountMult(run, stage) *
@@ -288,7 +281,7 @@ GuildMissionReward guildMissionReward(
 }
 
 /// 혼자 출발해도 바로 성공하는 칸인가 — 요구 = 내 전투력 × 배율이라 배율 ≤ 1 이면 혼자로 충분하다.
-/// 이 칸은 **대기 배율을 받지 않는다**(바로 끝났는데 10분 배율을 받는 구멍). 서버 출발·앱 예상 보상 공용.
+/// 서버 출발·앱 화면 공용.
 bool guildMissionSoloSlot(double mult) => mult <= 1.0;
 
 /// 길드 버프 "미션 보상"([bonus], 0.2 = +20%) — **재료·화석만** 늘린다. 코인은 그대로
@@ -304,7 +297,7 @@ GuildMissionReward guildMissionBoost(GuildMissionReward r, double bonus) =>
         coins: r.coins,
       );
 
-/// 출발 전 **성공했을 때 받을 보상**(게시판 카드·대기 시간 고르기 화면).
+/// 출발 전 **성공했을 때 받을 보상**(게시판 카드·출발 확인 창).
 ///
 /// 서버가 수령 때 쓰는 [guildMissionReward] · [guildMissionBoost] 를 그대로 부른다 — 로직이 두 벌이면
 /// "화면엔 120 이라더니 100 들어왔다"가 생긴다. [stage] 는 자기 사냥터(서버도 출발 순간 서버 세이브의
@@ -315,23 +308,16 @@ GuildMissionReward guildMissionExpected(
   RunConfig run, {
   required int stage,
   required double mult,
-  required int waitSec,
   double bonus = 0,
   bool helper = false,
-}) {
-  final waitMult = !helper && guildMissionSoloSlot(mult)
-      ? 1.0
-      : c.waitMultOf(waitSec);
-  return guildMissionBoost(
-    guildMissionReward(
-      c,
-      run,
-      stage: stage < 1 ? 1 : stage,
-      mult: mult,
-      factor: 1.0,
-      waitMult: waitMult,
-      helper: helper,
-    ),
-    bonus,
-  );
-}
+}) => guildMissionBoost(
+  guildMissionReward(
+    c,
+    run,
+    stage: stage < 1 ? 1 : stage,
+    mult: mult,
+    factor: 1.0,
+    helper: helper,
+  ),
+  bonus,
+);

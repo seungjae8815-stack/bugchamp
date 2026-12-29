@@ -4,8 +4,11 @@ import 'dart:convert';
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'chat_service.dart';
 import 'combat_power.dart';
 import 'game_server.dart';
 import 'providers.dart';
@@ -216,6 +219,7 @@ class GuildMemberInfo {
     required this.lastSeen,
     this.badge = '',
     this.contribution = 0,
+    this.givenRank = '',
   });
 
   final String userId;
@@ -228,6 +232,13 @@ class GuildMemberInfo {
   /// 이 길드에서 번 코인 누적 — 멤버 등급([guildMemberRank])의 근거.
   final int contribution;
 
+  /// 길드장·부길드장이 부여한 등급 id(빈 값 = 없음).
+  final String givenRank;
+
+  /// 보여 줄 멤버 등급 — 자동과 부여 중 높은 쪽(서버와 같은 함수).
+  String rankId(List<GuildMemberRankDef> ranks) =>
+      guildMemberRank(ranks, contribution, given: givenRank).rank.id;
+
   factory GuildMemberInfo.fromJson(Map<String, dynamic> j) => GuildMemberInfo(
     userId: '${j['userId']}',
     role: GuildRole.fromKey(j['role'] as String?),
@@ -237,6 +248,7 @@ class GuildMemberInfo {
         DateTime.tryParse('${j['lastSeen']}')?.toUtc() ?? DateTime.utc(2000),
     badge: j['badge'] as String? ?? '',
     contribution: (j['contribution'] as num?)?.toInt() ?? 0,
+    givenRank: j['givenRank'] as String? ?? '',
   );
 }
 
@@ -544,6 +556,10 @@ class GuildController extends AsyncNotifier<GuildView> {
       _apply(_server.guildCancelRequest(guildId));
   Future<String?> leave() => _apply(_server.guildLeave());
   Future<String?> kick(String userId) => _apply(_server.guildKick(userId));
+
+  /// 멤버 등급 부여(빈 값 = 부여 취소).
+  Future<String?> giveRank(String userId, String rank) =>
+      _apply(_server.guildGiveRank(userId, rank));
   Future<String?> setRole(String userId, GuildRole role) =>
       _apply(_server.guildSetRole(userId, role.key));
   Future<String?> answer(String userId, {required bool accept}) =>
@@ -630,12 +646,113 @@ class GuildBuffCache {
 /// 기본은 닫힘. 테스트 빌드는 `--dart-define=GUILD_OPEN=true`, 출시 때는 `true` 로 바꾼다.
 const bool kGuildOpen = bool.fromEnvironment('GUILD_OPEN');
 
-/// 하단 길드 아이콘의 빨간 점 — 오늘 출석 전이거나, 신청을 받을 수 있는 사람인데 가입 신청이 쌓여 있을 때.
+/// 내가 도울 수 있는 요청(남의 미션 · 아직 안 도움 · 자리 있음 · 시간 남음).
+List<GuildMissionInfo> openHelpRequests(GuildMissionsView v, DateTime now) {
+  final t = now.toUtc().add(v.serverOffset);
+  return [
+    for (final m in v.active)
+      if (!m.mine &&
+          !m.helped &&
+          m.helpers.length < m.helperMax &&
+          m.endsAt.isAfter(t))
+        m,
+  ];
+}
+
+/// 도움 요청이 길드 채팅에 올라오면(`#help:` — 이미 열려 있는 채팅 실시간 연결) 미션 목록을 새로 받는다.
+/// 주기 조회를 하지 않는다. 요청이 몰려도 [_helpRefreshGap] 에 한 번(요금은 조회 수에 선형).
+const _helpRefreshGap = Duration(seconds: 30);
+
+final guildHelpFeedProvider = Provider<void>((ref) {
+  final gid = ref.watch(guildProvider.select((a) => a.value?.guild?.id));
+  if (gid == null) return;
+  Timer? timer;
+  DateTime? last;
+  var missed = false;
+  void refresh() {
+    timer = null;
+    final st = WidgetsBinding.instance.lifecycleState;
+    if (st != null && st != AppLifecycleState.resumed) {
+      missed = true;
+      return;
+    }
+    missed = false;
+    last = DateTime.now();
+    ref.read(guildMissionProvider.notifier).refreshIfStale();
+  }
+
+  final sub = ref.watch(chatServiceProvider).subscribe(guildId: gid).listen((
+    m,
+  ) {
+    if (!m.body.startsWith('#help:') || timer != null) return;
+    final gap = last == null
+        ? Duration.zero
+        : _helpRefreshGap - DateTime.now().difference(last!);
+    // 1초는 서버가 요청을 다 적을 틈.
+    const min = Duration(seconds: 1);
+    timer = Timer(gap > min ? gap : min, refresh);
+  });
+  // 앱이 뒤에 있는 동안 온 요청은 돌아왔을 때 한 번에.
+  final life = AppLifecycleListener(
+    onResume: () {
+      if (missed) refresh();
+    },
+  );
+  ref.onDispose(() {
+    timer?.cancel();
+    life.dispose();
+    unawaited(sub.cancel());
+  });
+});
+
+/// 홈 "길드 도움 N건"과 길드 아이콘 빨간 점이 보는 값. [reward] = 오늘 도움 보상이 남았나
+/// (다 받았으면 줄만 보이고 빨간 점은 켜지 않는다).
+typedef GuildHelpStatus = ({int count, bool reward, bool claimable});
+
+final guildHelpStatusProvider = Provider<GuildHelpStatus>((ref) {
+  const none = (count: 0, reward: false, claimable: false);
+  if (!kGuildOpen) return none;
+  final inGuild = ref.watch(
+    guildProvider.select((a) => a.value?.guild != null),
+  );
+  if (!inGuild) return none;
+  ref.watch(guildHelpFeedProvider);
+  final v = ref.watch(guildMissionProvider).value;
+  if (v == null || !v.available) return none;
+  final now = ref.read(clockProvider).now();
+  final t = now.toUtc().add(v.serverOffset);
+  // 가장 먼저 끝나는 미션 시각에 한 번 새로 받는다 — 끝난 요청이 사라지고, 내 미션이면 받을 보상이 보인다.
+  final ends = [
+    for (final m in v.active)
+      if (m.endsAt.isAfter(t)) m.endsAt,
+  ]..sort();
+  if (ends.isNotEmpty) {
+    final timer = Timer(
+      ends.first.difference(t) + const Duration(seconds: 2),
+      () {
+        ref.read(guildMissionProvider.notifier).refreshIfStale();
+        ref.invalidateSelf();
+      },
+    );
+    ref.onDispose(timer.cancel);
+  }
+  return (
+    count: openHelpRequests(v, now).length,
+    reward: v.helpRewardsLeft > 0,
+    claimable: v.claimable > 0,
+  );
+});
+
+/// 하단 길드 아이콘의 빨간 점 — 오늘 출석 전 · 받을 수 있는 가입 신청 · 받을 미션 보상 · 도움 요청(보상이 남았을 때).
 final guildDotProvider = Provider<bool>((ref) {
   if (!kGuildOpen) return false;
   final v = ref.watch(guildProvider).value;
+  final help = ref.watch(guildHelpStatusProvider);
   return v?.guild != null &&
-      (!v!.donatedToday || (v.canAnswerRequests && v.requests.isNotEmpty));
+      (!v!.donatedToday ||
+          (v.canAnswerRequests && v.requests.isNotEmpty) ||
+          help.claimable ||
+          (help.reward && help.count > 0));
 });
 
 // ── 길드 미션(2단계) ─────────────────────────────────────────────────
@@ -703,7 +820,7 @@ class GuildMissionInfo {
           ),
     ],
     helped: j['helped'] == true,
-    helperMax: (j['helperMax'] as num?)?.toInt() ?? 3,
+    helperMax: (j['helperMax'] as num?)?.toInt() ?? 10,
     ownerPower: (j['ownerPower'] as num?)?.toDouble() ?? 0,
   );
 }
@@ -760,6 +877,7 @@ class GuildMissionsView {
             slot: ((b as Map)['slot'] as num).toInt(),
             kind: '${b['kind']}',
             mult: (b['mult'] as num).toDouble(),
+            done: b['done'] == true,
           ),
       ],
       startsLeft: (j['startsLeft'] as num?)?.toInt() ?? 0,
@@ -850,9 +968,11 @@ class GuildMissionController extends AsyncNotifier<GuildMissionsView> {
     return null;
   }
 
-  Future<String?> start(int slot, int waitSec) => _apply(
-    _server.guildMissionStart(slot: slot, waitSec: waitSec, power: _power()),
-  );
+  Future<String?> start(int slot) =>
+      _apply(_server.guildMissionStart(slot: slot, power: _power()));
+
+  /// 지금 내 전투력 — 서버가 요구치를 이 값 × 배율로 정한다(화면에 같은 값을 보여 준다).
+  double get myPower => _power();
 
   Future<String?> help(String missionId) =>
       _apply(_server.guildMissionHelp(missionId, power: _power()));

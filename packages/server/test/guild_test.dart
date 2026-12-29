@@ -272,6 +272,29 @@ void main() {
       expect(store.guilds[id]!.notice, '안녕');
     });
 
+    test('멤버 등급 부여 — 길드장·부길드장이 자기보다 낮은 직책에게만 · 빈 값이면 거둔다', () async {
+      final id = await create('a');
+      await g.join('b', id);
+      await g.join('c', id);
+      await g.setRole('a', 'b', 'deputy');
+      final (st, body) = await g.giveRank('b', 'c', 'elite');
+      expect(st, 200);
+      final c = (body['members'] as List).cast<Map>().firstWhere(
+        (m) => m['userId'] == 'c',
+      );
+      expect(c['givenRank'], 'elite');
+      expect((await g.giveRank('a', 'b', 'elder')).$1, 200);
+      expect((await g.giveRank('b', 'a', 'elite')).$1, 403, reason: '위 직책');
+      expect((await g.giveRank('b', 'b', 'elite')).$1, 403, reason: '자기 자신');
+      expect((await g.giveRank('c', 'b', 'elite')).$1, 403, reason: '멤버');
+      expect((await g.giveRank('a', 'c', '없는등급')).$1, 400);
+      expect((await g.giveRank('a', 'c', '')).$1, 200);
+      expect(store.memberRows['c']!.givenRank, '');
+      // 다른 길드 사람에게는 못 준다.
+      await create('z', name: '다른길드');
+      expect((await g.giveRank('z', 'c', 'elite')).$1, 404);
+    });
+
     test('부길드장 가입 수락 — 길드장 스위치(기본 켜짐)를 따른다', () async {
       final id = await create('a', mode: 'approval');
       await store.insertMember(id, 'b', GuildRole.deputy);
