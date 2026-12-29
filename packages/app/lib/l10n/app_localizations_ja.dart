@@ -5854,7 +5854,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildIntro =>
-      'ギルドに入ると、メンバーと一緒にミッション・ギルドボス・週間ギルド戦に挑戦でき、出席・ギルドショップ・ギルドバフも使えます。';
+      'ギルドに入ると、メンバーと一緒にミッションやギルドボスに挑戦でき、出席・ギルドショップ・ギルドバフも使えます。';
 
   @override
   String get guildUnavailable => 'ギルド情報を読み込めませんでした。しばらくしてからもう一度お試しください。';
@@ -6177,7 +6177,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guildMissionShort(String left) {
-    return '$left足りません — 仲間の手伝いが必要';
+    return 'あと$left足りません — 仲間の手伝いが必要です';
   }
 
   @override
@@ -6194,7 +6194,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get guildMissionAskHelp => '手伝いを頼んで出発';
+  String get guildMissionAskHelp => '手伝いを依頼して出発';
 
   @override
   String get guildGiveRank => 'ランクを与える';
@@ -6203,7 +6203,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildGiveRankHint => '貢献度で得たランクより高いときだけ表示されます。';
 
   @override
-  String get guildGiveRankNone => '与えない(貢献度どおり)';
+  String get guildGiveRankNone => '与えない（貢献度どおり）';
 
   @override
   String guildGiveRankDone(String name, String rank) {
@@ -6234,7 +6234,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guildHelpReady(int max) {
-    return '戦闘力は十分 — $max人そろうとすぐ終わります';
+    return '戦闘力は十分 — $max人そろうか時間になると終わります';
   }
 
   @override
@@ -6243,7 +6243,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get guildMissionErrSlotDone => '今日はもう行きました — 同じミッションは1日1回です';
+  String get guildMissionErrSlotDone => 'このミッションは今日すでに出発しました — 同じミッションは1日1回です';
 
   @override
   String get guildMissionSlotDone => '出発済み';
@@ -6343,7 +6343,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildSkillResetBody => 'ギルドスキルをすべてリセットしてポイントを戻しますか？';
 
   @override
-  String get guildShopNote => 'コインはミッション・手伝い・出席・ギルドボス・贈り物で貯まります。';
+  String get guildShopNote => 'コインはミッション・手伝い・出席・ギルドボス・ギフトで貯まります。';
 
   @override
   String guildShopMaterials(String h) {
@@ -6460,7 +6460,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildWarBreed => '育成';
 
   @override
-  String get guildWarForge => '鍛冶';
+  String get guildWarForge => '製錬';
 
   @override
   String get guildWarHunt => '狩り';
@@ -6479,11 +6479,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildWarBreedHint =>
-      'ペアリングの受け取り・孵化の受け取り・合成でポイントを獲得。時間のかかる作業ほどポイントが大きく、ゼリーで即完了しても同じように数えます。';
+      'ペアリングの受け取り・孵化・合成でポイントを獲得。時間のかかる作業ほどポイントが大きく、ゼリーで即完了しても同じように数えます。';
 
   @override
   String guildWarForgeHint(int n) {
-    return '装備を鍛冶するとポイント（草の葉の装備$n個で1ポイント）。高い等級ほど少し多くもらえます。貯めた化石が力になります。';
+    return '装備を製錬するとポイント（草の葉の装備$n個で1ポイント）。高い等級ほど少し多くもらえます。貯めた化石が力になります。';
   }
 
   @override
@@ -6507,7 +6507,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildWarTrainHint =>
-      '訓練ポイントの割り振り・スキル修練・突破でポイントを獲得。時間のかかる作業ほどポイントが大きくなります。';
+      '訓練ポイントの割り振り・スキル修練・突破でポイントを獲得。時間のかかる作業ほどポイントが大きく、ゼリーで即完了しても同じように数えます。';
 
   @override
   String get guildWarBossHint => 'ギルドボスを攻撃するとポイント。';
@@ -6566,7 +6566,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guildWarNeedDays(int need, int n) {
-    return '6日のうち$need日以上ポイントを獲得すると報酬がもらえます。現在 $n日';
+    return '6日のうち$need日以上ポイントを獲得すると報酬がもらえます。現在 $n日（今週の開始後に加入した場合は来週から対象）';
   }
 
   @override
@@ -6597,7 +6597,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildWarCardRule =>
-      'ギルド長か副ギルド長が2〜6日目から1日を選び、その日が始まる前に使います。1日1枚、種類ごとに週1回です。相手にはその日が始まると見えます。';
+      'マスターかサブマスターが2〜6日目から1日を選び、その日が始まる前に使います。1日1枚、種類ごとに週1回です。相手にはその日が始まると見えます。';
 
   @override
   String guildWarCardOn(int d) {
@@ -7380,7 +7380,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildPermKick => '追放';
 
   @override
-  String get guildPermSettings => 'お知らせ・紹介・加入方式';
+  String get guildPermSettings => '紹介・加入方式';
 
   @override
   String get guildPermSkills => 'ギルドスキルの割り振り・初期化';
@@ -7395,7 +7395,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildPermRanksNote =>
-      'メンバーランクはこのギルドで獲得したコイン(貢献度)で自動的に上がり、ギルドマスター・副マスターがより高いランクを与えることもできます。表示のみで、特典・権限はありません。ギルドを抜けると貢献度とともに消えます。';
+      'メンバーランクはこのギルドで獲得したコイン（貢献度）で自動的に上がり、マスター・サブマスターがより高いランクを与えることもできます。表示のみで、特典・権限はありません。ギルドを抜けると貢献度とともに消えます。';
 
   @override
   String get guildRecruitingTitle => 'メンバー募集中のギルド';
@@ -8418,7 +8418,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get guildWarBreedHintGrade =>
-      'ペアリングの受け取り・孵化の受け取り・等級上げでポイントを獲得。時間のかかる作業ほどポイントが大きく、ゼリーで即完了しても同じように数えます。';
+      'ペアリングの受け取り・孵化・等級アップでポイントを獲得。時間のかかる作業ほどポイントが大きく、ゼリーで即完了しても同じように数えます。';
 
   @override
   String get whatsNew20Grade => '虫ごとに等級(一般〜伝説)がつきました。同じ種の虫をエッセンスに変えて等級を上げましょう';
@@ -11574,6 +11574,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get gachaDrawFree => '1回引く・初回無料';
 
   @override
+  String get whatsNew31Guild => 'ギルドがオープン — 作るか加入して、仲間と一緒に育てましょう';
+
+  @override
+  String get whatsNew31Mission => 'ギルドミッション — ひとりでは難しいミッションは仲間3人まで手伝えます';
+
+  @override
+  String get whatsNew31Boss => 'ギルドボス — 仲間と力を合わせて倒し、ギルドコインを獲得';
+
+  @override
+  String get whatsNew31Shop => '出席・ギルドショップ・ギルドバフ・ギルドギフトで毎日少しずつ強くなれます';
+
+  @override
+  String get whatsNew31Chat => 'チャット自動翻訳 — ほかの言語のメッセージも自分の言語で読めます';
+
+  @override
   String get whatsNew30Hatch => '自動孵化 — 卵が自動で入って孵化します。新しい虫はまとめて整理できます';
 
   @override
@@ -11602,11 +11617,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get guildGift => 'ギフト';
 
   @override
-  String get guildGiftTitle => 'ギルドギフト箱';
+  String get guildGiftTitle => 'ギルドギフトボックス';
 
   @override
   String guildGiftNote(int max, int days) {
-    return 'ギルドメンバーがショップで商品を買うと、全員に箱が1つずつ届きます。1日$max個まで、$days日以内に受け取ってください。';
+    return 'ギルドメンバーがショップで有料商品を購入（課金）すると、全員に箱が1つずつ届きます。1日$max個まで、$days日以内に受け取ってください。';
   }
 
   @override

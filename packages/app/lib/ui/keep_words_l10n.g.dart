@@ -5499,6 +5499,21 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get gachaDrawFree => keepWords(super.gachaDrawFree);
 
   @override
+  String get whatsNew31Guild => keepWords(super.whatsNew31Guild);
+
+  @override
+  String get whatsNew31Mission => keepWords(super.whatsNew31Mission);
+
+  @override
+  String get whatsNew31Boss => keepWords(super.whatsNew31Boss);
+
+  @override
+  String get whatsNew31Shop => keepWords(super.whatsNew31Shop);
+
+  @override
+  String get whatsNew31Chat => keepWords(super.whatsNew31Chat);
+
+  @override
   String get whatsNew30Hatch => keepWords(super.whatsNew30Hatch);
 
   @override

@@ -417,7 +417,7 @@
    "desc": {
     "ko": "희귀 만능 조각 20개를 바로 받고, 길드 선물함에서 길드 코인 300개를 받아요\n매일 길드 코인 60개 + 화석 30개\n길드 미션 출발 하루 1번 추가\n길드원 모두 매일 코인 5개 + 화석 10개 (패스 3장까지 합산)",
     "en": "20 Rare wild shards right away, plus 300 guild coins in the guild gift box\n60 guild coins + 30 fossils every day\n1 extra guild mission start a day\nEvery guildmate gets 5 coins + 10 fossils a day (stacks up to 3 passes)",
-    "ja": "レアの万能のかけら20個をすぐに獲得、ギルドギフト箱でギルドコイン300枚\n毎日ギルドコイン60枚＋化石30個\nギルドミッション出発が1日1回増加\nギルド全員に毎日コイン5枚＋化石10個（パス3枚まで合算）"
+    "ja": "レアの万能のかけら20個をすぐに獲得、ギルドギフトボックスでギルドコイン300枚\n毎日ギルドコイン60枚＋化石30個\nギルドミッション出発が1日1回増加\nギルド全員に毎日コイン5枚＋化石10個（パス3枚まで合算）"
    },
    "grant": {"skillGradeShards": {"rare": 20}},
    "image": "guild_pass"

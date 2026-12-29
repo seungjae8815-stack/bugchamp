@@ -458,11 +458,33 @@ class _GuildAttendCardState extends ConsumerState<GuildAttendCard> {
 }
 
 /// 길드 버프 스킬 — 길드장이 포인트를 찍는다(모두에게 적용).
-class GuildSkillScreen extends ConsumerWidget {
+class GuildSkillScreen extends ConsumerStatefulWidget {
   const GuildSkillScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GuildSkillScreen> createState() => _GuildSkillScreenState();
+}
+
+class _GuildSkillScreenState extends ConsumerState<GuildSkillScreen> {
+  /// 요청 중 — 빠르게 두 번 눌러 포인트가 두 개 찍히지 않게.
+  bool _busy = false;
+
+  Future<void> _run(Future<String?> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final err = await action();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (err != null) {
+      showCenterToast(
+        context,
+        guildGrowthErrorText(AppLocalizations.of(context), err),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final v = ref.watch(guildProvider).value;
     final defs =
@@ -500,10 +522,8 @@ class GuildSkillScreen extends ConsumerWidget {
                   ],
                 );
                 if (ok != true) return;
-                final err = await ref.read(guildProvider.notifier).skillReset();
-                if (err != null && context.mounted) {
-                  showCenterToast(context, guildGrowthErrorText(l, err));
-                }
+                if (!mounted) return;
+                await _run(ref.read(guildProvider.notifier).skillReset);
               },
               child: Text(l.guildSkillReset),
             ),
@@ -513,16 +533,7 @@ class GuildSkillScreen extends ConsumerWidget {
           ? const Center(child: CircularProgressIndicator())
           // 그 사이 길드를 나갔거나(추방·해산) 조회에 실패했다 — 무한 로딩 대신 이유를 보인다.
           : g == null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  v.available ? l.guildErrNotInGuild : l.guildUnavailable,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: _dim),
-                ),
-              ),
-            )
+          ? _noGuild(l, v)
           : ListView(
               padding: const EdgeInsets.all(12),
               children: [
@@ -543,22 +554,18 @@ class GuildSkillScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
-                for (final d in defs)
-                  _row(context, ref, l, v, d, g.skills[d.id] ?? 0),
+                for (final d in defs) _row(l, v, d, g.skills[d.id] ?? 0),
               ],
             ),
     );
   }
 
-  Widget _row(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l,
-    GuildView v,
-    GuildSkillDef d,
-    int lv,
-  ) {
-    final can = v.myRole.canEditSkills && v.guild!.pointsLeft > 0 && lv < d.max;
+  Widget _row(AppLocalizations l, GuildView v, GuildSkillDef d, int lv) {
+    final can =
+        !_busy &&
+        v.myRole.canEditSkills &&
+        v.guild!.pointsLeft > 0 &&
+        lv < d.max;
     final pct = (d.perLevel * lv * 100).toStringAsFixed(1);
     final maxPct = (d.perLevel * d.max * 100).toStringAsFixed(0);
     return Container(
@@ -593,14 +600,9 @@ class GuildSkillScreen extends ConsumerWidget {
           if (v.myRole.canEditSkills)
             FilledButton(
               onPressed: can
-                  ? () async {
-                      final err = await ref
-                          .read(guildProvider.notifier)
-                          .skillUp(d.id);
-                      if (err != null && context.mounted) {
-                        showCenterToast(context, guildGrowthErrorText(l, err));
-                      }
-                    }
+                  ? () => _run(
+                      () => ref.read(guildProvider.notifier).skillUp(d.id),
+                    )
                   : null,
               style: FilledButton.styleFrom(
                 backgroundColor: _honey,
@@ -613,6 +615,18 @@ class GuildSkillScreen extends ConsumerWidget {
     );
   }
 }
+
+/// 그 사이 길드를 나갔거나(추방·해산) 조회에 실패했다 — 빈 화면 대신 이유를 보인다.
+Widget _noGuild(AppLocalizations l, GuildView v) => Center(
+  child: Padding(
+    padding: const EdgeInsets.all(24),
+    child: Text(
+      v.available ? l.guildErrNotInGuild : l.guildUnavailable,
+      textAlign: TextAlign.center,
+      style: const TextStyle(color: _dim),
+    ),
+  ),
+);
 
 /// 길드 코인 상점.
 class GuildShopScreen extends ConsumerStatefulWidget {
@@ -647,6 +661,8 @@ class _GuildShopScreenState extends ConsumerState<GuildShopScreen> {
       appBar: AppBar(title: Text(l.guildShop)),
       body: v == null
           ? const Center(child: CircularProgressIndicator())
+          : v.guild == null
+          ? _noGuild(l, v)
           : ListView(
               padding: const EdgeInsets.all(12),
               children: [

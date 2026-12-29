@@ -295,22 +295,24 @@ class GuildMissionActions {
     // 길드 버프 "미션 보상" — **지금 속한 길드** 기준(나가면 사라진다, §5).
     final bonus = await _missionBonus(userId);
     final ids = <String>[];
-    for (final m in _claimable(userId, my, claimed)) {
-      if (!await store.insertClaim(m.id, userId)) continue;
-      ids.add(m.id);
-      // 재료·화석만 늘린다(코인은 그대로) — 앱 예상 보상과 같은 core_run 함수.
-      sum = sum + guildMissionBoost(_rewardOf(userId, m), bonus);
-      n++;
-      if (m.owner == userId && m.success && _eggRoll(m)) eggs++;
-    }
-    final out = GuildMissionClaim(reward: sum, eggs: eggs, missions: n);
-    if (n > 0 && deliver != null) {
-      try {
-        await deliver(out);
-      } catch (_) {
-        await guildUndo('mission', () => store.deleteClaims(userId, ids));
-        rethrow;
+    final GuildMissionClaim out;
+    try {
+      for (final m in _claimable(userId, my, claimed)) {
+        if (!await store.insertClaim(m.id, userId)) continue;
+        ids.add(m.id);
+        // 재료·화석만 늘린다(코인은 그대로) — 앱 예상 보상과 같은 core_run 함수.
+        sum = sum + guildMissionBoost(_rewardOf(userId, m), bonus);
+        n++;
+        if (m.owner == userId && m.success && _eggRoll(m)) eggs++;
       }
+      out = GuildMissionClaim(reward: sum, eggs: eggs, missions: n);
+      if (n > 0 && deliver != null) await deliver(out);
+    } catch (_) {
+      // 여러 건 중간에 실패해도 앞에서 적은 기록까지 되돌린다.
+      if (ids.isNotEmpty) {
+        await guildUndo('mission', () => store.deleteClaims(userId, ids));
+      }
+      rethrow;
     }
     if (sum.coins > 0) await guilds.addCoins(userId, sum.coins);
     return out;
@@ -394,7 +396,10 @@ class GuildMissionActions {
     DateTime t,
   ) async => [
     for (final m in ms)
-      (!m.settled && !t.isBefore(m.endsAt)) ? await _settleOne(m, t) : m,
+      // 끝나는 순간 들어온 도움이 저장될 틈 1초 — 없으면 합산이 넘었는데 옛 합으로 실패가 굳는다.
+      (!m.settled && !t.isBefore(m.endsAt.add(const Duration(seconds: 1))))
+          ? await _settleOne(m, t)
+          : m,
   ];
 
   Future<GuildMissionRow> _settleOne(GuildMissionRow m, DateTime t) async {
@@ -408,7 +413,12 @@ class GuildMissionActions {
     );
     final gid = m.guildId;
     if (mine && gid != null) {
-      await addExp(gid, o.success ? c.expSuccess : c.expPartial);
+      try {
+        await addExp(gid, o.success ? c.expSuccess : c.expPartial);
+      } catch (e) {
+        // 판정은 이미 저장됐다 — 경험치가 실패해도 길드전 점수와 응답은 잇는다.
+        stderr.writeln('[guild/mission] 경험치 $gid: $e');
+      }
       if (o.success) await _war(m.owner, 'mission');
     }
     return m.copyWith(

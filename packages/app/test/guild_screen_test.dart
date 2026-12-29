@@ -20,7 +20,8 @@ import 'package:core_models/core_models.dart';
 import 'package:core_save/core_save.dart';
 import 'package:flutter/material.dart' hide Element;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide testWidgets;
+import 'package:flutter_test/flutter_test.dart' as ft show testWidgets;
 
 class _Repo implements SaveRepository {
   _Repo(this._g);
@@ -662,6 +663,17 @@ class _HelpChat extends NoChatService {
       _events;
 }
 
+ProviderContainer? _container;
+
+/// 끝에 화면과 컨테이너를 치운다 — 미션이 끝나는 시각에 새로 받는 타이머가 남아 있다.
+void testWidgets(String name, Future<void> Function(WidgetTester) body) =>
+    ft.testWidgets(name, (tester) async {
+      await body(tester);
+      await tester.pumpWidget(const SizedBox());
+      _container?.dispose();
+      _container = null;
+    });
+
 Future<ProviderContainer> _pump(
   WidgetTester tester,
   _GuildServer server,
@@ -683,6 +695,7 @@ Future<ProviderContainer> _pump(
       saveRepositoryProvider.overrideWithValue(_Repo(seed)),
     ],
   );
+  _container = container;
   addTearDown(container.dispose);
   // 길드 화면은 하단 길드 탭이 골라졌을 때만 안쪽을 빌드한다.
   if (onGuildTab) container.read(tabIndexProvider.notifier).set(kGuildTabIndex);
@@ -1159,14 +1172,14 @@ void main() {
   testWidgets('미션 탭 주기 조회 — 다른 하단 탭으로 가면 멈춘다', (tester) async {
     final server = _GuildServer()..joined.add('g1');
     final c = await _pump(tester, server, _seed(0));
-    expect(server.missionCalls, 0, reason: '안 연 안쪽 탭은 빌드하지 않는다');
+    expect(server.missionCalls, 1, reason: '도움 요청 수(빨간 점)를 보려고 한 번만 받는다');
     bool dot(String tab) => tester
         .widget<RedDotBadge>(
           find.ancestor(of: find.text(tab), matching: find.byType(RedDotBadge)),
         )
         .show;
     expect(dot('보스'), isTrue, reason: '안 받은 지난주 보상 — 탭을 열기 전에도 보인다');
-    expect(dot('미션'), isFalse);
+    expect(dot('미션'), isTrue, reason: '받을 보상·도움 요청도 열기 전에 보인다');
     await tester.tap(find.text('미션'));
     await tester.pumpAndSettle(const Duration(milliseconds: 200));
     expect(server.missionCalls, 1, reason: '처음 열 때 한 번(겹쳐 부르지 않는다)');

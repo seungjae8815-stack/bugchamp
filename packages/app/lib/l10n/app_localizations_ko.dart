@@ -5864,7 +5864,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guildIntro =>
-      '길드에 들어가면 길드원과 함께 미션·길드 보스·주간 길드전을 하고, 출석·길드 상점·길드 버프를 누릴 수 있어요.';
+      '길드에 들어가면 길드원과 함께 미션과 길드 보스에 도전하고, 출석·길드 상점·길드 버프를 누릴 수 있어요.';
 
   @override
   String get guildUnavailable => '길드 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
@@ -6244,7 +6244,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guildHelpReady(int max) {
-    return '전투력은 찼어요 — $max명이 모이면 바로 끝나요';
+    return '전투력은 찼어요 — $max명이 모이거나 시간이 다 되면 끝나요';
   }
 
   @override
@@ -6489,7 +6489,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guildWarBreedHint =>
-      '짝짓기 수령·부화 수령·합성으로 점수를 얻어요. 오래 걸리는 일일수록 점수가 크고, 젤리로 당겨도 똑같이 세요.';
+      '짝짓기 수령·부화·합성으로 점수를 얻어요. 오래 걸리는 일일수록 점수가 크고, 젤리로 당겨도 똑같이 세요.';
 
   @override
   String guildWarForgeHint(int n) {
@@ -6517,7 +6517,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guildWarTrainHint =>
-      '훈련 포인트 찍기·스킬 수련·돌파로 점수를 얻어요. 오래 걸리는 일일수록 점수가 커요.';
+      '훈련 포인트 찍기·스킬 수련·돌파로 점수를 얻어요. 오래 걸리는 일일수록 점수가 크고, 젤리로 당겨도 똑같이 세요.';
 
   @override
   String get guildWarBossHint => '길드 보스를 공격하면 점수.';
@@ -6576,7 +6576,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guildWarNeedDays(int need, int n) {
-    return '6일 중 $need일 이상 점수를 내야 보상을 받아요. 지금까지 $n일';
+    return '6일 중 $need일 이상 점수를 내야 보상을 받아요. 지금까지 $n일 (이번 주가 시작된 뒤에 들어왔다면 다음 주부터)';
   }
 
   @override
@@ -7392,7 +7392,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get guildPermKick => '추방';
 
   @override
-  String get guildPermSettings => '공지·소개·가입 방식';
+  String get guildPermSettings => '소개·가입 방식';
 
   @override
   String get guildPermSkills => '길드 스킬 찍기·초기화';
@@ -8431,7 +8431,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get guildWarBreedHintGrade =>
-      '짝짓기 수령·부화 수령·등급 올리기로 점수를 얻어요. 오래 걸리는 일일수록 점수가 크고, 젤리로 당겨도 똑같이 세요.';
+      '짝짓기 수령·부화·등급 올리기로 점수를 얻어요. 오래 걸리는 일일수록 점수가 크고, 젤리로 당겨도 똑같이 세요.';
 
   @override
   String get whatsNew20Grade =>
@@ -11604,6 +11604,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get gachaDrawFree => '1번 뽑기 · 첫 1회 무료';
 
   @override
+  String get whatsNew31Guild => '길드가 열렸어요 — 길드를 만들거나 들어가 함께 키워요';
+
+  @override
+  String get whatsNew31Mission => '길드 미션 — 혼자 어려운 미션은 길드원 3명까지 도와줄 수 있어요';
+
+  @override
+  String get whatsNew31Boss => '길드 보스 — 길드원과 힘을 모아 쓰러뜨리고 길드 코인을 받아요';
+
+  @override
+  String get whatsNew31Shop => '출석·길드 상점·길드 버프·길드 선물로 매일 조금씩 더 강해져요';
+
+  @override
+  String get whatsNew31Chat => '채팅 자동 번역 — 다른 언어로 쓴 글도 내 언어로 보여요';
+
+  @override
   String get whatsNew30Hatch => '자동 부화 — 알이 저절로 들어가 부화해요. 새로 부화한 곤충은 한 번에 정리해요';
 
   @override
@@ -11637,7 +11652,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guildGiftNote(int max, int days) {
-    return '길드원이 상점에서 상품을 사면 모두에게 상자가 하나씩 와요. 하루 $max개까지, $days일 안에 받아 주세요.';
+    return '길드원이 상점에서 유료 상품을 결제하면 모두에게 상자가 하나씩 와요. 하루 $max개까지, $days일 안에 받아 주세요.';
   }
 
   @override

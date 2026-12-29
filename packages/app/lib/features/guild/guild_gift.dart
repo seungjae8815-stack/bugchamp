@@ -289,7 +289,14 @@ class _GuildGiftCardState extends ConsumerState<GuildGiftCard> {
                 children: [
                   Text(
                     g.name != null
-                        ? l.guildGiftFrom(g.name!)
+                        ? l.guildGiftFrom(
+                            (ref.read(gameDataProvider).value?.chatRules ??
+                                    const ChatRules())
+                                .maskNickname(
+                                  g.name!,
+                                  fallback: l.nicknameFallback,
+                                ),
+                          )
                         : g.mine
                         ? l.guildGiftMine
                         : l.guildGiftAnon,

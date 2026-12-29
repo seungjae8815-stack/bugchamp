@@ -9985,7 +9985,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildIntro.
   ///
   /// In en, this message translates to:
-  /// **'Join a guild to take on missions, the guild boss and weekly guild wars together — plus check-ins, the guild shop and guild buffs.'**
+  /// **'Join a guild to take on missions and the guild boss together — plus check-ins, the guild shop and guild buffs.'**
   String get guildIntro;
 
   /// No description provided for @guildUnavailable.
@@ -10549,7 +10549,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildMissionShort.
   ///
   /// In en, this message translates to:
-  /// **'{left} short — needs guildmates'**
+  /// **'{left} power short — ask guildmates for help'**
   String guildMissionShort(String left);
 
   /// No description provided for @guildMissionEnough.
@@ -10561,7 +10561,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildMissionHelpHint.
   ///
   /// In en, this message translates to:
-  /// **'You are {left} short. For {min} min, up to {max} guildmates can help. It ends right away once {max} have joined; otherwise the result comes when time runs out.'**
+  /// **'You\'re {left} power short. For {min} min, up to {max} guildmates can help. It ends right away once {max} have joined; otherwise the result comes when time runs out.'**
   String guildMissionHelpHint(String left, int min, int max);
 
   /// No description provided for @guildMissionProgress.
@@ -10639,7 +10639,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildHelpReady.
   ///
   /// In en, this message translates to:
-  /// **'Power is full — ends once {max} have joined'**
+  /// **'Enough power — ends when {max} have joined or time runs out'**
   String guildHelpReady(int max);
 
   /// No description provided for @guildHelpShort.
@@ -11029,7 +11029,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarBreedHint.
   ///
   /// In en, this message translates to:
-  /// **'Finish breeding, collect hatched eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.'**
+  /// **'Finish breeding, hatch eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.'**
   String get guildWarBreedHint;
 
   /// No description provided for @guildWarForgeHint.
@@ -11065,13 +11065,13 @@ abstract class AppLocalizations {
   /// No description provided for @guildPermWar.
   ///
   /// In en, this message translates to:
-  /// **'War cards, lineup, today\'s plan'**
+  /// **'Tactic cards, lineup, today\'s plan'**
   String get guildPermWar;
 
   /// No description provided for @guildWarTrainHint.
   ///
   /// In en, this message translates to:
-  /// **'Spend training points, finish skill training and break through. Longer tasks score more.'**
+  /// **'Spend training points, finish skill training and break through. Longer tasks score more, and rushing with jelly counts the same.'**
   String get guildWarTrainHint;
 
   /// No description provided for @guildWarBossHint.
@@ -11149,7 +11149,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarNeedDays.
   ///
   /// In en, this message translates to:
-  /// **'Score on at least {need} of the 6 days to earn the reward. So far: {n}'**
+  /// **'Score on at least {need} of the 6 days to earn the reward. So far: {n} (if you joined after this week started, rewards begin next week)'**
   String guildWarNeedDays(int need, int n);
 
   /// No description provided for @guildWarCards.
@@ -11191,7 +11191,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarCardStakesDesc.
   ///
   /// In en, this message translates to:
-  /// **'That day is worth {n} more points, and whichever guild wins the day takes them.'**
+  /// **'That day is worth {n} more war points, and whichever guild wins the day takes them.'**
   String guildWarCardStakesDesc(int n);
 
   /// No description provided for @guildWarCardRule.
@@ -11257,7 +11257,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarDayPoints.
   ///
   /// In en, this message translates to:
-  /// **'{n} pts'**
+  /// **'{n} war pts'**
   String guildWarDayPoints(int n);
 
   /// No description provided for @guildWarNote.
@@ -11287,7 +11287,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarNoteDay.
   ///
   /// In en, this message translates to:
-  /// **'Day {d}'**
+  /// **'Written on day {d}'**
   String guildWarNoteDay(int d);
 
   /// No description provided for @guildWarMyToday.
@@ -11317,7 +11317,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarPoints.
   ///
   /// In en, this message translates to:
-  /// **'Points {a} : {b}'**
+  /// **'War points {a} : {b}'**
   String guildWarPoints(int a, int b);
 
   /// No description provided for @guildWarClashResult.
@@ -12452,7 +12452,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildPermSettings.
   ///
   /// In en, this message translates to:
-  /// **'Notice · intro · join mode'**
+  /// **'Intro · join mode'**
   String get guildPermSettings;
 
   /// No description provided for @guildPermSkills.
@@ -14041,7 +14041,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildWarBreedHintGrade.
   ///
   /// In en, this message translates to:
-  /// **'Finish breeding, collect hatched eggs and raise grades. Longer tasks score more, and rushing with jelly counts the same.'**
+  /// **'Finish breeding, hatch eggs and raise grades. Longer tasks score more, and rushing with jelly counts the same.'**
   String get guildWarBreedHintGrade;
 
   /// No description provided for @whatsNew20Grade.
@@ -19061,6 +19061,36 @@ abstract class AppLocalizations {
   /// **'Draw 1 · first one free'**
   String get gachaDrawFree;
 
+  /// No description provided for @whatsNew31Guild.
+  ///
+  /// In en, this message translates to:
+  /// **'Guilds are open — create or join one and grow together'**
+  String get whatsNew31Guild;
+
+  /// No description provided for @whatsNew31Mission.
+  ///
+  /// In en, this message translates to:
+  /// **'Guild missions — up to 3 guildmates can help with the hard ones'**
+  String get whatsNew31Mission;
+
+  /// No description provided for @whatsNew31Boss.
+  ///
+  /// In en, this message translates to:
+  /// **'Guild boss — take it down together and earn guild coins'**
+  String get whatsNew31Boss;
+
+  /// No description provided for @whatsNew31Shop.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-ins, guild shop, guild buffs and guild gifts make you a little stronger every day'**
+  String get whatsNew31Shop;
+
+  /// No description provided for @whatsNew31Chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat translation — messages in other languages appear in yours'**
+  String get whatsNew31Chat;
+
   /// No description provided for @whatsNew30Hatch.
   ///
   /// In en, this message translates to:
@@ -19124,7 +19154,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildGiftNote.
   ///
   /// In en, this message translates to:
-  /// **'When a guildmate buys something in the shop, everyone gets a box. Claim up to {max} a day, within {days} days.'**
+  /// **'When a guildmate makes a real-money purchase in the shop, everyone gets a box. Claim up to {max} a day, within {days} days.'**
   String guildGiftNote(int max, int days);
 
   /// No description provided for @guildGiftFrom.

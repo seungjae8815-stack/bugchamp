@@ -68,10 +68,29 @@ class _Fake extends http.BaseClient {
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final path = request.url.path;
     if (request.method == 'PATCH') {
-      patched.add((
-        request.url.toString(),
-        jsonDecode(await request.finalize().bytesToString()),
-      ));
+      final body = jsonDecode(await request.finalize().bytesToString());
+      patched.add((request.url.toString(), body));
+      if (path.contains('/battle_sessions')) {
+        // 조건부 마감 — 아직 안 끝난 행만 바꾸고, 바꾼 행을 돌려준다.
+        final row =
+            sessions[request.url.queryParameters['id']?.replaceFirst(
+              'eq.',
+              '',
+            )];
+        final flag = request.url.query.contains('used') ? 'used' : 'finished';
+        final hit = row != null && (row['data'] as Map)[flag] == false;
+        if (hit) row['data'] = (body as Map)['data'];
+        return http.StreamedResponse(
+          Stream.value(
+            utf8.encode(
+              jsonEncode([
+                if (hit) {'id': row['id']},
+              ]),
+            ),
+          ),
+          200,
+        );
+      }
       return http.StreamedResponse(Stream.value(utf8.encode('')), 204);
     }
     if (request.method == 'DELETE') {
@@ -722,12 +741,18 @@ void main() {
         final slot = (offer['slots'] as List)
             .cast<Map<String, dynamic>>()
             .firstWhere((s) => s['userId'] == foeId);
-        final start = await call('/duel/start', {
+        final startBody = {
           'teamBugIds': ['m1', 'm2', 'm3'],
           'offerId': offer['offerId'],
           'pick': slot['i'],
-        });
-        expect(start['status'], 200, reason: '$start');
+        };
+        // 같은 후보로 동시에 두 번 — 한 경기만 열린다(2026-12-29 점검).
+        final starts = await Future.wait([
+          call('/duel/start', startBody),
+          call('/duel/start', startBody),
+        ]);
+        expect([for (final r in starts) r['status']]..sort(), [200, 409]);
+        final start = starts.firstWhere((r) => r['status'] == 200);
         var done = false;
         for (var bout = 0; bout < 5 && !done; bout++) {
           final r = await call('/duel/throw', {
@@ -795,11 +820,22 @@ void main() {
         });
         expect(start['practice'], isTrue, reason: '$start');
         for (var i = 0; i < 5; i++) {
-          final r = await call('/duel/throw', {
-            'sessionId': start['sessionId'],
-            'launch': 0.5,
-          });
-          if (r['done'] == true) return r;
+          // 같은 판을 한꺼번에 세 번 — 마지막 판은 한 번만 인정한다(2026-12-29 점검).
+          final rs = await Future.wait([
+            for (var k = 0; k < 3; k++)
+              call('/duel/throw', {
+                'sessionId': start['sessionId'],
+                'launch': 0.5,
+              }),
+          ]);
+          final done = rs.where((r) => r['done'] == true).toList();
+          if (done.isEmpty) continue;
+          expect(done, hasLength(1));
+          expect(
+            rs.where((r) => r['error'] == 'already_finished'),
+            hasLength(2),
+          );
+          return done.single;
         }
         fail('끝나지 않았다');
       }

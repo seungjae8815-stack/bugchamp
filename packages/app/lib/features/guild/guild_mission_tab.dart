@@ -144,6 +144,8 @@ Widget guildMissionRewardChips(
   );
 }
 
+final _helping = <String>{};
+
 /// 도와주기 공용(미션 탭 · 길드 채팅 카드).
 Future<void> guildHelpMission(
   BuildContext context,
@@ -151,7 +153,14 @@ Future<void> guildHelpMission(
   String missionId,
 ) async {
   final l = AppLocalizations.of(context);
-  final err = await ref.read(guildMissionProvider.notifier).help(missionId);
+  // 두 번 누르기 — 두 번째의 "이미 도운 미션" 오류가 성공 안내를 덮지 않게.
+  if (!_helping.add(missionId)) return;
+  final String? err;
+  try {
+    err = await ref.read(guildMissionProvider.notifier).help(missionId);
+  } finally {
+    _helping.remove(missionId);
+  }
   if (!context.mounted) return;
   showCenterToast(
     context,
@@ -619,10 +628,10 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
     padding: const EdgeInsets.only(top: 2),
     child: Row(
       children: [
-        Icon(
-          owner ? Icons.flag_rounded : Icons.volunteer_activism_rounded,
-          size: 13,
-          color: owner ? _honey : _green,
+        guildArt(
+          owner ? 'tab_mission' : 'tab_members',
+          size: 16,
+          fallback: const SizedBox.shrink(),
         ),
         const SizedBox(width: 4),
         if (owner) ...[

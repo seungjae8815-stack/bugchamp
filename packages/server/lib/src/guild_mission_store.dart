@@ -205,7 +205,7 @@ abstract interface class GuildMissionStore {
 
   /// 도움 넣기 — **유저 잠금 아래** 오늘 받은 도움 보상 수를 세어 [maxRewards] 안이면 보상 칸으로 넣는다
   /// (SQL `guild_mission_help`, [GuildHelperRow.rewarded] 는 무시하고 DB 가 정한다).
-  /// 실패면 error = `already_helped` · `helpers_full` · `mission_not_found`.
+  /// 실패면 error = `already_helped` · `helpers_full` · `mission_closed` · `mission_not_found`.
   Future<({String? error, bool rewarded})> insertHelper(
     GuildHelperRow h, {
     required int maxRewards,
@@ -525,6 +525,9 @@ class MemoryGuildMissionStore implements GuildMissionStore {
   }) async {
     final m = rows[h.missionId];
     if (m == null) return (error: 'mission_not_found', rewarded: false);
+    if (m.settled || !h.createdAt.isBefore(m.endsAt)) {
+      return (error: 'mission_closed', rewarded: false);
+    }
     if (m.helpers.any((x) => x.userId == h.userId)) {
       return (error: 'already_helped', rewarded: false);
     }

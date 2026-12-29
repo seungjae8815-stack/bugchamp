@@ -7,6 +7,18 @@ import 'package:server/src/guild_mission_store.dart';
 import 'package:server/src/guild_store.dart';
 import 'package:test/test.dart';
 
+/// 두 번째 수령 기록에서 실패하는 저장소.
+class _FlakyClaims extends MemoryGuildMissionStore {
+  int calls = 0;
+  bool broken = true;
+
+  @override
+  Future<bool> insertClaim(String missionId, String userId) async {
+    if (broken && ++calls == 2) throw StateError('db');
+    return super.insertClaim(missionId, userId);
+  }
+}
+
 void main() {
   late DateTime t;
   late MemoryGuildStore guilds;
@@ -309,6 +321,59 @@ void main() {
     expect(guilds.memberRows['a']!.coins, 0);
     final r = await a.claimAll('a');
     expect(r.missions, 1, reason: '다시 받을 수 있다');
+  });
+
+  test('여러 건 받는 중간에 실패하면 앞에서 적은 수령 기록도 되돌린다', () async {
+    final flaky = store = _FlakyClaims();
+    a = GuildMissionActions(
+      guilds: guilds,
+      store: store,
+      config: cfg,
+      run: run,
+      now: () => t,
+      addExp: guilds.addGuildExp,
+    );
+    await start('a');
+    await start('b');
+    final id = activeId(await start('a', slot: 4));
+    for (final u in ['b', 'c', 'd']) {
+      await a.help(u, id, power: 1e6, stage: 1, nickname: u);
+    }
+    await expectLater(a.claimAll('a'), throwsStateError);
+    expect(store.claims, isEmpty);
+    flaky.broken = false;
+    expect((await a.claimAll('a')).missions, 2);
+  });
+
+  test('끝난 순간의 도움은 거절하고, 판정은 1초 뒤에 굳는다', () async {
+    final id = activeId(await start('a', slot: 4));
+    final ends = store.rows[id]!.endsAt;
+    final late = await store.insertHelper(
+      GuildHelperRow(
+        missionId: id,
+        userId: 'b',
+        nickname: 'b',
+        power: 1e6,
+        stage: 1,
+        dayKey: 'd',
+        rewarded: false,
+        createdAt: ends,
+      ),
+      maxRewards: 9,
+    );
+    expect(late.error, 'mission_closed');
+    t = ends;
+    await a.view('a');
+    expect(store.rows[id]!.settled, isFalse);
+    t = ends.add(const Duration(seconds: 1));
+    await a.view('a');
+    expect(store.rows[id]!.settled, isTrue);
+  });
+
+  test('길드가 없는 동안 받은 코인은 보관했다가 다음 길드에서 돌려준다', () async {
+    await guilds.addCoins('z', 7);
+    await guilds.insertMember(gid, 'z', GuildRole.member);
+    expect(guilds.memberRows['z']!.coins, 7);
   });
 
   test('진행 중 미션에 돕는 길드원(닉네임·보탠 전투력)과 출발자 전투력이 실린다', () async {

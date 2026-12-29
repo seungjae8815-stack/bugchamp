@@ -58,6 +58,7 @@ Supabase 스키마 변경 SQL 의 **적용 여부**를 기록한다.
 | `_sql_20261229_guild_audit_fixes.sql` | 길드 보안 점검 — 같은 업로드가 겹쳐도 점수가 한 번만(새 칸 `guild_war_scores.app_total` + 함수 `guild_war_app_total`) · 상대 길드가 해산해도 대전 기록·보상 유지(`guild_war_matches` 외래키 2개 제거). 길드 6단계 서버 배포보다 먼저 | 적용 |
 | `_sql_20261229_guild_coin_wallet.sql` | 길드 코인 계정 보관 — 탈퇴·추방·해산 때 보관, 다음 가입 때 돌려줌(새 테이블 `guild_coin_wallets` 서버 전용 + `guild_members` 트리거 2개). 길드 앱 출시보다 먼저 | 적용 |
 | `_sql_20261229_guild_given_rank.sql` | 멤버 등급 부여 — `guild_members.given_rank` + `guild_member_list` 에 칸 추가. 길드 서버 배포보다 먼저 | 적용 |
+| `_sql_20261229_guild_release_fixes.sql` | 길드 출시 전 점검 — 끝난 미션에 뒤늦은 도움 거절 · 길드 없이 받은 미션 코인 계정 보관(함수 3개 교체). 길드 서버 배포보다 먼저 | 적용 (2026-12-29) |
 
 > `미확인` = 이 대장을 만들기(2026-09-08) 전에 있던 파일이라 적용 여부를 알 수 없다.
 > 다음에 각 파일을 다룰 때 확인해서 `적용` / `대기` / `폐기` 로 바꾼다.

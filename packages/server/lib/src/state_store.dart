@@ -109,6 +109,32 @@ class StateStore {
     }
   }
 
+  /// 결투 한 판을 저장한다 — **아직 안 끝난 세션일 때만**. 이미 끝났으면 false.
+  /// 같은 마지막 판을 동시에 여러 번 보내거나, 늦게 도착한 앞 판이 끝난 경기를 다시 열어
+  /// 길드전 점수·승수를 겹쳐 받지 못하게(2026-12-29 점검).
+  ///
+  /// 결투 후보 묶음은 [flag] = `used`(한 번만 쓴다).
+  Future<bool> advanceSession(
+    String id,
+    Map<String, dynamic> data, {
+    String flag = 'finished',
+  }) async {
+    final res = await _http.patch(
+      Uri.parse(
+        '$supabaseUrl/rest/v1/battle_sessions?id=eq.$id&data->>$flag=eq.false&select=id',
+      ),
+      headers: {..._headers, 'Prefer': 'return=representation'},
+      body: jsonEncode({
+        'data': data,
+        'updated_at': DateTime.now().toUtc().toIso8601String(),
+      }),
+    );
+    if (res.statusCode >= 300) {
+      throw StateStoreException('session advance 실패: ${res.statusCode}');
+    }
+    return (jsonDecode(res.body) as List).isNotEmpty;
+  }
+
   /// 이벤트 최고 기록 기록(실물 경품 랭킹 이벤트).
   ///
   /// ⚠️ **이 테이블은 앱이 쓰지 못한다** — RLS 로 읽기만 열고 쓰기는

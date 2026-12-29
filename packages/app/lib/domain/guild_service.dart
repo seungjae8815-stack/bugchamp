@@ -22,7 +22,7 @@ class GuildInfo {
     required this.name,
     this.lang = 'ko',
     this.level = 1,
-    this.maxMembers = 20,
+    this.maxMembers = 10,
     this.joinMode = GuildJoinMode.open,
     this.notice = '',
     this.memberCount = 0,
@@ -542,6 +542,7 @@ class GuildController extends AsyncNotifier<GuildView> {
       return (error: 'network', granted: const <String, dynamic>{});
     }
     if (!r.isOk || r.save == null) {
+      if (guildStateStale(r.error ?? '')) unawaited(refresh());
       return (error: r.error ?? 'network', granted: const <String, dynamic>{});
     }
     state = AsyncData(_remember(GuildView.fromJson(r.data!)));
@@ -643,8 +644,8 @@ class GuildBuffCache {
 /// 길드를 열었나(2026-10-02 사장님 — 1.0.15 는 **창만 만들고 "준비 중"**, SQL·서버 점검 뒤에 연다).
 /// false 면 길드 서버 호출(`/guild/me`)·길드 버프·길드전 집계 전송을 전부 하지 않는다 —
 /// DB 표가 없을 때 앱 시작마다 503 이 찍히던 것도 같이 사라진다.
-/// 기본은 닫힘. 테스트 빌드는 `--dart-define=GUILD_OPEN=true`, 출시 때는 `true` 로 바꾼다.
-const bool kGuildOpen = bool.fromEnvironment('GUILD_OPEN');
+/// 1.0.31 부터 열림(닫힌 빌드가 필요하면 `--dart-define=GUILD_OPEN=false`).
+const bool kGuildOpen = bool.fromEnvironment('GUILD_OPEN', defaultValue: true);
 
 /// 내가 도울 수 있는 요청(남의 미션 · 아직 안 도움 · 자리 있음 · 시간 남음).
 List<GuildMissionInfo> openHelpRequests(GuildMissionsView v, DateTime now) {
@@ -1097,6 +1098,13 @@ class GuildBossView {
   }
 }
 
+/// 서버가 "길드 없음"이라고 하면(그 사이 추방·해산) 길드 상태를 다시 받는다 — 옛 화면이 남지 않게.
+void _refreshIfOutOfGuild(Ref ref, ServerResult r) {
+  if (!r.isOk && guildStateStale(r.error ?? '')) {
+    unawaited(ref.read(guildProvider.notifier).refresh());
+  }
+}
+
 /// 길드 보스 탭. 스스로 주기 조회하지 않는다(탭을 열 때·공격 뒤에만).
 class GuildBossController extends AsyncNotifier<GuildBossView> {
   GameServer get _server => ref.read(gameServerProvider);
@@ -1114,6 +1122,7 @@ class GuildBossController extends AsyncNotifier<GuildBossView> {
   Future<void> refresh() async {
     final r = await _server.guildBoss();
     if (r.isOk) state = AsyncData(GuildBossView.fromJson(r.data!));
+    _refreshIfOutOfGuild(ref, r);
   }
 
   /// 공격 — 성공하면 (피해, 받은 코인, 처치 여부), 실패하면 오류 코드.
@@ -1121,9 +1130,7 @@ class GuildBossController extends AsyncNotifier<GuildBossView> {
   attack() async {
     final r = await _server.guildBossAttack();
     if (!r.isOk) {
-      if (guildStateStale(r.error ?? '')) {
-        unawaited(ref.read(guildProvider.notifier).refresh());
-      }
+      _refreshIfOutOfGuild(ref, r);
       return (
         error: r.error ?? 'network',
         damage: 0.0,
@@ -1159,6 +1166,7 @@ class GuildBossController extends AsyncNotifier<GuildBossView> {
       return (error: 'network', jelly: 0);
     }
     if (!r.isOk || r.save == null) {
+      _refreshIfOutOfGuild(ref, r);
       return (error: r.error ?? 'network', jelly: 0);
     }
     await refresh();
@@ -1290,7 +1298,7 @@ class GuildWarView {
     this.theme,
     this.myToday = 0,
     this.hasMatch = false,
-    this.minMembers = 5,
+    this.minMembers = 3,
     this.opponent,
     this.opponentEmblem,
     this.virtual = false,
@@ -1447,6 +1455,7 @@ class GuildWarController extends AsyncNotifier<GuildWarView> {
   Future<void> refresh() async {
     final r = await _server.guildWar();
     if (r.isOk) state = AsyncData(GuildWarView.fromJson(r.data!));
+    _refreshIfOutOfGuild(ref, r);
   }
 
   /// 작전 바꾸기 — 오류 코드(성공이면 null).
@@ -1458,6 +1467,7 @@ class GuildWarController extends AsyncNotifier<GuildWarView> {
       _plan(await _server.guildWarNote(text));
 
   String? _plan(ServerResult r) {
+    _refreshIfOutOfGuild(ref, r);
     if (!r.isOk) return r.error ?? 'network';
     state = AsyncData(GuildWarView.fromJson(r.data!));
     return null;
@@ -1479,6 +1489,7 @@ class GuildWarController extends AsyncNotifier<GuildWarView> {
       return (error: 'network', jelly: 0, coins: 0, fossil: 0);
     }
     if (!r.isOk || r.save == null) {
+      _refreshIfOutOfGuild(ref, r);
       return (error: r.error ?? 'network', jelly: 0, coins: 0, fossil: 0);
     }
     await refresh();
@@ -1583,6 +1594,7 @@ class GuildGiftController extends AsyncNotifier<GuildGiftView> {
     });
     await refresh();
     if (r == null || !r.isOk || r.save == null) {
+      if (r != null) _refreshIfOutOfGuild(ref, r);
       return (error: r?.error ?? 'network', coins: 0, fossil: 0, rareShards: 0);
     }
     // 머리 줄의 코인을 다시 받는다.
@@ -1599,6 +1611,7 @@ class GuildGiftController extends AsyncNotifier<GuildGiftView> {
   /// 실패면 오류 코드.
   Future<String?> showName(int giftId, {required bool show}) async {
     final r = await _server.guildGiftName(giftId, show);
+    _refreshIfOutOfGuild(ref, r);
     await refresh();
     return r.isOk ? null : (r.error ?? 'network');
   }

@@ -17,6 +17,7 @@ import '../../ui/event_badge.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/toast.dart';
 import '../../ui/colors.dart';
+import '../../ui/art.dart';
 import '../../ui/avatar.dart';
 import '../guild/guild_mission_tab.dart' show guildHelpMission;
 import 'chat_unread.dart';
@@ -37,7 +38,15 @@ import 'chat_unread.dart';
 ///
 /// [embedded] 면 앱바·탭 없이 [guildId] 의 **길드 채팅만** — 길드 화면의 채팅 탭(같은 [ChatPane]).
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key, this.guildId, this.embedded = false});
+  const ChatScreen({
+    super.key,
+    this.guildId,
+    this.embedded = false,
+    this.visible = true,
+  });
+
+  /// 지금 보이는가 — 길드 화면 안에서는 다른 탭으로 가도 살아 있다([ChatPane.visible]).
+  final bool visible;
 
   final String? guildId;
   final bool embedded;
@@ -57,6 +66,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         key: ValueKey('chatPane:guild:${widget.guildId}'),
         guildId: widget.guildId,
         guildOnly: widget.guildId != null,
+        visible: widget.visible,
       );
     }
     final l = AppLocalizations.of(context);
@@ -121,11 +131,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: IndexedStack(
               index: tab,
               children: [
-                ChatPane(key: ValueKey('chatPane:mixed:$gid'), guildId: gid),
+                ChatPane(
+                  key: ValueKey('chatPane:mixed:$gid'),
+                  guildId: gid,
+                  visible: tab == 0,
+                ),
                 ChatPane(
                   key: ValueKey('chatPane:guild:$gid'),
                   guildId: gid,
                   guildOnly: true,
+                  visible: tab == 1,
                 ),
               ],
             ),
@@ -234,7 +249,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 /// [guildOnly] 면 [guildId] 길드 글만 보이고 쓴 글도 길드 글. 아니면 전체 글 + [guildId] 길드 글
 /// (있으면, [길드] 표시)이 보이고 쓴 글은 전체 글. 거르는 규칙은 [chatMessageVisible].
 class ChatPane extends ConsumerStatefulWidget {
-  const ChatPane({super.key, this.guildId, this.guildOnly = false});
+  const ChatPane({
+    super.key,
+    this.guildId,
+    this.guildOnly = false,
+    this.visible = true,
+  });
+
+  /// 안 보이는 동안(다른 탭)에는 안전망 조회·번역 요청을 하지 않는다(요금). 다시 보이면 한 번 채운다.
+  final bool visible;
 
   final String? guildId;
   final bool guildOnly;
@@ -287,6 +310,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
   /// 아직 안 물어본 다른 언어 글을 모아 한 번에 번역을 받는다. 원문이 먼저 보이고 번역이 오면 바뀐다.
   Future<void> _translateNew() async {
     if (!mounted ||
+        !widget.visible ||
         !PlayPrefs.instance.chatTranslate.value ||
         _rules.translateDailyChars <= 0) {
       return;
@@ -333,7 +357,17 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     _poll = Timer.periodic(_pollGap, (_) => _checkNew());
   }
 
+  @override
+  void didUpdateWidget(ChatPane old) {
+    super.didUpdateWidget(old);
+    if (widget.visible && !old.visible) {
+      unawaited(_refill());
+      unawaited(_translateNew());
+    }
+  }
+
   Future<void> _checkNew() async {
+    if (!widget.visible) return;
     if (_loading || _polling || !mounted) return;
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
@@ -351,7 +385,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
   }
 
   Future<void> _refill() async {
-    if (_loading) return;
+    if (_loading || !widget.visible) return;
     final list = await ref
         .read(chatServiceProvider)
         .recent(
@@ -1069,7 +1103,13 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.flag_rounded, color: kHoney, size: 18),
+          // 하단 길드 탭과 같은 그림(2026-12-29 사장님).
+          gameImage(
+            'assets/images/ui/nav/guild.webp',
+            width: 28,
+            height: 28,
+            fallback: const SizedBox.shrink(),
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

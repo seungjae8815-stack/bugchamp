@@ -4549,7 +4549,7 @@
     }
   },
   "guildTitle": "Guild",
-  "guildIntro": "Join a guild to take on missions, the guild boss and weekly guild wars together — plus check-ins, the guild shop and guild buffs.",
+  "guildIntro": "Join a guild to take on missions and the guild boss together — plus check-ins, the guild shop and guild buffs.",
   "guildUnavailable": "Couldn't load guild info. Please try again in a moment.",
   "guildRetry": "Retry",
   "guildSearchHint": "Search guild name",
@@ -4798,7 +4798,7 @@
       }
     }
   },
-  "guildMissionShort": "{left} short — needs guildmates",
+  "guildMissionShort": "{left} power short — ask guildmates for help",
   "@guildMissionShort": {
     "placeholders": {
       "left": {
@@ -4807,7 +4807,7 @@
     }
   },
   "guildMissionEnough": "You can clear this one alone",
-  "guildMissionHelpHint": "You are {left} short. For {min} min, up to {max} guildmates can help. It ends right away once {max} have joined; otherwise the result comes when time runs out.",
+  "guildMissionHelpHint": "You're {left} power short. For {min} min, up to {max} guildmates can help. It ends right away once {max} have joined; otherwise the result comes when time runs out.",
   "@guildMissionHelpHint": {
     "placeholders": {
       "left": {
@@ -4873,7 +4873,7 @@
   "guildHelpTitle": "Guild help requests",
   "guildHelpEmpty": "No requests to help right now",
   "guildHelpEnough": "Your help fills the power needed",
-  "guildHelpReady": "Power is full — ends once {max} have joined",
+  "guildHelpReady": "Enough power — ends when {max} have joined or time runs out",
   "@guildHelpReady": {
     "placeholders": {
       "max": {
@@ -5124,7 +5124,7 @@
   "guildWarTrain": "Training",
   "guildWarBoss": "Guild boss",
   "guildWarClash": "Power clash",
-  "guildWarBreedHint": "Finish breeding, collect hatched eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.",
+  "guildWarBreedHint": "Finish breeding, hatch eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.",
   "guildWarForgeHint": "Forge gear ({n} Grass items = 1 point). Higher grades score a little more. Saved-up fossils pay off.",
   "@guildWarForgeHint": {
     "placeholders": {
@@ -5154,8 +5154,8 @@
       }
     }
   },
-  "guildPermWar": "War cards, lineup, today's plan",
-  "guildWarTrainHint": "Spend training points, finish skill training and break through. Longer tasks score more.",
+  "guildPermWar": "Tactic cards, lineup, today's plan",
+  "guildWarTrainHint": "Spend training points, finish skill training and break through. Longer tasks score more, and rushing with jelly counts the same.",
   "guildWarBossHint": "Attack the guild boss.",
   "guildWarClashHint": "Nothing to do today! Duel defense teams from both guilds fight 1:1 automatically. Results come in when you open this tab.",
   "guildWarTier": "{tier} tier · {gr} GR",
@@ -5240,7 +5240,7 @@
       }
     }
   },
-  "guildWarNeedDays": "Score on at least {need} of the 6 days to earn the reward. So far: {n}",
+  "guildWarNeedDays": "Score on at least {need} of the 6 days to earn the reward. So far: {n} (if you joined after this week started, rewards begin next week)",
   "@guildWarNeedDays": {
     "placeholders": {
       "need": {
@@ -5264,7 +5264,7 @@
     }
   },
   "guildWarCardDisruptDesc": "Cancels the card the other guild played that day. If they played none, nothing happens.",
-  "guildWarCardStakesDesc": "That day is worth {n} more points, and whichever guild wins the day takes them.",
+  "guildWarCardStakesDesc": "That day is worth {n} more war points, and whichever guild wins the day takes them.",
   "@guildWarCardStakesDesc": {
     "placeholders": {
       "n": {
@@ -5296,7 +5296,7 @@
   "guildWarLineup": "Day 7 lineup",
   "guildWarLineupHint": "Drag to reorder. Members with the same number fight 1:1, and you see the other guild's order only in the results. Members who joined after this week started don't fight.",
   "guildWarLineupReset": "By power",
-  "guildWarDayPoints": "{n} pts",
+  "guildWarDayPoints": "{n} war pts",
   "@guildWarDayPoints": {
     "placeholders": {
       "n": {
@@ -5308,7 +5308,7 @@
   "guildWarNoteHint": "Tell your guild what to do today. The other guild can't see this.",
   "guildWarNoteWrite": "Write",
   "guildWarNoteEdit": "Edit",
-  "guildWarNoteDay": "Day {d}",
+  "guildWarNoteDay": "Written on day {d}",
   "@guildWarNoteDay": {
     "placeholders": {
       "d": {
@@ -5327,7 +5327,7 @@
   "guildWarWin": "Victory",
   "guildWarLose": "Defeat",
   "guildWarDraw": "Draw",
-  "guildWarPoints": "Points {a} : {b}",
+  "guildWarPoints": "War points {a} : {b}",
   "@guildWarPoints": {
     "placeholders": {
       "a": {
@@ -6166,7 +6166,7 @@
   "guildPermsTitle": "Role permissions",
   "guildPermAccept": "Accept/decline requests",
   "guildPermKick": "Kick",
-  "guildPermSettings": "Notice · intro · join mode",
+  "guildPermSettings": "Intro · join mode",
   "guildPermSkills": "Assign/reset guild skills",
   "guildPermRoles": "Appoint/transfer roles",
   "guildPermDeputyNote": "Deputies can accept requests only if the leader allows it (now: {state}).",
@@ -7401,7 +7401,7 @@
   },
   "bugLockedToastGrade": "Locked — it won't be used for feeding, extracting or dismantling",
   "trainPtNoPointsGrade": "No points left — raise level, breakthrough or grade",
-  "guildWarBreedHintGrade": "Finish breeding, collect hatched eggs and raise grades. Longer tasks score more, and rushing with jelly counts the same.",
+  "guildWarBreedHintGrade": "Finish breeding, hatch eggs and raise grades. Longer tasks score more, and rushing with jelly counts the same.",
   "whatsNew20Grade": "Every bug now has a grade (Common–Legendary). Turn same-species bugs into essence to grade up",
   "whatsNew20Potion": "Growth potions: add them when grading up for +3 to every stat each",
   "whatsNew20Pet": "Pet bonuses now follow the bug's grade — low-grade pets got weaker. Grade them up with essence to recover",
@@ -10085,6 +10085,11 @@
   "todayGo": "Go",
   "tierBonusOnlyUsed": "Applies to packs whose first-purchase double is used",
   "gachaDrawFree": "Draw 1 · first one free",
+  "whatsNew31Guild": "Guilds are open — create or join one and grow together",
+  "whatsNew31Mission": "Guild missions — up to 3 guildmates can help with the hard ones",
+  "whatsNew31Boss": "Guild boss — take it down together and earn guild coins",
+  "whatsNew31Shop": "Check-ins, guild shop, guild buffs and guild gifts make you a little stronger every day",
+  "whatsNew31Chat": "Chat translation — messages in other languages appear in yours",
   "whatsNew30Hatch": "Auto-hatch — eggs go in and hatch by themselves. Tidy up new bugs all at once",
   "whatsNew30Bugs": "10 new species · bug of the week · collection set bonuses · bosses give an egg the first time",
   "whatsNew30Boss": "World Boss — fight one giant boss together each week and share the chests",
@@ -10096,7 +10101,7 @@
   "@notifOfflineBody": {"placeholders": {"hours": {"type": "String"}}},
   "guildGift": "Gifts",
   "guildGiftTitle": "Guild gift box",
-  "guildGiftNote": "When a guildmate buys something in the shop, everyone gets a box. Claim up to {max} a day, within {days} days.",
+  "guildGiftNote": "When a guildmate makes a real-money purchase in the shop, everyone gets a box. Claim up to {max} a day, within {days} days.",
   "@guildGiftNote": {"placeholders": {"max": {"type": "int"}, "days": {"type": "int"}}},
   "guildGiftFrom": "Gift from {name}",
   "@guildGiftFrom": {"placeholders": {"name": {"type": "String"}}},

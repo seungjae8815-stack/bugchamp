@@ -6,6 +6,7 @@ import 'package:app/data/game_data.dart';
 import 'package:app/data/save_repository.dart';
 import 'package:app/domain/chat_service.dart';
 import 'package:app/domain/game_server.dart';
+import 'package:app/domain/guild_service.dart';
 import 'package:app/domain/play_prefs.dart';
 import 'package:app/domain/providers.dart';
 import 'package:app/domain/save_controller.dart';
@@ -60,6 +61,7 @@ class _FakeChat implements ChatService {
     _msg('3', '남의 길드 글', guild: 'g9'),
   ];
   final sent = <({String body, String? guildId})>[];
+  int fetches = 0;
   final _events = StreamController<ChatMessage>.broadcast();
 
   @override
@@ -70,13 +72,16 @@ class _FakeChat implements ChatService {
     int limit = 50,
     String? guildId,
     bool mixed = false,
-  }) async => [
-    for (final m in all)
-      // DB 정책이 남의 길드 글은 애초에 안 준다.
-      if (m.guildId != 'g9' &&
-          chatMessageVisible(m, guildId: guildId, mixed: mixed))
-        m,
-  ];
+  }) async {
+    fetches++;
+    return [
+      for (final m in all)
+        // DB 정책이 남의 길드 글은 애초에 안 준다.
+        if (m.guildId != 'g9' &&
+            chatMessageVisible(m, guildId: guildId, mixed: mixed))
+          m,
+    ];
+  }
 
   @override
   Stream<ChatMessage> subscribe({String? guildId, bool mixed = false}) =>
@@ -109,6 +114,16 @@ class _FakeChat implements ChatService {
   void dispose() {}
 }
 
+class _Guild extends GuildController {
+  _Guild(this.id);
+  final String? id;
+
+  @override
+  Future<GuildView> build() async => GuildView(
+    guild: id == null ? null : GuildInfo(id: id!, name: id!),
+  );
+}
+
 class _Translate extends NoGameServer {
   final asked = <List<int>>[];
   final askedGuild = <int>[];
@@ -132,6 +147,7 @@ Future<_FakeChat> _pump(
   String? guildId,
   _Translate? server,
   List<ChatMessage> extra = const [],
+  Widget? home,
 }) async {
   tester.view.physicalSize = const Size(360, 780);
   tester.view.devicePixelRatio = 1;
@@ -140,6 +156,7 @@ Future<_FakeChat> _pump(
   final container = ProviderContainer(
     overrides: [
       chatServiceProvider.overrideWithValue(chat),
+      guildProvider.overrideWith(() => _Guild(guildId)),
       if (server != null) gameServerProvider.overrideWithValue(server),
       gameDataProvider.overrideWith((ref) => _data()),
       saveRepositoryProvider.overrideWithValue(
@@ -156,8 +173,7 @@ Future<_FakeChat> _pump(
         locale: const Locale('ko'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        // 길드가 닫힌 빌드(kGuildOpen=false)에서는 guildId 가 곧 내 길드다.
-        home: ChatScreen(guildId: guildId),
+        home: home ?? ChatScreen(guildId: guildId),
       ),
     ),
   );
@@ -232,6 +248,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(chat.sent.last, (body: '길드원 안녕', guildId: 'g1'));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('안 보이는 채팅창은 주기 조회를 하지 않고, 다시 보이면 채운다', (tester) async {
+    // 조회는 앱이 앞에 있을 때만 돈다.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    final visible = ValueNotifier(false);
+    addTearDown(visible.dispose);
+    final chat = await _pump(
+      tester,
+      guildId: 'g1',
+      home: ValueListenableBuilder<bool>(
+        valueListenable: visible,
+        builder: (_, v, _) => Scaffold(
+          body: ChatScreen(guildId: 'g1', embedded: true, visible: v),
+        ),
+      ),
+    );
+    final before = chat.fetches;
+    // 조회 간격(8초)은 실제 시계로 잰다.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 8100)),
+    );
+    await tester.pump(const Duration(seconds: 9));
+    expect(chat.fetches, before);
+    visible.value = true;
+    await tester.pumpAndSettle();
+    expect(chat.fetches, greaterThan(before));
+    final shown = chat.fetches;
+    await tester.pump(const Duration(seconds: 9));
+    expect(chat.fetches, greaterThan(shown));
   });
 
   testWidgets('목록은 튀지 않고 처음부터 최신 글', (tester) async {

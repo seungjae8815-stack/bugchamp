@@ -3311,7 +3311,9 @@ Handler buildHandler({
         _noteForged(ops, uid, r.result.error);
         return _json({'error': r.result.error}, status: r.result.status);
       }
-      await store.saveSession(sessionId, uid, r.session!.toJson());
+      if (!await store.advanceSession(sessionId, r.session!.toJson())) {
+        return _json({'error': 'already_finished'}, status: 409);
+      }
       // 정산 기간(일 09시~월 09시)엔 리그 결투가 닫혀 매일 결투 상자·축제 결투 몫을 채울 수 없다 —
       // 그동안은 연습 결투를 센다(2026-12-28 사장님 확정). 점수·승수·부상·보상은 여전히 없다.
       final now = actions.now().toUtc();
@@ -3567,6 +3569,13 @@ Handler buildHandler({
             status: started.status,
           );
         }
+        // 제안은 한 번만 쓴다 — 동시에 여러 번 보내면 티켓 한 장으로 여러 경기가 열렸다(2026-12-29 점검).
+        if (!await store.advanceSession(offerId, {
+          ...offer,
+          'used': true,
+        }, flag: 'used')) {
+          return _json({'error': 'offer_expired'}, status: 409);
+        }
         final sessionId = _newSessionId();
         final session = DuelSession(
           id: sessionId,
@@ -3593,8 +3602,6 @@ Handler buildHandler({
           arenaPerBout: body['arenaPerBout'] == true,
         );
         await store.saveSession(sessionId, user.id, session.toJson());
-        // 제안은 한 번만 쓴다(같은 제안으로 5점 상대를 거듭 고르지 못하게).
-        await store.saveSession(offerId, user.id, {...offer, 'used': true});
         // 경기장을 썼다 — 다음 제안에서 새 경기장(2026-10-16).
         if (session.arena != null) {
           await store.saveSession(_duelArenaRowId(user.id), user.id, {

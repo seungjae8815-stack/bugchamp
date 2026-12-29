@@ -1044,6 +1044,7 @@ class _MyGuildState extends ConsumerState<_MyGuild> {
                   key: ValueKey('guildChat:${g.id}'),
                   guildId: g.id,
                   embedded: true,
+                  visible: active && tab == 4,
                 ),
               ),
               if (manage) _requests(l, v, rules),

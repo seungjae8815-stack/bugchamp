@@ -988,7 +988,12 @@ class MemoryGuildStore implements GuildStore {
   @override
   Future<void> addCoins(String userId, int coins) async {
     final m = memberRows[userId];
-    if (m == null || coins <= 0) return;
+    if (coins <= 0) return;
+    if (m == null) {
+      // SQL `_sql_20261229_guild_release_fixes.sql` 과 같은 규칙.
+      _wallets[userId] = (_wallets[userId] ?? 0) + coins;
+      return;
+    }
     memberRows[userId] = m.copyWith(
       coins: m.coins + coins,
       contribution: m.contribution + coins,

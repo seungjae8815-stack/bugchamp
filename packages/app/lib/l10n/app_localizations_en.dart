@@ -5980,7 +5980,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildIntro =>
-      'Join a guild to take on missions, the guild boss and weekly guild wars together — plus check-ins, the guild shop and guild buffs.';
+      'Join a guild to take on missions and the guild boss together — plus check-ins, the guild shop and guild buffs.';
 
   @override
   String get guildUnavailable =>
@@ -6311,7 +6311,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guildMissionShort(String left) {
-    return '$left short — needs guildmates';
+    return '$left power short — ask guildmates for help';
   }
 
   @override
@@ -6319,7 +6319,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guildMissionHelpHint(String left, int min, int max) {
-    return 'You are $left short. For $min min, up to $max guildmates can help. It ends right away once $max have joined; otherwise the result comes when time runs out.';
+    return 'You\'re $left power short. For $min min, up to $max guildmates can help. It ends right away once $max have joined; otherwise the result comes when time runs out.';
   }
 
   @override
@@ -6369,7 +6369,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guildHelpReady(int max) {
-    return 'Power is full — ends once $max have joined';
+    return 'Enough power — ends when $max have joined or time runs out';
   }
 
   @override
@@ -6619,7 +6619,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildWarBreedHint =>
-      'Finish breeding, collect hatched eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.';
+      'Finish breeding, hatch eggs and synthesize. Longer tasks score more, and rushing with jelly counts the same.';
 
   @override
   String guildWarForgeHint(int n) {
@@ -6643,11 +6643,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get guildPermWar => 'War cards, lineup, today\'s plan';
+  String get guildPermWar => 'Tactic cards, lineup, today\'s plan';
 
   @override
   String get guildWarTrainHint =>
-      'Spend training points, finish skill training and break through. Longer tasks score more.';
+      'Spend training points, finish skill training and break through. Longer tasks score more, and rushing with jelly counts the same.';
 
   @override
   String get guildWarBossHint => 'Attack the guild boss.';
@@ -6706,7 +6706,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guildWarNeedDays(int need, int n) {
-    return 'Score on at least $need of the 6 days to earn the reward. So far: $n';
+    return 'Score on at least $need of the 6 days to earn the reward. So far: $n (if you joined after this week started, rewards begin next week)';
   }
 
   @override
@@ -6732,7 +6732,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guildWarCardStakesDesc(int n) {
-    return 'That day is worth $n more points, and whichever guild wins the day takes them.';
+    return 'That day is worth $n more war points, and whichever guild wins the day takes them.';
   }
 
   @override
@@ -6773,7 +6773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guildWarDayPoints(int n) {
-    return '$n pts';
+    return '$n war pts';
   }
 
   @override
@@ -6791,7 +6791,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guildWarNoteDay(int d) {
-    return 'Day $d';
+    return 'Written on day $d';
   }
 
   @override
@@ -6810,7 +6810,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guildWarPoints(int a, int b) {
-    return 'Points $a : $b';
+    return 'War points $a : $b';
   }
 
   @override
@@ -7542,7 +7542,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guildPermKick => 'Kick';
 
   @override
-  String get guildPermSettings => 'Notice · intro · join mode';
+  String get guildPermSettings => 'Intro · join mode';
 
   @override
   String get guildPermSkills => 'Assign/reset guild skills';
@@ -8599,7 +8599,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guildWarBreedHintGrade =>
-      'Finish breeding, collect hatched eggs and raise grades. Longer tasks score more, and rushing with jelly counts the same.';
+      'Finish breeding, hatch eggs and raise grades. Longer tasks score more, and rushing with jelly counts the same.';
 
   @override
   String get whatsNew20Grade =>
@@ -11868,6 +11868,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gachaDrawFree => 'Draw 1 · first one free';
 
   @override
+  String get whatsNew31Guild =>
+      'Guilds are open — create or join one and grow together';
+
+  @override
+  String get whatsNew31Mission =>
+      'Guild missions — up to 3 guildmates can help with the hard ones';
+
+  @override
+  String get whatsNew31Boss =>
+      'Guild boss — take it down together and earn guild coins';
+
+  @override
+  String get whatsNew31Shop =>
+      'Check-ins, guild shop, guild buffs and guild gifts make you a little stronger every day';
+
+  @override
+  String get whatsNew31Chat =>
+      'Chat translation — messages in other languages appear in yours';
+
+  @override
   String get whatsNew30Hatch =>
       'Auto-hatch — eggs go in and hatch by themselves. Tidy up new bugs all at once';
 
@@ -11907,7 +11927,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guildGiftNote(int max, int days) {
-    return 'When a guildmate buys something in the shop, everyone gets a box. Claim up to $max a day, within $days days.';
+    return 'When a guildmate makes a real-money purchase in the shop, everyone gets a box. Claim up to $max a day, within $days days.';
   }
 
   @override

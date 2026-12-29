@@ -88,6 +88,7 @@ final _jamo = RegExp(r'[\u1100-\u11FF\u3130-\u318F]');
 /// 라틴 문자는 낱말이 길어 3글자를 1로 친다. 한자만 있는 글은 일본어로 본다.
 /// shortcut: 라틴 문자는 모두 영어로 본다(스페인어 등은 영어 앱에서 원문 그대로), 지원 언어를 늘릴 때 고친다.
 bool chatNeedsTranslation(String text, String lang) {
+  if (text.startsWith('#help:')) return false; // 길드 도움 요청 카드(글이 아니다)
   final n = _letterCounts(text);
   final own = n[lang];
   if (own == null) return false;

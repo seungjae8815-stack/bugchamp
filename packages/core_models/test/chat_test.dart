@@ -244,5 +244,7 @@ void main() {
     check('😀 123 !!');
     check('gg');
     expect(chatNeedsTranslation('안녕하세요', 'fr'), isFalse);
+    // 길드 도움 요청 카드 — 글이 아니라 번역 한도를 쓰지 않는다.
+    expect(chatNeedsTranslation('#help:길드 미션 도움', 'en'), isFalse);
   });
 }
