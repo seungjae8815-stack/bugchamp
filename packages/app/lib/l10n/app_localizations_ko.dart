@@ -6422,7 +6422,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '피해는 결투 방어팀 전투력으로 정해져요(요정·스킬·장비는 들어가지 않아요). 체력은 길드 전체가 공유하고 한 주 동안 이어져요.';
 
   @override
-  String get guildBossNoTeam => '결투 방어팀을 등록해야 보스를 공격할 수 있어요.';
+  String get guildBossNoTeam => '다 자란 곤충이 3마리 있어야 보스를 공격할 수 있어요.';
 
   @override
   String get guildBossNoAttacks => '오늘 공격을 다 썼어요';

@@ -6550,8 +6550,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Damage comes from your duel defense team (fairies, skills and gear don\'t count). HP is shared by the whole guild and carries over all week.';
 
   @override
-  String get guildBossNoTeam =>
-      'Register a duel defense team to attack the boss.';
+  String get guildBossNoTeam => 'You need 3 adult bugs to attack the boss.';
 
   @override
   String get guildBossNoAttacks => 'No attacks left today';

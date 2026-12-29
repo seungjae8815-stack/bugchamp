@@ -311,6 +311,29 @@ void main() {
         isNull,
       );
     });
+
+    test('길드 보스·길드전은 저장한 방어팀이 없거나 곤충이 사라져도 성충으로 채운다', () {
+      List<String>? filled(SaveGame s) => actions
+          .defenderDuelTeam(
+            s,
+            fill: true,
+            speciesById: cfg.speciesById,
+            petConfig: pet,
+          )
+          ?.map((b) => b.id)
+          .toList();
+      expect(filled(myBase())!.toSet().length, 3);
+      final gone = filled(
+        myBase().copyWith(pvpDefenseIds: ['b3', 'gone', 'b1']),
+      )!;
+      expect(gone.take(2), ['b3', 'b1']);
+      expect(gone.toSet().length, 3);
+      // 성충이 3마리가 안 되면 여전히 없음.
+      expect(
+        filled(myBase().copyWith(bugs: myBase().bugs.take(2).toList())),
+        isNull,
+      );
+    });
   });
 
   group('세션(판마다 던지기)', () {

@@ -6412,7 +6412,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'ダメージは決闘の防衛チームの戦闘力で決まります（妖精・スキル・装備は含まれません）。体力はギルド全体で共有し、1週間引き継がれます。';
 
   @override
-  String get guildBossNoTeam => 'ボスを攻撃するには決闘の防衛チームを登録してください。';
+  String get guildBossNoTeam => 'ボスを攻撃するには成虫が3匹必要です。';
 
   @override
   String get guildBossNoAttacks => '今日の攻撃回数を使い切りました';

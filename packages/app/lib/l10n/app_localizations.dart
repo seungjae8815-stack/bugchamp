@@ -10921,7 +10921,7 @@ abstract class AppLocalizations {
   /// No description provided for @guildBossNoTeam.
   ///
   /// In en, this message translates to:
-  /// **'Register a duel defense team to attack the boss.'**
+  /// **'You need 3 adult bugs to attack the boss.'**
   String get guildBossNoTeam;
 
   /// No description provided for @guildBossNoAttacks.

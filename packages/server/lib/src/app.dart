@@ -646,6 +646,7 @@ Handler buildHandler({
       if (raw == null) return null;
       return actions.defenderDuelTeam(
         SaveGame.fromJson(migrateToCurrent(raw)),
+        fill: true,
         speciesById: species,
         petConfig: cfg.pet,
         enhance: cfg.enhance,

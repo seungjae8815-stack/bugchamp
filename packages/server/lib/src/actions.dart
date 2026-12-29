@@ -4863,22 +4863,29 @@ class GameActions {
   /// 예전엔 앱이 계산해 `defenders` 에 올린 스탯을 그대로 믿었다(방어 스탯 위조 구멍).
   /// 방어 순서가 없거나 무효하면 null — 호출자가 옛 `defenders` 행으로 떨어진다.
   /// 방어 측 부상은 막지 않는다(자기가 결투하느라 다친 곤충도 방어는 선다).
+  ///
+  /// [fill] 이면 비었거나 사라진 자리를 센 성충으로 채운다 — 전투 탭은 센 3마리를 자동으로 보여 주지만
+  /// 순서를 바꾸거나 결투하기 전엔 저장하지 않아, 길드 보스가 "방어팀 없음"으로 막혔다(2026-12-29).
   List<DuelBug>? defenderDuelTeam(
     SaveGame opponent, {
+    bool fill = false,
     required Map<String, Species> speciesById,
     required PetConfig petConfig,
     EnhanceConfig? enhance,
   }) {
     var ids = opponent.pvpDefenseIds;
-    if (ids.length != duelParams.bestOf) return null;
+    if (!fill && ids.length != duelParams.bestOf) return null;
+    final owned = {for (final b in opponent.bugs) b.id};
+    bool gone(String id) =>
+        opponent.retiredBugs.contains(id) || (fill && !owned.contains(id));
     // 왕중왕전 표본이 방어팀에 남아 있으면(2026-11-12 점검 — 진 곤충은 보통 가장 센 곤충이라 출정 칸에 있다)
     // 그 자리를 남은 성충 중 전투력 높은 곤충으로 채운다. 표본은 `bug_retired` 로 검증이 실패해 옛 `defenders` 행
     // (표본의 옛 능력치)으로 떨어지거나 후보에서 빠졌다.
-    if (ids.any(opponent.retiredBugs.contains)) {
+    if (ids.length != duelParams.bestOf || ids.any(gone)) {
       final keep = [
         for (final id in ids)
-          if (!opponent.retiredBugs.contains(id)) id,
-      ];
+          if (!gone(id)) id,
+      ].take(duelParams.bestOf).toList();
       final scored = <({String id, double power})>[];
       for (final b in opponent.bugs) {
         if (keep.contains(b.id) || opponent.retiredBugs.contains(b.id)) {

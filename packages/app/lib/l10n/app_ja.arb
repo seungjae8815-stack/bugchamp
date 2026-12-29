@@ -2242,7 +2242,7 @@
   "guildBossTitle": "ギルドボス · {n}段階",
   "guildBossAttack": "攻撃する（今日あと{n}回）",
   "guildBossNote": "ダメージは決闘の防衛チームの戦闘力で決まります（妖精・スキル・装備は含まれません）。体力はギルド全体で共有し、1週間引き継がれます。",
-  "guildBossNoTeam": "ボスを攻撃するには決闘の防衛チームを登録してください。",
+  "guildBossNoTeam": "ボスを攻撃するには成虫が3匹必要です。",
   "guildBossNoAttacks": "今日の攻撃回数を使い切りました",
   "guildBossHit": "ダメージ {d}",
   "guildBossKilled": "ボス撃破！次の段階へ",

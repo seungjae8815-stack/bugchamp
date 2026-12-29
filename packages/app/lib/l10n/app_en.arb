@@ -5058,7 +5058,7 @@
     }
   },
   "guildBossNote": "Damage comes from your duel defense team (fairies, skills and gear don't count). HP is shared by the whole guild and carries over all week.",
-  "guildBossNoTeam": "Register a duel defense team to attack the boss.",
+  "guildBossNoTeam": "You need 3 adult bugs to attack the boss.",
   "guildBossNoAttacks": "No attacks left today",
   "guildBossHit": "{d} damage",
   "@guildBossHit": {
