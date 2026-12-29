@@ -14,6 +14,7 @@ import 'actions.dart';
 import 'admin_page.dart';
 import 'auth.dart';
 import 'battle_session.dart';
+import 'chat_translate.dart';
 import 'duel_session.dart';
 import 'game_config.dart';
 import 'guild_actions.dart';
@@ -507,6 +508,9 @@ Handler buildHandler({
   GuildMissionStore? guildMissionStore,
   GuildBossStore? guildBossStore,
   GuildWarStore? guildWarStore,
+
+  /// 채팅 번역 호출. 생략하면 구글 번역(테스트는 가짜를 넣는다).
+  TranslateTexts? translateTexts,
 
   /// 이 미만의 세이브 기능 레벨(`feat`) 업로드를 받지 않는다. 생략하면 환경변수 `MIN_SAVE_FEAT`(0 = 끔).
   int? minSaveFeat,
@@ -2922,6 +2926,29 @@ Handler buildHandler({
         stderr.writeln('[kotk/withdraw] ${user.id}: $e');
         return _json({'error': 'store_unavailable'}, status: 503);
       }
+    });
+
+    // 전체 채팅 번역(2026-12-29) — 글 번호만 받는다(글을 받으면 아무 글이나 공짜로 번역하는 창구가 된다).
+    final translator = ChatTranslator(
+      store: store,
+      rules: cfg.chatRules,
+      now: clock ?? () => DateTime.now().toUtc(),
+      translate: translateTexts,
+    );
+    authed.post('/chat/translate', (Request req) async {
+      final List<int> ids;
+      final String lang;
+      try {
+        final body = jsonDecode(await req.readAsString()) as Map;
+        ids = [for (final i in body['ids'] as List) (i as num).toInt()];
+        lang = body['lang'] as String;
+      } catch (_) {
+        return _json({'error': 'bad_request'}, status: 400);
+      }
+      final out = await translator.translate(ids, lang);
+      return _json({
+        't': {for (final e in out.entries) '${e.key}': e.value},
+      });
     });
 
     // 종별 최대 크기 순위(2026-11-10) — 상위 30 + 내 순위. 앱에 RPC 권한을 열지 않고 서버가 대신 읽는다.

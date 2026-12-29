@@ -439,6 +439,71 @@ class StateStore {
     return Map<String, dynamic>.from(jsonDecode(res.body) as Map);
   }
 
+  /// 번역할 채팅 글(2026-12-29) — **전체 채팅 글만**(길드 글은 서버가 구성원인지 따로 봐야 한다) · [since] 뒤의 글만.
+  Future<Map<int, String>> publicChatBodies(
+    List<int> ids, {
+    required DateTime since,
+  }) async => {
+    for (final r in await _chatRows(
+      'chat_messages?select=id,body&id=in.(${ids.join(',')})&guild_id=is.null'
+      '&created_at=gte.${Uri.encodeQueryComponent(since.toUtc().toIso8601String())}',
+    ))
+      (r['id'] as num).toInt(): '${r['body']}',
+  };
+
+  /// 이미 번역해 둔 글.
+  Future<Map<int, String>> chatTranslations(List<int> ids, String lang) async =>
+      {
+        for (final r in await _chatRows(
+          'chat_translations?select=message_id,body&lang=eq.$lang'
+          '&message_id=in.(${ids.join(',')})',
+        ))
+          (r['message_id'] as num).toInt(): '${r['body']}',
+      };
+
+  Future<List<Map<String, dynamic>>> _chatRows(String query) async {
+    final res = await _http.get(
+      Uri.parse('$supabaseUrl/rest/v1/$query'),
+      headers: _headers,
+    );
+    if (res.statusCode != 200) {
+      throw StateStoreException('채팅 번역 조회 실패: ${res.statusCode} ${res.body}');
+    }
+    return (jsonDecode(res.body) as List).cast<Map<String, dynamic>>();
+  }
+
+  /// 오늘 번역 글자 수에 [chars] 를 더한다. [max] 를 넘으면 더하지 않고 false(DB 가 한 번에 판정 — 서버가 여럿이어도 안 넘는다).
+  Future<bool> reserveTranslateChars(String day, int chars, int max) async {
+    final res = await _http.post(
+      Uri.parse('$supabaseUrl/rest/v1/rpc/chat_translate_reserve'),
+      headers: _headers,
+      body: jsonEncode({'p_day': day, 'p_chars': chars, 'p_max': max}),
+    );
+    if (res.statusCode != 200) {
+      throw StateStoreException('번역 한도 확인 실패: ${res.statusCode} ${res.body}');
+    }
+    return jsonDecode(res.body) == true;
+  }
+
+  Future<void> saveChatTranslations(Map<int, String> rows, String lang) async {
+    final res = await _http.post(
+      Uri.parse(
+        '$supabaseUrl/rest/v1/chat_translations?on_conflict=message_id,lang',
+      ),
+      headers: {
+        ..._headers,
+        'Prefer': 'resolution=ignore-duplicates,return=minimal',
+      },
+      body: jsonEncode([
+        for (final e in rows.entries)
+          {'message_id': e.key, 'lang': lang, 'body': e.value},
+      ]),
+    );
+    if (res.statusCode >= 300) {
+      throw StateStoreException('번역 저장 실패: ${res.statusCode} ${res.body}');
+    }
+  }
+
   /// 종별 최대 크기 기록(2026-11-10) — [sizes] = {종 id: mm}. 오를 때만 갱신(SQL 이 판단).
   Future<void> submitSpeciesSizes({
     required String userId,

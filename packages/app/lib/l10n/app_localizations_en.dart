@@ -3240,6 +3240,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'You won\'t see their messages anymore. You can undo this in settings.';
 
   @override
+  String get chatTranslate => 'Translate';
+
+  @override
+  String get chatTranslated => 'Translated';
+
+  @override
+  String get chatShowOriginal => 'See original';
+
+  @override
+  String get chatShowTranslated => 'See translation';
+
+  @override
   String get chatRules =>
       'Please be respectful. Abuse, ads and sharing personal info are not allowed.';
 

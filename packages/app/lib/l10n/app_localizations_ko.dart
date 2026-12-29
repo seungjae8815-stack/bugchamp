@@ -3167,6 +3167,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatBlockBody => '이 사용자의 메시지가 더 이상 보이지 않아요. 설정에서 언제든 해제할 수 있어요.';
 
   @override
+  String get chatTranslate => '자동 번역';
+
+  @override
+  String get chatTranslated => '번역됨';
+
+  @override
+  String get chatShowOriginal => '원문 보기';
+
+  @override
+  String get chatShowTranslated => '번역 보기';
+
+  @override
   String get chatRules => '서로 존중하는 대화를 부탁드려요. 욕설·광고·개인정보 공유는 제한됩니다.';
 
   @override

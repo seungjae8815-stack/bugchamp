@@ -8,6 +8,7 @@ import '../../domain/auth_service.dart';
 import '../../domain/chat_service.dart';
 import '../../domain/game_server.dart';
 import '../../domain/guild_service.dart' show guildProvider, kGuildOpen;
+import '../../domain/play_prefs.dart';
 import '../../domain/providers.dart';
 import '../../domain/save_controller.dart';
 import 'package:core_save/core_save.dart';
@@ -276,6 +277,52 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
   bool _polling = false;
   static const _pollGap = Duration(seconds: 8);
 
+  /// 글 번호 → 내 앱 언어 번역(2026-12-29). 못 받은 글은 원문 그대로.
+  final _translated = <String, String>{};
+  final _asked = <String>{};
+
+  /// "원문 보기"를 누른 글.
+  final _showOriginal = <String>{};
+
+  /// 아직 안 물어본 다른 언어 글을 모아 한 번에 번역을 받는다. 원문이 먼저 보이고 번역이 오면 바뀐다.
+  Future<void> _translateNew() async {
+    if (!mounted ||
+        !PlayPrefs.instance.chatTranslate.value ||
+        _rules.translateDailyChars <= 0) {
+      return;
+    }
+    final lang = Localizations.localeOf(context).languageCode;
+    final myId = ref.read(chatMyUserIdProvider);
+    final save = ref.read(saveControllerProvider).value;
+    final ids = [
+      for (final m in _messages)
+        if (m.guildId == null &&
+            m.userId != myId &&
+            !_asked.contains(m.id) &&
+            (m.isAdmin || !(save?.isBlocked(m.userId) ?? false)) &&
+            !_rules.hasBannedWord(m.body) &&
+            chatNeedsTranslation(m.body, lang))
+          ?int.tryParse(m.id),
+    ];
+    if (ids.isEmpty) return;
+    _asked.addAll(ids.map((i) => '$i'));
+    final r = await ref.read(gameServerProvider).chatTranslate(ids, lang);
+    if (!mounted) return;
+    if (!r.isOk) {
+      // 다음 글이 올 때 다시 묻는다.
+      _asked.removeAll(ids.map((i) => '$i'));
+      return;
+    }
+    final t = r.data?['t'];
+    if (t is! Map || t.isEmpty) return;
+    final atEnd =
+        !_scroll.hasClients ||
+        _scroll.position.maxScrollExtent - _scroll.offset < 80;
+    setState(() => t.forEach((k, v) => _translated['$k'] = '$v'));
+    // 번역으로 글 길이가 달라져도 맨 아래를 보던 사람은 맨 아래에 둔다(위를 읽던 사람은 그대로).
+    if (atEnd) _jumpToBottom();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -350,6 +397,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     });
     _markSeen();
     _jumpToBottom();
+    unawaited(_translateNew());
   }
 
   Future<void> _load() async {
@@ -368,6 +416,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     });
     _markSeen();
     _jumpToBottom();
+    unawaited(_translateNew());
     _sub = svc.subscribe(guildId: widget.guildId, mixed: !widget.guildOnly).listen((
       m,
     ) {
@@ -400,6 +449,7 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
       });
       _markSeen();
       _jumpToBottom();
+      unawaited(_translateNew());
     });
   }
 
@@ -626,13 +676,20 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           color: const Color(0x22EBA52F),
-          child: Text(
-            l.chatRules,
-            style: const TextStyle(
-              color: Color(0xCCEBD24A),
-              fontSize: 11.5,
-              height: 1.35,
-            ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l.chatRules,
+                  style: const TextStyle(
+                    color: Color(0xCCEBD24A),
+                    fontSize: 11.5,
+                    height: 1.35,
+                  ),
+                ),
+              ),
+              if (_rules.translateDailyChars > 0) _translateSwitch(l),
+            ],
           ),
         ),
         Expanded(
@@ -669,6 +726,41 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     return body;
   }
 
+  /// 자동 번역 켜고 끄기(기기 설정).
+  Widget _translateSwitch(AppLocalizations l) => ValueListenableBuilder(
+    valueListenable: PlayPrefs.instance.chatTranslate,
+    builder: (_, on, _) => MergeSemantics(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l.chatTranslate,
+            style: const TextStyle(
+              color: Color(0xCCFFFFFF),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          SizedBox(
+            height: 34,
+            child: FittedBox(
+              child: Switch(
+                key: const ValueKey('chatTranslateSwitch'),
+                value: on,
+                onChanged: (v) {
+                  setState(() {
+                    unawaited(PlayPrefs.instance.setChatTranslate(v));
+                  });
+                  unawaited(_translateNew());
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Widget _bubble(
     ChatMessage m,
     SaveGame save,
@@ -697,7 +789,16 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
       return _helpCard(m, mine, l);
     }
     // 보여줄 때도 필터를 건다 — 목록 갱신 전에 서버에 들어간 과거 메시지 대비.
-    final body = _rules.mask(m.body);
+    final original = _rules.mask(m.body);
+    final translated = PlayPrefs.instance.chatTranslate.value
+        ? _translated[m.id]
+        : null;
+    // 번역해도 같은 글(이름·감탄사)이면 표시를 붙이지 않는다.
+    final hasTranslation = translated != null && translated != m.body;
+    final showOriginal = _showOriginal.contains(m.id);
+    final body = hasTranslation && !showOriginal
+        ? _rules.mask(translated)
+        : original;
 
     // 프로필 그림(2026-10-10 사장님) — 아래 배치 참고. 내 글은 서버가 찍은 값이 아니라 **지금 고른 그림**을 쓴다
     // (바꾸자마자 보이게). 운영자 글은 그림 없이 이름줄 + 말풍선.
@@ -718,16 +819,42 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
             ? Border.all(color: const Color(0x883F7FB5))
             : (mine ? Border.all(color: const Color(0xAAEBA52F)) : null),
       ),
-      // 선택 가능한 글자 — 꾹 누르면 복사, 안드로이드는 설치된 번역 앱(구글 번역 등)의
-      // "번역"이 같이 뜬다(Flutter 가 시스템 텍스트 처리 메뉴를 붙인다). 채팅 번역 서버를
-      // 따로 두지 않는다(2026-10-03 사장님 — 비용).
-      child: SelectableText(
-        body,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 13.5,
-          height: 1.35,
-        ),
+      // 선택 가능한 글자 — 꾹 누르면 복사, 안드로이드는 설치된 번역 앱의 "번역"이 같이 뜬다.
+      // 자동 번역은 서버가 무료 한도 안에서만 한다(2026-12-29 사장님 — 2026-10-03 "번역 서버 없음"을 바꿈).
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SelectableText(
+            body,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13.5,
+              height: 1.35,
+            ),
+          ),
+          if (hasTranslation)
+            InkWell(
+              key: ValueKey('chatOriginal:${m.id}'),
+              onTap: () => setState(
+                () => showOriginal
+                    ? _showOriginal.remove(m.id)
+                    : _showOriginal.add(m.id),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 6, bottom: 4),
+                child: Text(
+                  showOriginal
+                      ? l.chatShowTranslated
+                      : '${l.chatTranslated} · ${l.chatShowOriginal}',
+                  style: const TextStyle(
+                    color: Color(0xAAFFFFFF),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
     // 전체 탭에 섞여 보이는 내 길드 글 — [길드] 표시로 가른다(2026-10-05).

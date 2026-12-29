@@ -74,6 +74,37 @@ class ChatMessage {
   };
 }
 
+final _laugh = RegExp(r'w{2,}', caseSensitive: false);
+final _hangul = RegExp(r'[\uAC00-\uD7A3]');
+final _kana = RegExp(r'[\u3040-\u30FF\uFF66-\uFF9F]');
+final _han = RegExp(r'[\u4E00-\u9FFF]');
+final _latin = RegExp(r'[A-Za-z\u00C0-\u024F]');
+final _letter = RegExp(r'\p{L}', unicode: true);
+final _jamo = RegExp(r'[\u1100-\u11FF\u3130-\u318F]');
+
+/// [text] 를 앱 언어 [lang](ko·en·ja)으로 번역할 필요가 있나 — 앱(요청)과 서버(실제 번역)가 같은 판정을 쓴다.
+///
+/// 글자 종류만 센다: 다른 언어 글자가 내 언어 글자보다 많을 때만. ㅋㅋ·www·이모티콘·숫자만 있는 글은 보내지 않는다(무료 한도).
+/// 라틴 문자는 낱말이 길어 3글자를 1로 친다. 한자만 있는 글은 일본어로 본다.
+/// shortcut: 라틴 문자는 모두 영어로 본다(스페인어 등은 영어 앱에서 원문 그대로), 지원 언어를 늘릴 때 고친다.
+bool chatNeedsTranslation(String text, String lang) {
+  final t = text.replaceAll(_laugh, '');
+  int n(RegExp r) => r.allMatches(t).length;
+  final hangul = n(_hangul);
+  final japanese = n(_kana) + n(_han);
+  final rawLatin = n(_latin);
+  final latin = rawLatin ~/ 3;
+  final other = n(_letter) - hangul - japanese - rawLatin - n(_jamo);
+  final own = switch (lang) {
+    'ko' => hangul,
+    'ja' => japanese,
+    'en' => latin,
+    _ => null,
+  };
+  if (own == null) return false;
+  return hangul + japanese + latin + other - own > own;
+}
+
 /// 메시지 검사 결과.
 enum ChatCheckResult {
   ok,
@@ -107,6 +138,7 @@ class ChatRules {
     this.historyLimit = 50,
     this.maskChar = '*',
     this.reservedNames = const [],
+    this.translateDailyChars = 0,
   });
 
   /// 금칙어(소문자·공백제거 기준으로 비교).
@@ -125,6 +157,9 @@ class ChatRules {
   /// 운영자 사칭 금지 이름(부분 일치). 수치가 아니라 정책이라 JSON(chat.json)에 둔다.
   final List<String> reservedNames;
 
+  /// 채팅 번역에 하루 동안 보낼 수 있는 글자 수(서버 전체 합). 0 = 번역 끔.
+  final int translateDailyChars;
+
   factory ChatRules.fromJson(Map<String, dynamic> json) => ChatRules(
     bannedWords: [
       for (final w in (json['bannedWords'] as List? ?? const []))
@@ -138,6 +173,7 @@ class ChatRules {
       for (final w in (json['reservedNames'] as List? ?? const []))
         (w as String).toLowerCase(),
     ],
+    translateDailyChars: (json['translateDailyChars'] as num?)?.toInt() ?? 0,
   );
 
   /// 비교용 정규화 — 소문자화 + 공백/구두점 제거.

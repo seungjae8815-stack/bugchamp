@@ -1935,6 +1935,22 @@ void main() {
     });
   });
 
+  test('채팅 번역 — 로그인해야 하고 잘못된 요청은 400', () async {
+    final h = handler();
+    const ok = {
+      'ids': [1],
+      'lang': 'ja',
+    };
+    expect((await post(h, '/chat/translate', ok)).statusCode, 401);
+    final res = await post(h, '/chat/translate', ok, token: makeToken());
+    expect(res.statusCode, 200);
+    expect(jsonDecode(await res.readAsString()), {'t': <String, dynamic>{}});
+    final bad = await post(h, '/chat/translate', {
+      'ids': 'x',
+    }, token: makeToken());
+    expect(bad.statusCode, 400);
+  });
+
   group('운영 관리 패널(/admin)', () {
     const key = 'test-admin-key-0123456789';
 

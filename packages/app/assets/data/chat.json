@@ -3,6 +3,8 @@
   "maxLength": 100,
   "minIntervalSeconds": 3,
   "historyLimit": 50,
+  "_translateComment": "채팅 번역 — 하루에 구글 번역으로 보낼 글자 수(서버 전체). 구글 무료 한도가 달마다 50만 자라 15,000 x 31일 = 46.5만 자로 묶는다. 올리면 요금이 나온다. 0 = 번역 끔.",
+  "translateDailyChars": 15000,
   "maskChar": "*",
   "bannedWords": [
     "asshole",

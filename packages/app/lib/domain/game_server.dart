@@ -331,6 +331,9 @@ abstract interface class GameServer {
   /// 종별 최대 크기 순위(2026-11-10) — 상위 30 + 내 순위(`top`·`me`).
   Future<ServerResult> speciesSizeRank(String speciesId);
 
+  /// 전체 채팅 글 번역 — 응답 `t` = {글 번호: 번역}. 못 한 글은 빠진다(원문을 보여 준다).
+  Future<ServerResult> chatTranslate(List<int> ids, String lang);
+
   /// 왕중왕전(2026-11-10) — 이번 주 접수·내 참가·대진(접수가 닫혔으면)·지난주 대진·명예의 전당.
   Future<ServerResult> kotkStatus();
 
@@ -540,6 +543,10 @@ class NoGameServer implements GameServer {
   @override
   Future<ServerResult> eventHall() async =>
       const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> chatTranslate(List<int> ids, String lang) async =>
+      const ServerResult.fail('unavailable', 0);
+
   @override
   Future<ServerResult> speciesSizeRank(String speciesId) async =>
       const ServerResult.fail('unavailable', 0);
@@ -1081,6 +1088,10 @@ class HttpGameServer implements GameServer {
 
   @override
   Future<ServerResult> eventHall() => _send('GET', '/event/hall');
+
+  @override
+  Future<ServerResult> chatTranslate(List<int> ids, String lang) =>
+      _send('POST', '/chat/translate', {'ids': ids, 'lang': lang});
 
   @override
   Future<ServerResult> speciesSizeRank(String speciesId) =>

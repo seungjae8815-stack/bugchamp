@@ -1938,6 +1938,10 @@
   "chatReportBody": "Report abuse, spam or scams. Repeatedly reported users get restricted.",
   "chatBlockTitle": "Block {name}?",
   "chatBlockBody": "You won't see their messages anymore. You can undo this in settings.",
+  "chatTranslate": "Translate",
+  "chatTranslated": "Translated",
+  "chatShowOriginal": "See original",
+  "chatShowTranslated": "See translation",
   "chatRules": "Please be respectful. Abuse, ads and sharing personal info are not allowed.",
   "@chatTooLong": {
     "placeholders": {

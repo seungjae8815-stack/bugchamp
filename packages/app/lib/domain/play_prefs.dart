@@ -14,6 +14,7 @@ class PlayPrefs {
   static final PlayPrefs instance = PlayPrefs._();
 
   static const _kAutoBoss = 'play.autoBoss';
+  static const _kChatTranslate = 'chat.translate';
   static const _kBossIntro = 'play.bossIntroSeen';
   static const _kDailyAuto = 'play.dailyAutoShown';
   static const _kBugDetailMore = 'play.bugDetailMore';
@@ -28,6 +29,9 @@ class PlayPrefs {
 
   /// 게이지(100마리)가 차면 자동으로 보스에 도전한다. 기본 켬.
   final ValueNotifier<bool> autoBoss = ValueNotifier(true);
+
+  /// 다른 언어 채팅을 내 앱 언어로 번역해 보여 준다. 기본 켬.
+  final ValueNotifier<bool> chatTranslate = ValueNotifier(true);
 
   /// 저절로 적용됐지만 아직 결과를 안 본 연구(`연구:레벨`, 2026-12-28) — 연구소를 열면 결과 창으로 보여 주고 비운다.
   final ValueNotifier<List<String>> researchUnseen = ValueNotifier(const []);
@@ -76,6 +80,7 @@ class PlayPrefs {
     try {
       final p = _prefs = await SharedPreferences.getInstance();
       autoBoss.value = p.getBool(_kAutoBoss) ?? true;
+      chatTranslate.value = p.getBool(_kChatTranslate) ?? true;
       // 읽기 전에 끝난 연구가 이미 적혔을 수 있다 — 덮지 않고 합친다.
       researchUnseen.value = {
         ...p.getStringList(_kResearchUnseen) ?? const <String>[],
@@ -106,6 +111,11 @@ class PlayPrefs {
   Future<void> setAutoBoss(bool v) async {
     autoBoss.value = v;
     await _prefs?.setBool(_kAutoBoss, v);
+  }
+
+  Future<void> setChatTranslate(bool v) async {
+    chatTranslate.value = v;
+    await _prefs?.setBool(_kChatTranslate, v);
   }
 
   Future<void> addResearchUnseen(Iterable<String> done) =>
@@ -187,6 +197,7 @@ class PlayPrefs {
   @visibleForTesting
   void resetForTest() {
     autoBoss.value = true;
+    chatTranslate.value = true;
     researchUnseen.value = const [];
     researchGoal.value = null;
     titlesSeen = null;

@@ -1,0 +1,145 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:core_models/core_models.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:server/src/chat_translate.dart';
+import 'package:server/src/state_store.dart';
+import 'package:test/test.dart';
+
+/// DB 흉내 — 번역 표 · 하루 글자 수.
+class _Store extends StateStore {
+  _Store(this.bodies) : super(supabaseUrl: 'http://x', serviceRoleKey: 'k');
+
+  final Map<int, String> bodies;
+  final saved = <String, String>{};
+  int used = 0;
+  bool broken = false;
+  bool saveFails = false;
+
+  @override
+  Future<Map<int, String>> publicChatBodies(
+    List<int> ids, {
+    required DateTime since,
+  }) async => {for (final id in ids) id: ?bodies[id]};
+
+  @override
+  Future<Map<int, String>> chatTranslations(List<int> ids, String lang) async =>
+      {for (final id in ids) id: ?saved['$lang:$id']};
+
+  @override
+  Future<bool> reserveTranslateChars(String day, int chars, int max) async {
+    if (broken) throw StateStoreException('표 없음');
+    if (used + chars > max) return false;
+    used += chars;
+    return true;
+  }
+
+  @override
+  Future<void> saveChatTranslations(Map<int, String> rows, String lang) async {
+    if (saveFails) throw StateStoreException('저장 실패');
+    rows.forEach((id, b) => saved['$lang:$id'] = b);
+  }
+}
+
+void main() {
+  late List<List<String>> calls;
+  setUp(() => calls = []);
+
+  ChatTranslator make(
+    _Store store, {
+    int max = 100,
+    TranslateTexts? translate,
+  }) => ChatTranslator(
+    store: store,
+    rules: ChatRules(translateDailyChars: max, bannedWords: const ['나쁜말']),
+    now: () => DateTime.utc(2026, 12, 29),
+    translate:
+        translate ??
+        (texts, lang) async {
+          calls.add(texts);
+          return [for (final t in texts) '$lang<$t>'];
+        },
+  );
+
+  test('다른 언어 글만 한 번 번역하고 저장본을 다시 쓴다', () async {
+    final store = _Store({1: '안녕하세요', 2: 'こんにちは', 3: 'ㅋㅋㅋ', 4: '나쁜말입니다'});
+    final t = make(store);
+    expect(await t.translate([1, 2, 3, 4, 9], 'ja'), {1: 'ja<안녕하세요>'});
+    expect(store.used, 5);
+    expect(await t.translate([1], 'ja'), {1: 'ja<안녕하세요>'});
+    expect(calls, [
+      ['안녕하세요'],
+    ]);
+  });
+
+  test('여럿이 같은 순간에 물어도 번역은 한 번', () async {
+    final store = _Store({1: '안녕하세요'});
+    final t = make(store);
+    final all = await Future.wait([
+      for (var i = 0; i < 20; i++) t.translate([1], 'en'),
+    ]);
+    expect(all.every((m) => m[1] == 'en<안녕하세요>'), isTrue);
+    expect(calls.length, 1);
+    expect(store.used, 5);
+  });
+
+  test('하루 상한을 넘으면 번역을 부르지 않는다 · 0 이면 꺼짐', () async {
+    final store = _Store({1: '안녕하세요', 2: '반갑습니다'});
+    final t = make(store, max: 7);
+    expect(await t.translate([1], 'ja'), hasLength(1));
+    expect(await t.translate([2], 'ja'), isEmpty);
+    expect(calls.length, 1);
+    expect(await make(store, max: 0).translate([2], 'ja'), isEmpty);
+    expect(await t.translate([2], 'fr'), isEmpty);
+  });
+
+  test('한도를 확인하지 못하면 번역하지 않는다(SQL 전 · DB 오류)', () async {
+    final store = _Store({1: '안녕하세요'})..broken = true;
+    expect(await make(store).translate([1], 'ja'), isEmpty);
+    expect(calls, isEmpty);
+  });
+
+  test('번역이 실패하면 빈 결과 · 저장만 실패하면 번역은 보여 준다', () async {
+    final store = _Store({1: '안녕하세요'})..saveFails = true;
+    expect(
+      await make(
+        store,
+        translate: (_, _) async => throw StateError('x'),
+      ).translate([1], 'ja'),
+      isEmpty,
+    );
+    expect(await make(store).translate([1], 'ja'), hasLength(1));
+  });
+
+  test('구글 번역 요청·응답 모양', () async {
+    final g = GoogleTranslate(
+      client: MockClient((req) async {
+        if (req.url.host == 'metadata.google.internal') {
+          expect(req.headers['Metadata-Flavor'], 'Google');
+          return http.Response(jsonEncode({'access_token': 'tok'}), 200);
+        }
+        expect(req.headers['Authorization'], 'Bearer tok');
+        expect(jsonDecode(req.body), {
+          'q': ['안녕'],
+          'target': 'ja',
+          'format': 'text',
+        });
+        return http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'data': {
+                'translations': [
+                  {'translatedText': 'こんにちは', 'detectedSourceLanguage': 'ko'},
+                ],
+              },
+            }),
+          ),
+          200,
+        );
+      }),
+    );
+    expect(await g(['안녕'], 'ja'), ['こんにちは']);
+  });
+}

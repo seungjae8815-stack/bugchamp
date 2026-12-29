@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:app/data/game_data.dart';
 import 'package:app/data/save_repository.dart';
 import 'package:app/domain/chat_service.dart';
+import 'package:app/domain/game_server.dart';
+import 'package:app/domain/play_prefs.dart';
 import 'package:app/domain/providers.dart';
 import 'package:app/domain/save_controller.dart';
 import 'package:app/features/chat/chat_screen.dart';
@@ -107,14 +109,32 @@ class _FakeChat implements ChatService {
   void dispose() {}
 }
 
-Future<_FakeChat> _pump(WidgetTester tester, {String? guildId}) async {
+class _Translate extends NoGameServer {
+  final asked = <List<int>>[];
+
+  @override
+  Future<ServerResult> chatTranslate(List<int> ids, String lang) async {
+    asked.add(ids);
+    return ServerResult.ok({
+      't': {'4': '투구벌레가 나왔습니다'},
+    });
+  }
+}
+
+Future<_FakeChat> _pump(
+  WidgetTester tester, {
+  String? guildId,
+  _Translate? server,
+  List<ChatMessage> extra = const [],
+}) async {
   tester.view.physicalSize = const Size(360, 780);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  final chat = _FakeChat();
+  final chat = _FakeChat()..all.addAll(extra);
   final container = ProviderContainer(
     overrides: [
       chatServiceProvider.overrideWithValue(chat),
+      if (server != null) gameServerProvider.overrideWithValue(server),
       gameDataProvider.overrideWith((ref) => _data()),
       saveRepositoryProvider.overrideWithValue(
         _Repo(SaveGame.initial(createdAt: DateTime.utc(2026, 10))),
@@ -206,5 +226,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(chat.sent.last, (body: '길드원 안녕', guildId: 'g1'));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('다른 언어 글은 번역으로 보이고, 원문 보기 · 끄기가 된다', (tester) async {
+    addTearDown(() => PlayPrefs.instance.chatTranslate.value = true);
+    final server = _Translate();
+    await _pump(
+      tester,
+      server: server,
+      extra: [_msg('4', 'カブトムシが出ました'), _msg('5', 'クワガタが欲しいです')],
+    );
+    expect(server.asked, [
+      [4, 5],
+    ], reason: '한국어 글은 묻지 않고, 한 번에 모아 묻는다');
+    expect(find.text('투구벌레가 나왔습니다'), findsOneWidget);
+    expect(find.text('クワガタが欲しいです'), findsOneWidget, reason: '번역이 없으면 원문');
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('chatOriginal:4')));
+    await tester.pumpAndSettle();
+    expect(find.text('カブトムシが出ました'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('chatOriginal:4')));
+    await tester.pumpAndSettle();
+    expect(find.text('투구벌레가 나왔습니다'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('chatTranslateSwitch')));
+    await tester.pumpAndSettle();
+    expect(find.text('투구벌레가 나왔습니다'), findsNothing);
+    expect(find.byKey(const ValueKey('chatOriginal:4')), findsNothing);
   });
 }

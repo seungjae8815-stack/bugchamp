@@ -1084,6 +1084,10 @@
   "chatReportBody": "욕설·광고·사기 등 부적절한 내용을 신고할 수 있어요. 반복 신고된 사용자는 이용이 제한됩니다.",
   "chatBlockTitle": "{name} 님을 차단할까요?",
   "chatBlockBody": "이 사용자의 메시지가 더 이상 보이지 않아요. 설정에서 언제든 해제할 수 있어요.",
+  "chatTranslate": "자동 번역",
+  "chatTranslated": "번역됨",
+  "chatShowOriginal": "원문 보기",
+  "chatShowTranslated": "번역 보기",
   "chatRules": "서로 존중하는 대화를 부탁드려요. 욕설·광고·개인정보 공유는 제한됩니다.",
   "@chatTooLong": {
     "placeholders": {

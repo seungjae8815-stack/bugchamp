@@ -5524,6 +5524,30 @@ abstract class AppLocalizations {
   /// **'You won\'t see their messages anymore. You can undo this in settings.'**
   String get chatBlockBody;
 
+  /// No description provided for @chatTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get chatTranslate;
+
+  /// No description provided for @chatTranslated.
+  ///
+  /// In en, this message translates to:
+  /// **'Translated'**
+  String get chatTranslated;
+
+  /// No description provided for @chatShowOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'See original'**
+  String get chatShowOriginal;
+
+  /// No description provided for @chatShowTranslated.
+  ///
+  /// In en, this message translates to:
+  /// **'See translation'**
+  String get chatShowTranslated;
+
   /// No description provided for @chatRules.
   ///
   /// In en, this message translates to:

@@ -3160,6 +3160,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatBlockBody => 'このユーザーのメッセージが表示されなくなります。設定からいつでも解除できます。';
 
   @override
+  String get chatTranslate => '自動翻訳';
+
+  @override
+  String get chatTranslated => '翻訳済み';
+
+  @override
+  String get chatShowOriginal => '原文を見る';
+
+  @override
+  String get chatShowTranslated => '翻訳を見る';
+
+  @override
   String get chatRules => 'お互いを尊重した会話をお願いします。暴言・広告・個人情報の共有は制限されます。';
 
   @override

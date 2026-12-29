@@ -221,4 +221,28 @@ void main() {
       expect(empty.nicknameAllowed('운영자'), isTrue);
     });
   });
+
+  test('번역이 필요한 글만 고른다 — 웃음·이모티콘·숫자·내 언어는 빼다', () {
+    void check(
+      String text, {
+      bool ko = false,
+      bool en = false,
+      bool ja = false,
+    }) {
+      expect(chatNeedsTranslation(text, 'ko'), ko, reason: 'ko: $text');
+      expect(chatNeedsTranslation(text, 'en'), en, reason: 'en: $text');
+      expect(chatNeedsTranslation(text, 'ja'), ja, reason: 'ja: $text');
+    }
+
+    check('장수풍뎅이 나왔어요', en: true, ja: true);
+    check('カブトムシが出ました', ko: true, en: true);
+    check('How do I beat this boss?', ko: true, ja: true);
+    check('Привет всем', ko: true, en: true, ja: true);
+    check('boss 어떻게 잡아요', en: true, ja: true);
+    check('ㅋㅋㅋㅋㅋ');
+    check('wwww');
+    check('😀 123 !!');
+    check('gg');
+    expect(chatNeedsTranslation('안녕하세요', 'fr'), isFalse);
+  });
 }
