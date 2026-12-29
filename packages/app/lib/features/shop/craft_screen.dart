@@ -4,6 +4,7 @@ import 'package:core_run/core_run.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/guild_service.dart' show guildProvider, kGuildOpen;
 import '../../domain/iap_service.dart';
 import '../../domain/providers.dart';
 import '../../domain/store_iap_service.dart';
@@ -94,7 +95,11 @@ class _StoreSection extends ConsumerWidget {
         iapPurchaseBlock(save, p, battle: battle, now: now) == IapBlock.owned;
     final rest = [
       for (final p in cfg.sorted)
-        if (!top.contains(p) && !owned(p)) p,
+        // 길드가 닫힌 빌드에서는 길드 패스를 팔지 않는다.
+        if (!top.contains(p) &&
+            !owned(p) &&
+            (kGuildOpen || p.type != IapType.guildPass))
+          p,
     ];
     // 묶음(2026-11-26 사장님 — 제목 없는 한 줄 23개라 무엇이 무엇인지 안 보였다).
     List<IapProduct> of(Set<IapType> t) => [
@@ -108,6 +113,7 @@ class _StoreSection extends ConsumerWidget {
       IapType.growthPass,
       IapType.researchPass,
       IapType.seasonPass,
+      IapType.guildPass,
       IapType.allPass,
     });
     final looks = of({IapType.skin});
@@ -276,6 +282,7 @@ class StoreProductCard extends ConsumerWidget {
     IapType.weekly => (Icons.date_range_rounded, const Color(0xFF7FD3F5)),
     IapType.researchPass => (Icons.science_rounded, const Color(0xFF8FC3FF)),
     IapType.allPass => (Icons.all_inclusive_rounded, kHoney),
+    IapType.guildPass => (Icons.card_membership_rounded, kHoney),
   };
 
   @override
@@ -306,6 +313,10 @@ class StoreProductCard extends ConsumerWidget {
         save.growthPassActive(now) ? save.growthPassExpiresAt : null,
       IapType.researchPass =>
         save.researchPassActive(now) ? save.researchPassExpiresAt : null,
+      IapType.guildPass => switch (guildPassUntil(save)) {
+        final t? when t.isAfter(now) => t,
+        _ => null,
+      },
       // 올인원은 네 패스를 함께 늘린다 — 넷 다 켜져 있을 때 가장 먼저 끝나는 날(하나라도 꺼졌으면 안 보인다).
       IapType.allPass =>
         save.passActive(now) &&
@@ -971,6 +982,15 @@ Future<bool> buyIapProduct(
       _ => l.storePurchased,
     });
     return false;
+  }
+  // 길드 패스 몫은 길드에서만 받는다 — 길드 없이 사면 쓸 수 없으니 결제창을 열기 전에 막는다.
+  if (product.type == IapType.guildPass) {
+    final v = await ref.read(guildProvider.future);
+    if (!ctx.mounted) return false;
+    if (v.guild == null) {
+      showCenterToast(ctx, l.guildPassNeedGuild);
+      return false;
+    }
   }
   final iapCfg = ref.read(gameDataProvider).value?.iapConfig;
   final giftBefore = iapCfg != null && iapFirstGiftAvailable(latest, iapCfg);

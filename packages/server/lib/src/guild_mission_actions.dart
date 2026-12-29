@@ -34,6 +34,7 @@ class GuildMissionActions {
     required this.now,
     required this.addExp,
     this.onWarAction,
+    this.extraStarts,
   });
 
   final GuildStore guilds;
@@ -47,6 +48,12 @@ class GuildMissionActions {
 
   /// 길드전 점수(`mission` · `missionHelp`). 실패해도 미션은 그대로 진행한다.
   final Future<void> Function(String userId, String action)? onWarAction;
+
+  /// 길드 패스의 하루 출발 추가.
+  final Future<int> Function(String userId)? extraStarts;
+
+  Future<int> _dailyStarts(String userId) async =>
+      c.dailyStarts + (await extraStarts?.call(userId) ?? 0);
 
   Future<void> _war(String userId, String action) async {
     try {
@@ -97,6 +104,7 @@ class GuildMissionActions {
     inGuild = [for (final m in inGuild) settled[m.id] ?? m];
 
     final claimed = await store.claimedIds(userId, _keepSince(t));
+    final starts = await _dailyStarts(userId);
     final pending = _claimable(userId, my, claimed);
     final sum = pending.fold(
       const GuildMissionReward(),
@@ -115,7 +123,8 @@ class GuildMissionActions {
         'board': mine == null
             ? const []
             : [for (final s in guildMissionBoard(c, userId, day)) s.toJson()],
-        'startsLeft': math.max(0, c.dailyStarts - _startsOn(userId, my, day)),
+        'startsLeft': math.max(0, starts - _startsOn(userId, my, day)),
+        'startsMax': starts,
         'helpRewardsLeft': math.max(
           0,
           c.helpRewardsPerDay - _helpRewardsOn(userId, my, day),
@@ -157,7 +166,8 @@ class GuildMissionActions {
     );
     // 빠른 거절(화면 안내용). **최종 판정은 DB 가 유저 잠금 아래 다시 센다**(startMission) —
     // 여기서만 보면 동시 요청 여러 개가 같은 "아직 0회"를 보고 모두 출발한다.
-    if (_startsOn(userId, my, day) >= c.dailyStarts) {
+    final starts = await _dailyStarts(userId);
+    if (_startsOn(userId, my, day) >= starts) {
       return _err('no_starts_left');
     }
     if (my.any((m) => m.owner == userId && !m.settled)) {
@@ -186,7 +196,7 @@ class GuildMissionActions {
         solo: solo,
         helperMax: c.helperMax,
       ),
-      dailyStarts: c.dailyStarts,
+      dailyStarts: starts,
     );
     if (inserted == null) return _err(error ?? 'no_starts_left');
     final m = inserted;

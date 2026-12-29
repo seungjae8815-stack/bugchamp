@@ -1,0 +1,14 @@
+{
+ "title": "길드 선물 상자 3종 · 길드 패스 (시트 1장 = 아이콘 4개)",
+ "saveDir": "C:\\Users\\김승재\\Downloads",
+ "intro": "한 장에 4개를 묶었습니다. 위치가 순서와 다르게 나와도 괜찮습니다 — 보고 맞춰 잘라 넣습니다. 세이지 배경은 색으로 지웁니다.",
+ "items": [
+  {
+   "title": "작은 상자 · 중간 상자 · 큰 상자 · 길드 패스",
+   "ref": "../packages/app/assets/images/ui/guild/tab_shop.webp",
+   "note": "자를 순서: top-left = 작은 상자 (ui/guild/gift_small) · top-right = 중간 상자 (ui/guild/gift_medium) · bottom-left = 큰 상자 (ui/guild/gift_large) · bottom-right = 길드 패스 (ui/guild/pass, 상점용으로 shop/guild_pass 에도 같은 그림). 길드 화면에서 18~36px, 상점에서 44px 로 보인다(어두운 바탕).",
+   "prompt": "Use the attached image only as the art style reference. Do NOT copy its subject. Make a sprite sheet of 4 separate small game icons in a 2x2 grid (top row 2, bottom row 2). The first three are gift boxes that must be easy to tell apart at 20 pixels by color, size and shape; the fourth is a membership pass. top-left: \"Small gift\": a small simple wooden box wrapped in a green leaf with a thin twine bow; top-right: \"Medium gift\": a medium blue wrapped box with a wide silver ribbon and a small beetle-shaped seal; bottom-left: \"Large gift\": a big rich crimson and gold treasure-like gift box with a large golden bow shaped like rhinoceros beetle horns, a soft glow coming from the slightly open lid; bottom-right: \"Guild pass\": a tilted honey-gold ticket card with rounded corners, a dark brown shield emblem with a simple beetle silhouette in the center, and a small red ribbon at the top corner. Every icon is fully separate with wide empty space around it, nothing touches or crosses the center lines. Thick clean dark-brown outlines, soft glossy cel shading, same light from the top-left, very little inner detail. Flat solid sage green background (#9CAF88) everywhere, no gradient, no shadow on the background, and do not use sage green inside the icons. No text, no letters, no numbers, no watermark, no frames around the cells. Square image.",
+   "file": "sheet_guild_gifts.png"
+  }
+ ]
+}

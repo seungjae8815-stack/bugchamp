@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:server/src/actions.dart';
 import 'package:server/src/app.dart';
 import 'package:server/src/game_config.dart';
+import 'package:server/src/guild_gift_store.dart';
 import 'package:server/src/guild_mission_store.dart';
 import 'package:server/src/guild_store.dart';
 import 'package:server/src/state_store.dart';
@@ -229,6 +230,11 @@ void main() {
           as Map<String, dynamic>,
     ),
     guild: const GuildConfig(
+      gift: GuildGiftConfig(
+        sizes: [
+          GuildGiftSize(id: 'small', coins: 10, fossil: 20, rareShards: 2),
+        ],
+      ),
       // 출석 표 — 엔드포인트 테스트는 1일차부터 큰 보상이 나오게(세이브 지급 경로를 본다).
       attend: GuildAttendConfig(
         cycleDays: 35,
@@ -284,6 +290,7 @@ void main() {
     List<Map<String, dynamic>> codes = const [],
     GuildStore? guildStore,
     GuildMissionStore? guildMissionStore,
+    GuildGiftStore? guildGiftStore,
     Map<String, Map<String, dynamic>> otherSaves = const {},
     Map<String, Object?> rpc = const {},
     int minSaveFeat = 0,
@@ -317,6 +324,9 @@ void main() {
       clock: () => at ?? _t,
       guildStore: guildStore ?? MemoryGuildStore(clock: () => _t),
       guildMissionStore: guildMissionStore ?? MemoryGuildMissionStore(),
+      guildGiftStore:
+          guildGiftStore ??
+          MemoryGuildGiftStore(MemoryGuildStore(), clock: () => _t),
       minSaveFeat: minSaveFeat,
     );
   }
@@ -373,6 +383,49 @@ void main() {
       }, token: makeToken());
       expect(res.statusCode, 503);
       expect(fake.lastSaved, isNull);
+    });
+
+    test('길드원이 사면 길드 선물이 하나 생기고, 받으면 세이브에 들어온다', () async {
+      final guilds = MemoryGuildStore(clock: () => _t);
+      await guilds.insertGuild(
+        name: '선물길드',
+        lang: 'ko',
+        leader: 'user-1',
+        maxMembers: 10,
+        joinMode: GuildJoinMode.open,
+      );
+      await guilds.insertMember('g1', 'user-1', GuildRole.leader);
+      final gifts = MemoryGuildGiftStore(guilds, clock: () => _t);
+      final h = handler(guildStore: guilds, guildGiftStore: gifts);
+      for (var i = 0; i < 2; i++) {
+        final res = await post(h, '/purchase', {
+          'productId': 'jelly_m',
+          'purchaseToken': 'tok-g',
+        }, token: makeToken());
+        expect(res.statusCode, 200);
+        fake.saves['user-1'] = fake.lastSaved!['data'] as Map<String, dynamic>;
+      }
+      expect(gifts.rows, hasLength(1), reason: '같은 영수증은 한 번');
+      final view = await get(h, '/guild/gifts', token: makeToken());
+      expect(view.statusCode, 200);
+      expect(jsonDecode(await view.readAsString())['ready'], 1);
+      final before = SaveGame.fromJson(
+        Map<String, dynamic>.from(fake.saves['user-1'] as Map),
+      );
+      final res = await post(h, '/guild/gift/claim', {}, token: makeToken());
+      expect(res.statusCode, 200);
+      final after = SaveGame.fromJson(
+        jsonDecode(await res.readAsString())['save'] as Map<String, dynamic>,
+      );
+      expect(
+        after.materialCount(MaterialKind.fossil),
+        before.materialCount(MaterialKind.fossil) + 20,
+      );
+      expect(
+        after.skillGradeShards['rare'],
+        (before.skillGradeShards['rare'] ?? 0) + 2,
+      );
+      expect(guilds.memberRows['user-1']!.coins, 10);
     });
 
     test('정상 영수증이면 지급되고 저장된다', () async {

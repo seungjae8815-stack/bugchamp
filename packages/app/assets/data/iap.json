@@ -406,6 +406,21 @@
     "en": "Get the pass reward too every time you check in\n10 jelly per check-in (30 on every 7th) + extras\nDays already checked in pay out instantly\n(for one round of 28 check-ins · no deadline)",
     "ja": "出席するたびにパス報酬も受け取れます\n出席ごとにゼリー10個（7回目ごとに30個）＋追加報酬\n出席済みの分は購入後すぐ受け取れます\n（出席28回の1周の間 · 締め切りなし）"
    }
+  },
+  {
+   "id": "guild_pass",
+   "kind": "timed",
+   "type": "guildPass",
+   "priceKrw": 3300,
+   "sort": 38,
+   "name": {"ko": "길드 패스 (30일)", "en": "Guild Pass (30d)", "ja": "ギルドパス（30日）"},
+   "desc": {
+    "ko": "희귀 만능 조각 20개를 바로 받고, 길드 선물함에서 길드 코인 300개를 받아요\n매일 길드 코인 60개 + 화석 30개\n길드 미션 출발 하루 1번 추가\n길드원 모두 매일 코인 5개 + 화석 10개 (패스 3장까지 합산)",
+    "en": "20 Rare wild shards right away, plus 300 guild coins in the guild gift box\n60 guild coins + 30 fossils every day\n1 extra guild mission start a day\nEvery guildmate gets 5 coins + 10 fossils a day (stacks up to 3 passes)",
+    "ja": "レア万能の欠片20個をすぐに獲得、ギルドギフト箱でギルドコイン300枚\n毎日ギルドコイン60枚＋化石30個\nギルドミッション出発が1日1回増加\nギルド全員に毎日コイン5枚＋化石10個（パス3枚まで合算）"
+   },
+   "grant": {"skillGradeShards": {"rare": 20}},
+   "image": "guild_pass"
   }
  ],
  "skins": [
@@ -502,6 +517,8 @@
  "tierEntryBonus": {"hours": 48, "jellyPct": 30},
  "growthPassDurationDays": 30,
  "researchPassDurationDays": 30,
+ "_guildPassComment": "길드 패스(2026-12-29 사장님 확정 ₩3,300). 길드 코인·매일 몫은 guild.json → pass — 설명 글의 300·60·30·1·5·10·3 과 손으로 맞춘다(guild_gift_test 가 본다). 젤리·결투 능력치 없음 · 올인원 패스에 넣지 않는다.",
+ "guildPassDurationDays": 30,
  "growthPassDaily": {
   "fairyDust": 20,
   "skillGradeShards": {

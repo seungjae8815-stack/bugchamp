@@ -23,6 +23,11 @@ List<({IapProduct product, DateTime until})> activePasses(
         s.researchPassActive(now),
         s.researchPassExpiresAt,
       ),
+      (
+        IapType.guildPass,
+        guildPassUntil(s)?.isAfter(now) ?? false,
+        guildPassUntil(s),
+      ),
     ])
       if (active && until != null && first(type) != null)
         (product: first(type)!, until: until),

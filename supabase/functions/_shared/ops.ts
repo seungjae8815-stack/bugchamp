@@ -32,6 +32,7 @@ export const PRICE_KRW: Record<string, number> = {
   growth_fund: 11000,
   piggy_bank: 3300,
   season_pass: 5500,
+  guild_pass: 3300,
   remove_ads: 0,
 }
 

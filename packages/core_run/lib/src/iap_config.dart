@@ -32,7 +32,8 @@ enum IapType {
   // ── 2026-11-18 결제 유도(M5·M7·M8) — 맨 뒤에만 더한다 ──
   fund('fund'), // 성장 기금(계정당 1회 · 보스 수집 마일스톤마다 젤리)
   piggy('piggy'), // 젤리 저금통(날마다 차오른 만큼)
-  seasonPass('seasonPass'); // 출석 패스 유료 줄(시즌마다)
+  seasonPass('seasonPass'), // 출석 패스 유료 줄(시즌마다)
+  guildPass('guildPass'); // 길드 패스(기간제 · 몫은 길드에서 받는다)
 
   const IapType(this.key);
   final String key;
@@ -301,6 +302,7 @@ class IapConfig {
     this.buffPassDurationDays = 30,
     this.growthPassDurationDays = 30,
     this.researchPassDurationDays = 30,
+    this.guildPassDurationDays = 30,
     this.growthPassDaily = const IapGrant(),
     this.shopDailyFree = const IapGrant(),
     this.shopDailyFreeDesc,
@@ -447,6 +449,9 @@ class IapConfig {
   /// 연구 패스 기간(일).
   final int researchPassDurationDays;
 
+  /// 길드 패스 기간(일).
+  final int guildPassDurationDays;
+
   /// 성장 패스 **매일** 지급 묶음(요정 가루·만능 조각·가속기). ⚠️ 젤리를 넣지 않는다 —
   /// 매일 도는 통로라 젤리 수도꼭지 규칙(§2.6)에 걸린다. 서버 업로드 검사 여유
   /// (가루 500 · 아이템 10 · 조각 급증)보다 한참 작아야 한다(`iap_grant_test`).
@@ -492,6 +497,8 @@ class IapConfig {
         (json['growthPassDurationDays'] as num?)?.toInt() ?? 30,
     researchPassDurationDays:
         (json['researchPassDurationDays'] as num?)?.toInt() ?? 30,
+    guildPassDurationDays:
+        (json['guildPassDurationDays'] as num?)?.toInt() ?? 30,
     growthPassDaily: json['growthPassDaily'] is Map<String, dynamic>
         ? IapGrant.fromJson(json['growthPassDaily'] as Map<String, dynamic>)
         : const IapGrant(),

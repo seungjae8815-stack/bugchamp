@@ -13,6 +13,7 @@ import '../../ui/labels.dart';
 import '../../ui/toast.dart';
 import '../../ui/colors.dart';
 import 'guild_art.dart';
+import 'guild_gift.dart';
 
 const _honey = kHoney;
 const _dim = Color(0x99FFFFFF);
@@ -190,6 +191,16 @@ class GuildGrowthBar extends ConsumerWidget {
                           art: 'attend',
                           icon: Icons.event_available_rounded,
                           key: const ValueKey('guildAttend'),
+                        ),
+                        btn(
+                          l.guildGift,
+                          () => showGuildGiftDialog(context, ref),
+                          dot:
+                              ref.watch(guildGiftProvider).value?.canClaim ??
+                              false,
+                          art: 'gift_medium',
+                          icon: Icons.card_giftcard_rounded,
+                          key: const ValueKey('guildGift'),
                         ),
                         btn(
                           l.guildSkills,

@@ -228,6 +228,7 @@ SaveGame applyIapGrant(
   return switch (p.type) {
     IapType.fund => claimFund(done, iap, bosses) ?? done,
     IapType.piggy => breakPiggy(done, iap, t),
+    IapType.guildPass => buyGuildPass(done, iap, t),
     IapType.seasonPass => buySeasonPass(done, iap, battle, t, fairy: fairy),
     _ => done,
   };

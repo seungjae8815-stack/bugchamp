@@ -3958,5 +3958,22 @@
   "whatsNew30Skill": "스킬 — 목표 스킬 · 타이밍 보너스 · 연계 · 갈림길 · 보스 세트",
   "whatsNew30Fairy": "요정 — 심부름 · 유대 · 도우미 · 눌러서 쓰는 요정 스킬",
   "whatsNew30Growth": "강화 갈림길 · 심연 축복 · 연구 방법과 목표 · 끝난 연구는 저절로 적용돼요",
-  "whatsNew30Change": "바뀐 점 — 사냥에서 떨어지는 알이 줄었어요 · 선물과 하루 보상의 골드가 줄고 사냥터가 빨라졌어요 · 결투 연구 효과가 낮아지고 리그가 3개가 됐어요"
+  "whatsNew30Change": "바뀐 점 — 사냥에서 떨어지는 알이 줄었어요 · 선물과 하루 보상의 골드가 줄고 사냥터가 빨라졌어요 · 결투 연구 효과가 낮아지고 리그가 3개가 됐어요",
+  "guildGift": "선물",
+  "guildGiftTitle": "길드 선물함",
+  "guildGiftNote": "길드원이 상점에서 상품을 사면 모두에게 상자가 하나씩 와요. 하루 {max}개까지, {days}일 안에 받아 주세요.",
+  "guildGiftFrom": "{name} 님의 선물",
+  "guildGiftAnon": "길드원의 선물",
+  "guildGiftMine": "내가 보낸 선물",
+  "guildGiftShowName": "이름 알리기",
+  "guildGiftHideName": "이름 숨기기",
+  "guildGiftEmpty": "아직 온 선물이 없어요",
+  "guildGiftClaim": "모두 받기",
+  "guildGiftNothing": "지금 받을 것이 없어요",
+  "guildGiftLimit": "오늘 몫은 다 받았어요",
+  "guildPassNow": "켜진 길드 패스 {n}장",
+  "guildPassReady": "받을 몫: {list}",
+  "guildPassLeft": "내 길드 패스 {d}일 남음",
+  "guildPassBuy": "길드 패스 사기 {price}",
+  "guildPassNeedGuild": "길드에 들어간 뒤에 살 수 있어요"
 }

@@ -11833,4 +11833,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get whatsNew30Change =>
       'Changes — fewer eggs drop while hunting · gifts and daily rewards give less gold, but zones go faster · duel research is weaker and there are now 3 leagues';
+
+  @override
+  String get guildGift => 'Gifts';
+
+  @override
+  String get guildGiftTitle => 'Guild gift box';
+
+  @override
+  String guildGiftNote(int max, int days) {
+    return 'When a guildmate buys something in the shop, everyone gets a box. Claim up to $max a day, within $days days.';
+  }
+
+  @override
+  String guildGiftFrom(String name) {
+    return 'Gift from $name';
+  }
+
+  @override
+  String get guildGiftAnon => 'Gift from a guildmate';
+
+  @override
+  String get guildGiftMine => 'Gift from you';
+
+  @override
+  String get guildGiftShowName => 'Show my name';
+
+  @override
+  String get guildGiftHideName => 'Hide my name';
+
+  @override
+  String get guildGiftEmpty => 'No gifts yet';
+
+  @override
+  String get guildGiftClaim => 'Claim all';
+
+  @override
+  String get guildGiftNothing => 'Nothing to claim right now';
+
+  @override
+  String get guildGiftLimit => 'You\'ve claimed today\'s limit';
+
+  @override
+  String guildPassNow(int n) {
+    return 'Active Guild Passes: $n';
+  }
+
+  @override
+  String guildPassReady(String list) {
+    return 'Ready to claim: $list';
+  }
+
+  @override
+  String guildPassLeft(int d) {
+    return 'Your Guild Pass: ${d}d left';
+  }
+
+  @override
+  String guildPassBuy(String price) {
+    return 'Get Guild Pass $price';
+  }
+
+  @override
+  String get guildPassNeedGuild => 'Join a guild first to buy this';
 }

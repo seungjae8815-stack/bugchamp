@@ -574,6 +574,7 @@ void forgetGuildSession(WidgetRef ref) {
   ref.invalidate(guildMissionProvider);
   ref.invalidate(guildBossProvider);
   ref.invalidate(guildWarProvider);
+  ref.invalidate(guildGiftProvider);
 }
 
 /// 지금 걸린 길드 버프(stat → 값). 길드가 없거나 모르면 빈 맵.
@@ -704,6 +705,7 @@ class GuildMissionsView {
     this.available = true,
     this.board = const [],
     this.startsLeft = 0,
+    this.startsMax,
     this.helpRewardsLeft = 0,
     this.active = const [],
     this.recent = const [],
@@ -718,6 +720,9 @@ class GuildMissionsView {
   final bool available;
   final List<GuildMissionSlot> board;
   final int startsLeft;
+
+  /// 하루 출발 수(길드 패스면 하나 더) — 옛 서버면 null.
+  final int? startsMax;
   final int helpRewardsLeft;
   final List<GuildMissionInfo> active;
   final List<GuildMissionInfo> recent;
@@ -749,6 +754,7 @@ class GuildMissionsView {
           ),
       ],
       startsLeft: (j['startsLeft'] as num?)?.toInt() ?? 0,
+      startsMax: (j['startsMax'] as num?)?.toInt(),
       helpRewardsLeft: (j['helpRewardsLeft'] as num?)?.toInt() ?? 0,
       active: [
         for (final m in (j['active'] as List? ?? const []))
@@ -1358,4 +1364,116 @@ class GuildWarController extends AsyncNotifier<GuildWarView> {
 final guildWarProvider =
     AsyncNotifierProvider<GuildWarController, GuildWarView>(
       GuildWarController.new,
+    );
+
+// ── 길드 선물 · 길드 패스 ─────────────────────────────────────────────
+
+/// 선물 한 개. [name] 은 산 사람이 알리기로 한 것만 온다.
+typedef GuildGiftInfo = ({
+  int id,
+  String size,
+  bool mine,
+  String? name,
+  bool claimed,
+});
+
+class GuildGiftView {
+  const GuildGiftView({
+    this.available = true,
+    this.gifts = const [],
+    this.ready = 0,
+    this.passes = 0,
+    this.passCoins = 0,
+    this.passFossil = 0,
+  });
+
+  final bool available;
+  final List<GuildGiftInfo> gifts;
+
+  /// 지금 받을 수 있는 상자 수(하루 상한 안).
+  final int ready;
+
+  /// 켜진 길드 패스 장수(합산 상한까지)와 아직 안 받은 패스 몫.
+  final int passes;
+  final int passCoins;
+  final int passFossil;
+
+  bool get canClaim => ready > 0 || passCoins > 0 || passFossil > 0;
+
+  factory GuildGiftView.fromJson(Map<String, dynamic> j) {
+    int i(String k) => (j[k] as num?)?.toInt() ?? 0;
+    return GuildGiftView(
+      gifts: [
+        for (final g in (j['gifts'] as List? ?? const []))
+          if (g is Map)
+            (
+              id: (g['id'] as num).toInt(),
+              size: '${g['size']}',
+              mine: g['mine'] == true,
+              name: g['name'] as String?,
+              claimed: g['claimed'] == true,
+            ),
+      ],
+      ready: i('ready'),
+      passes: i('passes'),
+      passCoins: i('passCoins'),
+      passFossil: i('passFossil'),
+    );
+  }
+}
+
+class GuildGiftController extends AsyncNotifier<GuildGiftView> {
+  GameServer get _server => ref.read(gameServerProvider);
+
+  Future<GuildGiftView> _load(GameServer s) async {
+    if (!s.available) return const GuildGiftView(available: false);
+    final r = await s.guildGifts();
+    return r.isOk
+        ? GuildGiftView.fromJson(r.data!)
+        : const GuildGiftView(available: false);
+  }
+
+  @override
+  Future<GuildGiftView> build() => _load(ref.watch(gameServerProvider));
+
+  Future<void> refresh() async => state = AsyncData(await _load(_server));
+
+  /// 모두 받기 — 먼저 최신 세이브를 올리고 돌아온 세이브를 채택한다.
+  Future<({String? error, int coins, int fossil, int rareShards})>
+  claim() async {
+    final ctrl = ref.read(saveControllerProvider.notifier);
+    final r = await withServerSaveLock(() async {
+      if (!await flushSaveBeforeServerAction(_server, () => ctrl.latestSave)) {
+        return null;
+      }
+      final r = await _server.guildGiftClaim();
+      if (r.isOk && r.save != null) await ctrl.adoptServerSave(r.save!);
+      return r;
+    });
+    await refresh();
+    if (r == null || !r.isOk || r.save == null) {
+      return (error: r?.error ?? 'network', coins: 0, fossil: 0, rareShards: 0);
+    }
+    // 머리 줄의 코인을 다시 받는다.
+    ref.read(guildProvider.notifier).refresh();
+    int i(String k) => (r.data![k] as num?)?.toInt() ?? 0;
+    return (
+      error: null,
+      coins: i('coins'),
+      fossil: i('fossil'),
+      rareShards: i('rareShards'),
+    );
+  }
+
+  /// 실패면 오류 코드.
+  Future<String?> showName(int giftId, {required bool show}) async {
+    final r = await _server.guildGiftName(giftId, show);
+    await refresh();
+    return r.isOk ? null : (r.error ?? 'network');
+  }
+}
+
+final guildGiftProvider =
+    AsyncNotifierProvider<GuildGiftController, GuildGiftView>(
+      GuildGiftController.new,
     );

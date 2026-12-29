@@ -3594,5 +3594,22 @@
   "whatsNew30Skill": "スキル — 目標スキル・タイミングボーナス・連係・分かれ道・ボスセット",
   "whatsNew30Fairy": "妖精 — おつかい・きずな・お手伝い・タップで使うスキル",
   "whatsNew30Growth": "強化の分かれ道・深淵の祝福・研究方法と目標・終わった研究は自動で適用されます",
-  "whatsNew30Change": "変更点 — 狩りで落ちる卵が減りました・ギフトと毎日の報酬のゴールドが減り、狩り場は早く進みます・決闘の研究の効果が下がり、リーグは3つになりました"
+  "whatsNew30Change": "変更点 — 狩りで落ちる卵が減りました・ギフトと毎日の報酬のゴールドが減り、狩り場は早く進みます・決闘の研究の効果が下がり、リーグは3つになりました",
+  "guildGift": "ギフト",
+  "guildGiftTitle": "ギルドギフト箱",
+  "guildGiftNote": "ギルドメンバーがショップで商品を買うと、全員に箱が1つずつ届きます。1日{max}個まで、{days}日以内に受け取ってください。",
+  "guildGiftFrom": "{name}さんのギフト",
+  "guildGiftAnon": "ギルドメンバーのギフト",
+  "guildGiftMine": "あなたが贈ったギフト",
+  "guildGiftShowName": "名前を見せる",
+  "guildGiftHideName": "名前を隠す",
+  "guildGiftEmpty": "まだギフトはありません",
+  "guildGiftClaim": "すべて受け取る",
+  "guildGiftNothing": "今受け取れるものはありません",
+  "guildGiftLimit": "今日の分は受け取り済みです",
+  "guildPassNow": "有効なギルドパス {n}枚",
+  "guildPassReady": "受け取れる分：{list}",
+  "guildPassLeft": "あなたのギルドパス 残り{d}日",
+  "guildPassBuy": "ギルドパスを購入 {price}",
+  "guildPassNeedGuild": "ギルドに入ってから購入できます"
 }

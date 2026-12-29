@@ -5482,4 +5482,26 @@ class KeepWordsKo extends AppLocalizationsKo {
 
   @override
   String get whatsNew30Change => keepWords(super.whatsNew30Change);
+
+  @override
+  String guildGiftNote(int max, int days) =>
+      keepWords(super.guildGiftNote(max, days));
+
+  @override
+  String guildGiftFrom(String name) => keepWords(super.guildGiftFrom(name));
+
+  @override
+  String guildPassNow(int n) => keepWords(super.guildPassNow(n));
+
+  @override
+  String guildPassReady(String list) => keepWords(super.guildPassReady(list));
+
+  @override
+  String guildPassLeft(int d) => keepWords(super.guildPassLeft(d));
+
+  @override
+  String guildPassBuy(String price) => keepWords(super.guildPassBuy(price));
+
+  @override
+  String get guildPassNeedGuild => keepWords(super.guildPassNeedGuild);
 }

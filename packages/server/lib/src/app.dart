@@ -20,6 +20,8 @@ import 'game_config.dart';
 import 'guild_actions.dart';
 import 'guild_boss_actions.dart';
 import 'guild_boss_store.dart';
+import 'guild_gift_actions.dart';
+import 'guild_gift_store.dart';
 import 'guild_member_summary.dart';
 import 'guild_mission_actions.dart';
 import 'guild_mission_store.dart';
@@ -508,6 +510,7 @@ Handler buildHandler({
   GuildMissionStore? guildMissionStore,
   GuildBossStore? guildBossStore,
   GuildWarStore? guildWarStore,
+  GuildGiftStore? guildGiftStore,
 
   /// 채팅 번역 호출. 생략하면 구글 번역(테스트는 가짜를 넣는다).
   TranslateTexts? translateTexts,
@@ -664,8 +667,20 @@ Handler buildHandler({
       duelParams: actions.duelParams,
       addExp: guildActions.addExp,
     );
+    final guildGifts = GuildGiftActions(
+      guilds: gStore,
+      store:
+          guildGiftStore ??
+          SupabaseGuildGiftStore(
+            supabaseUrl: config.supabaseUrl,
+            serviceRoleKey: config.serviceRoleKey,
+          ),
+      config: guildCfg,
+      now: actions.now,
+    );
     mountGuildRoutes(
       authed,
+      gifts: guildGifts,
       war: guildWar,
       missions: GuildMissionActions(
         guilds: gStore,
@@ -681,6 +696,7 @@ Handler buildHandler({
         addExp: guildActions.addExp,
         // 길드전 — 미션 성공·도움은 1~6일차 매일 점수.
         onWarAction: guildWar.recordServerAction,
+        extraStarts: guildGifts.extraStarts,
       ),
       boss: GuildBossActions(
         guilds: gStore,
@@ -3824,6 +3840,18 @@ Handler buildHandler({
                 saveRev: save.saveRev + GameActions.serverRevJump,
               );
         await store.save(user.id, granted.toJson());
+        // 길드 선물(새로 지급한 결제만) — 느리거나 실패해도 결제 응답은 막지 않는다.
+        if (r.extra['alreadyGranted'] != true) {
+          await guildGifts
+              .onPurchase(
+                userId: user.id,
+                nickname: granted.nickname,
+                priceKrw: cfg.iap.byId(productId)?.priceKrw ?? 0,
+                purchaseKey: outcome.purchaseKey ?? token,
+                passUntil: guildPassUntil(granted),
+              )
+              .timeout(const Duration(seconds: 5), onTimeout: () {});
+        }
         return _json({'save': granted.toJson(), ...r.extra});
       } on StateStoreException catch (e) {
         stderr.writeln('[purchase] ${user.id}: $e');

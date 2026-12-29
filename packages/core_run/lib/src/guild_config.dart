@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import 'guild_boss.dart';
+import 'guild_gift.dart';
 import 'guild_mission.dart';
 import 'guild_progress.dart';
 import 'guild_war.dart';
@@ -32,6 +33,8 @@ class GuildConfig {
     this.shop = const [],
     this.boss = const GuildBossConfig(),
     this.war = const GuildWarConfig(),
+    this.gift = const GuildGiftConfig(),
+    this.pass = const GuildPassConfig(),
     this.memberRanks = kDefaultGuildMemberRanks,
   });
 
@@ -91,6 +94,10 @@ class GuildConfig {
   /// 주간 길드전(5단계).
   final GuildWarConfig war;
 
+  /// 길드 선물 · 길드 패스(과금 5단계).
+  final GuildGiftConfig gift;
+  final GuildPassConfig pass;
+
   /// 멤버 등급(기여도 자동 · 표시 전용) — [guildMemberRank].
   final List<GuildMemberRankDef> memberRanks;
 
@@ -116,6 +123,8 @@ class GuildConfig {
     shop: shop,
     boss: boss,
     war: war,
+    gift: gift,
+    pass: pass,
     memberRanks: memberRanks,
   );
 
@@ -162,6 +171,8 @@ class GuildConfig {
       ],
       boss: GuildBossConfig.fromJson(j['boss'] as Map<String, dynamic>?),
       war: GuildWarConfig.fromJson(j['war'] as Map<String, dynamic>?),
+      gift: GuildGiftConfig.fromJson(j['gift'] as Map<String, dynamic>?),
+      pass: GuildPassConfig.fromJson(j['pass'] as Map<String, dynamic>?),
       memberRanks: [
         for (final x in (j['memberRanks'] as List? ?? const []))
           GuildMemberRankDef.fromJson(x as Map<String, dynamic>),

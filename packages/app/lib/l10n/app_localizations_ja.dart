@@ -11532,4 +11532,67 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get whatsNew30Change =>
       '変更点 — 狩りで落ちる卵が減りました・ギフトと毎日の報酬のゴールドが減り、狩り場は早く進みます・決闘の研究の効果が下がり、リーグは3つになりました';
+
+  @override
+  String get guildGift => 'ギフト';
+
+  @override
+  String get guildGiftTitle => 'ギルドギフト箱';
+
+  @override
+  String guildGiftNote(int max, int days) {
+    return 'ギルドメンバーがショップで商品を買うと、全員に箱が1つずつ届きます。1日$max個まで、$days日以内に受け取ってください。';
+  }
+
+  @override
+  String guildGiftFrom(String name) {
+    return '$nameさんのギフト';
+  }
+
+  @override
+  String get guildGiftAnon => 'ギルドメンバーのギフト';
+
+  @override
+  String get guildGiftMine => 'あなたが贈ったギフト';
+
+  @override
+  String get guildGiftShowName => '名前を見せる';
+
+  @override
+  String get guildGiftHideName => '名前を隠す';
+
+  @override
+  String get guildGiftEmpty => 'まだギフトはありません';
+
+  @override
+  String get guildGiftClaim => 'すべて受け取る';
+
+  @override
+  String get guildGiftNothing => '今受け取れるものはありません';
+
+  @override
+  String get guildGiftLimit => '今日の分は受け取り済みです';
+
+  @override
+  String guildPassNow(int n) {
+    return '有効なギルドパス $n枚';
+  }
+
+  @override
+  String guildPassReady(String list) {
+    return '受け取れる分：$list';
+  }
+
+  @override
+  String guildPassLeft(int d) {
+    return 'あなたのギルドパス 残り$d日';
+  }
+
+  @override
+  String guildPassBuy(String price) {
+    return 'ギルドパスを購入 $price';
+  }
+
+  @override
+  String get guildPassNeedGuild => 'ギルドに入ってから購入できます';
 }

@@ -54,6 +54,7 @@ Supabase 스키마 변경 SQL 의 **적용 여부**를 기록한다.
 | `_sql_20261229_guild_war_match_v2.sql` | 길드전 상대 찾기 새 판 — 지난주 점수가 가까운 길드끼리, 3배 넘게 차이 나면 야생 길드(새 함수 `guild_war_match_v2` · `guild_war_matches.size_a`). 길드 2단계 서버 배포보다 먼저 | 적용(2026-12-29 사장님 확인) |
 | `_sql_20261229_guild_war_plans.sql` | 길드전 작전 카드·7일차 출전 순서 — 새 테이블 `guild_war_plans`(서버 전용) + 함수 `guild_war_set_card`. 길드 3단계 서버 배포보다 먼저 | 적용(2026-12-29 사장님 확인) |
 | `_sql_20261229_guild_war_notes.sql` | 길드전 "오늘의 작전" 글 — 새 테이블 `guild_war_notes`(서버 전용). 길드 4단계 서버 배포보다 먼저 | 적용(2026-12-29 사장님 확인) |
+| `_sql_20261229_guild_gifts.sql` | 길드 선물·길드 패스 — 새 테이블 `guild_gifts`·`guild_gift_claims`·`guild_passes`·`guild_pass_claims`(서버 전용) + 함수 `guild_gift_claim`. 길드 5단계 서버 배포보다 먼저 | 적용(2026-12-29 사장님 확인) |
 
 > `미확인` = 이 대장을 만들기(2026-09-08) 전에 있던 파일이라 적용 여부를 알 수 없다.
 > 다음에 각 파일을 다룰 때 확인해서 `적용` / `대기` / `폐기` 로 바꾼다.

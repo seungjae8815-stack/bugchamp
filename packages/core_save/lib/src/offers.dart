@@ -18,8 +18,34 @@ const kOfferSeasonId = 'sS'; // 출석 패스: 아래 기록이 속한 바퀴 �
 const kOfferSeasonDays = 'sN'; // 그 바퀴 출석 횟수
 const kOfferSeasonLast = 'sD'; // 마지막으로 출석한 날(기준 시간대 날짜)
 const kOfferSeasonPaid = 'sP'; // 유료 줄을 산 바퀴 번호
+const kOfferGuildPassUntil = 'gpU'; // 길드 패스: 끝나는 시각(ISO, UTC)
+const kOfferGuildPassBuys = 'gpN'; // 길드 패스: 산 횟수(살 때마다 받는 코인의 근거)
 
 int _n(SaveGame s, String k) => int.tryParse(s.offers[k] ?? '') ?? 0;
+
+// ── 길드 패스 ────────────────────────────────────────────────
+
+/// 길드 패스가 끝나는 시각(산 적 없으면 null).
+DateTime? guildPassUntil(SaveGame s) =>
+    DateTime.tryParse(s.offers[kOfferGuildPassUntil] ?? '')?.toUtc();
+
+int guildPassBuys(SaveGame s) => _n(s, kOfferGuildPassBuys);
+
+/// 길드 패스 구매 — 남은 기간에 이어 붙인다. 코인·매일 몫은 길드에서 받는다(서버 `/guild/gift/claim`).
+SaveGame buyGuildPass(SaveGame s, IapConfig iap, DateTime now) {
+  final t = now.toUtc();
+  final cur = guildPassUntil(s);
+  final base = cur != null && cur.isAfter(t) ? cur : t;
+  return s.copyWith(
+    offers: {
+      ...s.offers,
+      kOfferGuildPassUntil: base
+          .add(Duration(days: iap.guildPassDurationDays))
+          .toIso8601String(),
+      kOfferGuildPassBuys: '${guildPassBuys(s) + 1}',
+    },
+  );
+}
 
 // ── 성장 기금 ────────────────────────────────────────────────
 

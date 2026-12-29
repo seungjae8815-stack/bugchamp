@@ -23,6 +23,7 @@ export 'src/festival_config.dart';
 export 'src/gift_config.dart';
 export 'src/guild_boss.dart';
 export 'src/guild_config.dart';
+export 'src/guild_gift.dart';
 export 'src/guild_mission.dart';
 export 'src/guild_progress.dart';
 export 'src/guild_war.dart';

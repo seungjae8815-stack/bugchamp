@@ -14,7 +14,9 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
 import 'guild_actions.dart';
+import 'actions.dart' show GameActions;
 import 'guild_boss_actions.dart';
+import 'guild_gift_actions.dart';
 import 'guild_mission_actions.dart';
 import 'guild_war_actions.dart';
 import 'state_store.dart' show StateStoreException;
@@ -34,6 +36,7 @@ void mountGuildRoutes(
   required GuildMissionActions missions,
   required GuildBossActions boss,
   required GuildWarActions war,
+  required GuildGiftActions gifts,
   required RunConfig run,
   FairyConfig? fairy,
 
@@ -398,6 +401,60 @@ void mountGuildRoutes(
         );
         if (st != 200 || next == null) return (st, out);
         return (200, {...out, 'save': next!.toJson(), 'jelly': jelly});
+      }),
+    )
+    ..get('/guild/gifts', (Request req) async {
+      final uid = userIdOf(req);
+      try {
+        // 패스 만료·산 횟수는 서버 세이브(서버 소유 `ofr`)로 본다.
+        final save = await loadSave(uid);
+        if (save == null) return json(409, {'error': 'no_save'});
+        final (status, out) = await gifts.view(
+          uid,
+          buys: guildPassBuys(save),
+          until: guildPassUntil(save),
+        );
+        return json(status, out);
+      } on StateStoreException catch (e) {
+        stderr.writeln('[guild/gifts] $uid: $e');
+        return json(503, {'error': 'store_unavailable'});
+      }
+    })
+    ..post(
+      '/guild/gift/claim',
+      post('gift/claim', (uid, _) async {
+        final save = await loadSave(uid);
+        if (save == null) return (409, {'error': 'no_save'});
+        SaveGame? next;
+        final (st, out) = await gifts.claim(
+          uid,
+          buys: guildPassBuys(save),
+          until: guildPassUntil(save),
+          deliver: (r) async {
+            next = addJelly(save, 0, fossil: r.fossil).copyWith(
+              skillGradeShards: r.rareShards <= 0
+                  ? save.skillGradeShards
+                  : {
+                      ...save.skillGradeShards,
+                      'rare':
+                          (save.skillGradeShards['rare'] ?? 0) + r.rareShards,
+                    },
+              // 응답이 끊겨도 낡은 업로드가 받은 것을 덮지 못하게(결제 지급과 같다).
+              saveRev: save.saveRev + GameActions.serverRevJump,
+            );
+            await storeSave(uid, next!);
+          },
+        );
+        if (st != 200 || next == null) return (st, out);
+        return (200, {...out, 'save': next!.toJson()});
+      }),
+    )
+    ..post(
+      '/guild/gift/name',
+      post('gift/name', (uid, b) async {
+        final id = b['id'], show = b['show'];
+        if (id is! int || show is! bool) return (400, {'error': 'bad_request'});
+        return gifts.showName(uid, id, show);
       }),
     )
     ..post(

@@ -19006,6 +19006,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Changes — fewer eggs drop while hunting · gifts and daily rewards give less gold, but zones go faster · duel research is weaker and there are now 3 leagues'**
   String get whatsNew30Change;
+
+  /// No description provided for @guildGift.
+  ///
+  /// In en, this message translates to:
+  /// **'Gifts'**
+  String get guildGift;
+
+  /// No description provided for @guildGiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guild gift box'**
+  String get guildGiftTitle;
+
+  /// No description provided for @guildGiftNote.
+  ///
+  /// In en, this message translates to:
+  /// **'When a guildmate buys something in the shop, everyone gets a box. Claim up to {max} a day, within {days} days.'**
+  String guildGiftNote(int max, int days);
+
+  /// No description provided for @guildGiftFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift from {name}'**
+  String guildGiftFrom(String name);
+
+  /// No description provided for @guildGiftAnon.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift from a guildmate'**
+  String get guildGiftAnon;
+
+  /// No description provided for @guildGiftMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift from you'**
+  String get guildGiftMine;
+
+  /// No description provided for @guildGiftShowName.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my name'**
+  String get guildGiftShowName;
+
+  /// No description provided for @guildGiftHideName.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide my name'**
+  String get guildGiftHideName;
+
+  /// No description provided for @guildGiftEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No gifts yet'**
+  String get guildGiftEmpty;
+
+  /// No description provided for @guildGiftClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Claim all'**
+  String get guildGiftClaim;
+
+  /// No description provided for @guildGiftNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to claim right now'**
+  String get guildGiftNothing;
+
+  /// No description provided for @guildGiftLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve claimed today\'s limit'**
+  String get guildGiftLimit;
+
+  /// No description provided for @guildPassNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Guild Passes: {n}'**
+  String guildPassNow(int n);
+
+  /// No description provided for @guildPassReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to claim: {list}'**
+  String guildPassReady(String list);
+
+  /// No description provided for @guildPassLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Guild Pass: {d}d left'**
+  String guildPassLeft(int d);
+
+  /// No description provided for @guildPassBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Guild Pass {price}'**
+  String guildPassBuy(String price);
+
+  /// No description provided for @guildPassNeedGuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Join a guild first to buy this'**
+  String get guildPassNeedGuild;
 }
 
 class _AppLocalizationsDelegate

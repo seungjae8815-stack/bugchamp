@@ -177,6 +177,54 @@ class _GuildServer implements GameServer {
     return ServerResult.ok({..._me, 'jellySpent': 500});
   }
 
+  // ── 선물함 ──
+  var giftClaimed = false;
+  (int, bool)? giftName;
+
+  @override
+  Future<ServerResult> guildGifts() async => ServerResult.ok({
+    'gifts': [
+      {'id': 2, 'size': 'large', 'mine': false, 'claimed': giftClaimed},
+      {
+        'id': 1,
+        'size': 'small',
+        'mine': true,
+        if (giftName?.$2 ?? false) 'name': '나',
+        'claimed': giftClaimed,
+      },
+    ],
+    'ready': giftClaimed ? 0 : 2,
+    'leftToday': giftClaimed ? 3 : 5,
+    'passes': 2,
+    'passCoins': giftClaimed ? 0 : 10,
+    'passFossil': giftClaimed ? 0 : 20,
+  });
+
+  @override
+  Future<ServerResult> guildGiftClaim() async {
+    giftClaimed = true;
+    final s = SaveGame.fromJson(uploaded!);
+    return ServerResult.ok({
+      'save': s
+          .copyWith(
+            materials: {
+              ...s.materials,
+              MaterialKind.fossil: s.materialCount(MaterialKind.fossil) + 160,
+            },
+          )
+          .toJson(),
+      'coins': 60,
+      'fossil': 160,
+      'rareShards': 1,
+    });
+  }
+
+  @override
+  Future<ServerResult> guildGiftName(int giftId, bool show) async {
+    giftName = (giftId, show);
+    return const ServerResult.ok({'ok': true});
+  }
+
   // ── 길드전 ──
   var warClaimed = false;
 
@@ -811,6 +859,39 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 3));
   });
+
+  for (final lang in ['ko', 'en', 'ja']) {
+    testWidgets('선물함 — 이름 알리기 · 모두 받기 · 360폭($lang)', (tester) async {
+      final server = _GuildServer()..joined.add('g1');
+      final c = await _pump(tester, server, _seed(0), locale: Locale(lang));
+      await tester.tap(find.byKey(const ValueKey('guildGift')));
+      await tester.pumpAndSettle();
+      if (lang == 'ko') {
+        expect(find.text('길드원의 선물'), findsOneWidget);
+        expect(find.text('내가 보낸 선물'), findsOneWidget);
+        expect(find.text('켜진 길드 패스 2장'), findsOneWidget);
+      }
+      final name = find.byKey(const ValueKey('guildGiftName:1'));
+      await tester.ensureVisible(name);
+      await tester.tap(name);
+      await tester.pumpAndSettle();
+      expect(server.giftName, (1, true));
+      final claim = find.byKey(const ValueKey('guildGiftClaim'));
+      await tester.ensureVisible(claim);
+      await tester.tap(claim);
+      await tester.pumpAndSettle();
+      expect(
+        c
+            .read(saveControllerProvider)
+            .requireValue
+            .materialCount(MaterialKind.fossil),
+        160,
+      );
+      expect(tester.widget<FilledButton>(claim).onPressed, isNull);
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
 
   testWidgets('보스 탭 — 공격하면 피해·코인이 보이고 남은 횟수가 준다', (tester) async {
     final server = _GuildServer()..joined.add('g1');

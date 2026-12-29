@@ -429,7 +429,10 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
       children: [
         Text(
           [
-            l.guildMissionStartsLeft(v.startsLeft, cfg.dailyStarts),
+            l.guildMissionStartsLeft(
+              v.startsLeft,
+              v.startsMax ?? cfg.dailyStarts,
+            ),
             l.guildMissionHelpLeft(v.helpRewardsLeft, cfg.helpRewardsPerDay),
             if (reset != null)
               l.guildMissionReset(remainLabel(l, reset.difference(now))),

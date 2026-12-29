@@ -46,6 +46,26 @@
     "_pollComment": "미션 탭을 보고 있을 때만 이 간격(초)으로 조회 — Cloud Run 요금은 조회 수에 선형이다.",
     "pollSeconds": 10
   },
+  "gift": {
+    "_comment": "길드 선물(2026-12-29 사장님 확정) — 길드원이 상품을 사면 그때 길드에 있던 모두가 상자 하나. 크기는 상품 값(원)으로. 하루 perDay 개 · keepDays 일 안에 받기. 산 사람 이름은 본인이 알리기 전엔 숨긴다. 젤리 없음(§2.6).",
+    "perDay": 5,
+    "keepDays": 3,
+    "sizes": [
+      { "id": "small", "minKrw": 1200, "coins": 10, "fossil": 20 },
+      { "id": "medium", "minKrw": 4400, "coins": 20, "fossil": 50 },
+      { "id": "large", "minKrw": 11000, "coins": 40, "fossil": 120, "rareShards": 1 }
+    ]
+  },
+  "pass": {
+    "_comment": "길드 패스 guild_pass(iap.json) 의 길드 쪽 몫. startCoins = 살 때마다 한 번 · daily = 산 사람 매일 · extraStarts = 미션 출발 추가 · share = 켜진 패스 한 장당 길드원 모두 매일(shareMax 장까지).",
+    "startCoins": 300,
+    "dailyCoins": 60,
+    "dailyFossil": 30,
+    "extraStarts": 1,
+    "shareCoins": 5,
+    "shareFossil": 10,
+    "shareMax": 3
+  },
   "level": {
     "_comment": "길드 레벨(3단계) — 레벨 L→L+1 경험치 = expBase × expGrowth^(L−1). 레벨마다 인원 +1(상한 30) · 스킬 포인트 +1. 경험치 = 미션 판정(성공 10·부분 5) + 출석 5 + 보스·길드전. 활동적인 20명 길드 하루 약 700 → 30레벨 약 55일(초안).",
     "max": 30,
