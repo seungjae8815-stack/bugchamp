@@ -52,7 +52,8 @@ Supabase 스키마 변경 SQL 의 **적용 여부**를 기록한다.
 | `_sql_20261227_funnel_events_select_policy.sql` | 이정표 기록이 권한 추가 뒤에도 0행 — on conflict 가 읽기 **정책**도 요구한다. 자기 줄만 읽는 정책 추가(데이터 변경 없음 · 앱·서버 수정 없음) | ✅ 적용 2026-12-27 (정책 확인 · 줄이 쌓이는 것 확인) |
 | `_sql_20261229_chat_translate.sql` | 전체 채팅 자동 번역 — 새 테이블 `chat_translations`(글·언어마다 번역 한 번)·`chat_translate_usage`(하루 글자 수) + 함수 `chat_translate_reserve`(하루 상한 판정). 서버 전용, 기존 데이터 변경 없음. 서버 재배포 **전에** 돌린다(안 돌리면 원문으로만 보인다) | ✅ 적용 2026-12-29 |
 | `_sql_20261229_guild_war_match_v2.sql` | 길드전 상대 찾기 새 판 — 지난주 점수가 가까운 길드끼리, 3배 넘게 차이 나면 야생 길드(새 함수 `guild_war_match_v2` · `guild_war_matches.size_a`). 길드 2단계 서버 배포보다 먼저 | 적용(2026-12-29 사장님 확인) |
-| `_sql_20261229_guild_war_plans.sql` | 길드전 작전 카드·7일차 출전 순서 — 새 테이블 `guild_war_plans`(서버 전용) + 함수 `guild_war_set_card`. 길드 3단계 서버 배포보다 먼저 | 대기 |
+| `_sql_20261229_guild_war_plans.sql` | 길드전 작전 카드·7일차 출전 순서 — 새 테이블 `guild_war_plans`(서버 전용) + 함수 `guild_war_set_card`. 길드 3단계 서버 배포보다 먼저 | 적용(2026-12-29 사장님 확인) |
+| `_sql_20261229_guild_war_notes.sql` | 길드전 "오늘의 작전" 글 — 새 테이블 `guild_war_notes`(서버 전용). 길드 4단계 서버 배포보다 먼저 | 적용(2026-12-29 사장님 확인) |
 
 > `미확인` = 이 대장을 만들기(2026-09-08) 전에 있던 파일이라 적용 여부를 알 수 없다.
 > 다음에 각 파일을 다룰 때 확인해서 `적용` / `대기` / `폐기` 로 바꾼다.

@@ -1165,6 +1165,7 @@ class GuildWarView {
     this.mineCards = const [],
     this.theirCards = const [],
     this.lineup = const [],
+    this.note,
     this.canPlan = false,
     this.flag = false,
     this.opponentFlag = false,
@@ -1211,6 +1212,9 @@ class GuildWarView {
 
   /// 7일차 출전 순서(유저 id) — 비면 전투력 순.
   final List<String> lineup;
+
+  /// 오늘의 작전 글(쓴 사람 id · 쓴 날). 없으면 null.
+  final ({String body, String by, int day})? note;
 
   /// 길드장·부길드장이라 작전을 정할 수 있나.
   final bool canPlan;
@@ -1269,6 +1273,14 @@ class GuildWarView {
       mineCards: strs(m?['mineCards']),
       theirCards: strs(m?['theirCards']),
       lineup: [for (final u in strs(m?['lineup'])) ?u],
+      note: switch (m?['note']) {
+        final Map<String, dynamic> n => (
+          body: '${n['body']}',
+          by: '${n['by']}',
+          day: (n['day'] as num?)?.toInt() ?? 1,
+        ),
+        _ => null,
+      },
       canPlan: m?['canPlan'] == true,
       flag: m?['flag'] == true,
       opponentFlag: m?['opponentFlag'] == true,
@@ -1305,6 +1317,8 @@ class GuildWarController extends AsyncNotifier<GuildWarView> {
       _plan(await _server.guildWarCard(day, card));
   Future<String?> setLineup(List<String> order) async =>
       _plan(await _server.guildWarLineup(order));
+  Future<String?> setNote(String text) async =>
+      _plan(await _server.guildWarNote(text));
 
   String? _plan(ServerResult r) {
     if (!r.isOk) return r.error ?? 'network';

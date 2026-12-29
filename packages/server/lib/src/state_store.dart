@@ -439,27 +439,36 @@ class StateStore {
     return Map<String, dynamic>.from(jsonDecode(res.body) as Map);
   }
 
-  /// 번역할 채팅 글(2026-12-29) — **전체 채팅 글만**(길드 글은 서버가 구성원인지 따로 봐야 한다) · [since] 뒤의 글만.
-  Future<Map<int, String>> publicChatBodies(
+  /// 번역할 채팅 글(2026-12-29) — [guildId] 길드 글만, null 이면 전체 채팅 글만 · [since] 뒤의 글만.
+  /// ⚠️ [guildId] 는 부르는 쪽이 **구성원인지 확인한** 길드여야 한다.
+  Future<Map<int, String>> chatBodies(
     List<int> ids, {
     required DateTime since,
+    String? guildId,
   }) async => {
     for (final r in await _chatRows(
-      'chat_messages?select=id,body&id=in.(${ids.join(',')})&guild_id=is.null'
+      'chat_messages?select=id,body&id=in.(${ids.join(',')})&guild_id=${_scope(guildId)}'
       '&created_at=gte.${Uri.encodeQueryComponent(since.toUtc().toIso8601String())}',
     ))
       (r['id'] as num).toInt(): '${r['body']}',
   };
 
-  /// 이미 번역해 둔 글.
-  Future<Map<int, String>> chatTranslations(List<int> ids, String lang) async =>
-      {
-        for (final r in await _chatRows(
-          'chat_translations?select=message_id,body&lang=eq.$lang'
-          '&message_id=in.(${ids.join(',')})',
-        ))
-          (r['message_id'] as num).toInt(): '${r['body']}',
-      };
+  static String _scope(String? guildId) =>
+      guildId == null ? 'is.null' : 'eq.${Uri.encodeQueryComponent(guildId)}';
+
+  /// 이미 번역해 둔 글 — 원문이 [chatBodies] 와 같은 범위일 때만(번호만 넣어 남의 길드 글을 읽지 못하게).
+  Future<Map<int, String>> chatTranslations(
+    List<int> ids,
+    String lang, {
+    String? guildId,
+  }) async => {
+    for (final r in await _chatRows(
+      'chat_translations?select=message_id,body,chat_messages!inner(id)'
+      '&lang=eq.$lang&message_id=in.(${ids.join(',')})'
+      '&chat_messages.guild_id=${_scope(guildId)}',
+    ))
+      (r['message_id'] as num).toInt(): '${r['body']}',
+  };
 
   Future<List<Map<String, dynamic>>> _chatRows(String query) async {
     final res = await _http.get(

@@ -6707,6 +6707,24 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get guildWarNote => 'Today\'s plan';
+
+  @override
+  String get guildWarNoteHint =>
+      'Tell your guild what to do today. The other guild can\'t see this.';
+
+  @override
+  String get guildWarNoteWrite => 'Write';
+
+  @override
+  String get guildWarNoteEdit => 'Edit';
+
+  @override
+  String guildWarNoteDay(int d) {
+    return 'Day $d';
+  }
+
+  @override
   String guildWarMyToday(int n) {
     return 'My points today $n';
   }

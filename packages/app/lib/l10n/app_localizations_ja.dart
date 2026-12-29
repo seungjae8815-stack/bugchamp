@@ -6568,6 +6568,23 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get guildWarNote => '今日の作戦';
+
+  @override
+  String get guildWarNoteHint => '今日やることをメンバーに伝えましょう。相手ギルドには見えません。';
+
+  @override
+  String get guildWarNoteWrite => '書く';
+
+  @override
+  String get guildWarNoteEdit => '編集';
+
+  @override
+  String guildWarNoteDay(int d) {
+    return '$d日目に投稿';
+  }
+
+  @override
   String guildWarMyToday(int n) {
     return '今日の自分のポイント $n';
   }

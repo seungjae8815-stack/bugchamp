@@ -11152,6 +11152,36 @@ abstract class AppLocalizations {
   /// **'{n} pts'**
   String guildWarDayPoints(int n);
 
+  /// No description provided for @guildWarNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s plan'**
+  String get guildWarNote;
+
+  /// No description provided for @guildWarNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell your guild what to do today. The other guild can\'t see this.'**
+  String get guildWarNoteHint;
+
+  /// No description provided for @guildWarNoteWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get guildWarNoteWrite;
+
+  /// No description provided for @guildWarNoteEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get guildWarNoteEdit;
+
+  /// No description provided for @guildWarNoteDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {d}'**
+  String guildWarNoteDay(int d);
+
   /// No description provided for @guildWarMyToday.
   ///
   /// In en, this message translates to:

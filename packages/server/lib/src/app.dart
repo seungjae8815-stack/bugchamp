@@ -660,6 +660,7 @@ Handler buildHandler({
       config: guildCfg,
       now: actions.now,
       teamOf: defenseTeamOf,
+      rules: cfg.chatRules,
       duelParams: actions.duelParams,
       addExp: guildActions.addExp,
     );
@@ -2945,7 +2946,8 @@ Handler buildHandler({
       }
     });
 
-    // 전체 채팅 번역(2026-12-29) — 글 번호만 받는다(글을 받으면 아무 글이나 공짜로 번역하는 창구가 된다).
+    // 채팅 번역(2026-12-29) — 길드 글(guildIds)은 부른 사람이 지금 속한 길드 것만.
+    // 글 번호만 받는다(글을 받으면 아무 글이나 공짜로 번역하는 창구가 된다).
     final translator = ChatTranslator(
       store: store,
       rules: cfg.chatRules,
@@ -2954,16 +2956,34 @@ Handler buildHandler({
       translate: translateTexts,
     );
     authed.post('/chat/translate', (Request req) async {
-      final List<int> ids;
+      final List<int> ids, guildIds;
       final String lang;
       try {
         final body = jsonDecode(await req.readAsString()) as Map;
         ids = [for (final i in body['ids'] as List) (i as num).toInt()];
+        guildIds = [
+          for (final i in body['guildIds'] as List? ?? const [])
+            (i as num).toInt(),
+        ];
         lang = body['lang'] as String;
       } catch (_) {
         return _json({'error': 'bad_request'}, status: 400);
       }
-      final out = await translator.translate(ids, lang);
+      var out = await translator.translate(ids, lang);
+      if (guildIds.isNotEmpty) {
+        String? gid;
+        try {
+          gid = (await gStore.membershipOf(userOf(req).id))?.guildId;
+        } catch (e) {
+          stderr.writeln('[chat-translate] 길드 확인 실패: $e');
+        }
+        if (gid != null) {
+          out = {
+            ...out,
+            ...await translator.translate(guildIds, lang, guildId: gid),
+          };
+        }
+      }
       return _json({
         't': {for (final e in out.entries) '${e.key}': e.value},
       });

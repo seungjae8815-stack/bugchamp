@@ -2694,6 +2694,12 @@ class KeepWordsKo extends AppLocalizationsKo {
   String guildWarDayPoints(int n) => keepWords(super.guildWarDayPoints(n));
 
   @override
+  String get guildWarNoteHint => keepWords(super.guildWarNoteHint);
+
+  @override
+  String guildWarNoteDay(int d) => keepWords(super.guildWarNoteDay(d));
+
+  @override
   String guildWarMyToday(int n) => keepWords(super.guildWarMyToday(n));
 
   @override

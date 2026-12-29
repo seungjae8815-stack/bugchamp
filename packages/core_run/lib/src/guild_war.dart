@@ -202,6 +202,7 @@ class GuildWarConfig {
     this.wild = const GuildWarWild(),
     this.cardFocus = 0.2,
     this.cardStakes = 2,
+    this.noteMaxLength = 100,
     this.tiers = const [],
     this.forgeBase = 0.05,
     this.forgeGrowth = 1.1,
@@ -249,6 +250,9 @@ class GuildWarConfig {
   /// 작전 카드 — 집중의 길드 점수 배율(+) · 승부수의 덤 승점(짝수).
   final double cardFocus;
   final int cardStakes;
+
+  /// 오늘의 작전 글 최대 글자 수.
+  final int noteMaxLength;
 
   /// [day] 일차에 살아 있는 카드가 [a]·[b] 일 때 그날 덤 승점.
   int stakesExtra(String? a, String? b) =>
@@ -314,6 +318,7 @@ class GuildWarConfig {
       wild: GuildWarWild.fromJson(j['wild'] as Map<String, dynamic>?),
       cardFocus: (j['cardFocus'] as num?)?.toDouble() ?? d.cardFocus,
       cardStakes: i('cardStakes', d.cardStakes),
+      noteMaxLength: i('noteMaxLength', d.noteMaxLength),
       tiers: [
         for (final x in (j['tiers'] as List? ?? const []))
           GuildWarTier.fromJson(x as Map<String, dynamic>),
@@ -340,6 +345,7 @@ class GuildWarConfig {
     wild: wild,
     cardFocus: cardFocus,
     cardStakes: cardStakes,
+    noteMaxLength: noteMaxLength,
     tiers: tiers,
     forgeBase: forgeBase,
     forgeGrowth: forgeGrowth,

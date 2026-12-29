@@ -375,6 +375,14 @@ void mountGuildRoutes(
       }),
     )
     ..post(
+      '/guild/war/note',
+      post('war/note', (uid, b) async {
+        final text = b['text'];
+        if (text is! String) return (400, {'error': 'bad_request'});
+        return war.setNote(uid, text);
+      }),
+    )
+    ..post(
       '/guild/war/claim',
       post('war/claim', (uid, _) async {
         // 세이브가 없으면 수령 기록을 남기기 **전에** 멈춘다.

@@ -138,6 +138,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
       null => l.guildWarPlanSaved,
       'too_late' || 'card_used' => l.guildWarPlanLate,
       'forbidden' => l.guildErrForbidden,
+      'notice_invalid' => l.guildErrNoticeInvalid,
       _ => l.guildErrGeneric,
     });
   }
@@ -329,6 +330,113 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
     await _plan((c) => c.setLineup(picked));
   }
 
+  Future<void> _editNote(GuildWarView v) async {
+    final l = AppLocalizations.of(context);
+    final input = TextEditingController(text: v.note?.body);
+    final ok = await showGameDialog<bool>(
+      context,
+      title: l.guildWarNote,
+      icon: Icons.edit_rounded,
+      content: TextField(
+        controller: input,
+        maxLength: ref
+            .read(gameDataProvider)
+            .value
+            ?.guildConfig
+            .war
+            .noteMaxLength,
+        maxLines: 3,
+        style: const TextStyle(color: Colors.white, fontSize: 13.5),
+        decoration: InputDecoration(
+          hintText: l.guildWarNoteHint,
+          hintMaxLines: 3,
+          hintStyle: const TextStyle(color: Color(0x55FFFFFF)),
+          filled: true,
+          fillColor: const Color(0x22000000),
+          border: const OutlineInputBorder(),
+          counterStyle: const TextStyle(color: Color(0x66FFFFFF)),
+        ),
+      ),
+      actions: [
+        gameDialogButton(
+          l.actionCancel,
+          popOnTap(context, false),
+          primary: false,
+        ),
+        gameDialogButton(l.guildSave, popOnTap(context, true)),
+      ],
+    );
+    // 폐기하지 않는다 — 닫히는 애니메이션 중에도 입력칸이 쓴다.
+    if (ok != true || !mounted) return;
+    await _plan((c) => c.setNote(input.text));
+  }
+
+  /// 오늘의 작전 글. 없으면 쓸 수 있는 사람에게만 보인다.
+  Widget _note(AppLocalizations l, GuildWarView v) {
+    final n = v.note;
+    final rules =
+        ref.read(gameDataProvider).value?.chatRules ?? const ChatRules();
+    final by = ref
+        .read(guildProvider)
+        .value
+        ?.members
+        .where((m) => m.userId == n?.by)
+        .firstOrNull;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 6, 4, 8),
+      decoration: BoxDecoration(
+        color: const Color(0x22EBA52F),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l.guildWarNote,
+                  style: const TextStyle(
+                    color: _honey,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              if (v.canPlan)
+                TextButton(
+                  key: const ValueKey('guildWarNoteEdit'),
+                  onPressed: _busy ? null : () => _editNote(v),
+                  child: Text(
+                    n == null ? l.guildWarNoteWrite : l.guildWarNoteEdit,
+                  ),
+                )
+              else
+                const SizedBox(height: 32),
+            ],
+          ),
+          Text(
+            n == null ? l.guildWarNoteHint : rules.mask(n.body),
+            style: TextStyle(
+              color: n == null ? _dim : Colors.white,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+          if (n != null)
+            Text(
+              [
+                if (by != null)
+                  rules.maskNickname(by.nickname, fallback: l.nicknameFallback),
+                l.guildWarNoteDay(n.day),
+              ].join(' · '),
+              style: const TextStyle(color: _dim, fontSize: 11, height: 1.6),
+            ),
+        ],
+      ),
+    );
+  }
+
   /// 작전 — 카드(누르면 설명·날 고르기)와 7일차 출전 순서.
   Widget _plans(AppLocalizations l, GuildWarView v) => Padding(
     padding: const EdgeInsets.only(top: 10),
@@ -453,6 +561,7 @@ class _GuildWarTabState extends ConsumerState<GuildWarTab> {
           style: const TextStyle(color: _honey, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 8),
+        if (v.note != null || v.canPlan) _note(l, v),
         if (claim != null)
           Container(
             margin: const EdgeInsets.only(bottom: 8),

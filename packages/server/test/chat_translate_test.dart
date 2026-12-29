@@ -14,20 +14,33 @@ class _Store extends StateStore {
   _Store(this.bodies) : super(supabaseUrl: 'http://x', serviceRoleKey: 'k');
 
   final Map<int, String> bodies;
+
+  /// 길드 글 번호 → 길드(없으면 전체 글).
+  final guildOf = <int, String>{};
   final saved = <String, String>{};
   int used = 0;
   bool broken = false;
   bool saveFails = false;
 
   @override
-  Future<Map<int, String>> publicChatBodies(
+  Future<Map<int, String>> chatBodies(
     List<int> ids, {
     required DateTime since,
-  }) async => {for (final id in ids) id: ?bodies[id]};
+    String? guildId,
+  }) async => {
+    for (final id in ids)
+      if (guildOf[id] == guildId) id: ?bodies[id],
+  };
 
   @override
-  Future<Map<int, String>> chatTranslations(List<int> ids, String lang) async =>
-      {for (final id in ids) id: ?saved['$lang:$id']};
+  Future<Map<int, String>> chatTranslations(
+    List<int> ids,
+    String lang, {
+    String? guildId,
+  }) async => {
+    for (final id in ids)
+      if (guildOf[id] == guildId) id: ?saved['$lang:$id'],
+  };
 
   @override
   Future<bool> reserveTranslateChars(String day, int chars, int max) async {
@@ -73,6 +86,48 @@ void main() {
     expect(calls, [
       ['안녕하세요'],
     ]);
+  });
+
+  test('길드 글은 그 길드로 물을 때만 — 저장된 번역도 남에게 안 준다', () async {
+    final store = _Store({1: '안녕하세요', 2: '반갑습니다'})..guildOf[1] = 'g1';
+    final t = make(store);
+    expect(await t.translate([1, 2], 'ja'), {2: 'ja<반갑습니다>'});
+    expect(await t.translate([1, 2], 'ja', guildId: 'g1'), {1: 'ja<안녕하세요>'});
+    expect(await t.translate([1], 'ja', guildId: 'g2'), isEmpty);
+    expect(await t.translate([1], 'ja'), isEmpty);
+    // 같은 순간에 물어도 남의 결과를 나눠 받지 않는다.
+    final all = await Future.wait([
+      t.translate([1], 'en', guildId: 'g1'),
+      t.translate([1], 'en'),
+    ]);
+    expect(all, [
+      {1: 'en<안녕하세요>'},
+      isEmpty,
+    ]);
+  });
+
+  test('DB 에 묻는 범위 — 전체는 is.null · 길드는 eq', () async {
+    final asked = <Uri>[];
+    final store = StateStore(
+      supabaseUrl: 'http://x',
+      serviceRoleKey: 'k',
+      client: MockClient((req) async {
+        asked.add(req.url);
+        return http.Response('[]', 200);
+      }),
+    );
+    for (final g in [null, 'g1']) {
+      await store.chatTranslations([1], 'ja', guildId: g);
+      await store.chatBodies([1], since: DateTime.utc(2026), guildId: g);
+    }
+    expect(
+      [
+        for (final u in asked)
+          u.queryParameters['chat_messages.guild_id'] ??
+              u.queryParameters['guild_id'],
+      ],
+      ['is.null', 'is.null', 'eq.g1', 'eq.g1'],
+    );
   });
 
   test('여럿이 같은 순간에 물어도 번역은 한 번', () async {

@@ -475,6 +475,24 @@ void main() {
     });
   });
 
+  test('오늘의 작전 — 길드장·부길드장이 쓰고 우리 길드만 본다 · 다음 주엔 비운다', () async {
+    await guilds.setRole('a0', GuildRole.leader);
+    t = DateTime.utc(2026, 10, 6, 3); // 2일차
+    await w.view('a0');
+    Future<Object?> note(String u) async =>
+        ((await w.view(u)).$2['match'] as Map)['note'];
+    expect((await w.setNote('a1', 'x')).$1, 403);
+    expect((await w.setNote('a0', 'x' * 101)).$1, 400);
+    expect((await w.setNote('a0', ' 사냥에 집중! ')).$1, 200);
+    expect(await note('a1'), {'body': '사냥에 집중!', 'by': 'a0', 'day': 2});
+    expect(await note('b0'), isNull);
+    await w.setNote('a0', ' ');
+    expect(await note('a1'), isNull);
+    await w.setNote('a0', '남는 글');
+    t = DateTime.utc(2026, 10, 12, 3);
+    expect(await note('a1'), isNull);
+  });
+
   test('7일차 출전 순서 — 정한 순서대로, 안 정한 사람은 전투력 순으로 뒤에', () async {
     for (var i = 0; i < 5; i++) {
       teams['a$i'] = [_bug('a$i', 1 + i * 0.1)];

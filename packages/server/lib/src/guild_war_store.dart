@@ -48,6 +48,9 @@ class GuildWarMatch {
   );
 }
 
+/// 오늘의 작전 글 — 쓴 사람과 쓴 날(1~7일차).
+typedef GuildWarNote = ({String body, String by, int day});
+
 /// 한 길드의 한 주 작전 — 일차별 카드와 7일차 출전 순서(유저 id).
 class GuildWarPlan {
   const GuildWarPlan({this.cards = const {}, this.lineup = const []});
@@ -128,6 +131,10 @@ abstract interface class GuildWarStore {
     List<String> userIds, {
     required String by,
   });
+
+  /// 오늘의 작전 글(`docs/_sql_20261229_guild_war_notes.sql`). 빈 글을 쓰면 지운다.
+  Future<GuildWarNote?> note(String week, String guildId);
+  Future<void> setNote(String week, String guildId, GuildWarNote note);
 
   Future<bool> insertClaim(String week, String userId);
   Future<bool> claimed(String week, String userId);
@@ -366,6 +373,44 @@ class SupabaseGuildWarStore implements GuildWarStore {
     );
     if (res.statusCode >= 300) {
       throw StateStoreException('출전 순서 기록 실패: ${res.statusCode}');
+    }
+  }
+
+  @override
+  Future<GuildWarNote?> note(String week, String guildId) async {
+    final rows = await _get(
+      'guild_war_notes?week=${_eq(week)}&guild_id=${_eq(guildId)}'
+      '&select=body,set_by,day',
+    );
+    final r = rows.firstOrNull;
+    if (r == null || r['body'] == '') return null;
+    return (
+      body: '${r['body']}',
+      by: '${r['set_by']}',
+      day: (r['day'] as num).toInt(),
+    );
+  }
+
+  @override
+  Future<void> setNote(String week, String guildId, GuildWarNote note) async {
+    final res = await _http.post(
+      _rest('guild_war_notes?on_conflict=week,guild_id'),
+      headers: {
+        ..._headers,
+        'Prefer': 'resolution=merge-duplicates,return=minimal',
+      },
+      body: jsonEncode([
+        {
+          'week': week,
+          'guild_id': guildId,
+          'body': note.body,
+          'set_by': note.by,
+          'day': note.day,
+        },
+      ]),
+    );
+    if (res.statusCode >= 300) {
+      throw StateStoreException('작전 글 기록 실패: ${res.statusCode}');
     }
   }
 
@@ -659,6 +704,18 @@ class MemoryGuildWarStore implements GuildWarStore {
     cards: planRows['$week|$guildId']?.cards ?? const {},
     lineup: userIds,
   );
+
+  final Map<String, GuildWarNote> noteRows = {};
+
+  @override
+  Future<GuildWarNote?> note(String week, String guildId) async {
+    final n = noteRows['$week|$guildId'];
+    return n == null || n.body.isEmpty ? null : n;
+  }
+
+  @override
+  Future<void> setNote(String week, String guildId, GuildWarNote note) async =>
+      noteRows['$week|$guildId'] = note;
 
   @override
   Future<bool> insertClaim(String week, String userId) async =>

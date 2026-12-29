@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:core_battle/core_battle.dart';
 import 'package:core_models/core_models.dart'
-    show Element, MaterialKind, Temperament;
+    show ChatRules, Element, MaterialKind, Temperament;
 import 'package:core_run/core_run.dart';
 import 'package:core_save/core_save.dart';
 
@@ -105,11 +105,13 @@ class GuildWarActions {
     required this.teamOf,
     required this.duelParams,
     required this.addExp,
+    this.rules = const ChatRules(),
   });
 
   final GuildStore guilds;
   final GuildWarStore store;
   final GuildConfig config;
+  final ChatRules rules;
   final DateTime Function() now;
 
   /// 결투 방어팀(서버 편성 검증을 거친 것). 없으면 null — 7일차에 짝이 되지 않는다.
@@ -261,6 +263,7 @@ class GuildWarActions {
     final myPlan = a ? plans.a : plans.b;
     final oppPlan = a ? plans.b : plans.a;
     final prevWeek = guildWeekKey(t.subtract(const Duration(days: 7)));
+    final note = await store.note(week, g.id);
     final wild = oppId == null ? c.wild.guildFor(_seed(m)) : null;
     final def = c.dayDef(day);
     return (
@@ -291,6 +294,9 @@ class GuildWarActions {
             for (var d = 1; d <= 6; d++) d <= day ? oppPlan.cards[d] : null,
           ],
           'lineup': myPlan.lineup,
+          'note': ?(note == null
+              ? null
+              : {'body': note.body, 'by': note.by, 'day': note.day}),
           'canPlan': mine.role.canPlanWar,
           // 지난주 승리 깃발(표시만).
           'flag': await _wonIn(prevWeek, g.id),
@@ -386,6 +392,22 @@ class GuildWarActions {
       by: userId,
     );
     return ok ? view(userId) : _err('card_used');
+  }
+
+  /// 오늘의 작전 글 — 길드원만 본다(상대 응답에는 싣지 않는다). 빈 글이면 지운다.
+  Future<GuildResult> setNote(String userId, String text) async {
+    final body = text.trim();
+    if (body.length > c.noteMaxLength || rules.hasBannedWord(body)) {
+      return _err('notice_invalid', 400);
+    }
+    final p = await _planner(userId);
+    if (p.error != null) return p.error!;
+    await store.setNote(p.week, p.guildId, (
+      body: body,
+      by: userId,
+      day: p.day,
+    ));
+    return view(userId);
   }
 
   /// 7일차 출전 순서 — 7일차가 시작되기 전까지. 비우면 전투력 순.

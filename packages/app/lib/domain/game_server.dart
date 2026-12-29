@@ -235,6 +235,9 @@ abstract interface class GameServer {
   Future<ServerResult> guildWarCard(int day, String? card);
   Future<ServerResult> guildWarLineup(List<String> order);
 
+  /// 오늘의 작전 글(빈 글 = 지우기) — 길드원만 본다.
+  Future<ServerResult> guildWarNote(String text);
+
   /// 방치 수입 정산 — 금액은 서버가 정한다.
   Future<ServerResult> sync();
 
@@ -336,7 +339,12 @@ abstract interface class GameServer {
   Future<ServerResult> speciesSizeRank(String speciesId);
 
   /// 전체 채팅 글 번역 — 응답 `t` = {글 번호: 번역}. 못 한 글은 빠진다(원문을 보여 준다).
-  Future<ServerResult> chatTranslate(List<int> ids, String lang);
+  /// [guildIds] = 내 길드 글 번호(서버가 구성원인지 확인한다).
+  Future<ServerResult> chatTranslate(
+    List<int> ids,
+    String lang, {
+    List<int> guildIds = const [],
+  });
 
   /// 왕중왕전(2026-11-10) — 이번 주 접수·내 참가·대진(접수가 닫혔으면)·지난주 대진·명예의 전당.
   Future<ServerResult> kotkStatus();
@@ -548,8 +556,11 @@ class NoGameServer implements GameServer {
   Future<ServerResult> eventHall() async =>
       const ServerResult.fail('unavailable', 0);
   @override
-  Future<ServerResult> chatTranslate(List<int> ids, String lang) async =>
-      const ServerResult.fail('unavailable', 0);
+  Future<ServerResult> chatTranslate(
+    List<int> ids,
+    String lang, {
+    List<int> guildIds = const [],
+  }) async => const ServerResult.fail('unavailable', 0);
 
   @override
   Future<ServerResult> speciesSizeRank(String speciesId) async =>
@@ -761,6 +772,9 @@ class NoGameServer implements GameServer {
       const ServerResult.fail('unavailable', 0);
   @override
   Future<ServerResult> guildWarLineup(List<String> order) async =>
+      const ServerResult.fail('unavailable', 0);
+  @override
+  Future<ServerResult> guildWarNote(String text) async =>
       const ServerResult.fail('unavailable', 0);
 }
 
@@ -1100,8 +1114,15 @@ class HttpGameServer implements GameServer {
   Future<ServerResult> eventHall() => _send('GET', '/event/hall');
 
   @override
-  Future<ServerResult> chatTranslate(List<int> ids, String lang) =>
-      _send('POST', '/chat/translate', {'ids': ids, 'lang': lang});
+  Future<ServerResult> chatTranslate(
+    List<int> ids,
+    String lang, {
+    List<int> guildIds = const [],
+  }) => _send('POST', '/chat/translate', {
+    'ids': ids,
+    if (guildIds.isNotEmpty) 'guildIds': guildIds,
+    'lang': lang,
+  });
 
   @override
   Future<ServerResult> speciesSizeRank(String speciesId) =>
@@ -1406,6 +1427,10 @@ class HttpGameServer implements GameServer {
   @override
   Future<ServerResult> guildWarLineup(List<String> order) =>
       _send('POST', '/guild/war/lineup', {'order': order});
+
+  @override
+  Future<ServerResult> guildWarNote(String text) =>
+      _send('POST', '/guild/war/note', {'text': text});
 
   @override
   Future<ServerResult> guildSettings({

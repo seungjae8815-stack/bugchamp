@@ -14,7 +14,7 @@ typedef TranslateTexts =
       String? source,
     );
 
-/// 전체 채팅 번역(2026-12-29 사장님) — 글마다 언어당 한 번만 번역해 저장하고, 하루 글자 수를 무료 한도 안으로 묶는다.
+/// 전체·길드 채팅 번역(2026-12-29 사장님) — 글마다 언어당 한 번만 번역해 저장하고, 하루 글자 수를 무료 한도 안으로 묶는다.
 ///
 /// 한도 확인을 못 하거나(SQL 미적용 · DB 오류) 번역이 실패하면 빈 결과 — 앱은 원문을 보여 준다.
 class ChatTranslator {
@@ -41,7 +41,13 @@ class ChatTranslator {
   /// shortcut: 인스턴스마다 따로라 서버가 여럿이면 같은 글을 겹쳐 번역할 수 있다(하루 상한은 DB 가 지킨다).
   final _running = <String, Future<Map<int, String>>>{};
 
-  Future<Map<int, String>> translate(Iterable<int> ids, String lang) async {
+  /// [guildId] = 이 길드의 글만(부르는 쪽이 구성원인지 확인한 길드), null = 전체 채팅 글만.
+  Future<Map<int, String>> translate(
+    Iterable<int> ids,
+    String lang, {
+    String? guildId,
+  }) async {
+    String key(int id) => '$lang:${guildId ?? ''}:$id';
     final want = ids.toSet().take(maxIds).toList();
     if (want.isEmpty ||
         rules.translateDailyChars <= 0 ||
@@ -51,18 +57,18 @@ class ChatTranslator {
     final waits = <Future<Map<int, String>>>{};
     final fresh = <int>[];
     for (final id in want) {
-      final f = _running['$lang:$id'];
+      final f = _running[key(id)];
       f == null ? fresh.add(id) : waits.add(f);
     }
     if (fresh.isNotEmpty) {
-      final f = _run(fresh, lang);
+      final f = _run(fresh, lang, guildId);
       for (final id in fresh) {
-        _running['$lang:$id'] = f;
+        _running[key(id)] = f;
       }
       waits.add(
         f.whenComplete(() {
           for (final id in fresh) {
-            _running.remove('$lang:$id');
+            _running.remove(key(id));
           }
         }),
       );
@@ -71,18 +77,23 @@ class ChatTranslator {
     return {for (final id in want) id: ?all[id]};
   }
 
-  Future<Map<int, String>> _run(List<int> ids, String lang) async {
+  Future<Map<int, String>> _run(
+    List<int> ids,
+    String lang,
+    String? guildId,
+  ) async {
     var out = <int, String>{};
     try {
-      out = await store.chatTranslations(ids, lang);
+      out = await store.chatTranslations(ids, lang, guildId: guildId);
       final left = [
         for (final id in ids)
           if (!out.containsKey(id)) id,
       ];
       if (left.isEmpty) return out;
       final t = now().toUtc();
-      final bodies = await store.publicChatBodies(
+      final bodies = await store.chatBodies(
         left,
+        guildId: guildId,
         since: t.subtract(const Duration(days: 7)),
       );
       bodies.removeWhere(

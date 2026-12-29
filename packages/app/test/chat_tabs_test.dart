@@ -111,10 +111,16 @@ class _FakeChat implements ChatService {
 
 class _Translate extends NoGameServer {
   final asked = <List<int>>[];
+  final askedGuild = <int>[];
 
   @override
-  Future<ServerResult> chatTranslate(List<int> ids, String lang) async {
+  Future<ServerResult> chatTranslate(
+    List<int> ids,
+    String lang, {
+    List<int> guildIds = const [],
+  }) async {
     asked.add(ids);
+    askedGuild.addAll(guildIds);
     return ServerResult.ok({
       't': {'4': '투구벌레가 나왔습니다'},
     });
@@ -226,6 +232,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(chat.sent.last, (body: '길드원 안녕', guildId: 'g1'));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('길드 글은 길드 번호로 따로 물어 번역을 보여 준다', (tester) async {
+    final server = _Translate();
+    await _pump(
+      tester,
+      guildId: 'g1',
+      server: server,
+      extra: [_msg('4', 'カブトムシが出ました', guild: 'g1')],
+    );
+    expect(server.askedGuild.toSet(), {4});
+    expect(server.asked.expand((x) => x), isNot(contains(4)));
+    expect(find.text('투구벌레가 나왔습니다'), findsOneWidget);
   });
 
   testWidgets('다른 언어 글은 번역으로 보이고, 원문 보기 · 끄기가 된다', (tester) async {

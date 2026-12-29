@@ -218,6 +218,7 @@ class _GuildServer implements GameServer {
           null,
         ],
         'canPlan': true,
+        if (realWar) 'note': {'body': '오늘은 사냥!', 'by': 'nobody', 'day': 2},
         'flag': true,
       },
     } else ...{
@@ -267,6 +268,14 @@ class _GuildServer implements GameServer {
   }
 
   (int, String?)? cardSet;
+  String? noteSet;
+
+  @override
+  Future<ServerResult> guildWarNote(String text) async {
+    noteSet = text;
+    return guildWar();
+  }
+
   List<String>? lineupSet;
 
   @override
@@ -919,8 +928,24 @@ void main() {
     await _pump(tester, server, _seed(0));
     await tester.tap(find.text('길드전'));
     await tester.pumpAndSettle(const Duration(milliseconds: 200));
+    expect(find.text('오늘은 사냥!'), findsOneWidget);
+    expect(find.text('2일차에 씀'), findsOneWidget, reason: '나간 사람이면 날만');
+    await tester.tap(find.byKey(const ValueKey('guildWarNoteEdit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '모두 결투 3번');
+    await tester.tap(find.text('저장'));
+    await tester.pumpAndSettle();
+    expect(server.noteSet, '모두 결투 3번');
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 3));
     final btn = find.text('7일차 출전 순서');
-    await tester.ensureVisible(btn);
+    await tester.scrollUntilVisible(
+      btn,
+      120,
+      scrollable: find
+          .ancestor(of: find.text('오늘은 사냥!'), matching: find.byType(Scrollable))
+          .first,
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('guildWarCard:disrupt')), findsOneWidget);
     await tester.tap(btn);

@@ -6579,6 +6579,23 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get guildWarNote => '오늘의 작전';
+
+  @override
+  String get guildWarNoteHint => '길드원에게 오늘 할 일을 알려 주세요. 상대 길드에게는 보이지 않아요.';
+
+  @override
+  String get guildWarNoteWrite => '쓰기';
+
+  @override
+  String get guildWarNoteEdit => '고치기';
+
+  @override
+  String guildWarNoteDay(int d) {
+    return '$d일차에 씀';
+  }
+
+  @override
   String guildWarMyToday(int n) {
     return '오늘 내 점수 $n';
   }

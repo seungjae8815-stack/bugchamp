@@ -294,23 +294,27 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     final lang = Localizations.localeOf(context).languageCode;
     final myId = ref.read(chatMyUserIdProvider);
     final save = ref.read(saveControllerProvider).value;
-    final ids = [
-      for (final m in _messages)
-        if (m.guildId == null &&
-            m.userId != myId &&
-            !_asked.contains(m.id) &&
-            (m.isAdmin || !(save?.isBlocked(m.userId) ?? false)) &&
-            !_rules.hasBannedWord(m.body) &&
-            chatNeedsTranslation(m.body, lang))
-          ?int.tryParse(m.id),
-    ];
-    if (ids.isEmpty) return;
-    _asked.addAll(ids.map((i) => '$i'));
-    final r = await ref.read(gameServerProvider).chatTranslate(ids, lang);
+    final ids = <int>[], guildIds = <int>[];
+    for (final m in _messages) {
+      if (m.userId != myId &&
+          !_asked.contains(m.id) &&
+          (m.isAdmin || !(save?.isBlocked(m.userId) ?? false)) &&
+          !_rules.hasBannedWord(m.body) &&
+          chatNeedsTranslation(m.body, lang)) {
+        final id = int.tryParse(m.id);
+        if (id != null) (m.guildId == null ? ids : guildIds).add(id);
+      }
+    }
+    final asked = [for (final i in ids.followedBy(guildIds)) '$i'];
+    if (asked.isEmpty) return;
+    _asked.addAll(asked);
+    final r = await ref
+        .read(gameServerProvider)
+        .chatTranslate(ids, lang, guildIds: guildIds);
     if (!mounted) return;
     if (!r.isOk) {
       // 다음 글이 올 때 다시 묻는다.
-      _asked.removeAll(ids.map((i) => '$i'));
+      _asked.removeAll(asked);
       return;
     }
     final t = r.data?['t'];

@@ -5215,6 +5215,18 @@
       }
     }
   },
+  "guildWarNote": "Today's plan",
+  "guildWarNoteHint": "Tell your guild what to do today. The other guild can't see this.",
+  "guildWarNoteWrite": "Write",
+  "guildWarNoteEdit": "Edit",
+  "guildWarNoteDay": "Day {d}",
+  "@guildWarNoteDay": {
+    "placeholders": {
+      "d": {
+        "type": "int"
+      }
+    }
+  },
   "guildWarMyToday": "My points today {n}",
   "@guildWarMyToday": {
     "placeholders": {
