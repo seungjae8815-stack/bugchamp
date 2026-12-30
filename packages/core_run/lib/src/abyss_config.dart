@@ -18,6 +18,7 @@ class AbyssConfig {
     this.hpGrowth = 1.03,
     this.threatGrowth = 1.025,
     this.goldGrowth = 1.03,
+    this.materialMult = 1,
     this.milestoneEvery = 10,
     this.milestoneShards = 10,
     this.milestoneFossil = 100,
@@ -130,6 +131,9 @@ class AbyssConfig {
   /// 층마다 골드 배율. **체력보다 빠르지 않게** — 강화 비용이 지수라 같은 배율이어도 벽에 닿는다.
   final double goldGrowth;
 
+  /// 심연에서 재료 수량에 한 번 더 곱하는 배율(층 배율과 별개) — 후반엔 골드 배율이 재료보다 훨씬 커서 재료만 모자랐다.
+  final double materialMult;
+
   /// 이 층수마다 **처음 도달**하면 조각·화석 일시금(역대 최고 층 기준이라 주간 리셋에도 한 번뿐).
   final int milestoneEvery;
   final int milestoneShards;
@@ -166,6 +170,7 @@ class AbyssConfig {
       hpGrowth: n('hpGrowth', d.hpGrowth),
       threatGrowth: n('threatGrowth', d.threatGrowth),
       goldGrowth: n('goldGrowth', d.goldGrowth),
+      materialMult: n('materialMult', d.materialMult),
       milestoneEvery: i('milestoneEvery', d.milestoneEvery),
       milestoneShards: i('milestoneShards', d.milestoneShards),
       milestoneFossil: i('milestoneFossil', d.milestoneFossil),

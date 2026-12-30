@@ -74,11 +74,19 @@ Map<String, String> markMissionJelly(SaveGame s, MissionDef def, String today) {
   return s.dailyClaims;
 }
 
-/// 지금 미션을 바꾸는 젤리(깰 수 없으면 0).
+/// 교체가 무료인지 — 깰 수 없거나, 강화 미션인데 남은 강화가 목표 상한(`goalMax`)보다 적을 때(2026-12-30 사장님 확정).
+/// 상한 직전 몇 레벨은 한 레벨에 며칠이 걸려, 거의 다 키운 유저의 미션 줄이 통째로 멈췄다.
+bool missionSwapFree(SaveGame s, MissionDef def, RunConfig? run) =>
+    missionImpossible(s, def, run) ||
+    (def.type == MissionType.buyUpgrades &&
+        run != null &&
+        upgradeLevelsLeft(s, run) < def.goalMax);
+
+/// 지금 미션을 바꾸는 젤리([missionSwapFree] 면 0).
 int missionSwapCost(SaveGame s, MissionConfig cfg, RunConfig? run) {
   if (cfg.missions.isEmpty) return 0;
   final def = cfg.missions[cfg.activeIndex(s.missionClaims)];
-  return missionImpossible(s, def, run) ? 0 : cfg.swapJelly;
+  return missionSwapFree(s, def, run) ? 0 : cfg.swapJelly;
 }
 
 /// 진행 중인 미션을 보상 없이 다음 미션으로 넘긴다(`missionClaims[kMissionSwapKey]` +1, 진행도 초기화).

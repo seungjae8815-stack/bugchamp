@@ -2783,7 +2783,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String missionSwapImpossible(String next) {
-    return '더 올릴 수 있는 강화가 없어\n깰 수 없는 미션이에요.\n\n무료로 $next 미션으로 바꿀 수 있어요.';
+    return '남은 강화가 얼마 없어\n깨기 어려운 미션이에요.\n\n무료로 $next 미션으로 바꿀 수 있어요.';
   }
 
   @override
@@ -8047,7 +8047,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String guideMissionSwapBody(String jelly) {
-    return '미션이 어려우면 미션을 눌러 젤리 $jelly개로 다음 미션으로 바꿀 수 있어요(깰 수 없는 미션은 무료).';
+    return '미션이 어려우면 미션을 눌러 젤리 $jelly개로 다음 미션으로 바꿀 수 있어요(강화가 얼마 남지 않았으면 강화 미션은 무료).';
   }
 
   @override

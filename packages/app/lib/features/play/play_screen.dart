@@ -7936,6 +7936,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     final progress = save.missionProgressCount(def.id);
     final claimable = missionClaimable(save, def, run);
     final impossible = goal <= 0;
+    final swapFree = missionSwapFree(save, def, run);
     // 젤리 미션은 하루 jellyPerDay 번까지(2026-10-10) — 다 받았으면 미리 알려 준다(받아도 젤리 없이 넘어간다).
     final jellyDone =
         def.reward == 'jelly' &&
@@ -7950,10 +7951,10 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         // 못 받는 미션을 누르면 **그 일을 하는 곳**으로 안내(2026-11-12 사장님 — "장비 제련"을 누르면 제련하는 곳으로).
-        // 교체는 오른쪽 ⇄ 아이콘으로(2026-10-10 사장님 요청 — 깨기 어려운 미션을 젤리로 바꾼다). 깰 수 없는 미션은 줄을 눌러도 교체.
+        // 교체는 오른쪽 ⇄ 아이콘으로(2026-10-10 사장님 요청 — 깨기 어려운 미션을 젤리로 바꾼다). 무료 교체인 미션은 줄을 눌러도 교체.
         onTap: claimable
             ? () => _claimMission(l, def)
-            : (impossible && canSwap
+            : (swapFree && canSwap
                   ? () => _swapMission(l, save, cfg, def)
                   : () => _missionGuide(l, def)),
         // 받을 수 있으면 빨간 점도(2026-10-19 — 깜빡임만으로는 놓쳤다).
@@ -8016,16 +8017,14 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                           child: Icon(
                             Icons.swap_horiz_rounded,
                             size: 14,
-                            color: impossible
-                                ? _honey
-                                : const Color(0x99FFFFFF),
+                            color: swapFree ? _honey : const Color(0x99FFFFFF),
                           ),
                         ),
                       ),
                   ],
                 ),
                 const SizedBox(height: 3),
-                if (impossible)
+                if (swapFree && canSwap && !claimable)
                   Text(
                     l.missionSwapFreeShort,
                     overflow: TextOverflow.ellipsis,
@@ -8034,8 +8033,8 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
-                  )
-                else
+                  ),
+                if (!impossible)
                   Row(
                     children: [
                       Expanded(
@@ -8079,7 +8078,7 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
     );
   }
 
-  /// 미션 교체 — 보상 없이 다음 미션으로(젤리 `swapJelly`, 깰 수 없는 미션은 무료).
+  /// 미션 교체 — 보상 없이 다음 미션으로(젤리 `swapJelly`, [missionSwapFree] 면 무료).
   /// 미션이 하라는 일을 하는 곳을 짚어 준다(2026-11-12 사장님 확정) — 강화 패널·보스 칸은 그 자리를 밝히고,
   /// 제련은 장비 탭으로 가서 모루를 밝힌다. 사냥은 화면을 두드리라는 안내만.
   Future<void> _missionGuide(AppLocalizations l, MissionDef def) async {

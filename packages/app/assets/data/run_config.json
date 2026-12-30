@@ -749,6 +749,8 @@
   "hpGrowth": 1.03,
   "threatGrowth": 1.025,
   "goldGrowth": 1.03,
+  "_materialMultComment": "심연 재료 ×5(2026-12-30 사장님 확정, 1.0.32): 층 배율을 골드와 맞춰도 후반 유저는 골드 배율이 재료보다 훨씬 커서 강화 1레벨에 골드 23시간 · 재료 144시간이었다(125층 실제 세이브). 5배면 29시간. 심연에만 — 사냥터 표는 그대로.",
+  "materialMult": 5,
   "milestoneEvery": 10,
   "milestoneShards": 10,
   "milestoneFossil": 100,

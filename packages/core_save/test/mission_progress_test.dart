@@ -85,6 +85,19 @@ void main() {
     expect(cfg.activeIndex(r.save!.missionClaims), isNot(powerIdx));
   });
 
+  test('남은 강화가 goalMax 보다 적으면 교체는 무료 — 다 채운 미션은 받는 게 먼저', () {
+    final near = at(powerIdx, levels: maxed(short: 49), jelly: 0);
+    expect(missionSwapCost(near, cfg, run), 0);
+    expect(applyMissionSwap(near, cfg, run).error, isNull);
+    final far = at(powerIdx, levels: maxed(short: 50));
+    expect(missionSwapCost(far, cfg, run), cfg.swapJelly);
+    // 다른 미션은 그대로 젤리.
+    final hunting = at(huntIdx, levels: maxed(short: 1));
+    expect(missionSwapCost(hunting, cfg, run), cfg.swapJelly);
+    final done = near.copyWith(missionProgress: {power.id: 50});
+    expect(applyMissionSwap(done, cfg, run).error, 'claimable');
+  });
+
   test('교체 = 젤리 swapJelly(5 단위) · 보상 없이 다음 미션 · 진행도 초기화', () {
     expect(cfg.swapJelly, 5);
     final s = at(

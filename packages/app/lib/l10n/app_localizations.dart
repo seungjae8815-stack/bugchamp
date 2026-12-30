@@ -4855,7 +4855,7 @@ abstract class AppLocalizations {
   /// No description provided for @missionSwapImpossible.
   ///
   /// In en, this message translates to:
-  /// **'No upgrades are left to buy,\nso this mission can\'t be completed.\n\nSwap it for {next} for free.'**
+  /// **'You have few upgrades left to buy,\nso this mission is hard to complete.\n\nSwap it for {next} for free.'**
   String missionSwapImpossible(String next);
 
   /// No description provided for @missionSwapFreeShort.
@@ -13458,7 +13458,7 @@ abstract class AppLocalizations {
   /// No description provided for @guideMissionSwapBody.
   ///
   /// In en, this message translates to:
-  /// **'If a mission is too hard, tap it to swap to the next one for {jelly} jelly (free when it can’t be completed).'**
+  /// **'If a mission is too hard, tap it to swap to the next one for {jelly} jelly (upgrade missions are free to swap when you have few upgrades left).'**
   String guideMissionSwapBody(String jelly);
 
   /// No description provided for @guideTrainLegacyNote.
