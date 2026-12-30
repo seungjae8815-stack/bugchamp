@@ -95,7 +95,12 @@ String _num(num n) {
 }
 
 /// 최근 채팅 목록 서식 — 오래된 것이 위(대화 순서대로 읽힌다).
-String formatChat(List<Map<String, dynamic>> rows, {String? title}) {
+/// [ko] = 글 번호 → 한국어 번역(원문 아래 한 줄).
+String formatChat(
+  List<Map<String, dynamic>> rows, {
+  String? title,
+  Map<int, String> ko = const {},
+}) {
   if (rows.isEmpty) return '💬 채팅이 없습니다';
   final ordered = rows.reversed.toList();
   final b = StringBuffer(title ?? '💬 최근 채팅 ${rows.length}건\n');
@@ -106,7 +111,10 @@ String formatChat(List<Map<String, dynamic>> rows, {String? title}) {
         ? '--:--'
         : '${kst.hour.toString().padLeft(2, '0')}:${kst.minute.toString().padLeft(2, '0')}';
     final admin = r['is_admin'] == true ? '📢' : '';
-    b.writeln('#${r['id']} $time $admin${r['nickname']}: ${r['body']}');
+    final guild = r['guild_id'] == null ? '' : '[길드] ';
+    b.writeln('#${r['id']} $time $guild$admin${r['nickname']}: ${r['body']}');
+    final t = ko[r['id']];
+    if (t != null) b.writeln('   ↳ $t');
   }
   return b.toString().trimRight();
 }

@@ -77,6 +77,23 @@ class ChatTranslator {
     return {for (final id in want) id: ?all[id]};
   }
 
+  /// 운영자용 한국어 번역(텔레그램 `/chat`·채팅 요약) — [rows] 는 `id`·`guild_id`. 길드 글도 번역하므로 유저에게 열지 않는다.
+  Future<Map<int, String>> koreanFor(Iterable<Map> rows) async {
+    final byGuild = <String?, List<int>>{};
+    for (final r in rows) {
+      (byGuild[r['guild_id'] as String?] ??= []).add((r['id'] as num).toInt());
+    }
+    final out = <int, String>{};
+    for (final MapEntry(key: guildId, value: ids) in byGuild.entries) {
+      for (var i = 0; i < ids.length; i += maxIds) {
+        out.addAll(
+          await translate(ids.skip(i).take(maxIds), 'ko', guildId: guildId),
+        );
+      }
+    }
+    return out;
+  }
+
   Future<Map<int, String>> _run(
     List<int> ids,
     String lang,

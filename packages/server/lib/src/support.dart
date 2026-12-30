@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io' show Platform, stderr;
 
+import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
 /// 유저 문의를 **텔레그램으로 밀어 준다**.
@@ -50,6 +51,12 @@ class SupportNotifier {
   static const maxLength = 500;
 
   bool get available => _token.isNotEmpty && _chat.isNotEmpty;
+
+  /// 채팅 요약 함수(Supabase `ops-watchdog`)가 보낸 요청인가 — 양쪽이 이미 가진 봇 토큰의 해시로 확인한다.
+  /// 토큰이 없으면 잠긴다.
+  bool watchdogAuthorized(String? given) =>
+      _token.isNotEmpty &&
+      given == '${sha256.convert(utf8.encode('chat-ko:$_token'))}';
 
   /// 남은 대기 시간(0 이면 지금 보낼 수 있다).
   Duration remainingCooldown(String userId, DateTime now) {

@@ -106,6 +106,16 @@ void main() {
     ]);
   });
 
+  test('운영자용 한국어 번역 — 길드 글까지, 50개가 넘어도 모두', () async {
+    final store = _Store({for (var i = 1; i <= 120; i++) i: 'こんにちは'})
+      ..guildOf[1] = 'g1';
+    final out = await make(store, max: 10000).koreanFor([
+      for (var i = 1; i <= 120; i++) {'id': i, 'guild_id': store.guildOf[i]},
+    ]);
+    expect(out, hasLength(120));
+    expect(out[1], 'ko<こんにちは>');
+  });
+
   test('DB 에 묻는 범위 — 전체는 is.null · 길드는 eq', () async {
     final asked = <Uri>[];
     final store = StateStore(

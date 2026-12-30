@@ -33,27 +33,32 @@ void main() {
     expect(rewardLabel({'jelly': 100, 'gold': 50000}), '골드 5만 · 젤리 100');
     expect(rewardLabel({}), '보상 없음');
     expect(rewardLabel({'gold': 15000}), '골드 1.5만');
-    final text = formatChat([
-      {
-        'id': 2,
-        'nickname': '나중',
-        'body': '둘',
-        'created_at': '2026-09-15T01:05:00Z',
-      },
-      {
-        'id': 1,
-        'nickname': '먼저',
-        'body': '하나',
-        'created_at': '2026-09-15T01:00:00Z',
-        'is_admin': true,
-      },
-    ]);
+    final text = formatChat(
+      ko: const {2: '번역'},
+      [
+        {
+          'id': 2,
+          'nickname': '나중',
+          'body': '둘',
+          'guild_id': 'g1',
+          'created_at': '2026-09-15T01:05:00Z',
+        },
+        {
+          'id': 1,
+          'nickname': '먼저',
+          'body': '하나',
+          'created_at': '2026-09-15T01:00:00Z',
+          'is_admin': true,
+        },
+      ],
+    );
     expect(
       text.indexOf('#1'),
       lessThan(text.indexOf('#2')),
       reason: '오래된 글이 위',
     );
     expect(text, contains('#1 10:00 📢먼저: 하나'));
+    expect(text, contains('[길드] 나중: 둘\n   ↳ 번역'));
   });
 
   test('긴 글은 텔레그램 한도 안으로 줄 단위로 나눈다', () {

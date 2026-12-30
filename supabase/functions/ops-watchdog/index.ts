@@ -5,6 +5,7 @@
 // 2. **리포트 누락**: 9시 반(KST)이 지났는데 오늘 리포트 발송 기록이 없으면 하루 한 번 알린다.
 //    2026-09 에 리포트 시크릿이 빠진 채 몇 주 동안 조용히 멈춰 있었다.
 // 3. **채팅 요약**: 새 채팅이 기준(ops_settings.chat_summary_min, 기본 5)만큼 쌓이면 묶어서 보낸다.
+//    다른 언어 글은 서버(/ops/chat-ko)가 한국어로 번역해 아래에 붙인다(실패하면 원문만).
 //
 // 상태는 `ops_heartbeat` 표에 둔다(연속 실패 수·마지막 알림 시각). 함수는 매번 새로 뜨므로 메모리에 못 둔다.
 //
@@ -19,6 +20,25 @@ const SERVER_URL =
 
 /** 연속 몇 번 실패하면 알리나. 1번이면 Cloud Run 콜드 스타트 한 번에도 울린다. */
 const FAILS_TO_ALERT = 2
+
+/** 채팅 글의 한국어 번역(글 번호 → 번역). 앱 번역과 하루 한도·저장본을 같이 쓴다. 실패하면 빈 결과 — 요약은 원문으로 나간다. */
+async function koreanOf(rows: Array<{ id: number; guild_id: string | null }>): Promise<Record<string, string>> {
+  try {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`chat-ko:${Deno.env.get('TELEGRAM_BOT_TOKEN') ?? ''}`))
+    const key = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')
+    const res = await fetch(`${SERVER_URL}/ops/chat-ko`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-ops-key': key },
+      body: JSON.stringify({ rows: rows.map((r) => ({ id: r.id, guild_id: r.guild_id })) }),
+      signal: AbortSignal.timeout(40000),
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    return (await res.json()).t ?? {}
+  } catch (e) {
+    console.error('chat translate failed', e)
+    return {}
+  }
+}
 
 type Beat = { name: string; last_ok_at: string | null; fail_count: number; alerted_at: string | null }
 
@@ -118,7 +138,8 @@ Deno.serve(async (req) => {
     } else {
       const { data: rows } = await admin
         .from('chat_messages')
-        .select('id, nickname, body, created_at, is_admin')
+        .select('id, nickname, body, created_at, is_admin, guild_id')
+        .not('body', 'like', '#help:%') // 길드 도움 요청 카드
         .gt('created_at', cursor)
         .order('created_at', { ascending: true })
         .limit(300)
@@ -128,6 +149,7 @@ Deno.serve(async (req) => {
         body: string
         created_at: string
         is_admin?: boolean
+        guild_id: string | null
       }>
       report.chat = chats.length
       if (chats.length >= min) {
@@ -136,8 +158,11 @@ Deno.serve(async (req) => {
           return `${String(k.getUTCHours()).padStart(2, '0')}:${String(k.getUTCMinutes()).padStart(2, '0')}`
         }
         const people = new Set(chats.map((c) => c.nickname)).size
+        const ko = await koreanOf(chats)
         const lines = chats.map(
-          (c) => `#${c.id} ${hm(c.created_at)} ${c.is_admin ? '📢' : ''}${c.nickname}: ${c.body}`,
+          (c) =>
+            `#${c.id} ${hm(c.created_at)} ${c.guild_id ? '[길드] ' : ''}${c.is_admin ? '📢' : ''}${c.nickname}: ${c.body}` +
+            (ko[c.id] ? `\n   ↳ ${ko[c.id]}` : ''),
         )
         const head =
           `💬 채팅 요약 ${hm(chats[0].created_at)}~${hm(chats[chats.length - 1].created_at)} · ` +

@@ -371,3 +371,5 @@ Invoke-RestMethod -Method Post "https://api.telegram.org/bot<봇토큰>/setWebho
 - ⚠️ 웹훅 `allowed_updates` 에 **`callback_query`** 가 있어야 버튼이 온다(2026-09-15 재등록).
 - **채팅 요약**: `ops-watchdog`(10분)이 마지막 요약 뒤 새 채팅이 기준 이상 쌓이면 묶어서 보낸다
   (커서 `ops_settings.chat_summary_cursor`). 기준보다 적으면 기다렸다가 이어서 센다.
+  다른 언어 글은 서버 `/ops/chat-ko` 가 한국어로 번역해 아래 줄에 붙인다(앱 채팅 번역과 하루 한도 공용 · 인증 = 양쪽이 가진
+  `TELEGRAM_BOT_TOKEN` 의 해시 · 실패하면 원문만). 길드 글은 `[길드]`, 도움 요청 카드는 뺀다. `/chat` 도 같다.

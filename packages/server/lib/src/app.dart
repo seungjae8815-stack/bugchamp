@@ -5102,6 +5102,10 @@ Handler buildHandler({
       return '❌ 알 수 없는 작업';
     }
 
+    /// 길드 도움 요청 카드(`#help:…`)는 글이 아니라 목록에서 뺀다.
+    bool notHelpCard(Map<String, dynamic> r) =>
+        !'${r['body']}'.startsWith('#help:');
+
     Future<void> tgCommand(String text, int? messageId) async {
       final (:name, :rest) = splitCommand(text);
       final args = splitPipe(rest);
@@ -5146,14 +5150,21 @@ Handler buildHandler({
         case 'chat':
           final n = int.tryParse(rest);
           if (rest.isEmpty || n != null) {
-            final rows = await store.listChat(limit: (n ?? 20).clamp(1, 100));
-            await tgSay(formatChat(rows));
-          } else {
             final rows = (await store.listChat(
-              limit: 300,
-            )).where((r) => '${r['nickname']}' == rest).take(30).toList();
+              limit: (n ?? 20).clamp(1, 100),
+            )).where(notHelpCard).toList();
+            await tgSay(formatChat(rows, ko: await translator.koreanFor(rows)));
+          } else {
+            final rows = (await store.listChat(limit: 300))
+                .where((r) => '${r['nickname']}' == rest && notHelpCard(r))
+                .take(30)
+                .toList();
             await tgSay(
-              formatChat(rows, title: '💬 "$rest" 최근 채팅 ${rows.length}건\n'),
+              formatChat(
+                rows,
+                title: '💬 "$rest" 최근 채팅 ${rows.length}건\n',
+                ko: await translator.koreanFor(rows),
+              ),
             );
           }
 
@@ -5427,6 +5438,30 @@ Handler buildHandler({
         await support.notify('❌ 처리 중 오류: $e');
       }
       return _json({'ok': true});
+    });
+
+    /// 채팅 요약(Supabase `ops-watchdog`)이 부르는 한국어 번역 — 본문 `{rows: [{id, guild_id}]}`.
+    public.post('/ops/chat-ko', (Request req) async {
+      if (!support.watchdogAuthorized(req.headers['x-ops-key'])) {
+        return _json({'error': 'unauthorized'}, status: 401);
+      }
+      final List<Map> rows;
+      try {
+        final body = jsonDecode(await req.readAsString()) as Map;
+        rows = [
+          for (final r in body['rows'] as List)
+            {
+              'id': ((r as Map)['id'] as num).toInt(),
+              'guild_id': r['guild_id'] as String?,
+            },
+        ];
+      } catch (_) {
+        return _json({'error': 'bad_request'}, status: 400);
+      }
+      final out = await translator.koreanFor(rows);
+      return _json({
+        't': {for (final e in out.entries) '${e.key}': e.value},
+      });
     });
 
     authed.post(

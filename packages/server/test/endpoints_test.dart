@@ -2443,6 +2443,26 @@ void main() {
       expect(fake.lastSaved, isNull);
     });
 
+    test('채팅 요약 번역(/ops/chat-ko) — 봇 토큰 해시가 맞아야 열린다', () async {
+      final h = hookHandler();
+      Future<Response> ask(String? key) async => h(
+        Request(
+          'POST',
+          Uri.parse('http://localhost/ops/chat-ko'),
+          headers: {'x-ops-key': ?key},
+          body: jsonEncode({'rows': <Object>[]}),
+        ),
+      );
+      expect((await ask(null)).statusCode, 401);
+      expect((await ask('wrong')).statusCode, 401);
+      // sha256('chat-ko:bot-token') — 요약 함수(ops-watchdog)와 같은 식.
+      final ok = await ask(
+        'a4b4f6f7e2d6e2e7f658fd1fa0f7ae9a0fc4a7dcf83caf53cc05c8d34fb44051',
+      );
+      expect(ok.statusCode, 200);
+      expect(jsonDecode(await ok.readAsString()), {'t': <String, Object?>{}});
+    });
+
     test('비밀값을 설정하지 않은 배포는 잠긴다', () async {
       final h = hookHandler(webhookSecret: '');
       expect((await hook(h, update(), k: '')).statusCode, 401);
