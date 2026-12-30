@@ -73,6 +73,29 @@ void main() {
     expect(lo.fossil, (c.fossilBase * 1.8).round());
   });
 
+  test('보상 자리 — 난이도·심연 층까지 재료에 들어간다 · 옛 기록(스테이지만)은 쉬움', () {
+    int mats(int spot) =>
+        guildMissionReward(c, run, stage: spot, mult: 1, factor: 1).chitin;
+    expect(guildMissionSpot(stage: 1001), 1001);
+    for (final (tier, floor) in [(0, 0), (1, 0), (2, 0), (3, 0), (3, 125)]) {
+      final want =
+          materialAmountMult(run, 1001, tier: tier, abyssFloor: floor) *
+          run.exchangeKillsPerHour *
+          c.baseHours /
+          3;
+      expect(
+        mats(guildMissionSpot(stage: 1001, tier: tier, abyssFloor: floor)),
+        want.round(),
+        reason: '$tier·$floor',
+      );
+    }
+    // DB 칸은 int4 — 심연 999층이어도 넘치지 않는다.
+    expect(
+      guildMissionSpot(stage: 1001, tier: 3, abyssFloor: 999),
+      lessThan(1 << 31),
+    );
+  });
+
   test('예상 보상 = 서버 지급 함수(guildMissionReward + 버프)와 같은 값 · 버프는 재료·화석만', () {
     for (final mult in c.boardMults) {
       final exp = guildMissionExpected(

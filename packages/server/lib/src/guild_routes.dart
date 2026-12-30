@@ -8,6 +8,7 @@ import 'package:core_run/core_run.dart'
         GuildAttendBonus,
         GuildShopItem,
         RunConfig,
+        guildMissionSpot,
         materialAmountMult;
 import 'package:core_save/core_save.dart';
 import 'package:shelf/shelf.dart';
@@ -278,7 +279,11 @@ void mountGuildRoutes(
           uid,
           slot: (b['slot'] as num?)?.toInt() ?? -1,
           power: pw(b),
-          stage: save.stageNumber,
+          stage: guildMissionSpot(
+            stage: save.stageNumber,
+            tier: save.difficultyTier,
+            abyssFloor: activeAbyssFloor(save),
+          ),
           nickname: save.nickname,
         );
       }),
@@ -292,7 +297,11 @@ void mountGuildRoutes(
           uid,
           s(b, 'missionId'),
           power: pw(b),
-          stage: save.stageNumber,
+          stage: guildMissionSpot(
+            stage: save.stageNumber,
+            tier: save.difficultyTier,
+            abyssFloor: activeAbyssFloor(save),
+          ),
           nickname: save.nickname,
         );
       }),

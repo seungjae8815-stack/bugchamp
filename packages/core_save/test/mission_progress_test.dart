@@ -91,6 +91,21 @@ void main() {
     expect(applyMissionSwap(near, cfg, run).error, isNull);
     final far = at(powerIdx, levels: maxed(short: 50));
     expect(missionSwapCost(far, cfg, run), cfg.swapJelly);
+    // 극한에 가 본 유저는 남은 강화와 상관없이 무료(아래 난이도로 내려가 있어도).
+    final top = far.copyWith(maxTierReached: 3, difficultyTier: 0);
+    expect(missionSwapCost(top, cfg, run), 0);
+    expect(
+      missionSwapCost(far.copyWith(maxTierReached: 2), cfg, run),
+      cfg.swapJelly,
+    );
+    expect(
+      missionSwapCost(
+        at(huntIdx, levels: maxed()).copyWith(maxTierReached: 3),
+        cfg,
+        run,
+      ),
+      cfg.swapJelly,
+    );
     // 다른 미션은 그대로 젤리.
     final hunting = at(huntIdx, levels: maxed(short: 1));
     expect(missionSwapCost(hunting, cfg, run), cfg.swapJelly);

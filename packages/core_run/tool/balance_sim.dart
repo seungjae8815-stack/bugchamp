@@ -231,6 +231,9 @@ int _tierRuns = 1;
 double? _matCostGrowth;
 bool _matLogOn = false;
 
+/// `--idle-mats=0.5` — 방치 처치 재료 비율(`idleMaterialShare`)을 바꿔 본다.
+double? _idleMatsOverride;
+
 /// `--mat-base-mult=` 로 재료 기본비용을 일괄 배수한다(탐색용).
 double _matBaseMult = 1.0;
 
@@ -3361,14 +3364,14 @@ class _Player {
       // (그 규칙이 들어오기 전엔 확률만 잘려서, 이 시뮬이 재료를 최대 9배
       // 과대계상하고 있었다 — 2026-09-09.)
       //
-      // ⚠️ **접속 중에만** 떨어진다. 오프라인 정산(`computeOfflineReward`)은
-      // 골드·경험치만 준다 — 여기서 오프라인까지 세면 재료 수입을 40% 넘게
-      // 과다 계상한다(실제로 그렇게 재서 "재료가 빠듯하다"는 결론이 나왔다).
-      final mats = _online
-          ? prog.habitatClears *
+      // 방치 처치는 그중 `idleMaterialShare` 만큼만(2026-12-30).
+      final idleMats = _idleMatsOverride ?? config.idleMaterialShare;
+      final mats = _online || idleMats > 0
+          ? (_online ? 1.0 : idleMats) *
+                prog.habitatClears *
                 config.materialDropChance *
                 stats.materialFind *
-                _buffMult(true, (x) => x.materialFind) *
+                _buffMult(_online, (x) => x.materialFind) *
                 1.5 *
                 materialAmountMult(config, prevStage - 1, tier: _tier)
           : 0.0;
@@ -3824,6 +3827,9 @@ _Opts _parseArgs(List<String> args) {
     if (ah != null) {
       _activeHoursPerDay = double.parse(ah.group(1)!);
       continue;
+    }
+    if (a.startsWith('--idle-mats=')) {
+      _idleMatsOverride = double.parse(a.substring(12));
     }
     if (a == '--mat-log') {
       _matLogOn = true;

@@ -5,6 +5,7 @@ import 'package:core_run/core_run.dart';
 
 import 'fairy_progress.dart';
 import 'individual_grade.dart';
+import 'idle_drops.dart' show idleMaterialMult;
 import 'save_game.dart';
 import 'train_points.dart';
 
@@ -190,6 +191,7 @@ OfflineGain expectedOfflineGain(
   ResearchEffects research = ResearchEffects.none,
 }) {
   final share = _gradeShares(run, species, save, rarity: rarity);
+  final matMult = idleMaterialMult(save, run);
   var bugs = 0.0, rare = 0.0, mats = 0.0;
   var fStones = 0.0, dStones = 0.0, potions = 0.0;
   for (final p in plan.parts) {
@@ -203,8 +205,8 @@ OfflineGain expectedOfflineGain(
     rare += eggs * share.rareAccepted;
     final md = materialDrop(run, p.stats.materialFind);
     final perDrop =
-        (math.max(1, (1 * md.amountMult).round()) +
-            math.max(1, (2 * md.amountMult).round())) /
+        (math.max(1, (1 * md.amountMult * matMult).round()) +
+            math.max(1, (2 * md.amountMult * matMult).round())) /
         2;
     mats += p.clears * md.chance * perDrop;
     // 방치 희귀 드롭은 **채집꾼 버프가 켜진 구간만**(2026-10-14 사장님 확정) — 버프가 없으면 0(놓친 몫으로만 보인다).

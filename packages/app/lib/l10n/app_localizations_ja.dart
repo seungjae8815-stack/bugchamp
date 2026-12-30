@@ -2779,7 +2779,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String missionSwapImpossible(String next) {
-    return '残りの強化が少ないため、\nクリアが難しいミッションです。\n\n無料で$nextミッションに変えられます。';
+    return '強化ミッションが難しければ、\n無料で$nextミッションに変えられます。\n\n報酬はなく、これまでの進行度は消えます。';
   }
 
   @override
@@ -8034,7 +8034,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String guideMissionSwapBody(String jelly) {
-    return 'ミッションが難しければ、タップしてゼリー$jelly個で次のミッションに変えられます(残りの強化が少なければ強化ミッションは無料)。';
+    return 'ミッションが難しければ、タップしてゼリー$jelly個で次のミッションに変えられます(極限に到達済み、または残りの強化が少なければ強化ミッションは無料)。';
   }
 
   @override

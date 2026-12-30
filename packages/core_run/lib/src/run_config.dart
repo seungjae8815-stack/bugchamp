@@ -303,6 +303,7 @@ class RunConfig {
     this.sceneCatchCooldown = 25,
     this.materialAmountGrowth = 1.0,
     this.materialFollowsGold = false,
+    this.idleMaterialShare = 0,
     this.materialTierMult = const [],
     this.hpAdaptTargetHits = 0,
     this.threatAdaptTargetPct = 0,
@@ -424,6 +425,9 @@ class RunConfig {
   /// (쉬움은 남아돌고 · 보통 이후 앞 사냥터는 재료에서 막혔다). 켜면 수량 = 그 자리 골드 ÷ 쉬움 사냥터 1 골드 —
   /// 재료와 골드의 비율이 어디서나 같아져, 강화 재료 비용을 골드 비용에 비례하게 두면 늘 같은 만큼 모자란다.
   final bool materialFollowsGold;
+
+  /// 방치 처치 하나의 재료 = 켜 둔 사냥 수량의 이만큼(0.3 = 30%). 0 이면 자리와 상관없이 기본 수량(예전 규칙).
+  final double idleMaterialShare;
 
   /// [materialFollowsGold] 일 때 난이도마다 곱하는 수량 배율(없으면 1). 이월되는 펫·도감·요정이 골드만 올려서
   /// 뒤 난이도일수록 골드에 견준 재료가 줄어든다 — 그 몫을 메워 어느 난이도에서나 같은 만큼 모자라게 한다.
@@ -1012,6 +1016,7 @@ class RunConfig {
       materialAmountGrowth:
           (json['materialAmountGrowth'] as num?)?.toDouble() ?? 1.0,
       materialFollowsGold: json['materialFollowsGold'] as bool? ?? false,
+      idleMaterialShare: (json['idleMaterialShare'] as num?)?.toDouble() ?? 0,
       materialTierMult: [
         for (final v in (json['materialTierMult'] as List? ?? const []))
           (v as num).toDouble(),

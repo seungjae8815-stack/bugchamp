@@ -2841,7 +2841,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String missionSwapImpossible(String next) {
-    return 'You have few upgrades left to buy,\nso this mission is hard to complete.\n\nSwap it for $next for free.';
+    return 'If the upgrade mission is too hard,\nyou can swap it for $next for free.\n\nNo reward, and current progress will be lost.';
   }
 
   @override
@@ -8203,7 +8203,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String guideMissionSwapBody(String jelly) {
-    return 'If a mission is too hard, tap it to swap to the next one for $jelly jelly (upgrade missions are free to swap when you have few upgrades left).';
+    return 'If a mission is too hard, tap it to swap to the next one for $jelly jelly (upgrade missions are free to swap once you have reached Extreme or have few upgrades left).';
   }
 
   @override

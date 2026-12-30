@@ -1712,7 +1712,7 @@
       }
     }
   },
-  "missionSwapImpossible": "You have few upgrades left to buy,\nso this mission is hard to complete.\n\nSwap it for {next} for free.",
+  "missionSwapImpossible": "If the upgrade mission is too hard,\nyou can swap it for {next} for free.\n\nNo reward, and current progress will be lost.",
   "@missionSwapImpossible": {
     "placeholders": {
       "next": {
@@ -6936,7 +6936,7 @@
       }
     }
   },
-  "guideMissionSwapBody": "If a mission is too hard, tap it to swap to the next one for {jelly} jelly (upgrade missions are free to swap when you have few upgrades left).",
+  "guideMissionSwapBody": "If a mission is too hard, tap it to swap to the next one for {jelly} jelly (upgrade missions are free to swap once you have reached Extreme or have few upgrades left).",
   "@guideMissionSwapBody": {
     "placeholders": {
       "jelly": {

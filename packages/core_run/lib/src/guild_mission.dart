@@ -247,7 +247,12 @@ class GuildMissionReward {
   };
 }
 
-/// 한 사람의 보상 — **자기 사냥터(스테이지)** 기준이다. 돕는 사람도 출발자의 사냥터가 아니라 자기 것으로
+/// 보상 자리 — 사냥터(스테이지)·난이도·심연 층을 기록 칸 하나(`owner_stage`·`stage` 정수)에 담는다. 스테이지는 1001 까지라
+/// 옛 기록(스테이지만)은 그대로 쉬움으로 읽힌다. 서버 출발·도움과 앱 예상 보상이 이 값을 [guildMissionReward] 의 `stage` 로 넘긴다.
+int guildMissionSpot({required int stage, int tier = 0, int abyssFloor = 0}) =>
+    (abyssFloor * 10 + tier) * 10000 + math.max(1, stage);
+
+/// 한 사람의 보상 — **자기 자리([guildMissionSpot])** 기준이다. 돕는 사람도 출발자의 사냥터가 아니라 자기 것으로
 /// 잰다(쉬움 유저가 극한 친구를 도와 재료를 2,900배 받는 구멍을 막는다 — 재료가 `1.008^스테이지`).
 ///
 /// [factor] = [guildMissionOutcome] 의 보상 배수, [helper] 면 [GuildMissionConfig.helperRewardShare] 를 곱하고 코인은 고정.
@@ -261,9 +266,13 @@ GuildMissionReward guildMissionReward(
 }) {
   final share = helper ? c.helperRewardShare : 1.0;
   final scale = mult * factor * share;
-  // shortcut: 길드 미션은 난이도를 저장하지 않아 쉬움 표로 잰다(`materialFollowsGold`), 길드를 열 때 미션 기록에 난이도를 넣는다.
   final each =
-      materialAmountMult(run, stage) *
+      materialAmountMult(
+        run,
+        stage % 10000,
+        tier: stage ~/ 10000 % 10,
+        abyssFloor: stage ~/ 100000,
+      ) *
       run.exchangeKillsPerHour *
       c.baseHours *
       scale /

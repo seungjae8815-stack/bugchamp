@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 
-import 'abyss_progress.dart' show upgradeSpecOf;
+import 'abyss_progress.dart' show abyssTier, upgradeSpecOf;
 import 'save_game.dart';
+import 'tier_progress.dart';
 
 /// 순차 미션 규칙(2026-10-10) — 진행 중인 미션의 **실제 목표**와 **교체**.
 ///
@@ -74,13 +75,14 @@ Map<String, String> markMissionJelly(SaveGame s, MissionDef def, String today) {
   return s.dailyClaims;
 }
 
-/// 교체가 무료인지 — 깰 수 없거나, 강화 미션인데 남은 강화가 목표 상한(`goalMax`)보다 적을 때(2026-12-30 사장님 확정).
-/// 상한 직전 몇 레벨은 한 레벨에 며칠이 걸려, 거의 다 키운 유저의 미션 줄이 통째로 멈췄다.
+/// 교체가 무료인지 — 깰 수 없거나, 강화 미션인데 마지막 난이도(극한)에 가 봤거나 남은 강화가 목표 상한(`goalMax`)보다
+/// 적을 때(2026-12-30 사장님 확정). 후반은 한 레벨에 며칠이 걸려 미션 줄이 통째로 멈췄다(극한 9명 중 5명).
 bool missionSwapFree(SaveGame s, MissionDef def, RunConfig? run) =>
     missionImpossible(s, def, run) ||
     (def.type == MissionType.buyUpgrades &&
         run != null &&
-        upgradeLevelsLeft(s, run) < def.goalMax);
+        (s.topTier >= abyssTier(run) ||
+            upgradeLevelsLeft(s, run) < def.goalMax));
 
 /// 지금 미션을 바꾸는 젤리([missionSwapFree] 면 0).
 int missionSwapCost(SaveGame s, MissionConfig cfg, RunConfig? run) {

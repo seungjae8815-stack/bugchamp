@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
+import 'package:core_save/core_save.dart' show activeAbyssFloor;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -242,7 +243,11 @@ class _GuildMissionTabState extends ConsumerState<GuildMissionTab> {
     return guildMissionExpected(
       _cfg,
       run,
-      stage: save.stageNumber,
+      stage: guildMissionSpot(
+        stage: save.stageNumber,
+        tier: save.difficultyTier,
+        abyssFloor: activeAbyssFloor(save),
+      ),
       mult: mult,
       bonus: ref.read(guildBonusProvider)['missionReward'] ?? 0,
     );

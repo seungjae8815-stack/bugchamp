@@ -3,8 +3,22 @@ import 'dart:math';
 import 'package:core_models/core_models.dart';
 import 'package:core_run/core_run.dart';
 
+import 'abyss_progress.dart' show activeAbyssFloor;
 import 'save_game.dart';
 import 'tier_progress.dart';
+
+/// 방치 처치 재료의 수량 배율 — 켜 둔 사냥([materialAmountMult])의 `idleMaterialShare` 만큼.
+/// 초반 자리는 예전 기본 수량(1)보다 줄이지 않는다. 지급·복귀 창 어림 공용.
+double idleMaterialMult(SaveGame s, RunConfig run) => max(
+  1.0,
+  run.idleMaterialShare *
+      materialAmountMult(
+        run,
+        s.stageNumber - 1,
+        tier: s.difficultyTier,
+        abyssFloor: activeAbyssFloor(s),
+      ),
+);
 
 /// 방치 처치 [rolls]번의 곤충·재료 드롭 결과.
 class IdleDrops {
@@ -63,6 +77,7 @@ IdleDrops rollIdleDrops({
   var pity = save.rarePity;
   var blocked = 0;
   const regular = kRegularMaterials;
+  final matMult = idleMaterialMult(save, run);
 
   // 알 예산이 켜지면: 굴림당 확률 = 기대 알 수 ÷ 굴림 수 · 천장은 알 수로 세고 드롭을 강제하지 않는다.
   final budget = run.eggBudgetOn;
@@ -136,15 +151,13 @@ IdleDrops rollIdleDrops({
         }
       }
     }
-    // ⚠️ 수량에 스테이지 배율(`materialAmountMult`)을 **일부러 곱하지 않는다**(2026-10-04 측정·확정).
-    // 재료가 병목인 곳은 사냥터 1~2 뿐이고 그 뒤는 98% 가 남는다 — 곱하면 오프라인 재료가 온라인의
-    // 1.2배가 되어 켜 두는 보상만 깎인다. 이 덕에 오프라인 재료는 초반에만 의미가 있다.
+    // 수량은 자리를 따라가되 켜 둔 사냥의 일부만([idleMaterialMult], 2026-12-30) — 전부 주면 켜 둘 이유가 준다.
     final drop = materialDrop(run, materialFind);
     if (rng.nextDouble() < drop.chance) {
       final kind = regular[rng.nextInt(regular.length)];
       mats[kind] =
           (mats[kind] ?? 0) +
-          max(1, ((1 + rng.nextInt(2)) * drop.amountMult).round());
+          max(1, ((1 + rng.nextInt(2)) * drop.amountMult * matMult).round());
     }
   }
   return IdleDrops(

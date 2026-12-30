@@ -52,6 +52,39 @@ void main() {
     );
   });
 
+  test('방치 재료 = 켜 둔 사냥의 idleMaterialShare · 초반은 줄지 않는다', () {
+    SaveGame at(int tier, int stage) =>
+        SaveGame.initial(createdAt: t0).copyWith(
+          lastSeen: t0,
+          difficultyTier: tier,
+          maxTierReached: tier,
+          stageNumber: stage,
+        );
+    expect(run.idleMaterialShare, 0.3);
+    expect(idleMaterialMult(at(0, 1), run), 1);
+    final deep = at(3, 1001);
+    final mult = 0.3 * materialAmountMult(run, 1000, tier: 3);
+    expect(idleMaterialMult(deep, run), closeTo(mult, 1e-6));
+    final d = rollIdleDrops(
+      save: deep,
+      rolls: 20000,
+      species: species,
+      run: run,
+      pet: pets,
+      bugFind: 0,
+      materialFind: 1,
+      seconds: 1,
+      now: t0,
+      rng: Random(7),
+      newId: () => 'x',
+    );
+    final got = d.materials.values.fold(0, (a, b) => a + b);
+    expect(
+      got / (20000 * run.materialDropChance * 1.5 * mult),
+      closeTo(1, 0.05),
+    );
+  });
+
   test('방치: 8시간에 굴림 수가 100배여도 알 수는 같다(상한 약 10개)', () {
     int eggs(int rolls) {
       var n = 0, id = 0;
