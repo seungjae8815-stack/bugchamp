@@ -109,6 +109,18 @@ void main() {
       expect(r.extra['clampReasons'], contains('gold'));
     });
 
+    test('번 골드는 아래 난이도로 옮긴 직후에 올려도 잘리지 않는다', () {
+      final s = stored(
+        unlocked: false,
+      ).copyWith(upgradeLevels: {for (final k in UpgradeKind.values) k: 150});
+      final up = s.copyWith(gold: s.gold + 5000000000);
+      expect(actions.mergeSave(s, up.toJson()).save!.gold, up.gold);
+      for (final tier in [0, 1, 2]) {
+        final moved = up.copyWith(difficultyTier: tier, stageNumber: 1);
+        expect(actions.mergeSave(s, moved.toJson()).save!.gold, up.gold);
+      }
+    });
+
     // 쓰러지면 한 칸 아래로(2026-10-05) — 내려간 층은 예산을 돌려받아, 곧바로 다시 올라도 잘리지 않는다.
     test('쓰러졌다 곧바로 복귀해도 층이 잘리지 않는다', () {
       // 예산을 다 쓴 상태: 기준 시각 = 지금.

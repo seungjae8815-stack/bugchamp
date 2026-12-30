@@ -1865,28 +1865,43 @@ class GameActions {
               .toInt();
     // 심연 — 층 증가 상한을 먼저 확정한다(봉투도 그 층으로 잰다).
     final abyss = _enforceAbyss(stored, clientJson, elapsed, t);
-    // 저장본·업로드 중 한쪽이라도 심연이면 심연 층으로 잰다 — 심연에서 번 골드를 올리기 전에 나오면(또는 주가 바뀌어
-    // 1층으로 돌아가면) 바깥 사냥터 기준으로 잘려 나갔다(2026-12-30). 층은 둘 다 시간 예산으로 인정한 값이다.
-    final envFloor = max(
-      abyss.inAbyss ? abyss.floor : 0,
-      activeAbyssFloor(stored),
-    );
-    if (envFloor > 0) {
-      envTier = abyssTier(config.run);
-      envStage = abyssStage(config.run);
-    }
-    final generous = simulateIdleProgress(
+    // 지난 업로드의 자리와 지금 자리 중 **수입이 큰 쪽**으로 잰다 — 번 골드를 올리기 전에 심연에서 나오거나(주가 바뀌어
+    // 1층으로 돌아가거나) 아래 난이도로 옮기면 새 자리 기준으로 잘려 나갔다(2026-12-30). 두 자리 모두 서버가 인정한 값이다.
+    int huntGold(({int tier, int stage, int floor}) p) => simulateIdleProgress(
       config: config.run,
-      startStage: envStage,
+      startStage: p.stage,
       stats: stats,
       elapsed: elapsed,
       efficiency: _saveBoundEfficiency,
       // 회차는 처치 속도(÷3)와 보상(×3)에 서로 반대로 실려 대략 상쇄되지만,
       // 정확히는 아니다 — 봉투가 회차를 모른 채 좁아지면 정당한 수입이 잘린다.
-      tier: envTier,
+      tier: p.tier,
       // 심연 층 골드는 층마다 자란다 — 빼면 심연 유저의 정당한 수입이 잘린다.
-      abyssFloor: envFloor,
+      abyssFloor: p.floor,
     ).gold;
+    final storedFloor = activeAbyssFloor(stored);
+    final spots = [
+      (tier: envTier, stage: envStage, floor: 0),
+      (tier: stored.difficultyTier, stage: stored.stageNumber, floor: 0),
+      if (abyss.inAbyss || storedFloor > 0)
+        (
+          tier: abyssTier(config.run),
+          stage: abyssStage(config.run),
+          floor: max(abyss.inAbyss ? abyss.floor : 0, storedFloor),
+        ),
+    ];
+    var best = spots.first;
+    var generous = huntGold(best);
+    for (final p in spots.skip(1)) {
+      final g = huntGold(p);
+      if (g > generous) {
+        best = p;
+        generous = g;
+      }
+    }
+    envTier = best.tier;
+    envStage = best.stage;
+    final envFloor = best.floor;
     // 교환소(젤리 → 골드·재료) — 이번 업로드에서 **줄어든 젤리**만큼 교환을 인정한다(2026-10-05).
     // 교환 1회가 "직접 사냥 1시간치"라 60초 봉투로는 바로 잘린다. 젤리 감소는 위조로 늘릴 수 없는 값이다
     // (줄이면 그만큼 젤리를 잃는다). 같은 봉투(넉넉한 효율·공격)로 재서 펫·장비 배율이 빠진 것을 덮는다.
