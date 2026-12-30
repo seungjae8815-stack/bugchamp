@@ -19091,6 +19091,24 @@ abstract class AppLocalizations {
   /// **'Chat translation — messages in other languages appear in yours'**
   String get whatsNew31Chat;
 
+  /// No description provided for @whatsNew32Abyss.
+  ///
+  /// In en, this message translates to:
+  /// **'Many more materials in the Abyss — and the deeper you go, the more you get'**
+  String get whatsNew32Abyss;
+
+  /// No description provided for @whatsNew32Idle.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials gathered while you\'re away now grow with your hunting ground'**
+  String get whatsNew32Idle;
+
+  /// No description provided for @whatsNew32Mission.
+  ///
+  /// In en, this message translates to:
+  /// **'Once you\'ve reached Extreme, you can swap upgrade missions for free'**
+  String get whatsNew32Mission;
+
   /// No description provided for @whatsNew30Hatch.
   ///
   /// In en, this message translates to:

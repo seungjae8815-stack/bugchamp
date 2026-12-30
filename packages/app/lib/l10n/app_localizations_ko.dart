@@ -11619,6 +11619,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get whatsNew31Chat => '채팅 자동 번역 — 다른 언어로 쓴 글도 내 언어로 보여요';
 
   @override
+  String get whatsNew32Abyss => '심연 재료가 크게 늘었어요 — 깊은 층일수록 더 많이 나와요';
+
+  @override
+  String get whatsNew32Idle => '꺼 둔 동안 모이는 재료도 사냥터를 따라 늘어나요';
+
+  @override
+  String get whatsNew32Mission => '극한에 가 봤다면 강화 미션을 무료로 바꿀 수 있어요';
+
+  @override
   String get whatsNew30Hatch => '자동 부화 — 알이 저절로 들어가 부화해요. 새로 부화한 곤충은 한 번에 정리해요';
 
   @override

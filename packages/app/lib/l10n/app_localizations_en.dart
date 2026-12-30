@@ -11887,6 +11887,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Chat translation — messages in other languages appear in yours';
 
   @override
+  String get whatsNew32Abyss =>
+      'Many more materials in the Abyss — and the deeper you go, the more you get';
+
+  @override
+  String get whatsNew32Idle =>
+      'Materials gathered while you\'re away now grow with your hunting ground';
+
+  @override
+  String get whatsNew32Mission =>
+      'Once you\'ve reached Extreme, you can swap upgrade missions for free';
+
+  @override
   String get whatsNew30Hatch =>
       'Auto-hatch — eggs go in and hatch by themselves. Tidy up new bugs all at once';
 

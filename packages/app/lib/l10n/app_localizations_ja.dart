@@ -11589,6 +11589,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get whatsNew31Chat => 'チャット自動翻訳 — ほかの言語のメッセージも自分の言語で読めます';
 
   @override
+  String get whatsNew32Abyss => '深淵の素材が大幅アップ — 深い階層ほど多く手に入ります';
+
+  @override
+  String get whatsNew32Idle => '放置中に集まる素材も、狩場に合わせて増えます';
+
+  @override
+  String get whatsNew32Mission => '極限に到達済みなら、強化ミッションを無料で変更できます';
+
+  @override
   String get whatsNew30Hatch => '自動孵化 — 卵が自動で入って孵化します。新しい虫はまとめて整理できます';
 
   @override

@@ -5514,6 +5514,15 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get whatsNew31Chat => keepWords(super.whatsNew31Chat);
 
   @override
+  String get whatsNew32Abyss => keepWords(super.whatsNew32Abyss);
+
+  @override
+  String get whatsNew32Idle => keepWords(super.whatsNew32Idle);
+
+  @override
+  String get whatsNew32Mission => keepWords(super.whatsNew32Mission);
+
+  @override
   String get whatsNew30Hatch => keepWords(super.whatsNew30Hatch);
 
   @override
