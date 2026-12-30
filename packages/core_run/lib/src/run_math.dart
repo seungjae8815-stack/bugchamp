@@ -242,7 +242,17 @@ int rewardGold(
   return (chance: 1.0, amountMult: p);
 }
 
-double materialAmountMult(RunConfig c, int depth, {int tier = 0}) {
+/// [abyssFloor] = 심연 층 — 골드([rewardGold])와 같은 층 배율을 곱한다(강화 재료 비용이 골드 비용을 따라가므로).
+double materialAmountMult(
+  RunConfig c,
+  int depth, {
+  int tier = 0,
+  int abyssFloor = 0,
+}) {
+  if (abyssFloor > 0) {
+    return materialAmountMult(c, depth, tier: tier) *
+        c.abyss.scale(c.abyss.goldGrowth, abyssFloor);
+  }
   if (c.materialFollowsGold && c.zoneMode) {
     final base = c.zoneTier(0)?.goldAt(1);
     final here = c.zoneTier(tier)?.goldAt(c.zoneOf(depth + 1));

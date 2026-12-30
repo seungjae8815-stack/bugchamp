@@ -658,6 +658,17 @@ void main() {
       );
     });
 
+    test('심연에서는 골드와 같은 층 배율로 자란다', () {
+      final c = RunConfig.fromJson(_baseJson());
+      for (final f in [1, 125, 224]) {
+        expect(
+          materialAmountMult(c, 1000, tier: 3, abyssFloor: f) /
+              materialAmountMult(c, 1000, tier: 3),
+          closeTo(c.abyss.scale(c.abyss.goldGrowth, f), 1e-6),
+        );
+      }
+    });
+
     test('키가 없으면 1.0 (구버전 JSON 호환)', () {
       final c = RunConfig.fromJson(_baseJson());
       expect(c.materialAmountGrowth, 1.0);

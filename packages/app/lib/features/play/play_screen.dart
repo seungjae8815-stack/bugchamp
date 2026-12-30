@@ -2393,6 +2393,9 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
             _config,
             depth,
             tier: ref.read(saveControllerProvider).requireValue.difficultyTier,
+            abyssFloor: activeAbyssFloor(
+              ref.read(saveControllerProvider).requireValue,
+            ),
           ) *
           drop.amountMult;
       mats[kind] = math.max(1, amount.round());

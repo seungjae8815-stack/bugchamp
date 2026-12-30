@@ -51,6 +51,64 @@ void main() {
       expect(r.extra['clampReasons'] ?? const [], isNot(contains('abyss')));
     });
 
+    // 2026-12-30 — 224층에서 번 골드가 나온 직후 업로드에서 바깥 사냥터 기준으로 잘렸다.
+    test('심연에서 번 골드·재료는 나온 뒤에 올려도 잘리지 않는다', () {
+      final s = stored(
+        floor: 224,
+        best: 223,
+      ).copyWith(upgradeLevels: {for (final k in UpgradeKind.values) k: 250});
+      final b = deriveStats(
+        cfg.run,
+        upgradeLevels: s.upgradeLevels,
+        characterLevel: s.level,
+        bugsCollected: 0,
+      );
+      final earned = huntMinutesReward(
+        cfg.run,
+        stats: CharacterStats(
+          attack: b.attack * 100, // 펫·장비를 갖춘 유저
+          attackSpeed: b.attackSpeed,
+          rewardMultiplier: b.rewardMultiplier,
+          critChance: b.critChance,
+          critDamage: b.critDamage,
+          bossDamage: b.bossDamage,
+          maxHp: b.maxHp,
+          defense: b.defense,
+          hpRegen: b.hpRegen,
+          xpMultiplier: b.xpMultiplier,
+          bugFind: b.bugFind,
+          materialFind: b.materialFind,
+          evade: b.evade,
+          boostBonus: b.boostBonus,
+        ),
+        stage: abyssStage(cfg.run),
+        minutes: 1,
+        tier: 3,
+        abyssFloor: 224,
+        efficiency: 10,
+      );
+      final up = s.copyWith(
+        gold: s.gold + earned.gold,
+        materials: {...s.materials, MaterialKind.chitin: earned.materialsEach},
+      );
+      for (final client in [
+        up,
+        up.copyWith(inAbyss: false),
+        up.copyWith(inAbyss: false, difficultyTier: 0, stageNumber: 1),
+      ]) {
+        final r = actions.mergeSave(s, client.toJson());
+        expect(r.save!.gold, up.gold);
+        expect(
+          r.save!.materialCount(MaterialKind.chitin),
+          earned.materialsEach,
+        );
+      }
+      // 심연에 있던 적이 없으면 여유가 생기지 않는다.
+      final out = s.copyWith(inAbyss: false);
+      final r = actions.mergeSave(out, up.copyWith(inAbyss: false).toJson());
+      expect(r.extra['clampReasons'], contains('gold'));
+    });
+
     // 쓰러지면 한 칸 아래로(2026-10-05) — 내려간 층은 예산을 돌려받아, 곧바로 다시 올라도 잘리지 않는다.
     test('쓰러졌다 곧바로 복귀해도 층이 잘리지 않는다', () {
       // 예산을 다 쓴 상태: 기준 시각 = 지금.

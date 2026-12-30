@@ -92,6 +92,7 @@ void mountGuildRoutes(
                       run,
                       save.stageNumber,
                       tier: save.difficultyTier,
+                      abyssFloor: activeAbyssFloor(save),
                     ) *
                     run.exchangeKillsPerHour *
                     it.hours /

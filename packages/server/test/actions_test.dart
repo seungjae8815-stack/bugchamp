@@ -2586,6 +2586,24 @@ void main() {
         );
       });
 
+      // 2026-12-30 — DB(jsonb)가 키 순서를 바꿔 돌려줘 내용이 같아도 "스킬 잘림"으로 셌다.
+      test('skX 순서만 다르면 잘린 것으로 세지 않는다', () {
+        final ids = [for (final d in sk.skills.take(2)) '${d.id}@5'];
+        final chains = [for (final c in sk.chains.take(2)) c.id];
+        SaveGame at(Iterable<String> f, Iterable<String> c) =>
+            stored().copyWith(
+              skillLevels: {for (final d in sk.skills.take(2)) d.id: 5},
+              skillExtras: SkillExtras(
+                forks: {for (final k in f) k: 0},
+                chainsFound: c.toSet(),
+              ),
+            );
+        for (final s in [at(ids, chains), at(ids.reversed, chains.reversed)]) {
+          final r = actions.mergeSave(s, s.toJson());
+          expect(r.extra['clampReasons'] ?? const [], isNot(contains('skill')));
+        }
+      });
+
       test('첫 스킬 무료(일반 하나)는 받고 · 표식은 지워 올려도 남는다', () {
         final common = sk.skills.firstWhere((d) => d.grade == Grade.common);
         final picked = pickFreeSkill(stored(), sk, common.id).save!;

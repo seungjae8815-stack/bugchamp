@@ -1335,7 +1335,7 @@ class GameActions {
   }
 
   static bool _sameSkills(SaveGame a, SaveGame b) =>
-      jsonEncode(a.skillExtras) == jsonEncode(b.skillExtras) &&
+      _extrasKey(a.skillExtras) == _extrasKey(b.skillExtras) &&
       _sameIntMap(a.skillGradeShards, b.skillGradeShards) &&
       a.skillTrainingId == b.skillTrainingId &&
       a.skillTrainingEndsAt == b.skillTrainingEndsAt &&
@@ -1345,6 +1345,25 @@ class GameActions {
       Iterable.generate(
         a.equippedSkills.length,
       ).every((i) => a.equippedSkills[i] == b.equippedSkills[i]);
+
+  /// 순서를 무시한 비교값 — DB(jsonb)가 키 순서를 바꿔 돌려줘, 그대로 견주면 내용이 같아도 "잘렸다"고 표시됐다(2026-12-30).
+  /// 보스 세트(`b`)만 순서가 뜻이 있다(칸 순서 연계).
+  static String _extrasKey(SkillExtras x) {
+    final j = x.toJson();
+    return jsonEncode([
+      for (final k in j.keys.toList()..sort())
+        [
+          k,
+          switch (j[k]) {
+            final Map<String, dynamic> m => [
+              for (final e in m.keys.toList()..sort()) [e, m[e]],
+            ],
+            final List<String> l when k != 'b' => [...l]..sort(),
+            final v => v,
+          },
+        ],
+    ]);
+  }
 
   static bool _sameIntMap(Map<String, int> a, Map<String, int> b) =>
       a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
@@ -1837,15 +1856,25 @@ class GameActions {
     final clientTier =
         (clientJson['difficultyTier'] as num?)?.toInt() ??
         stored.difficultyTier;
-    final envTier = clientTier.clamp(0, stored.topTier + 1).toInt();
+    var envTier = clientTier.clamp(0, stored.topTier + 1).toInt();
     final clientStage = (clientJson['stageNumber'] as num?)?.toInt() ?? 0;
-    final envStage = envTier == stored.difficultyTier
+    var envStage = envTier == stored.difficultyTier
         ? max(stored.stageNumber, clientStage)
         : clientStage
               .clamp(1, config.run.zoneStartStage(config.run.zonesPerTier))
               .toInt();
     // 심연 — 층 증가 상한을 먼저 확정한다(봉투도 그 층으로 잰다).
     final abyss = _enforceAbyss(stored, clientJson, elapsed, t);
+    // 저장본·업로드 중 한쪽이라도 심연이면 심연 층으로 잰다 — 심연에서 번 골드를 올리기 전에 나오면(또는 주가 바뀌어
+    // 1층으로 돌아가면) 바깥 사냥터 기준으로 잘려 나갔다(2026-12-30). 층은 둘 다 시간 예산으로 인정한 값이다.
+    final envFloor = max(
+      abyss.inAbyss ? abyss.floor : 0,
+      activeAbyssFloor(stored),
+    );
+    if (envFloor > 0) {
+      envTier = abyssTier(config.run);
+      envStage = abyssStage(config.run);
+    }
     final generous = simulateIdleProgress(
       config: config.run,
       startStage: envStage,
@@ -1856,7 +1885,7 @@ class GameActions {
       // 정확히는 아니다 — 봉투가 회차를 모른 채 좁아지면 정당한 수입이 잘린다.
       tier: envTier,
       // 심연 층 골드는 층마다 자란다 — 빼면 심연 유저의 정당한 수입이 잘린다.
-      abyssFloor: abyss.inAbyss ? abyss.floor : 0,
+      abyssFloor: envFloor,
     ).gold;
     // 교환소(젤리 → 골드·재료) — 이번 업로드에서 **줄어든 젤리**만큼 교환을 인정한다(2026-10-05).
     // 교환 1회가 "직접 사냥 1시간치"라 60초 봉투로는 바로 잘린다. 젤리 감소는 위조로 늘릴 수 없는 값이다
@@ -1867,7 +1896,7 @@ class GameActions {
       stats: stats,
       stage: envStage,
       tier: envTier,
-      abyssFloor: abyss.inAbyss ? abyss.floor : 0,
+      abyssFloor: envFloor,
       research: envFx,
     );
     // 길드 버프(골드 최대 +10% · 공격 +8%, guild.json skills)는 봉투에 **넣지 않는다** — 여유에 흡수된다.
@@ -2025,7 +2054,7 @@ class GameActions {
           '교환 ${_shortAmount(exchange.gold)} · 클리어 ${_shortAmount(chapterGold)} · '
           '도감 ${_shortAmount(dexGold)} · 이월 ${_shortAmount(carryAvail)} · '
           '기본 ${_shortAmount(_goldSanityFloor)}) · '
-          '${elapsed.inSeconds}초 · 난이도 $envTier 스테이지 $envStage';
+          '${elapsed.inSeconds}초 · 난이도 $envTier 스테이지 $envStage 심연 $envFloor';
     }
 
     // 허용치 이월 — 오래 쉬었다 돌아온 업로드(앱 복귀 때 연결 확인)는 방치 보상 골드가 아직 안 실린
@@ -2062,7 +2091,7 @@ class GameActions {
       stage: envStage,
       minutes: 1,
       tier: envTier,
-      abyssFloor: abyss.inAbyss ? abyss.floor : 0,
+      abyssFloor: envFloor,
       efficiency: _saveBoundEfficiency,
     );
     final materialHunt = perMin.gold <= 0
@@ -2742,19 +2771,22 @@ class GameActions {
     bool inRange(IndividualBug b) =>
         b.potential == b.potential.clamp(1, 5) &&
         b.synthUps == b.synthUps.clamp(0, 4);
-    if (!client.bugs.every(inRange)) {
-      client = client.copyWith(
-        bugs: [
-          for (final b in client.bugs)
-            inRange(b)
-                ? b
-                : b.copyWith(
-                    potential: b.potential.clamp(1, 5),
-                    synthUps: b.synthUps.clamp(0, 4),
-                  ),
-        ],
-      );
-    }
+    SaveGame fitted(SaveGame s) => s.bugs.every(inRange)
+        ? s
+        : s.copyWith(
+            bugs: [
+              for (final b in s.bugs)
+                inRange(b)
+                    ? b
+                    : b.copyWith(
+                        potential: b.potential.clamp(1, 5),
+                        synthUps: b.synthUps.clamp(0, 4),
+                      ),
+            ],
+          );
+    client = fitted(client);
+    // 저장본도 같은 범위로 — 범위 정리 전에 5 이상으로 저장된 횟수가 "줄지 않게" 규칙으로 매번 되살아났다(2026-12-30).
+    stored = fitted(stored);
     // 서버에 처음 올리는 계정 — 오프라인으로만 하던 유저의 옛 곤충(표식 `ng` 없음)은 그대로 받는다.
     final firstUpload =
         stored.saveRev == 0 && stored.bugs.isEmpty && stored.dex.isEmpty;

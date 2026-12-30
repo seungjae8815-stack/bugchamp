@@ -179,6 +179,16 @@ void main() {
   });
 
   group('곤충 등급 필드 위조(B·F)', () {
+    // 2026-12-30 — 저장본 횟수가 5 이상이면 매 업로드 "고쳤다"고 표시되고 세이브가 통째로 내려갔다.
+    test('범위를 넘은 저장본 횟수는 한 번만 고치고 끝난다', () {
+      final s = stored([bug('a', pot: 4, su: 6), bug('b', pot: 5, su: 7)]);
+      final r = on.mergeSave(s, s.toJson());
+      expect(r.save!.bugs.map((b) => b.synthUps), [4, 4]);
+      expect(r.save!.bugs.map((b) => b.potential), [4, 5]);
+      final again = on.mergeSave(r.save!, r.save!.toJson());
+      expect(again.extra['clamped'], isFalse);
+    });
+
     test('합성 단계는 줄지 않고 태생 등급은 오르지 않는다', () {
       final s = stored([bug('a', pot: 5, su: 4)]);
       // 합성 단계를 지워 태생 5성 → 정수 2,160 × 희귀도로 부풀리기.
