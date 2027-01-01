@@ -96,6 +96,23 @@ class _RaceServer extends NoGameServer {
   }
 }
 
+/// 서버가 보상을 넣어 저장 횟수가 앞선 저장본 — 낡은 업로드는 저장본과 함께 거절한다.
+class _StaleServer extends NoGameServer {
+  _StaleServer(this.stored);
+  final SaveGame stored;
+  @override
+  bool get available => true;
+  @override
+  Future<ServerResult> uploadSave(Map<String, dynamic> save) async =>
+      (save['rev'] as num) < stored.saveRev
+      ? ServerResult.fail(
+          'stale_save',
+          409,
+          errorData: {'error': 'stale_save', 'save': stored.toJson()},
+        )
+      : const ServerResult.ok({});
+}
+
 /// `StoreIapService._grantViaServer` 와 같은 흐름 — 올리기 → `/purchase` → 채택을 잠금 안에서.
 Future<void> _grantLike(GameServer server, SaveController ctrl) =>
     withServerSaveLock(() async {
@@ -142,6 +159,29 @@ void main() {
       expect(server.uploadedGold.last, 1500);
       expect(SaveGame.fromJson(server.stored).gold.toInt(), 1500);
       expect(c.read(saveControllerProvider).requireValue.gold.toInt(), 1500);
+    });
+
+    test('낡은 세이브라 거절되면 저장본을 바로 받아 다음 시도가 통과한다(2026-12-31)', () async {
+      final seed = SaveGame.initial(
+        createdAt: _t0,
+      ).copyWith(gold: 500, saveRev: 10);
+      final server = _StaleServer(seed.copyWith(gold: 900, saveRev: 1000010));
+      final c = ProviderContainer(
+        overrides: [
+          gameDataProvider.overrideWith((ref) => _data()),
+          saveRepositoryProvider.overrideWithValue(_Repo(seed)),
+          clockProvider.overrideWithValue(FixedClock(_t0)),
+          gameServerProvider.overrideWithValue(server),
+        ],
+      );
+      addTearDown(c.dispose);
+      await c.read(saveControllerProvider.future);
+      final ctrl = c.read(saveControllerProvider.notifier);
+      Future<bool> flush() =>
+          flushSaveBeforeServerAction(server, () => ctrl.latestSave);
+      expect(await flush(), isFalse, reason: '낡은 화면에서 고른 행동은 하지 않는다');
+      expect(ctrl.latestSave!.gold.toInt(), 900);
+      expect(await flush(), isTrue);
     });
 
     test('잠금 안에서 다시 잡아도 교착하지 않는다(재진입)', () async {

@@ -63,6 +63,16 @@ void main() {
     expect(text, contains('cccc2222 400KB'));
   });
 
+  test('낡은 업로드 거절 몇 번은 알리지 않고, 되풀이되면 알린다(2026-12-31)', () {
+    final m = make();
+    for (var i = 0; i < OpsMonitor.staleAlertCount - 1; i++) {
+      m.recordClamp('aaaa1111-x', ['stale'], {'stale': 'rev 1 < 저장본 2'});
+    }
+    expect(m.summaryText(now), isNull);
+    m.recordClamp('aaaa1111-x', ['stale']);
+    expect(m.summaryText(now), contains('aaaa1111 stale'));
+  });
+
   test('아무 일도 없으면 요약을 보내지 않는다', () {
     final m = make();
     m.recordResponse('/save', 200, Duration.zero);

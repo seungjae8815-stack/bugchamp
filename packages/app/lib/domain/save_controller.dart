@@ -41,7 +41,8 @@ import 'game_server.dart';
 import 'play_prefs.dart';
 import 'providers.dart';
 import 'research_view.dart';
-import 'server_sync.dart' show flushSaveBeforeServerAction, withServerSaveLock;
+import 'server_sync.dart'
+    show adoptStaleSave, flushSaveBeforeServerAction, withServerSaveLock;
 
 /// 대회 회차 종료 보상(서버가 확정, UI 가 1회 표시).
 ///
@@ -327,6 +328,7 @@ class SaveController extends AsyncNotifier<SaveGame> {
 
   @override
   Future<SaveGame> build() async {
+    adoptStaleSave = adoptServerSave;
     final data = await ref.watch(gameDataProvider.future);
     final repo = ref.watch(saveRepositoryProvider);
     final clock = ref.read(clockProvider);

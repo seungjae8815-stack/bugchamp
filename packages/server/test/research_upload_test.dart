@@ -682,6 +682,14 @@ void main() {
     expect(out.researchSamples, greaterThanOrEqualTo(1000 - cost));
   });
 
+  test('1분에 표본 4개가 몰린 정상 업로드는 잘리지 않는다(2026-12-31 운영 요약)', () {
+    // 운영 요약: `research 표본 저장본 219 · 업로드 223 → 222(경과 59초)`.
+    final s = stored(elapsed: const Duration(seconds: 59), samples: 219);
+    final json = s.copyWith(researchSamples: 223).toJson();
+    expect(reasons(s, json), isNot(contains('research')));
+    expect(up(s, json).researchSamples, 223);
+  });
+
   test('표본 여유는 시간으로만 찬다 — 1초마다 쪼개 올려도 1분에 가장 큰 드롭 한 번 몫', () {
     final maxDrop = rc.eliteDropAmount > rc.bossRepeatDrop
         ? rc.eliteDropAmount
@@ -697,8 +705,8 @@ void main() {
       s = r.save!.copyWith(lastSeen: at);
       at = at.add(const Duration(seconds: 1));
     }
-    // 1분 동안: 여유(가장 큰 드롭 한 번, 처음엔 가득) + 1분 차오름 + 경과 시간 몫 — 쪼개 올린 60번 × 드롭이 아니다.
-    expect(s.researchSamples, lessThanOrEqualTo(maxDrop * 4));
+    // 1분 동안: 여유(가장 큰 드롭 네 번, 처음엔 가득) + 1분 차오름 + 경과 시간 몫 — 쪼개 올린 60번 × 드롭이 아니다.
+    expect(s.researchSamples, lessThanOrEqualTo(maxDrop * 6));
   });
 
   test('표본 여유 기준 시각은 서버 소유 — 앱이 지워도 저장본 값', () {
@@ -995,9 +1003,9 @@ void main() {
   });
 
   test('새로 시작한 단계의 표본 값을 치르지 않으면 서버가 뺀다 · 저장본에 모자라면 되돌린다(2026-10-28)', () {
-    // 표본 값이 60초 업로드 표본 허용치(3)보다 큰 단계 — 젤리로 즉시 완료했다고 본다.
+    // 표본 값이 60초 업로드 표본 허용치(약 9)보다 큰 단계 — 젤리로 즉시 완료했다고 본다.
     var lv = 1;
-    while (rc.costAt(jaw, lv).samples <= 5) {
+    while (rc.costAt(jaw, lv).samples <= 12) {
       lv++;
     }
     final price = rc.costAt(jaw, lv).samples;
@@ -1017,7 +1025,7 @@ void main() {
     final json = done(price + 100).toJson();
     final out = up(s, json);
     expect(out.researchLevels['jaw'], lv);
-    expect(out.researchSamples, lessThan(100 + 10));
+    expect(out.researchSamples, lessThan(100 + 12));
     expect(reasons(s, json), contains('research'));
     // 저장본 표본이 값보다 모자라면(허용치로도) 되돌린다.
     final poor = stored(levels: {'jaw': lv - 1}, samples: 0, jelly: jelly);

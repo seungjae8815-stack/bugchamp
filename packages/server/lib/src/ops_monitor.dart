@@ -179,11 +179,23 @@ class OpsMonitor {
     if (text != null) send(text);
   }
 
+  /// 낡은 업로드 거절(`stale`)은 서버가 방금 준 것을 지키는 **정상 보호**라 몇 번은 알리지 않는다(2026-12-31 사장님).
+  /// 이 횟수부터는 앱이 저장본을 못 받아 유저가 막힌 것이다(2026-12-28 결투 시작이 45초 동안 막힌 계정 23번). 로그는 늘 남는다.
+  static const staleAlertCount = 5;
+
+  Map<String, Set<String>> get _clampsToTell => {
+    for (final e in _clampsByUser.entries)
+      if (e.value.any((r) => r != 'stale') ||
+          (_clampCount[e.key] ?? 0) >= staleAlertCount)
+        e.key: e.value,
+  };
+
   /// 지금까지 모은 요약. 알릴 것이 없으면 null(테스트에서도 쓴다).
   String? summaryText(DateTime now) {
+    final clamps = _clampsToTell;
     final notable =
         _errors > 0 ||
-        _clampsByUser.isNotEmpty ||
+        clamps.isNotEmpty ||
         _forged.isNotEmpty ||
         _bigSaves.isNotEmpty ||
         _slow > 0;
@@ -204,8 +216,8 @@ class OpsMonitor {
         b.writeln(explainError(e.key, e.value, _errorReason[e.key]));
       }
     }
-    if (_clampsByUser.isNotEmpty) {
-      final users = _clampsByUser.entries.toList()
+    if (clamps.isNotEmpty) {
+      final users = clamps.entries.toList()
         ..sort(
           (a, c) =>
               (_clampCount[c.key] ?? 0).compareTo(_clampCount[a.key] ?? 0),

@@ -461,6 +461,9 @@ Future<bool> _adoptIfStale(ServerResult res, SaveController ctrl) async {
 /// 채택하면서 닉네임이 사라지고 입력창이 매번 다시 떴다.
 Future<void> pushSaveNow(WidgetRef ref) => ServerSaveUploader(ref).flush();
 
+/// 낡은 세이브라 거절됐을 때 서버 저장본을 받는 함수 — [SaveController] 가 시작할 때 채운다.
+Future<void> Function(Map<String, dynamic> json)? adoptStaleSave;
+
 /// 서버가 **세이브를 고쳐서 돌려주는 액션 직전에** 최신 로컬 세이브를 올린다.
 /// 성공했을 때만 true.
 ///
@@ -489,8 +492,14 @@ Future<bool> flushSaveBeforeServerAction(
     final res = await server.uploadSave(json);
     if (res.isOk) return true;
     // 이 기기 세이브가 낡았다 — 이번 행동은 하지 않는다(낡은 화면에서 고른 행동이다).
-    // 서버 세이브 채택은 주기 업로드([ServerSaveUploader])가 같은 응답을 받아 한다.
-    if (isStaleSave(res)) return false;
+    // 저장본은 **바로 받는다**(2026-12-31) — 주기 업로드(60초)에 맡기던 시절 그동안 누르는 버튼이 모두 실패했다
+    // (결투 시작을 45초 동안 20번 넘게 누른 유저). 다시 누르면 된다.
+    if (isStaleSave(res)) {
+      if (res.errorData['save'] case final Map<String, dynamic> fresh) {
+        await adoptStaleSave?.call(fresh);
+      }
+      return false;
+    }
     // 저장본이 없다 = 최초 이관이 먼저. 다른 기기에 밀려난 409 는 아니다.
     if (res.status == 409 && !isSessionTaken(res)) {
       return (await server.bootstrap(json)).isOk;

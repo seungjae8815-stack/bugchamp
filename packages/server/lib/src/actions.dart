@@ -926,6 +926,10 @@ class GameActions {
   static const _goldCarryMinGap = Duration(minutes: 2);
   static const _goldCarryWindow = Duration(minutes: 5);
 
+  /// 자주 올린 업로드가 **쓰지 않은 허용치**를 모아 두는 최대 몫(2026-12-31) — 서버 행동 직전 업로드로 2초 만에 다시
+  /// 올리면 심연 층 보스 한 마리(골드 ×8)가 2초치 상한을 넘어 잘렸다. 안 쓴 몫만 모으므로 시간당 총량은 그대로다.
+  static const _goldBurstWindow = Duration(minutes: 1);
+
   /// 젤리(프리미엄 재화) 업로드 증가 허용치의 **근거 없는 여유** — 시간당 [_jellySlackPerHour] 씩 차오르고
   /// [_jellySlackCap] 까지 쌓인다(서버 소유 기준 시각 `jellySlackAt`, 심연 층 예산과 같은 결).
   ///
@@ -1332,6 +1336,23 @@ class GameActions {
       out = enforceSkillRules(restoreFromStored(out, levels: levels), cfg);
     }
     return _sameSkills(out, client) ? client : out;
+  }
+
+  /// 스킬 판정이 무엇을 바꿨나 — 운영 요약·로그(2026-12-31: 사유만 남아 조각이 잘린 것인지 알 수 없었다).
+  static String _skillClampNote(SaveGame stored, SaveGame up, SaveGame out) {
+    int n(SaveGame s) =>
+        s.skillShards.values.fold(0, (a, b) => a + b) +
+        s.skillGradeShards.values.fold(0, (a, b) => a + b);
+    return [
+      '조각 저장본 ${n(stored)} · 업로드 ${n(up)} → ${n(out)}',
+      if (!_sameIntMap(up.skillLevels, out.skillLevels))
+        '레벨 ${up.skillLevels}→${out.skillLevels}',
+      if (up.equippedSkills.join('/') != out.equippedSkills.join('/'))
+        '장착 ${up.equippedSkills.join('/')}→${out.equippedSkills.join('/')}',
+      if (up.skillTrainingId != out.skillTrainingId)
+        '수련 ${up.skillTrainingId}→${out.skillTrainingId}',
+      if (_extrasKey(up.skillExtras) != _extrasKey(out.skillExtras)) '덤 설정',
+    ].join(' · ');
   }
 
   static bool _sameSkills(SaveGame a, SaveGame b) =>
@@ -1843,7 +1864,7 @@ class GameActions {
     final envResearch = verdict != null && verdict.ok
         ? verdict.levels
         : stored.researchLevels;
-    final stats = _envelopeStats(stored, researchLevels: envResearch);
+    final baseStats = _envelopeStats(stored, researchLevels: envResearch);
     // 연구소 선물 감각·교환 협상도 같은 레벨(연구마다 max(저장본, 클라), 최대 레벨까지)로 넓힌다.
     final envFx = _researchFx(
       envResearch,
@@ -1865,20 +1886,35 @@ class GameActions {
               .toInt();
     // 심연 — 층 증가 상한을 먼저 확정한다(봉투도 그 층으로 잰다).
     final abyss = _enforceAbyss(stored, clientJson, elapsed, t);
+    // 켜 둔 사냥에 곱하는 강화 갈림길·심연 축복도 봉투에 넣는다 — 심연 231층 유저의 축복(골드 ×1.8)이 빠져 정당한 골드가
+    // 잘렸다(2027-01-01). 저장본 값(서버가 인정한 축복)만 본다. 몬스터 체력 감소는 그만큼 공격으로 친다.
+    final mods = huntMods(
+      stored.copyWith(inAbyss: abyss.inAbyss || activeAbyssFloor(stored) > 0),
+      config.run,
+      t,
+    );
+    final stats = applyAbyssMutation(
+      applyAbyssMutation(baseStats, mods),
+      AbyssMutation(
+        id: 'monsterHp',
+        mult: {'attack': 1 / (mods?.of('monsterHp') ?? 1)},
+      ),
+    );
     // 지난 업로드의 자리와 지금 자리 중 **수입이 큰 쪽**으로 잰다 — 번 골드를 올리기 전에 심연에서 나오거나(주가 바뀌어
     // 1층으로 돌아가거나) 아래 난이도로 옮기면 새 자리 기준으로 잘려 나갔다(2026-12-30). 두 자리 모두 서버가 인정한 값이다.
-    int huntGold(({int tier, int stage, int floor}) p) => simulateIdleProgress(
-      config: config.run,
-      startStage: p.stage,
-      stats: stats,
-      elapsed: elapsed,
-      efficiency: _saveBoundEfficiency,
-      // 회차는 처치 속도(÷3)와 보상(×3)에 서로 반대로 실려 대략 상쇄되지만,
-      // 정확히는 아니다 — 봉투가 회차를 모른 채 좁아지면 정당한 수입이 잘린다.
-      tier: p.tier,
-      // 심연 층 골드는 층마다 자란다 — 빼면 심연 유저의 정당한 수입이 잘린다.
-      abyssFloor: p.floor,
-    ).gold;
+    int huntGold(({int tier, int stage, int floor}) p, [Duration? span]) =>
+        simulateIdleProgress(
+          config: config.run,
+          startStage: p.stage,
+          stats: stats,
+          elapsed: span ?? elapsed,
+          efficiency: _saveBoundEfficiency,
+          // 회차는 처치 속도(÷3)와 보상(×3)에 서로 반대로 실려 대략 상쇄되지만,
+          // 정확히는 아니다 — 봉투가 회차를 모른 채 좁아지면 정당한 수입이 잘린다.
+          tier: p.tier,
+          // 심연 층 골드는 층마다 자란다 — 빼면 심연 유저의 정당한 수입이 잘린다.
+          abyssFloor: p.floor,
+        ).gold;
     final storedFloor = activeAbyssFloor(stored);
     final spots = [
       (tier: envTier, stage: envStage, floor: 0),
@@ -1902,6 +1938,7 @@ class GameActions {
     envTier = best.tier;
     envStage = best.stage;
     final envFloor = best.floor;
+    final burstCap = huntGold(best, _goldBurstWindow);
     // 교환소(젤리 → 골드·재료) — 이번 업로드에서 **줄어든 젤리**만큼 교환을 인정한다(2026-10-05).
     // 교환 1회가 "직접 사냥 1시간치"라 60초 봉투로는 바로 잘린다. 젤리 감소는 위조로 늘릴 수 없는 값이다
     // (줄이면 그만큼 젤리를 잃는다). 같은 봉투(넉넉한 효율·공격)로 재서 펫·장비 배율이 빠진 것을 덮는다.
@@ -2083,9 +2120,12 @@ class GameActions {
       // 이번 공백의 방치 몫까지만 — 옛 이월을 더하면 긴 공백마다 쌓여 며칠치가 한 번에 열렸다(10-14 점검).
       carry = min(leftover, generous);
       carryTo = t.add(_goldCarryWindow);
-    } else {
+    } else if (carryAvail > burstCap) {
       carry = min(leftover, carryAvail);
       carryTo = carryUntil;
+    } else {
+      carry = min(leftover, burstCap);
+      carryTo = t.add(_goldCarryWindow);
     }
     if (carry > 0 && carryTo != null) {
       merged['gC'] = carry;
@@ -2109,9 +2149,11 @@ class GameActions {
       abyssFloor: envFloor,
       efficiency: _saveBoundEfficiency,
     );
+    // 1분짜리 이월([_goldBurstWindow])은 뺀다 — 재료를 쓴 몫은 이월에서 깎이지 않아 업로드마다 다시 열린다.
+    final longCarry = carryAvail > burstCap ? carryAvail : 0;
     final materialHunt = perMin.gold <= 0
         ? 0
-        : (perMin.materialsEach * ((generous + carryAvail) / perMin.gold))
+        : (perMin.materialsEach * ((generous + longCarry) / perMin.gold))
               .round();
     final materialAllow = addCurrency(
       materialHunt,
@@ -2283,7 +2325,10 @@ class GameActions {
     final skillCfg = config.skill;
     if (skillCfg != null) {
       final sk = _enforceSkills(stored, capped, clientJson, skillCfg);
-      if (!identical(sk, capped)) clampReasons.add('skill');
+      if (!identical(sk, capped)) {
+        clampReasons.add('skill');
+        clampDetail['skill'] = _skillClampNote(stored, capped, sk);
+      }
       capped = sk;
     }
     if (verdict != null) {
@@ -3177,18 +3222,22 @@ class GameActions {
     SaveGame stored, {
     Map<String, int>? researchLevels,
   }) {
-    final bare = applyResearchStats(
-      deriveStats(
-        config.run,
-        upgradeLevels: stored.upgradeLevels,
-        characterLevel: stored.level,
-        bugsCollected: stored.bugBuffCount,
+    final bare = applyAbyssImprint(
+      applyResearchStats(
+        deriveStats(
+          config.run,
+          upgradeLevels: stored.upgradeLevels,
+          characterLevel: stored.level,
+          bugsCollected: stored.bugBuffCount,
+        ),
+        _researchFx(
+          researchLevels ?? stored.researchLevels,
+          stored.researchDoctrines,
+        ),
+        evadeBudget: config.run.evadeBudgetResearch,
       ),
-      _researchFx(
-        researchLevels ?? stored.researchLevels,
-        stored.researchDoctrines,
-      ),
-      evadeBudget: config.run.evadeBudgetResearch,
+      config.run.abyss,
+      stored.abyssImprint,
     );
     return CharacterStats(
       attack: bare.attack * _saveBoundAttackMult,
@@ -3280,8 +3329,9 @@ class GameActions {
   static const _researchTimeSlack = Duration(minutes: 1);
 
   /// 표본 드롭 여유 — 경과 시간 몫 위에 남기는 가장 큰 드롭 횟수(운 좋은 정상 유저), [_researchDropSlackWindow] 동안 차오른다.
-  static const _researchDropSlack = 1;
-  static const _researchDropSlackWindow = Duration(minutes: 1);
+  /// 1번·1분이던 시절 1분에 보스 표본 2개가 두 번 겹친 정상 유저가 1개씩 잘렸다 — 차오르는 속도는 같고 모아 둘 수 있는 몫만 4분치(2026-12-31).
+  static const _researchDropSlack = 4;
+  static const _researchDropSlackWindow = Duration(minutes: 4);
 
   /// 표본 온라인 드롭 몫에 세는 경과 시간 상한 — 온라인은 60초마다 올리므로 긴 공백은 앱을 꺼 둔 시간이다.
   static const _researchOnlineMaxElapsed = Duration(minutes: 30);

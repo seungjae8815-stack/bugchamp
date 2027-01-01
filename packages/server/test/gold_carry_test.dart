@@ -76,6 +76,66 @@ void main() {
     expect(reasons(r), contains('gold'));
   });
 
+  test('2초 만에 다시 올린 업로드의 큰 골드 한 덩이는 잘리지 않고, 되풀이하면 잘린다(2026-12-31)', () {
+    final t0 = DateTime.utc(2026, 12, 31, 7);
+    now = t0;
+    // 60초 주기 업로드 — 안 쓴 허용치가 남는다.
+    final s0 = stored(t0, const Duration(minutes: 1));
+    var s = actions.mergeSave(s0, s0.toJson()).save!;
+    final minute = s.goldCarry;
+    expect(minute, greaterThan(0));
+    final lump = (minute * 0.4).floor(); // 2초치의 약 12배
+    now = t0.add(const Duration(seconds: 2));
+    final ok = actions.mergeSave(s, s.copyWith(gold: s.gold + lump).toJson());
+    expect(reasons(ok), isNot(contains('gold')));
+    // 2초마다 1분 동안 계속 — 총량은 "모아 둔 1분 + 지난 1분"을 넘지 못한다.
+    final start = s.gold;
+    s = ok.save!;
+    for (var i = 2; i <= 30; i++) {
+      now = t0.add(Duration(seconds: 2 * i));
+      s = actions.mergeSave(s, s.copyWith(gold: s.gold + lump).toJson()).save!;
+    }
+    // 업로드마다 붙는 기본 여유(20만)는 원래 있던 것이라 뺀다.
+    expect(
+      s.gold - start,
+      lessThanOrEqualTo((minute * 2.1).ceil() + 30 * 200000),
+    );
+  });
+
+  test('심연 축복(골드·몬스터 체력)·각인만큼 골드 허용치가 넓어진다(2027-01-01)', () {
+    final t0 = DateTime.utc(2027, 1, 1, 4);
+    now = t0;
+    final battle = cfg.battle;
+    final plain = stored(t0, const Duration(minutes: 1)).copyWith(
+      difficultyTier: 3,
+      maxTierReached: 3,
+      stageNumber: abyssStage(cfg.run),
+      bestStage: abyssStage(cfg.run),
+      abyssUnlocked: true,
+      inAbyss: true,
+      abyssFloor: 200,
+      abyssWeek: abyssWeekId(t0, battle),
+      abyssWeekTop: 199,
+      abyssFloorAt: t0.subtract(const Duration(days: 3)),
+    );
+    int cap(SaveGame s) =>
+        actions.mergeSave(s, s.copyWith(gold: 1 << 60).toJson()).save!.gold -
+        s.gold;
+    final base = cap(plain);
+    expect(
+      cap(plain.copyWith(abyssBlessings: {'10': 'fortune'})),
+      closeTo(base * 1.2, base * 0.01),
+    );
+    expect(
+      cap(plain.copyWith(abyssBlessings: {'10': 'weaken'})),
+      greaterThan(base * 1.05),
+    );
+    expect(
+      cap(plain.copyWith(abyssImprint: {'attack': 10})),
+      greaterThan(base * 1.1),
+    );
+  });
+
   test('이월은 5분 뒤 사라진다', () {
     final t0 = DateTime.utc(2026, 10, 13, 11);
     now = t0;
