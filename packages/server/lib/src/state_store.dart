@@ -981,6 +981,28 @@ class StateStore {
     }
   }
 
+  /// 운영자 채팅 금지(2027-01-01, `_sql_20270101_chat_mute.sql`) — [until] 까지. null 이면 풀고 경고 기록도 지운다.
+  Future<void> setChatMute(String userId, {required DateTime? until}) async {
+    final res = await _http.post(
+      Uri.parse('$supabaseUrl/rest/v1/chat_mutes?on_conflict=user_id'),
+      headers: {
+        ..._headers,
+        'Prefer': 'resolution=merge-duplicates,return=minimal',
+      },
+      body: jsonEncode([
+        {
+          'user_id': userId,
+          'muted_until': until?.toUtc().toIso8601String(),
+          'reason': 'admin',
+          if (until == null) ...{'strikes': 0, 'last_strike_at': null},
+        },
+      ]),
+    );
+    if (res.statusCode >= 300) {
+      throw StateStoreException('채팅 금지 실패: ${res.statusCode} ${res.body}');
+    }
+  }
+
   Future<void> deleteSetting(String key) =>
       deleteRow('ops_settings', 'key', key);
 

@@ -3186,6 +3186,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatTooFast => 'Please slow down a little';
 
   @override
+  String chatMuted(String time) {
+    return 'You\'re muted in chat · $time left';
+  }
+
+  @override
+  String get chatSpamWarning =>
+      'This looks like spam. Keep going and you\'ll be muted for a while';
+
+  @override
+  String get chatBlockedList => 'Blocked users';
+
+  @override
+  String get chatBlockedListEmpty => 'You haven\'t blocked anyone';
+
+  @override
+  String chatUnblockTitle(String name) {
+    return 'Unblock $name?';
+  }
+
+  @override
+  String get chatUnblockBody => 'You\'ll see their messages again.';
+
+  @override
   String get chatReport => 'Report';
 
   @override

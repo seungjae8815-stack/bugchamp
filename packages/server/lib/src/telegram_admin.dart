@@ -18,6 +18,15 @@ library;
 List<String> splitPipe(String rest) =>
     rest.isEmpty ? const [] : [for (final p in rest.split('|')) p.trim()];
 
+/// `닉네임 30` → (대상, 분). 끝이 숫자가 아니면 30분. 대상이 없거나 1분~30일 밖이면 null.
+({String who, int minutes})? parseMute(String rest) {
+  final m = RegExp(r'^(.*\S)\s+(\d+)$').firstMatch(rest.trim());
+  final who = (m?.group(1) ?? rest).trim();
+  final minutes = m == null ? 30 : int.tryParse(m.group(2)!) ?? 0;
+  if (who.isEmpty || minutes < 1 || minutes > 30 * 24 * 60) return null;
+  return (who: who, minutes: minutes);
+}
+
 /// 보상 문구 해석 — `젤리 100 골드 5만 키틴 1.5천` → {jelly:100, gold:50000, chitin:1500}.
 ///
 /// 단위: 천·만·억·k·m. 모르는 단어는 무시하지 않고 [unknown] 에 담는다 — 오타를 조용히
@@ -130,6 +139,8 @@ const telegramHelp = '''🛠 곤충키우기 운영 명령
 채팅
 /say 내용 — 운영자 이름으로 게임 채팅에 쓰기
 /del 번호 — 채팅 삭제(목록의 #번호)
+/mute 닉네임또는uid 30 — 30분 동안 채팅 금지(분, 최대 43200 = 30일)
+/unmute 닉네임또는uid — 채팅 금지 풀기(경고 기록도 지움)
 
 보내기 (버튼으로 한 번 더 확인)
 /notice 제목 | 본문

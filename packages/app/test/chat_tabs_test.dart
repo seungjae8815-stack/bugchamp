@@ -10,6 +10,7 @@ import 'package:app/domain/guild_service.dart';
 import 'package:app/domain/play_prefs.dart';
 import 'package:app/domain/providers.dart';
 import 'package:app/domain/save_controller.dart';
+import 'package:app/features/chat/blocked_users.dart';
 import 'package:app/features/chat/chat_screen.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:core_models/core_models.dart';
@@ -98,7 +99,7 @@ class _FakeChat implements ChatService {
     String? avatar,
   }) async {
     sent.add((body: body, guildId: guildId));
-    return true;
+    return sendOk;
   }
 
   @override
@@ -109,6 +110,17 @@ class _FakeChat implements ChatService {
 
   @override
   Future<bool> deleteOwn({required String messageId}) async => true;
+
+  ({Duration left, bool fresh}) status = (left: Duration.zero, fresh: false);
+  bool sendOk = true;
+
+  @override
+  Future<({Duration left, bool fresh})> myStatus() async => status;
+
+  @override
+  Future<Map<String, String>> nicknamesOf(Iterable<String> userIds) async => {
+    for (final id in userIds) id: '이름$id',
+  };
 
   @override
   void dispose() {}
@@ -193,6 +205,68 @@ void main() {
     expect([global, mine, other].where(all), [global, mine]);
     expect([global, mine, other].where(guild), [mine]);
     expect([global, mine, other].where(none), [global]);
+  });
+
+  testWidgets('도배 경고 · 채팅 금지 안내', (tester) async {
+    final chat = await _pump(tester);
+    Future<void> say() async {
+      await tester.enterText(find.byType(TextField).first, '안녕하세요');
+      await tester.tap(find.byIcon(Icons.send_rounded).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    chat.status = (left: Duration.zero, fresh: true);
+    await say();
+    expect(find.textContaining('도배로'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+
+    chat
+      ..sendOk = false
+      ..status = (left: const Duration(minutes: 4, seconds: 30), fresh: false);
+    // 3초 간격 검사를 피하려고 실제 시계가 지나길 기다린다.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 3100)),
+    );
+    await say();
+    expect(find.textContaining('4:30'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+  });
+
+  testWidgets('차단한 사람의 가려진 글을 누르면 차단을 풀 수 있다', (tester) async {
+    await _pump(tester);
+    final ctx = tester.element(find.byType(ChatScreen));
+    final c = ProviderScope.containerOf(ctx);
+    await tester.runAsync(
+      () => c.read(saveControllerProvider.notifier).setUserBlocked('u-1', true),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('전체 인사'), findsNothing);
+
+    await tester.tap(find.textContaining('차단 해제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('차단 해제').last);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    expect(c.read(saveControllerProvider).requireValue.blockedUserIds, isEmpty);
+    expect(find.text('전체 인사'), findsOneWidget);
+  });
+
+  testWidgets('설정의 차단 목록 — 이름이 보이고 풀면 사라진다', (tester) async {
+    await _pump(tester);
+    final ctx = tester.element(find.byType(ChatScreen));
+    final c = ProviderScope.containerOf(ctx);
+    await tester.runAsync(
+      () => c.read(saveControllerProvider.notifier).setUserBlocked('u-9', true),
+    );
+    unawaited(showBlockedUsers(ctx));
+    await tester.pumpAndSettle();
+    expect(find.text('이름u-9'), findsOneWidget);
+    await tester.tap(find.text('차단 해제'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('차단 해제').last);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    expect(find.text('이름u-9'), findsNothing);
+    expect(c.read(saveControllerProvider).requireValue.blockedUserIds, isEmpty);
   });
 
   testWidgets('길드가 없으면 탭 없이 전체 채팅만', (tester) async {

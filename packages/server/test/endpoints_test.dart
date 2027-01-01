@@ -2436,6 +2436,27 @@ void main() {
       expect(sent.single['reply_to_message_id'], 77);
     });
 
+    test('/mute · /unmute — 채팅 금지를 걸고 푼다', () async {
+      Map<String, dynamic> cmd(int id, String text) {
+        final u = update(id: id, text: text);
+        (u['message'] as Map).remove('reply_to_message');
+        return u;
+      }
+
+      final h = hookHandler();
+      await hook(h, cmd(31, '/mute $uid 45'));
+      expect(fake.lastSaved!['user_id'], uid);
+      expect(
+        fake.lastSaved!['muted_until'],
+        _t.add(const Duration(minutes: 45)).toUtc().toIso8601String(),
+      );
+      expect(fake.lastSaved!.containsKey('strikes'), isFalse);
+      expect(sent.last['text'], contains('45분'));
+      await hook(h, cmd(32, '/unmute $uid'));
+      expect(fake.lastSaved!['muted_until'], isNull);
+      expect(fake.lastSaved!['strikes'], 0);
+    });
+
     test('비밀 헤더가 틀리거나 없으면 거절 — 아무나 우편을 못 보낸다', () async {
       final h = hookHandler();
       expect((await hook(h, update(), k: 'wrong')).statusCode, 401);

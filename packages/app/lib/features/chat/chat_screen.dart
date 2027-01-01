@@ -14,12 +14,14 @@ import '../../domain/save_controller.dart';
 import 'package:core_save/core_save.dart';
 import '../../l10n/app_localizations.dart';
 import '../../ui/event_badge.dart';
+import '../../ui/format.dart';
 import '../../ui/game_dialog.dart';
 import '../../ui/toast.dart';
 import '../../ui/colors.dart';
 import '../../ui/art.dart';
 import '../../ui/avatar.dart';
 import '../guild/guild_mission_tab.dart' show guildHelpMission;
+import 'blocked_users.dart';
 import 'chat_unread.dart';
 
 /// 전체 채팅 화면.
@@ -578,7 +580,16 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
       _lastSentAt = now;
     } else {
       _input.text = body; // 다시 쓰게 하지 않는다
+    }
+    // 도배 경고·금지는 DB 가 정한다 — 보낸 뒤 내 상태를 물어 알려 준다.
+    final st = await ref.read(chatServiceProvider).myStatus();
+    if (!mounted) return;
+    if (st.left > Duration.zero && (!ok || st.fresh)) {
+      _snack(l.chatMuted(formatClock(st.left)));
+    } else if (!ok) {
       _snack(l.chatSendFailed);
+    } else if (st.fresh) {
+      _snack(l.chatSpamWarning);
     }
   }
 
@@ -656,6 +667,17 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     if (done) setState(() => _messages.removeWhere((x) => x.id == m.id));
     _snack(done ? l.chatDeleted : l.chatUnavailable);
   }
+
+  /// 가려진 글을 누르면 차단 해제.
+  Future<void> _unblock(ChatMessage m) => confirmUnblock(
+    context,
+    ref,
+    m.userId,
+    _rules.maskNickname(
+      m.nickname,
+      fallback: AppLocalizations.of(context).nicknameFallback,
+    ),
+  );
 
   /// 사용자 차단 — 확인 후 로컬 목록에 추가(즉시 반영).
   Future<void> _block(ChatMessage m, AppLocalizations l) async {
@@ -820,14 +842,17 @@ class _ChatPaneState extends ConsumerState<ChatPane> {
     // 운영자 메시지는 **차단으로 가려지지 않는다** — 점검·보상 안내를 못 보면
     // 그 피해는 유저가 본다. is_admin 은 서버만 세울 수 있어 우회도 안 된다.
     if (!m.isAdmin && save.isBlocked(m.userId)) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Text(
-          l.chatBlockedMessage,
-          style: const TextStyle(
-            color: Color(0x55FFFFFF),
-            fontSize: 11.5,
-            fontStyle: FontStyle.italic,
+      return InkWell(
+        onTap: () => _unblock(m),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Text(
+            '${l.chatBlockedMessage} · ${l.chatUnblock}',
+            style: const TextStyle(
+              color: Color(0x88FFFFFF),
+              fontSize: 11.5,
+              fontStyle: FontStyle.italic,
+            ),
           ),
         ),
       );

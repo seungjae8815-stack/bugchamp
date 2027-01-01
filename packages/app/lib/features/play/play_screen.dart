@@ -57,6 +57,7 @@ import '../../domain/device_session.dart';
 import '../../domain/server_sync.dart';
 import 'package:core_save/core_save.dart';
 import '../../l10n/app_localizations.dart';
+import '../chat/blocked_users.dart';
 import '../chat/chat_screen.dart';
 import '../chat/chat_unread.dart';
 import '../../ui/ad_gate.dart';
@@ -9613,6 +9614,23 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF9BE38B),
                 side: const BorderSide(color: Color(0x559BE38B)),
+              ),
+            ),
+          ),
+          // ── 차단한 사용자(채팅) ──
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                showBlockedUsers(context);
+              },
+              icon: gameIcon('block', size: 24),
+              label: Text(l.chatBlockedList),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFE79A9A),
+                side: const BorderSide(color: Color(0x55E79A9A)),
               ),
             ),
           ),

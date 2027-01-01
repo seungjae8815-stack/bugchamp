@@ -333,6 +333,8 @@ create policy chat_delete on chat_messages
 
 앱을 조작하면 클라이언트 간격 제한은 우회된다. 서버에서도 막는다.
 
+> 2027-01-01 부터 이 함수는 `_sql_20270101_chat_mute.sql` 의 것이 대신한다(금지 검사 + 도배 자동 금지). 아래를 다시 돌리면 금지가 풀린다.
+
 ```sql
 create or replace function public.chat_rate_limit()
 returns trigger

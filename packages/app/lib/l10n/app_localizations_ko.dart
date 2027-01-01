@@ -3115,6 +3115,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatTooFast => '조금 천천히 보내주세요';
 
   @override
+  String chatMuted(String time) {
+    return '채팅 금지 중이에요 · 남은 시간 $time';
+  }
+
+  @override
+  String get chatSpamWarning => '도배로 보여요. 계속하면 채팅이 잠시 금지돼요';
+
+  @override
+  String get chatBlockedList => '차단한 사용자';
+
+  @override
+  String get chatBlockedListEmpty => '차단한 사용자가 없어요';
+
+  @override
+  String chatUnblockTitle(String name) {
+    return '$name 님 차단을 해제할까요?';
+  }
+
+  @override
+  String get chatUnblockBody => '이 사용자의 메시지가 다시 보여요.';
+
+  @override
   String get chatReport => '신고';
 
   @override

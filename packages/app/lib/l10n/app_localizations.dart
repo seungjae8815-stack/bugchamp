@@ -5434,6 +5434,42 @@ abstract class AppLocalizations {
   /// **'Please slow down a little'**
   String get chatTooFast;
 
+  /// No description provided for @chatMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re muted in chat · {time} left'**
+  String chatMuted(String time);
+
+  /// No description provided for @chatSpamWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like spam. Keep going and you\'ll be muted for a while'**
+  String get chatSpamWarning;
+
+  /// No description provided for @chatBlockedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked users'**
+  String get chatBlockedList;
+
+  /// No description provided for @chatBlockedListEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t blocked anyone'**
+  String get chatBlockedListEmpty;
+
+  /// No description provided for @chatUnblockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock {name}?'**
+  String chatUnblockTitle(String name);
+
+  /// No description provided for @chatUnblockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll see their messages again.'**
+  String get chatUnblockBody;
+
   /// No description provided for @chatReport.
   ///
   /// In en, this message translates to:

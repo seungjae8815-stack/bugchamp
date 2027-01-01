@@ -10,6 +10,15 @@ void main() {
     expect(splitPipe('a | | c '), ['a', '', 'c']);
   });
 
+  test('채팅 금지 대상·분 — 닉네임에 공백이 있어도', () {
+    expect(parseMute('강군 30'), (who: '강군', minutes: 30));
+    expect(parseMute('곤충 왕 1440'), (who: '곤충 왕', minutes: 1440));
+    expect(parseMute('강군'), (who: '강군', minutes: 30));
+    expect(parseMute(''), isNull);
+    expect(parseMute('강군 0'), isNull);
+    expect(parseMute('강군 99999999999999999999'), isNull);
+  });
+
   test('보상 해석 — 단위·쉼표·영문', () {
     final r = parseReward('젤리 100 골드 5만 키틴 1.5천 mineral 2k 수액 1,000');
     expect(r.unknown, isEmpty);

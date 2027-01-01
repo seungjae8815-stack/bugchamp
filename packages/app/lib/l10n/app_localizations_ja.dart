@@ -3108,6 +3108,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatTooFast => 'もう少しゆっくり送ってください';
 
   @override
+  String chatMuted(String time) {
+    return 'チャット禁止中です · 残り $time';
+  }
+
+  @override
+  String get chatSpamWarning => '連投とみなされました。続けるとしばらくチャットできなくなります';
+
+  @override
+  String get chatBlockedList => 'ブロックしたユーザー';
+
+  @override
+  String get chatBlockedListEmpty => 'ブロックしたユーザーはいません';
+
+  @override
+  String chatUnblockTitle(String name) {
+    return '$name さんのブロックを解除しますか？';
+  }
+
+  @override
+  String get chatUnblockBody => 'このユーザーのメッセージが再び表示されます。';
+
+  @override
   String get chatReport => '通報';
 
   @override

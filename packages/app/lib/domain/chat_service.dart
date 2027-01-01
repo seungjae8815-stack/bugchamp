@@ -46,6 +46,13 @@ abstract interface class ChatService {
   /// 서버 RLS 로 본인 메시지만 지워진다(남의 것은 지워지지 않음).
   Future<bool> deleteOwn({required String messageId});
 
+  /// 내 채팅 금지 상태(2027-01-01) — 남은 시간(0 = 금지 아님) · 방금 도배 경고·금지를 받았나.
+  /// 판정은 DB 트리거가 한다(`docs/_sql_20270101_chat_mute.sql`). 못 물으면 금지 아님으로 본다.
+  Future<({Duration left, bool fresh})> myStatus();
+
+  /// 계정 id → 마지막으로 쓴 글의 닉네임(차단 목록 표시용). 남은 글이 없는 사람은 빠진다.
+  Future<Map<String, String>> nicknamesOf(Iterable<String> userIds);
+
   void dispose();
 }
 
@@ -90,6 +97,12 @@ class NoChatService implements ChatService {
   }) async => false;
   @override
   Future<bool> deleteOwn({required String messageId}) async => false;
+  @override
+  Future<({Duration left, bool fresh})> myStatus() async =>
+      (left: Duration.zero, fresh: false);
+  @override
+  Future<Map<String, String>> nicknamesOf(Iterable<String> userIds) async =>
+      const {};
   @override
   void dispose() {}
 }
@@ -330,6 +343,42 @@ class SupabaseChatService implements ChatService {
     } catch (e) {
       debugPrint('[chat] delete 실패: $e');
       return false;
+    }
+  }
+
+  @override
+  Future<({Duration left, bool fresh})> myStatus() async {
+    try {
+      final r = await _client.rpc('chat_my_status') as Map;
+      return (
+        left: Duration(seconds: (r['left'] as num).toInt()),
+        fresh: r['fresh'] == true,
+      );
+    } catch (e) {
+      debugPrint('[chat] 상태 조회 실패: $e');
+      return (left: Duration.zero, fresh: false);
+    }
+  }
+
+  @override
+  Future<Map<String, String>> nicknamesOf(Iterable<String> userIds) async {
+    try {
+      final rows = await Future.wait([
+        for (final id in userIds)
+          _client
+              .from('chat_messages')
+              .select('user_id,nickname')
+              .eq('user_id', id)
+              .order('created_at', ascending: false)
+              .limit(1),
+      ]);
+      return {
+        for (final r in rows.expand((r) => r))
+          '${r['user_id']}': '${r['nickname']}',
+      };
+    } catch (e) {
+      debugPrint('[chat] 닉네임 조회 실패: $e');
+      return const {};
     }
   }
 

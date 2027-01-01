@@ -5177,6 +5177,36 @@ Handler buildHandler({
           await store.deleteRow('chat_messages', 'id', id);
           await tgSay('🗑 채팅 #$id 삭제', replyTo: messageId);
 
+        case 'mute':
+          final m = parseMute(rest);
+          if (m == null) {
+            await tgSay(
+              '사용법: /mute 닉네임또는uid 30 (분, 1~43200)',
+              replyTo: messageId,
+            );
+            return;
+          }
+          final uid = await tgResolveUser(m.who, messageId);
+          if (uid == null) return;
+          await store.setChatMute(
+            uid,
+            until: actions.now().add(Duration(minutes: m.minutes)),
+          );
+          await tgSay(
+            '🔇 ${m.who} · ${m.minutes}분 동안 채팅 금지\n풀기: /unmute ${m.who}',
+            replyTo: messageId,
+          );
+
+        case 'unmute':
+          if (rest.isEmpty) {
+            await tgSay('사용법: /unmute 닉네임또는uid', replyTo: messageId);
+            return;
+          }
+          final uid = await tgResolveUser(rest, messageId);
+          if (uid == null) return;
+          await store.setChatMute(uid, until: null);
+          await tgSay('🔈 $rest · 채팅 금지를 풀었습니다', replyTo: messageId);
+
         case 'say':
           final body = clean(rest, 100);
           if (body == null) {

@@ -1198,6 +1198,19 @@ class KeepWordsKo extends AppLocalizationsKo {
   String get chatBlockedWord => keepWords(super.chatBlockedWord);
 
   @override
+  String chatMuted(String time) => keepWords(super.chatMuted(time));
+
+  @override
+  String get chatSpamWarning => keepWords(super.chatSpamWarning);
+
+  @override
+  String chatUnblockTitle(String name) =>
+      keepWords(super.chatUnblockTitle(name));
+
+  @override
+  String get chatUnblockBody => keepWords(super.chatUnblockBody);
+
+  @override
   String get chatDeleteBody => keepWords(super.chatDeleteBody);
 
   @override
