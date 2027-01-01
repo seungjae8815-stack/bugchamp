@@ -58,7 +58,7 @@ void main() {
       reason: '오래된 글이 위',
     );
     expect(text, contains('#1 10:00 📢먼저: 하나'));
-    expect(text, contains('[길드] 나중: 둘\n   ↳ 번역'));
+    expect(text, contains('[길드] 나중: 둘\n🇰🇷 번역'));
   });
 
   test('긴 글은 텔레그램 한도 안으로 줄 단위로 나눈다', () {

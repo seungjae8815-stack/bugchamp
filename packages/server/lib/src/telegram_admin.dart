@@ -103,7 +103,7 @@ String formatChat(
 }) {
   if (rows.isEmpty) return '💬 채팅이 없습니다';
   final ordered = rows.reversed.toList();
-  final b = StringBuffer(title ?? '💬 최근 채팅 ${rows.length}건\n');
+  final b = StringBuffer(title ?? '💬 최근 채팅 ${rows.length}건');
   for (final r in ordered) {
     final at = DateTime.tryParse('${r['created_at']}')?.toUtc();
     final kst = at?.add(const Duration(hours: 9));
@@ -112,9 +112,9 @@ String formatChat(
         : '${kst.hour.toString().padLeft(2, '0')}:${kst.minute.toString().padLeft(2, '0')}';
     final admin = r['is_admin'] == true ? '📢' : '';
     final guild = r['guild_id'] == null ? '' : '[길드] ';
-    b.writeln('#${r['id']} $time $guild$admin${r['nickname']}: ${r['body']}');
+    b.writeln('\n#${r['id']} $time $guild$admin${r['nickname']}: ${r['body']}');
     final t = ko[r['id']];
-    if (t != null) b.writeln('   ↳ $t');
+    if (t != null) b.writeln('🇰🇷 $t');
   }
   return b.toString().trimRight();
 }

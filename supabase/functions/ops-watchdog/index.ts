@@ -161,8 +161,8 @@ Deno.serve(async (req) => {
         const ko = await koreanOf(chats)
         const lines = chats.map(
           (c) =>
-            `#${c.id} ${hm(c.created_at)} ${c.guild_id ? '[길드] ' : ''}${c.is_admin ? '📢' : ''}${c.nickname}: ${c.body}` +
-            (ko[c.id] ? `\n   ↳ ${ko[c.id]}` : ''),
+            `\n#${c.id} ${hm(c.created_at)} ${c.guild_id ? '[길드] ' : ''}${c.is_admin ? '📢' : ''}${c.nickname}: ${c.body}` +
+            (ko[c.id] ? `\n🇰🇷 ${ko[c.id]}` : ''),
         )
         const head =
           `💬 채팅 요약 ${hm(chats[0].created_at)}~${hm(chats[chats.length - 1].created_at)} · ` +

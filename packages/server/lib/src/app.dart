@@ -5162,7 +5162,7 @@ Handler buildHandler({
             await tgSay(
               formatChat(
                 rows,
-                title: '💬 "$rest" 최근 채팅 ${rows.length}건\n',
+                title: '💬 "$rest" 최근 채팅 ${rows.length}건',
                 ko: await translator.koreanFor(rows),
               ),
             );
