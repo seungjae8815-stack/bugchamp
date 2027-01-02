@@ -61,11 +61,11 @@ void main() {
       ),
     );
 
-    testWidgets('1.0.32 3줄 + 건너뛴 기기는 1.0.31 5줄까지', (tester) async {
+    testWidgets('1.0.33 3줄 + 건너뛴 기기는 1.0.32 3줄까지', (tester) async {
       await tester.pumpWidget(host(const Locale('ko'), 300));
-      expect(kWhatsNewVersion, '1.0.32');
-      expect(kPrevWhatsNewVersion, '1.0.31');
-      expect(find.textContaining('길드 미션'), findsWidgets);
+      expect(kWhatsNewVersion, '1.0.33');
+      expect(kPrevWhatsNewVersion, '1.0.32');
+      expect(find.textContaining('부화기'), findsWidgets);
       expect(find.textContaining('심연 재료'), findsWidgets);
       expect(
         whatsNewItems(lookupAppLocalizations(const Locale('ko'))),
@@ -76,7 +76,7 @@ void main() {
           lookupAppLocalizations(const Locale('ko')),
           withPrev: true,
         ),
-        hasLength(8),
+        hasLength(6),
       );
       expect(tester.takeException(), isNull);
     });

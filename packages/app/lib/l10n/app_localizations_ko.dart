@@ -2167,6 +2167,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get incubatorNoEggs => '부화할 알이 없어요';
 
   @override
+  String get incubatorIdleFullTidy =>
+      '채집함이 가득 차서 알이 들어오지 못해요.\n아래 \'한 번에 정리\'를 누르면 부화기가 다시 움직여요.';
+
+  @override
+  String get incubatorIdleFull =>
+      '채집함이 가득 차서 알이 들어오지 못해요.\n곤충을 추출·분해하거나 칸을 늘려 주세요.';
+
+  @override
+  String incubatorIdleFilter(String f) {
+    return '희귀도 필터가 \'$f\'이라 알이 거의 들어오지 않아요.';
+  }
+
+  @override
+  String get incubatorIdleFilterBtn => '필터 바꾸기';
+
+  @override
+  String get incubatorIdleNoEgg => '기다리는 알이 없어요.\n켜 두고 사냥하면 알이 더 빨리 모여요.';
+
+  @override
+  String get storageFullIncubatorIdle => '채집함이 가득 찼어요\n알이 못 들어와 부화기가 쉬어요';
+
+  @override
   String get incubatorHint =>
       '알은 칸이 비면 자동으로 들어가고, 다 되면 자동으로 부화해요.\n먼저 보고 싶은 알은 채집함에서 \'먼저 부화하기\'를 누르세요.';
 
@@ -2185,7 +2207,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String hatchTidyBody(String n) {
-    return '새로 부화한 곤충 $n마리를 같은 종의 가장 귀한 곤충에게 먹여요.\n처음 보는 종, 더 귀하게 태어난 곤충, 뽑기 곤충, 이색 곤충은 남겨 둬요.';
+    return '같은 종의 가장 귀한 곤충에게 $n마리를 먹여요.\n장착·잠금·방어팀·키운·뽑기·이색·짝짓기로 낳은 곤충은 남겨요.\n짝짓기에 쓸 곤충은 먼저 잠가 두세요.';
   }
 
   @override
@@ -11639,6 +11661,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get whatsNew31Chat => '채팅 자동 번역 — 다른 언어로 쓴 글도 내 언어로 보여요';
+
+  @override
+  String get whatsNew33Incubator => '부화기가 쉬고 있으면 이유를 알려 주고 바로 해결할 수 있어요';
+
+  @override
+  String get whatsNew33Tidy => '한 번에 정리 — 전부터 쌓인 곤충까지 정리해 채집함을 비워요';
+
+  @override
+  String get whatsNew33Chat => '채팅 — 차단한 사용자를 다시 풀 수 있고, 도배하면 잠시 채팅이 금지돼요';
 
   @override
   String get whatsNew32Abyss => '심연 재료가 크게 늘었어요 — 깊은 층일수록 더 많이 나와요';

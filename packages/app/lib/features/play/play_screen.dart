@@ -4918,16 +4918,15 @@ class _PlayScreenState extends ConsumerState<PlayScreen>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.inventory_2_outlined,
-                      size: 12,
-                      color: Color(0xFFFF8A65),
-                    ),
+                    gameIcon('incubator', size: 14),
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(
-                        // 문구에 줄바꿈이 있어 한 줄이면 뒷부분("곤충이 들어오지 않아요")이 잘렸다.
-                        l.storageFullBanner.replaceAll('\n', ' · '),
+                        // 알이 못 들어와 부화기까지 쉬면 그것부터 알린다(2027-01-02). 문구에 줄바꿈이 있어 한 줄이면 뒷부분("곤충이 들어오지 않아요")이 잘렸다.
+                        (save.incubating.length < save.incubatorCapacity
+                                ? l.storageFullIncubatorIdle
+                                : l.storageFullBanner)
+                            .replaceAll('\n', ' · '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

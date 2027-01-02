@@ -226,6 +226,31 @@ void main() {
       expect(tidy(s).error, 'none');
     });
 
+    test('전체 정리(from) — 전부터 있던 곤충도 먹인다 · 잠금·방어팀·프리셋·짝짓기 자식은 남는다', () {
+      final s =
+          base([
+            grown('best', Grade.rare),
+            for (final id in ['o1', 'o2', 'lock', 'def', 'pre'])
+              grown(id, Grade.common),
+            grown('child', Grade.common).copyWith(bred: true),
+            grown('trait', Grade.common).copyWith(trait: BugTrait.noble),
+            egg('e'),
+          ]).copyWith(
+            lockedBugIds: {'lock'},
+            pvpDefenseIds: ['def'],
+            duelPresets: [
+              ['pre'],
+            ],
+          );
+      expect(tidy(s).error, 'none'); // 자동 정리는 여전히 새 곤충만
+      final r = hatchTidy(s, pets, byId, from: {for (final b in s.bugs) b.id});
+      expect(r.extra['gone'], ['o1', 'o2']);
+      expect(
+        worthOf(r.save!, 'best'),
+        worthOf(s, 'best') + 2 * cfg.feedOfRarity(Grade.common),
+      );
+    });
+
     test('전설이 꽉 찬 곤충에게는 먹이지 않고 그 종 통으로 추출한다(양분을 버리지 않는다)', () {
       final s = base([
         grown('old', Grade.legendary),

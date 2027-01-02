@@ -735,6 +735,23 @@ class KeepWordsKo extends AppLocalizationsKo {
       keepWords(super.incubatorWaitingEggs(n));
 
   @override
+  String get incubatorIdleFullTidy => keepWords(super.incubatorIdleFullTidy);
+
+  @override
+  String get incubatorIdleFull => keepWords(super.incubatorIdleFull);
+
+  @override
+  String incubatorIdleFilter(String f) =>
+      keepWords(super.incubatorIdleFilter(f));
+
+  @override
+  String get incubatorIdleNoEgg => keepWords(super.incubatorIdleNoEgg);
+
+  @override
+  String get storageFullIncubatorIdle =>
+      keepWords(super.storageFullIncubatorIdle);
+
+  @override
   String get incubatorHint => keepWords(super.incubatorHint);
 
   @override
@@ -5525,6 +5542,15 @@ class KeepWordsKo extends AppLocalizationsKo {
 
   @override
   String get whatsNew31Chat => keepWords(super.whatsNew31Chat);
+
+  @override
+  String get whatsNew33Incubator => keepWords(super.whatsNew33Incubator);
+
+  @override
+  String get whatsNew33Tidy => keepWords(super.whatsNew33Tidy);
+
+  @override
+  String get whatsNew33Chat => keepWords(super.whatsNew33Chat);
 
   @override
   String get whatsNew32Abyss => keepWords(super.whatsNew32Abyss);

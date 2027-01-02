@@ -2162,6 +2162,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get incubatorNoEggs => '孵化する卵がありません';
 
   @override
+  String get incubatorIdleFullTidy =>
+      '採集箱が満杯で卵が入りません。\n下の「まとめて整理」を押すと孵化器がまた動きます。';
+
+  @override
+  String get incubatorIdleFull => '採集箱が満杯で卵が入りません。\n虫を抽出・分解するか、枠を増やしてください。';
+
+  @override
+  String incubatorIdleFilter(String f) {
+    return 'レア度フィルターが「$f」のため、卵がほとんど入りません。';
+  }
+
+  @override
+  String get incubatorIdleFilterBtn => 'フィルターを変更';
+
+  @override
+  String get incubatorIdleNoEgg => '待っている卵がありません。\nゲームを開いて狩りをすると卵が早く集まります。';
+
+  @override
+  String get storageFullIncubatorIdle => '採集箱が満杯です\n卵が入らず孵化器が休んでいます';
+
+  @override
   String get incubatorHint =>
       '卵は枠が空くと自動で入り、時間が来ると自動で孵化します。\n先に見たい卵は採集箱で「先に孵化させる」を押してください。';
 
@@ -2180,7 +2201,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String hatchTidyBody(String n) {
-    return '新しく孵化した虫$n匹を、同じ種のいちばんレアな虫に食べさせます。\n初めての種、よりレアに生まれた虫、ガチャの虫、色違いは残します。';
+    return '同じ種のいちばんレアな虫に$n匹を食べさせます。\n装着中・ロック・防衛チーム・育てた虫・ガチャ・色違い・交配で生まれた虫は残します。\n交配に使う虫は先にロックしてください。';
   }
 
   @override
@@ -11609,6 +11630,15 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get whatsNew31Chat => 'チャット自動翻訳 — ほかの言語のメッセージも自分の言語で読めます';
+
+  @override
+  String get whatsNew33Incubator => '孵化器が休んでいるとき、理由を表示してすぐ解決できます';
+
+  @override
+  String get whatsNew33Tidy => 'まとめて整理 — 前からいる虫も整理して採集箱を空けられます';
+
+  @override
+  String get whatsNew33Chat => 'チャット — ブロックを解除できるようになり、連投するとしばらくチャット禁止になります';
 
   @override
   String get whatsNew32Abyss => '深淵の素材が大幅アップ — 深い階層ほど多く手に入ります';

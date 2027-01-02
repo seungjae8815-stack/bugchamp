@@ -2215,6 +2215,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get incubatorNoEggs => 'No eggs to hatch';
 
   @override
+  String get incubatorIdleFullTidy =>
+      'Your storage is full, so no eggs can come in.\nTap \'Tidy up\' below to get the incubator going again.';
+
+  @override
+  String get incubatorIdleFull =>
+      'Your storage is full, so no eggs can come in.\nExtract or dismantle bugs, or add more slots.';
+
+  @override
+  String incubatorIdleFilter(String f) {
+    return 'Your rarity filter is set to \'$f\', so very few eggs come in.';
+  }
+
+  @override
+  String get incubatorIdleFilterBtn => 'Change filter';
+
+  @override
+  String get incubatorIdleNoEgg =>
+      'No eggs are waiting.\nEggs come in faster while the game is open.';
+
+  @override
+  String get storageFullIncubatorIdle =>
+      'Your storage is full\nNo eggs can come in, so the incubator is idle';
+
+  @override
   String get incubatorHint =>
       'Eggs go in automatically when a slot is free and hatch on their own.\nWant one sooner? Open the egg in storage and tap \'Hatch this first\'.';
 
@@ -2233,7 +2257,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String hatchTidyBody(String n) {
-    return 'Feeds $n newly hatched bugs to the rarest bug of the same species.\nFirst-of-a-species, rarer-born, gacha and variant bugs are kept.';
+    return 'Feeds $n bugs to the rarest bug of the same species.\nEquipped, locked, defense-team, trained, gacha, variant and bred bugs are kept.\nLock any bug you want to breed first.';
   }
 
   @override
@@ -11908,6 +11932,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get whatsNew31Chat =>
       'Chat translation — messages in other languages appear in yours';
+
+  @override
+  String get whatsNew33Incubator =>
+      'If your incubator is idle, it now tells you why and how to fix it';
+
+  @override
+  String get whatsNew33Tidy =>
+      'Tidy up now covers bugs you already had, freeing up storage';
+
+  @override
+  String get whatsNew33Chat =>
+      'Chat: you can unblock users, and spamming gets you muted for a while';
 
   @override
   String get whatsNew32Abyss =>

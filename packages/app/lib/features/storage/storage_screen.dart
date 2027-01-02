@@ -380,28 +380,7 @@ class StorageScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 minimumSize: const Size(0, 40),
               ),
-              onPressed: () async {
-                // 확인부터 — 모자라면 확인 창이 상점 안내로 바뀐다.
-                if (!await confirmJellySpend(
-                  context,
-                  title: l.storageExpandTitle,
-                  body: l.storageExpandConfirm(
-                    expandCost,
-                    cfg.storageExpandAmount,
-                  ),
-                  jelly: expandCost,
-                  actionLabel: l.jellyActExpand,
-                )) {
-                  return;
-                }
-                if (!context.mounted) return;
-                final ok = await ref
-                    .read(saveControllerProvider.notifier)
-                    .expandStorage();
-                if (ok && context.mounted) {
-                  _snack(context, l.storageExpandedSnack);
-                }
-              },
+              onPressed: () => _expandStorage(context, ref, l, cfg, cap),
               // 가로 아이콘+글씨는 폭이 모자라 글씨가 잘려 아이콘만 보였다.
               icon: const SizedBox.shrink(),
               label: Text(
@@ -559,6 +538,90 @@ class StorageScreen extends ConsumerWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  /// 채집함 칸 늘리기(확인 → 결제) — 채집함 위 버튼과 부화기 창이 함께 쓴다.
+  Future<void> _expandStorage(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l,
+    PetConfig cfg,
+    int cap,
+  ) async {
+    final cost = cfg.storageExpandCost(cap);
+    // 확인부터 — 모자라면 확인 창이 상점 안내로 바뀐다.
+    if (!await confirmJellySpend(
+      context,
+      title: l.storageExpandTitle,
+      body: l.storageExpandConfirm(cost, cfg.storageExpandAmount),
+      jelly: cost,
+      actionLabel: l.jellyActExpand,
+    )) {
+      return;
+    }
+    if (!context.mounted) return;
+    final ok = await ref.read(saveControllerProvider.notifier).expandStorage();
+    if (ok && context.mounted) _snack(context, l.storageExpandedSnack);
+  }
+
+  /// 부화기가 쉬는 이유(2027-01-02 사장님) — 빈 칸이 있는데 넣을 알이 없을 때만. 기존 유저 셋 중 하나가 채집함이 가득 차
+  /// 알을 못 받아 부화기를 놀리는데 화면은 "부화할 알이 없어요"뿐이었다. 정리할 곤충이 있으면 바로 아래 정리 버튼이 해결한다.
+  Widget _incubatorIdle(
+    BuildContext ctx,
+    WidgetRef r,
+    AppLocalizations l,
+    PetConfig cfg,
+    SaveGame save, {
+    required bool canTidy,
+  }) {
+    final (text, action, onTap) = save.storageFull
+        ? canTidy
+              ? (l.incubatorIdleFullTidy, null, null)
+              : save.storageCapacity < cfg.storageSlotsMax
+              ? (
+                  l.incubatorIdleFull,
+                  l.storageExpandTitle,
+                  () => _expandStorage(ctx, r, l, cfg, save.storageCapacity),
+                )
+              : (l.incubatorIdleFull, null, null)
+        : save.bugFilterMinGrade != Grade.common
+        ? (
+            l.incubatorIdleFilter(_rarityChipLabel(l, save.bugFilterMinGrade)),
+            l.incubatorIdleFilterBtn,
+            () => _showBugFilter(ctx, r, l),
+          )
+        : (l.incubatorIdleNoEgg, null, null);
+    return Container(
+      key: const ValueKey('incubatorIdle'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0x33FF8A65),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0x66FF8A65)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Color(0xFFFFCCBC),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              height: 1.35,
+            ),
+          ),
+          if (action != null)
+            TextButton(
+              onPressed: onTap,
+              style: TextButton.styleFrom(foregroundColor: _honey),
+              child: Text(action),
+            ),
+        ],
       ),
     );
   }
@@ -1747,6 +1810,12 @@ class StorageScreen extends ConsumerWidget {
             final cap = save.incubatorCapacity;
             final incing = save.incubating.entries.toList()
               ..sort((a, b) => a.value.compareTo(b.value));
+            final tidyAll = hatchTidy(
+              save,
+              cfg,
+              data.speciesById,
+              from: {for (final b in save.bugs) b.id},
+            );
 
             return SingleChildScrollView(
               child: Padding(
@@ -1816,6 +1885,16 @@ class StorageScreen extends ConsumerWidget {
                           ),
                       ],
                     ),
+                    if (used < cap &&
+                        _waitingEggs(data, cfg, save, now).isEmpty)
+                      _incubatorIdle(
+                        ctx,
+                        r,
+                        l,
+                        cfg,
+                        save,
+                        canTidy: tidyAll.isOk,
+                      ),
                     const SizedBox(height: 14),
                     // 자동 부화 켜기·끄기(2026-12-26 사장님) — 끄면 예전처럼 손으로 넣고 꺼낸다(부화할 알을 직접 고른다).
                     Row(
@@ -1965,12 +2044,19 @@ class StorageScreen extends ConsumerWidget {
                                 final now = r
                                     .read(saveControllerProvider)
                                     .value;
-                                final n = now == null
-                                    ? 0
-                                    : _tidyCount(now, cfg, data.speciesById);
+                                final plan = now == null
+                                    ? null
+                                    : hatchTidy(now, cfg, data.speciesById);
                                 // 연결이 끊겨 정리하지 못했으면 목록을 남겨 다시 정리할 수 있게.
-                                if (n > 0 &&
-                                    !await _tidyHatched(ctx, r, l, n)) {
+                                if (plan != null &&
+                                    plan.isOk &&
+                                    !await _tidyHatched(
+                                      ctx,
+                                      r,
+                                      l,
+                                      data,
+                                      plan,
+                                    )) {
                                   return;
                                 }
                               }
@@ -1996,34 +2082,28 @@ class StorageScreen extends ConsumerWidget {
                         ),
                       ),
                     // 한 번에 정리 — 한 마리씩 먹이던 일을 한 번에(같은 종 가장 귀한 곤충에게). 정리할 것이 있을 때만.
-                    Builder(
-                      builder: (_) {
-                        final n = _tidyCount(save, cfg, data.speciesById);
-                        if (n == 0) return const SizedBox.shrink();
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
-                          child: Center(
-                            child: FilledButton.icon(
-                              key: const ValueKey('hatchTidy'),
-                              onPressed: () => _tidyHatched(ctx, r, l, n),
-                              icon: gameIcon(
-                                'extract',
-                                size: 20,
-                                fallback: Icons.auto_awesome_rounded,
-                                color: Colors.white,
-                              ),
-                              label: Text(l.hatchTidyBtn('$n')),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: const Color(0xFF2E6DA4),
-                                textStyle: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                ),
+                    // 전부터 쌓인 곤충도 함께(2027-01-02) — 사라질 곤충은 확인 창이 보여 준다.
+                    if (tidyAll.isOk)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Center(
+                          child: FilledButton.icon(
+                            key: const ValueKey('hatchTidy'),
+                            onPressed: () =>
+                                _tidyHatched(ctx, r, l, data, tidyAll),
+                            icon: gameIcon('extract', size: 20),
+                            label: Text(
+                              l.hatchTidyBtn('${tidyAll.extra['fed']}'),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF2E6DA4),
+                              textStyle: const TextStyle(
+                                fontWeight: FontWeight.w900,
                               ),
                             ),
                           ),
-                        );
-                      },
-                    ),
+                        ),
+                      ),
                     // 자동 정리 — 곤충학자 패스 혜택(깜짝선물 자동 수령과 같은 결). 패스가 없으면 패스 구매 창(누른 때만).
                     // 자동 부화를 껐으면 숨긴다 — 손으로 받은 곤충은 받을 때 바로 보여 줘서 정리할 목록이 없다.
                     if (!save.hatchManual)
@@ -2219,20 +2299,22 @@ class StorageScreen extends ConsumerWidget {
           SizedBox(
             height: 16,
             child: isNextUnlock
-                ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      jellyIcon(size: 13),
-                      const SizedBox(width: 3),
-                      Text(
-                        '$expCost',
-                        style: TextStyle(
-                          color: canExp ? _honey : const Color(0x99FFFFFF),
-                          fontWeight: FontWeight.w900,
-                          fontSize: 12.5,
+                ? FittedBox(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        jellyIcon(size: 13),
+                        const SizedBox(width: 3),
+                        Text(
+                          '$expCost',
+                          style: TextStyle(
+                            color: canExp ? _honey : const Color(0x99FFFFFF),
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12.5,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   )
                 : null,
           ),
@@ -2521,19 +2603,23 @@ class StorageScreen extends ConsumerWidget {
   }
 
   /// 한 번에 정리하면 먹일 마릿수.
-  int _tidyCount(
-    SaveGame save,
-    PetConfig cfg,
-    Map<String, Species> speciesById,
-  ) => (hatchTidy(save, cfg, speciesById).extra['fed'] as num?)?.toInt() ?? 0;
-
   /// 한 번에 정리(확인 → 실행 → 안내) — 부화기 창의 버튼.
   Future<bool> _tidyHatched(
     BuildContext ctx,
     WidgetRef r,
     AppLocalizations l,
-    int n,
+    GameData data,
+    GradeOp plan,
   ) async {
+    final gone = {...plan.extra['gone'] as List<String>};
+    final lang = Localizations.localeOf(ctx).languageCode;
+    final kinds = <String, int>{};
+    for (final b in r.read(saveControllerProvider).requireValue.bugs) {
+      if (!gone.contains(b.id)) continue;
+      final name =
+          data.speciesById[b.speciesId]?.name.resolve(lang) ?? b.speciesId;
+      kinds[name] = (kinds[name] ?? 0) + 1;
+    }
     final ok = await showGameDialog<bool>(
       ctx,
       title: l.hatchTidyTitle,
@@ -2542,10 +2628,36 @@ class StorageScreen extends ConsumerWidget {
         size: 40,
         fallback: Icons.auto_awesome_rounded,
       ),
-      content: Text(
-        l.hatchTidyBody('$n'),
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.4),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l.hatchTidyBody('${gone.length}'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 10),
+          // 사라질 곤충 — 종이 많아도 창이 넘치지 않게 스크롤.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 130),
+            child: SingleChildScrollView(
+              child: Text(
+                [for (final e in kinds.entries) noBreak('${e.key} ×${e.value}')]
+                    .join(' · '),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFFFCCBC),
+                  fontSize: 12.5,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       actions: [
         gameDialogButton(
@@ -2560,7 +2672,9 @@ class StorageScreen extends ConsumerWidget {
       ],
     );
     if (ok != true || !ctx.mounted) return true;
-    final res = await r.read(saveControllerProvider.notifier).tidyHatched();
+    final res = await r
+        .read(saveControllerProvider.notifier)
+        .tidyHatched(only: gone);
     if (!ctx.mounted) return res.isOk;
     showCenterToast(
       ctx,

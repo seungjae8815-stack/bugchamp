@@ -986,8 +986,9 @@ class SaveController extends AsyncNotifier<SaveGame> {
   DateTime? _autoTidyAt;
 
   /// 한 번에 정리(core_save `hatchTidy`) — 새로 부화한 곤충을 같은 종 가장 귀한 곤충에게 먹인다.
+  /// [only] = 확인 창에서 보여 준 곤충만(전부터 있던 곤충 포함) — 확인하지 않은 곤충이 사라지지 않게.
   /// 먹이기와 같은 이유로 **먼저 올린다**. 실패: `none`(정리할 것 없음) · `offline` · `busy`.
-  Future<GradeOp> tidyHatched() async {
+  Future<GradeOp> tidyHatched({Set<String>? only}) async {
     final data = ref.read(gameDataProvider).requireValue;
     final pet = data.petConfig;
     if (pet == null) return const GradeOp.fail('off');
@@ -995,19 +996,24 @@ class SaveController extends AsyncNotifier<SaveGame> {
     _tidying = true;
     try {
       // 정리할 것이 없으면 올리지 않는다(자동 정리가 헛 업로드를 하지 않게).
-      final plan = hatchTidy(state.requireValue, pet, data.speciesById);
+      final plan = hatchTidy(
+        state.requireValue,
+        pet,
+        data.speciesById,
+        from: only,
+      );
       if (!plan.isOk) return plan;
       // 올리는 사이 새로 생긴 곤충은 서버가 모른다 — 먹이면 재료만 잃으므로 이번에는 뺀다.
       final synced = {for (final b in state.requireValue.bugs) b.id};
       if (!await _syncBeforeRarityUp()) return const GradeOp.fail('offline');
       final cur = state.requireValue;
       final r = hatchTidy(
-        cur.copyWith(hatchNew: cur.hatchNew.where(synced.contains).toList()),
+        cur,
         pet,
         data.speciesById,
+        from: (only ?? cur.hatchNew.toSet()).intersection(synced),
       );
-      // 뺀 곤충은 "새로 부화" 목록에 남긴다(사라진 곤충은 저장할 때 목록에서 빠진다).
-      if (r.isOk) await _commit(r.save!.copyWith(hatchNew: cur.hatchNew));
+      if (r.isOk) await _commit(r.save!);
       return r;
     } finally {
       _tidying = false;

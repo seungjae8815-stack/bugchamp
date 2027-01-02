@@ -3886,6 +3886,42 @@ abstract class AppLocalizations {
   /// **'No eggs to hatch'**
   String get incubatorNoEggs;
 
+  /// No description provided for @incubatorIdleFullTidy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your storage is full, so no eggs can come in.\nTap \'Tidy up\' below to get the incubator going again.'**
+  String get incubatorIdleFullTidy;
+
+  /// No description provided for @incubatorIdleFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Your storage is full, so no eggs can come in.\nExtract or dismantle bugs, or add more slots.'**
+  String get incubatorIdleFull;
+
+  /// No description provided for @incubatorIdleFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rarity filter is set to \'{f}\', so very few eggs come in.'**
+  String incubatorIdleFilter(String f);
+
+  /// No description provided for @incubatorIdleFilterBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Change filter'**
+  String get incubatorIdleFilterBtn;
+
+  /// No description provided for @incubatorIdleNoEgg.
+  ///
+  /// In en, this message translates to:
+  /// **'No eggs are waiting.\nEggs come in faster while the game is open.'**
+  String get incubatorIdleNoEgg;
+
+  /// No description provided for @storageFullIncubatorIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your storage is full\nNo eggs can come in, so the incubator is idle'**
+  String get storageFullIncubatorIdle;
+
   /// No description provided for @incubatorHint.
   ///
   /// In en, this message translates to:
@@ -3913,7 +3949,7 @@ abstract class AppLocalizations {
   /// No description provided for @hatchTidyBody.
   ///
   /// In en, this message translates to:
-  /// **'Feeds {n} newly hatched bugs to the rarest bug of the same species.\nFirst-of-a-species, rarer-born, gacha and variant bugs are kept.'**
+  /// **'Feeds {n} bugs to the rarest bug of the same species.\nEquipped, locked, defense-team, trained, gacha, variant and bred bugs are kept.\nLock any bug you want to breed first.'**
   String hatchTidyBody(String n);
 
   /// No description provided for @hatchTidyDone.
@@ -19126,6 +19162,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Chat translation — messages in other languages appear in yours'**
   String get whatsNew31Chat;
+
+  /// No description provided for @whatsNew33Incubator.
+  ///
+  /// In en, this message translates to:
+  /// **'If your incubator is idle, it now tells you why and how to fix it'**
+  String get whatsNew33Incubator;
+
+  /// No description provided for @whatsNew33Tidy.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy up now covers bugs you already had, freeing up storage'**
+  String get whatsNew33Tidy;
+
+  /// No description provided for @whatsNew33Chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat: you can unblock users, and spamming gets you muted for a while'**
+  String get whatsNew33Chat;
 
   /// No description provided for @whatsNew32Abyss.
   ///
